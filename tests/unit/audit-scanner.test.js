@@ -10,7 +10,7 @@ import {
   resetZxing,
   warmEngine,
 } from '../../js/modules/audit/ui/scanEngine.js';
-import { IDLE_MS, cameraMessage, openScanner } from '../../js/modules/audit/ui/scanner.js';
+import { GOOGLE_COOLDOWN_MS, IDLE_MS, cameraMessage, openScanner } from '../../js/modules/audit/ui/scanner.js';
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
 
@@ -455,17 +455,23 @@ describe('the scanner dialog', () => {
       expect(onCode).not.toHaveBeenCalled();
     });
 
-    it('keeps asking Google for the next code in continuous mode until closed', async () => {
-      const codes = ['5901234123457', '4006381333931'];
+    it('keeps asking Google for the next code in continuous mode, after a pause, and not twice for the same code', async () => {
+      const codes = ['5901234123457', '5901234123457', '4006381333931'];
       const googleScan = vi.fn(async () => (codes.length ? { code: codes.shift(), format: 'EAN_13' } : null)); // then the person closes Google's scanner
       const { handle, onCode } = makeGoogle({ googleScan, continuous: true });
       await flush();
-      expect(onCode.mock.calls.map((c) => c[0].code).slice(0, 2)).toEqual(['5901234123457', '4006381333931']);
-      expect(googleScan).toHaveBeenCalledTimes(3);
+      expect(googleScan).toHaveBeenCalledTimes(1); // it waits before opening again
+      await vi.advanceTimersByTimeAsync(GOOGLE_COOLDOWN_MS + 10);
+      expect(googleScan).toHaveBeenCalledTimes(2); // the same box again: ignored
+      expect(onCode).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(GOOGLE_COOLDOWN_MS + 10);
+      expect(onCode.mock.calls.map((c) => c[0].code)).toEqual(['5901234123457', '4006381333931']);
+      await vi.advanceTimersByTimeAsync(GOOGLE_COOLDOWN_MS + 10);
+      expect(googleScan).toHaveBeenCalledTimes(4);
       expect(status()).toBe('Scanning stopped.');
       handle.close();
-      await flush();
-      expect(googleScan).toHaveBeenCalledTimes(3);
+      await vi.advanceTimersByTimeAsync(GOOGLE_COOLDOWN_MS * 2);
+      expect(googleScan).toHaveBeenCalledTimes(4);
     });
   });
 });

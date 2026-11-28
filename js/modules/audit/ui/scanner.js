@@ -9,6 +9,7 @@ import { clampZoom, analyzeGray, createGuide, rgbaToGray, zoomRange } from '../d
 import { chooseEngine } from './scanEngine.js';
 
 export const IDLE_MS = 45000;
+export const GOOGLE_COOLDOWN_MS = 2500; // continuous mode with Google's scanner: it reopens after this pause, and the same code seen within twice this time is ignored
 const STILL_AFTER_MS = 2500; // a full-resolution photo is tried only after this long without a read, and at most every 5 seconds
 const STILL_EVERY_MS = 5000;
 const STILL_WIDTH = 1600;
@@ -50,6 +51,7 @@ export function openScanner({
   let timer = null;
   let idleTimer = null;
   let closed = false;
+  let lastGoogle = { code: '', at: 0 };
   let googleOff = false; // Google's scanner failed once: the web camera is used for the rest of this dialog
   let canvas = null;
   let thumb = null;
@@ -306,8 +308,11 @@ export function openScanner({
         state.message = 'That code cannot be used here. Scan again, or type the barcode below.';
         return draw();
       }
-      await accept({ code, format: normalizeFormat(hit.format) });
-      if (continuous && !closed) void startGoogle();
+      const again = code === lastGoogle.code && Date.now() - lastGoogle.at < GOOGLE_COOLDOWN_MS * 2; // twice the pause: a box held in view is seen again just after it
+      lastGoogle = { code, at: Date.now() };
+      if (!again) await accept({ code, format: normalizeFormat(hit.format) });
+      // Google's scanner returns a code held in view straight away, so reopen it only after the cooldown
+      if (continuous && !closed) (deps.setTimeout ?? setTimeout)(() => !closed && void startGoogle(), GOOGLE_COOLDOWN_MS);
     } catch {
       if (closed) return;
       googleOff = true; // the scanner could not run: carry on with the web camera instead
