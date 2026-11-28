@@ -143,6 +143,17 @@ begin
   -- the answer carries the definitions it used, so a screen can say which numbers these are
   perform pg_temp.ok(j->'window' = '{"reorderDays": 60, "coverDays": 30, "notSoldDays": 60}'::jsonb, 'the answer states the windows it used');
 
+  -- 0311 regression: negative stock is reported separately and never inflates positive stock value.
+  cnt := coalesce((j->'negative'->>'count')::int, 0);
+  n := coalesce((j->'negative'->>'value')::numeric, 0);
+  insert into public.inventory_products (code, name, qty, price) values ('NEG-0311', 'Negative stock test', -4, 12.50);
+  perform pg_temp.as_user(owner_id, 'aal2');
+  e := public.inventory_cover_summary((fx->>'now')::timestamptz);
+  reset role;
+  perform pg_temp.ok((e->'negative'->>'count')::int = cnt + 1, 'negative stock count increases by one');
+  perform pg_temp.ok(abs((e->'negative'->>'value')::numeric - (n - 50)) < 0.01, 'negative stock value includes qty multiplied by price');
+  perform pg_temp.ok((e->>'stockValue')::numeric = (j->>'stockValue')::numeric, 'negative stock does not reduce positive stock value');
+
   -- changing one product moves the numbers it should: make a whole-pack product never sold
   update public.inventory_products set qty = 100, price = 2, conversion_factor = 10, pack_valid = true, last_sale_date = null, last_receive_date = '2026-01-01', creation_date = '2026-01-01',
     net_qty_60_days = 0, net_qty_90_days = 0, net_qty_30_days = 0, net_qty_today = 0 where code = 'RO-NOSALES';
