@@ -1,13 +1,14 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
-## 28 Nov — iPhone attendance, Phase 2: the database and Edge Functions (migration `1406`, NOT applied, NOT deployed)
+## 28 Nov — iPhone attendance, Phase 2: the database and Edge Functions (migration `1406`, applied live on 28 Nov)
 - Same system as Android: an iPhone (Apple Shortcuts, Arrive / Leave automations) sends its events to the same `attendance-event` function and the same decision function. `app_devices.platform` now allows `ios_shortcuts`; one active iPhone per person; enrolling an iPhone retires the person's Android attendance key, and the Android app cannot enrol while an iPhone is active.
 - **Enrolment:** the owner makes a one-time, 15-minute code for ONE chosen employee (only its hash is stored; it is shown once). The setup shortcut shows the employee's first name (`peek`), then swaps the code for a device id and secret (`consume`, new Edge Function `attendance-enrol`). The employee is always found from the device; no request carries an employee id.
 - **Credentials:** a rolling device secret. Every answer carries a fresh `next_secret`; a copied secret stops working once the real phone has used its next one, and a refused secret is counted and alerts the owner once a day. Detects a copy; cannot prevent one (Shortcuts has no Keychain).
 - **iPhone distance rules** (owner can change them): arrival accepted up to the site radius + 100 m (plain radius if no accuracy), departure accepted at 50 m or more from the place; the mock flag is never used. A `test` (measured at the pharmacy) and a `confirm` are recorded on the device and never in attendance.
 - **Owner functions** (all `attendance.manage`, owner with authenticator code): make / cancel a code, revoke a phone, set the two distances; lists of every person's iPhone setup status and each phone's journal. Setup status is split into what the server verified (tested, working) and what the employee only confirmed.
 - **Android unchanged:** the 1403 and 1404 database tests pass unchanged; new tests also prove an iPhone row cannot be taken over by the Android functions. Two new alert kinds (`attendance.key_refused`, `attendance.ios_rejects`).
+- **Live:** `1406` applied by hand to the live project and registered (143 registry rows = 143 files, no odd versions); `attendance-enrol` v1 and `attendance-event` v4 were deployed by the Supabase integration when PR #126 merged. No iPhone is enrolled yet: no codes, no iPhone devices. The 5 Android phones with a key are untouched.
 - **Tests:** new `1406_app_ios_attendance_test.sql`; `0199` lists the six new owner functions; 9 new unit tests for the shortcut request reader and the enrolment reader. Edge Functions type-checked with Deno. Next: the 30-minute on-phone test (`docs/IPHONE_SPIKE.md`), then the owner's page and QR code (Phase 3).
 
 ## 28 Nov — Manager Balance Tally: the ledger figure has the opposite sign and always follows the latest ledger (migration `0113`)
