@@ -871,3 +871,350 @@
 .staff-slip-net td {
   color: var(--h-pay);
 }
+
+/* ───────── Home 4.0: visual polish ─────────
+   Appearance only. Markup, permissions, navigation and the status bar are untouched.
+   Selectors are prefixed with .home-section / .home-* so nothing outside Home changes. */
+:root {
+  --h-hero-a: #0b2f4f;
+  --h-hero-b: #0f4c5c;
+  --h-hero-c: #134e4a;
+}
+
+/* Header */
+.home-top {
+  margin: 2px 0 16px;
+}
+.home-top h1 {
+  font-size: clamp(1.45rem, 5vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.home-top p {
+  font-weight: 600;
+}
+.home-refresh {
+  box-shadow: var(--shadow);
+  font-size: 0.85rem;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
+}
+.home-refresh:active {
+  transform: scale(0.96);
+}
+.home-section-head h2 {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+/* The two big numbers become hero cards: latest sale (navy) and this month (teal), one per row on a phone. */
+.home-section .home-kpis {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 720px) {
+  .home-section .home-kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.home-section .home-kpis .kpi {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  gap: 6px;
+  min-height: 0;
+  padding: 20px;
+  border: 0;
+  border-radius: 24px;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(45 212 191 / 36%), transparent 55%), linear-gradient(145deg, var(--h-hero-a), var(--h-hero-b));
+  box-shadow: 0 12px 28px rgb(11 47 79 / 26%);
+}
+.home-section .home-kpis .kpi-mtd {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(253 230 138 / 26%), transparent 55%), linear-gradient(145deg, var(--h-hero-b), var(--h-hero-c));
+}
+.home-section .home-kpis .kpi::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -80px;
+  right: -60px;
+  width: 180px;
+  height: 180px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 26px rgb(255 255 255 / 4%);
+  pointer-events: none;
+}
+.home-section .home-kpis .kl {
+  color: rgb(255 255 255 / 74%);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.home-section .home-kpis .kv {
+  color: #fff;
+  font-size: clamp(1.9rem, 8.5vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.home-section .home-kpis .ks {
+  color: rgb(255 255 255 / 78%);
+  font-size: 0.85rem;
+}
+.home-section .home-kpis .kchip {
+  padding: 4px 11px;
+  color: #fff;
+  background: rgb(255 255 255 / 16%);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.home-section .home-kpis .kchip.pos {
+  color: #14532d;
+  background: #bbf7d0;
+}
+.home-section .home-kpis .kchip.neg {
+  color: #7f1d1d;
+  background: #fecaca;
+}
+.home-section .home-kpis .kpbar {
+  height: 9px;
+  margin: 8px 0 2px;
+  background: rgb(255 255 255 / 20%);
+}
+.home-section .home-kpis .kpfill {
+  background: linear-gradient(90deg, #5eead4, #fde68a);
+  transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.home-section .home-kpis .kpfill.g {
+  background: linear-gradient(90deg, #34d399, #bef264);
+}
+.home-section .home-kpis .kpfill.r {
+  background: linear-gradient(90deg, #fb923c, #fca5a5);
+}
+
+/* Stock: two soft tinted tiles, blue for value and red for negative stock. */
+.home-stock {
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.home-stock-chip {
+  gap: 4px;
+  padding: 14px 15px;
+  border: 1px solid color-mix(in srgb, var(--accent, var(--primary)) 24%, var(--border));
+  border-radius: 18px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent, var(--primary)) 14%, var(--surface)), var(--surface) 78%);
+  box-shadow: var(--shadow);
+}
+.home-stock-chip .kl {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.home-stock-chip strong {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* Needs attention: the icon and border colour say the state before you open it (amber = act, red = critical, green = clear). */
+.home-fold,
+.home-priority {
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.home-priority {
+  border: 1px solid color-mix(in srgb, var(--amber) 60%, var(--border));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--amber) 11%, var(--surface)), var(--surface) 65%);
+}
+.home-priority:has(.home-count.is-bad) {
+  border-color: color-mix(in srgb, var(--h-bad) 55%, var(--border));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--h-bad) 8%, var(--surface)), var(--surface) 65%);
+}
+.home-priority:has(.home-count.is-ok) {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 8%, var(--surface)), var(--surface) 65%);
+}
+.home-priority > summary::before {
+  content: '!';
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: #3b2a00;
+  background: var(--amber);
+  font-weight: 900;
+}
+.home-priority:has(.home-count.is-bad) > summary::before {
+  color: #fff;
+  background: var(--h-bad);
+}
+.home-priority:has(.home-count.is-ok) > summary::before {
+  content: '✓';
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 18%, var(--surface));
+}
+.home-count {
+  font-weight: 800;
+}
+.home-attention-list {
+  border-radius: 14px;
+}
+.ops-issue {
+  border-radius: 14px;
+}
+.ops-issue.ops-sev-critical {
+  background: color-mix(in srgb, var(--h-bad) 7%, var(--surface));
+}
+.ops-issue.ops-sev-warning {
+  background: color-mix(in srgb, var(--h-stock) 9%, var(--surface));
+}
+.ops-issue.ops-sev-info {
+  background: color-mix(in srgb, var(--h-sales) 7%, var(--surface));
+}
+
+/* Latest closing summary: one coloured dot per figure, stronger numbers. */
+.cs-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.cs-grid {
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.cs-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+}
+.cs-label::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--dot, var(--h-sales));
+}
+.cs-cell:nth-child(2) {
+  --dot: var(--h-pay);
+}
+.cs-cell:nth-child(3) {
+  --dot: var(--h-cust);
+}
+.cs-cell:nth-child(4) {
+  --dot: var(--h-stock);
+}
+.cs-cell:nth-child(5) {
+  --dot: var(--h-msg);
+}
+.cs-value {
+  color: var(--text);
+  font-size: 1.2rem;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Business intelligence */
+.bi-card {
+  padding: 16px;
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.bi-card h3 {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.bi-big {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.bi-compare {
+  font-weight: 650;
+}
+.bi-trend rect {
+  rx: 2px;
+}
+.bi-trend rect:last-child {
+  opacity: 1;
+}
+.bi-grid .bi-card:nth-child(2) .bi-trend rect {
+  fill: var(--h-cust);
+}
+.bi-periods .btn[aria-pressed='true'] {
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+/* Staff & team table: calm header, soft rows, overdue stands out. */
+.home-section .tk-table-wrap {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.home-section .tk-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+}
+.home-section .tk-table thead th {
+  padding: 10px 12px;
+  border: 0;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.home-section .tk-table tbody th,
+.home-section .tk-table tbody td {
+  padding: 11px 12px;
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.home-section .tk-table tbody tr:hover {
+  background: var(--surface-2);
+}
+.home-section .tk-table td.tk-bad {
+  color: var(--danger);
+  font-weight: 800;
+}
+.home-section .tk-caption {
+  padding: 0 2px 8px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+/* The two hero cards and the stock tiles rise in once on load (they are not redrawn by the 60-second refresh). */
+@media (prefers-reduced-motion: no-preference) {
+  .home-section .home-kpis .kpi,
+  .home-stock-chip {
+    animation: home-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .home-section .home-kpis .kpi:nth-child(2),
+  .home-stock-chip:nth-child(2) {
+    animation-delay: 0.07s;
+  }
+}
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
