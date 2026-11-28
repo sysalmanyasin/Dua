@@ -6,7 +6,7 @@
 
 <!-- repo-facts -->
 - Migration files: 143
-- Database test files: 129
+- Database test files: 132
 - Registered modules: 15
 - Edge Functions: 9
 <!-- /repo-facts -->
@@ -26,7 +26,7 @@ Fifteen modules are registered in `js/modules/index.js` and their automated test
 ## 2. Implemented but not fully tested
 
 - **Edge Function handlers** all have handler tests against fake Supabase, Dropbox and ntfy clients (`tests/unit/edge-*.test.js`). They prove each handler's own checks, not a real Supabase Auth round trip, real Dropbox, real ntfy or real Firebase delivery. `notify-push` delivery to Firebase itself is not covered (only its secret gate).
-- **Invoice Desk:** domain tests, database tests for the save and product functions (`1000`) and for integrity (`1001`, `1002`, `1003`); no page or end-to-end tests; no physical-printer check; KI-2 open.
+- **Invoice Desk:** domain, database (`1000`-`1003`) and page tests (Create, History, Products); no browser end-to-end test; no physical-printer check; KI-2 and KI-11 open, KI-12 awaits an owner decision.
 - **Tasks:** 7 routes, 3 unit-test files.
 - **Workspace:** editor and sheets are tested in jsdom only.
 - **Closing, Audit, Inventory, Emergency Billing, STR, Manager:** automated tests pass; owner/device acceptance remains, and some migrations have no test of their own (see `docs/KNOWN_ISSUES.md`).
@@ -43,7 +43,7 @@ Fifteen modules are registered in `js/modules/index.js` and their automated test
 
 ## 4. Known defects
 
-See `docs/KNOWN_ISSUES.md`: KI-2 (malformed amount in words below one rupee), KI-9 (two retired Edge Functions still deployed live), and the release-path risks KI-3 to KI-8 and KI-10. KI-1 (five functions callable by the visitor role) was closed on 28 Nov by migrations `1004` and `1405`.
+See `docs/KNOWN_ISSUES.md`: KI-2 (malformed amount in words below one rupee), KI-11 (Invoice Desk live total does not update while typing), KI-12 (question: editing an inactive product reactivates it), KI-9 (two retired Edge Functions still deployed live), and the release-path risks KI-3 to KI-8 and KI-10. KI-1 (five functions callable by the visitor role) was closed on 28 Nov by migrations `1004` and `1405`.
 
 ## 5. Future roadmap
 
@@ -56,10 +56,10 @@ Run on this branch at the merged tip of `main` (see `docs/AUDIT_0_BASELINE.md` f
 | Check | Result |
 |---|---|
 | `npm run lint`, `format:check`, `check:secrets`, `check:vendor` | pass |
-| `npm test` | pass: 208 files, 3,751 tests (197 files and 3,514 tests at the first baseline) |
-| `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 141 migrations, 128 test files, 3,480 `pass:` lines and 1,229 refusal checks (`pass (...)`), 0 FAIL/ERROR (3,209 `pass:` lines at the first baseline) |
-| `deno check` (8 functions), `actionlint`, `build:sw` (no drift) | pass |
-| `npm run test:coverage` | 88.0% statements, 86.7% branches, 88.2% functions, 88.0% lines over `js/**` and `supabase/functions/**/*.ts` (v8; not a quality gate) |
+| `npm test` | pass: 215 files, 3,865 tests (197 files and 3,514 tests at the first baseline) |
+| `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 143 migrations, 132 test files, 3,710 `pass:` lines and 1,275 refusal checks (`pass (...)`), 0 FAIL/ERROR (3,209 `pass:` lines at the first baseline) |
+| `deno check` (9 functions), `actionlint`, `build:sw` (no drift) | pass |
+| `npm run test:coverage` | 89.5% statements, 86.8% branches, 88.3% functions, 89.5% lines over `js/**` and `supabase/functions/**/*.ts` (v8; not a quality gate) |
 
 Not run or not verifiable here: Gradle unit tests and APK build, live Supabase state, real devices, Gmail, Drive restore, owner acceptance.
 
