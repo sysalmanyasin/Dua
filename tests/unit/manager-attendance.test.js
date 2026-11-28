@@ -219,6 +219,13 @@ const api = {
   setAuto: vi.fn(),
   health: vi.fn(),
   gaps: vi.fn(),
+  phones: vi.fn(),
+  enrolCreate: vi.fn(),
+  enrolCancel: vi.fn(),
+  deviceRevoke: vi.fn(),
+  setIos: vi.fn(),
+  journal: vi.fn(),
+  enrolPageReady: vi.fn(),
   autoSupported: vi.fn(),
   autoStatus: vi.fn(),
   syncPlaces: vi.fn(),
@@ -260,6 +267,8 @@ beforeEach(() => {
   api.summary.mockResolvedValue({ rows: [] });
   api.health.mockResolvedValue({ auto_enabled: false, people: [] });
   api.gaps.mockResolvedValue([]);
+  api.phones.mockResolvedValue({ auto_enabled: false, people: [] });
+  api.enrolPageReady.mockReturnValue(false);
   api.setup.mockResolvedValue({ config: { max_accuracy_m: 100, require_app: true, stable_seconds: 120 }, sites: [] });
 });
 afterEach(() => {

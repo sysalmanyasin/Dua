@@ -36,6 +36,7 @@ import {
   validateStable,
   workedText,
 } from '../domain/attendance.js';
+import { createIphoneCard } from './attendanceIphone.js';
 import { askReason, errorCard, loadingCard, newKey, openDialog, toast } from './parts.js';
 
 export async function mount(el, { ctx } = {}) {
@@ -48,6 +49,7 @@ export async function mount(el, { ctx } = {}) {
     records: null,
     week: null,
     health: null,
+    phones: null,
     gaps: [],
     auto: null,
     autoBusy: false,
@@ -102,6 +104,14 @@ export async function mount(el, { ctx } = {}) {
         );
       }
       if (can.view || can.manage) jobs.push(api.setup().then((v) => (state.setup = v)));
+      // The iPhone card is optional: if the list cannot be read the rest of the page still works.
+      if (can.view || can.manage)
+        jobs.push(
+          api.phones().then(
+            (v) => (state.phones = v),
+            () => (state.phones = null),
+          ),
+        );
       await Promise.all(jobs);
       state.error = false;
     } catch {
@@ -591,6 +601,8 @@ export async function mount(el, { ctx } = {}) {
     load();
   }
 
+  const iphone = createIphoneCard({ api, state, can, reload: () => load() });
+
   function paint() {
     if (state.error) return render(el, errorCard('attendance'));
     if (can.checkIn && !state.me) return render(el, loadingCard());
@@ -599,8 +611,8 @@ export async function mount(el, { ctx } = {}) {
       html`${hero({ label: 'Manager', title: 'Attendance', sub: 'Your arrival and leaving at the pharmacy. The server checks where you are.' })}
       ${can.checkIn && state.me ? checkInCard() : ''} ${can.checkIn && state.auto ? autoCard() : ''}
       ${can.checkIn && state.mine ? historyCard() : ''} ${can.view && state.health ? peopleCard() : ''}
-      ${can.view && state.records ? dayCard() : ''} ${can.view && state.week ? weekCard() : ''}
-      ${(can.view || can.manage) && state.setup ? setupCard() : ''}`,
+      ${(can.view || can.manage) && state.phones ? iphone.card() : ''} ${can.view && state.records ? dayCard() : ''}
+      ${can.view && state.week ? weekCard() : ''} ${(can.view || can.manage) && state.setup ? setupCard() : ''}`,
     );
   }
 
@@ -608,6 +620,7 @@ export async function mount(el, { ctx } = {}) {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const a = b.dataset.act;
+    if (iphone.act(a, b, el)) return;
     if (a === 'punch') punch();
     else if (a === 'add-site') siteDialog(null);
     else if (a === 'edit-site') siteDialog(state.setup.sites.find((s) => s.id === b.dataset.id) ?? null);
