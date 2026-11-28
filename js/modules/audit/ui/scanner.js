@@ -1,8 +1,10 @@
 // The camera scanner: a full-screen dialog that reads one barcode and hands it to the caller.
-// Typing a barcode is always possible (a refused camera, a damaged label, a keyboard scanner). The camera stops the moment the
-// dialog closes, the page is hidden, or nothing was read for a while, so it never drains a phone left on a counter.
+// Inside the Dua Android app it opens Google's own scanner (core/googleScan.js); everywhere else, and whenever Google's scanner cannot run,
+// it uses the web camera below. Typing a barcode is always possible (a refused camera, a damaged label, a keyboard scanner).
+// The camera stops the moment the dialog closes, the page is hidden, or nothing was read for a while, so it never drains a phone left on a counter.
+import { googleScan, googleScannerReady } from '../../../core/googleScan.js';
 import { html, render } from '../../../shared/html.js';
-import { cleanBarcode, createReadGate, guessType, isValidBarcode } from '../domain/barcode.js';
+import { cleanBarcode, createReadGate, guessType, isValidBarcode, normalizeFormat } from '../domain/barcode.js';
 import { clampZoom, analyzeGray, createGuide, rgbaToGray, zoomRange } from '../domain/scanQuality.js';
 import { chooseEngine } from './scanEngine.js';
 
@@ -48,6 +50,7 @@ export function openScanner({
   let timer = null;
   let idleTimer = null;
   let closed = false;
+  let googleOff = false; // Google's scanner failed once: the web camera is used for the rest of this dialog
   let canvas = null;
   let thumb = null;
   const guide = createGuide();
@@ -85,6 +88,7 @@ export function openScanner({
         <p class="aud-scan-status" role="status" aria-live="polite">${state.message || hint}</p>
         <div class="aud-actions">
           ${state.phase === 'paused' ? html`<button type="button" class="btn btn-primary btn-sm" data-s="resume">Keep scanning</button>` : ''}
+          ${state.phase === 'stopped' ? html`<button type="button" class="btn btn-primary btn-sm" data-s="resume">Scan again</button>` : ''}
           ${state.canTorch ? html`<button type="button" class="btn btn-ghost btn-sm" data-s="torch" aria-pressed="${state.torch ? 'true' : 'false'}">${state.torch ? 'Light off' : 'Light on'}</button>` : ''}
         </div>
         ${
@@ -119,7 +123,7 @@ export function openScanner({
       </div>`,
     );
     const slot = host.querySelector('[data-view]');
-    if (slot && state.phase !== 'denied' && state.phase !== 'unavailable') slot.append(video);
+    if (slot && !['denied', 'unavailable', 'google', 'stopped'].includes(state.phase)) slot.append(video);
     if (keep) host.querySelector(`[data-s="${keep}"]`)?.focus();
   }
 
@@ -283,7 +287,40 @@ export function openScanner({
     if (range && (await apply({ zoom: range.value }))) state.zoom = range;
   }
 
+  // Inside the app: Google's scanner. It has its own screen on top of Dua, so there is no camera, timer or frame check to run here.
+  async function startGoogle() {
+    state.phase = 'google';
+    state.message = 'Opening the Google scanner…';
+    draw();
+    try {
+      const hit = await (deps.googleScan ?? googleScan)(win);
+      if (closed) return;
+      if (!hit) {
+        state.phase = 'stopped';
+        state.message = 'Scanning stopped.';
+        return draw();
+      }
+      const code = cleanBarcode(hit.code);
+      if (!isValidBarcode(code)) {
+        state.phase = 'stopped';
+        state.message = 'That code cannot be used here. Scan again, or type the barcode below.';
+        return draw();
+      }
+      await accept({ code, format: normalizeFormat(hit.format) });
+      if (continuous && !closed) void startGoogle();
+    } catch {
+      if (closed) return;
+      googleOff = true; // the scanner could not run: carry on with the web camera instead
+      void startCamera();
+    }
+  }
+
   async function startCamera() {
+    if (!googleOff && (await (deps.googleScannerReady ?? googleScannerReady)(win))) {
+      if (closed) return;
+      return startGoogle();
+    }
+    if (closed) return;
     const md = deps.mediaDevices ?? win.navigator?.mediaDevices;
     if (!md?.getUserMedia) {
       state.phase = 'unavailable';
@@ -337,7 +374,7 @@ export function openScanner({
   }
 
   const onVisibility = () => {
-    if (closed) return;
+    if (closed || state.phase === 'google' || state.phase === 'stopped') return; // Google's scanner covers the page on purpose; do not restart it when we are back
     if (doc.hidden) {
       stopCamera();
       state.phase = 'paused';

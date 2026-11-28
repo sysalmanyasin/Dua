@@ -1,6 +1,12 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 28 Nov — Android app: Google's barcode scanner for audit counting (new APK needed)
+- Inside the Dua app the audit scanner (counting and Barcode centre) now opens **Google's scanner** (ML Kit code scanner via `@capacitor-mlkit/barcode-scanning` 8.2.2). In a browser, or if Google's scanner cannot run, the web camera is used as before. No camera permission is added; Google Play services is asked for the scanner module at install (`barcode_ui`).
+- A code from Google's scanner is cleaned and checked like a typed one; a scan still only finds an item and never adds a quantity. Closing Google's scanner leaves the dialog open with *Scan again*.
+- **Web:** `js/core/googleScan.js` (new), `audit/ui/scanner.js`, `sw.js` list. **Shell:** `android-app/package.json` and lock, manifest meta-data, `scripts/check-shell.mjs` (plugin pinned, manifest module, no CAMERA permission, the plugin methods and formats the web code uses exist). **Tests:** `google-scan` (9) and 7 new in `audit-scanner`. Whole suite and `npm run verify` pass.
+- **Not compiled or seen on a phone in this change:** the Android build runs in GitHub Actions. Phone test in `docs/ANDROID_ARCHITECTURE.md` section 6b.
+
 ## 28 Nov — iPhone attendance, Phase 2: the database and Edge Functions (migration `1406`, NOT applied, NOT deployed)
 - Same system as Android: an iPhone (Apple Shortcuts, Arrive / Leave automations) sends its events to the same `attendance-event` function and the same decision function. `app_devices.platform` now allows `ios_shortcuts`; one active iPhone per person; enrolling an iPhone retires the person's Android attendance key, and the Android app cannot enrol while an iPhone is active.
 - **Enrolment:** the owner makes a one-time, 15-minute code for ONE chosen employee (only its hash is stored; it is shown once). The setup shortcut shows the employee's first name (`peek`), then swaps the code for a device id and secret (`consume`, new Edge Function `attendance-enrol`). The employee is always found from the device; no request carries an employee id.
