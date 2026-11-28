@@ -117,7 +117,7 @@ export async function mount(el, { ctx, modules = [] }) {
     perms.includes('inventory.view') ? inventoryCover().catch(() => null) : null,
   ]);
 
-  const stock = buildStockCards(stockData);
+  const stock = buildStockCards(stockData).filter((card) => card.id === 'stock' || card.id === 'negative'); // reorder, not selling and excess live in Inventory
   const showOps = perms.includes('ops.view'); // Owner only: Action Centre, Business Intelligence and Recent Activity
   const showStaff = !showOps && (perms.includes('payroll.view_own') || perms.includes('closing.enter_own')); // own payroll and own work, read only
   const showMyTasks = !showOps && perms.includes('tasks.view_own'); // My Work Snapshot and My Tasks (Task Master)
@@ -125,52 +125,51 @@ export async function mount(el, { ctx, modules = [] }) {
   const showTeam = showOps && perms.includes('tasks.manage'); // Owner: Staff & Team
   const allKpis = buildKpis(summary, perms);
   const goal = allKpis.find((k) => k.id === 'target');
-  const kpis = allKpis.filter((k) => k.id !== 'target').map((k) => (k.id === 'mtd' && goal ? { ...k, goal } : k));
+  const kpis = allKpis.filter((k) => k.id !== 'target' && k.id !== 'customers').map((k) => (k.id === 'mtd' && goal ? { ...k, goal } : k));
   const attention = buildAttention(summary, perms, hour, alerts);
   const hasAttentionContext = Boolean(summary?.sales || summary?.checklist || alerts);
   const n = attention.length;
 
-  // One "Needs attention" block. For the owner the Action Centre is drawn inside it, so there is a single list of things to do.
+  // One "Needs attention" block, collapsed until opened. For the owner the Action Centre is drawn inside it. The badge on the closed
+  // block carries the total (and how many are critical) so nothing urgent is hidden.
   const priority =
     showOps || hasAttentionContext
-      ? html`<section class="home-section home-priority" aria-label="Needs attention">
-          <div class="home-section-head">
-            <h2>Needs attention</h2>
+      ? html`<details class="home-priority" id="home-priority">
+          <summary>
+            <span>Needs attention</span>
+            <span id="home-attn-count" class="home-count ${n ? 'is-warn' : showOps ? '' : 'is-ok'}"
+              >${n ? `${n} item${n === 1 ? '' : 's'}` : showOps ? '' : 'All clear'}</span
+            >
+          </summary>
+          <div class="home-priority-body">
             ${
-              showOps
-                ? n
-                  ? html`<span class="home-count is-warn">${n} item${n === 1 ? '' : 's'}</span>`
-                  : ''
-                : html`<span class="home-count ${n ? 'is-warn' : 'is-ok'}">${n ? `${n} item${n === 1 ? '' : 's'}` : 'All clear'}</span>`
+              n
+                ? html`<div class="home-attention-list">
+                    ${attention.map(
+                      (item) =>
+                        html`<div class="home-attention-row">
+                          <span class="home-attention-dot"></span>
+                          <span>${item.text}</span>
+                          ${
+                            item.action
+                              ? html`<a
+                                  class="btn btn-sm"
+                                  href="${item.action.href}"
+                                  ${item.action.handoff ? html`data-handoff="${item.action.handoff}"` : ''}
+                                  >${item.action.label}</a
+                                >`
+                              : ''
+                          }
+                        </div>`,
+                    )}
+                  </div>`
+                : showOps
+                  ? ''
+                  : html`<p class="home-clear">✓ No outstanding items were reported.</p>`
             }
+            ${showOps ? html`<div id="home-ops-actions"></div>` : ''}
           </div>
-          ${
-            n
-              ? html`<div class="home-attention-list">
-                  ${attention.map(
-                    (item) =>
-                      html`<div class="home-attention-row">
-                        <span class="home-attention-dot"></span>
-                        <span>${item.text}</span>
-                        ${
-                          item.action
-                            ? html`<a
-                                class="btn btn-sm"
-                                href="${item.action.href}"
-                                ${item.action.handoff ? html`data-handoff="${item.action.handoff}"` : ''}
-                                >${item.action.label}</a
-                              >`
-                            : ''
-                        }
-                      </div>`,
-                  )}
-                </div>`
-              : showOps
-                ? ''
-                : html`<p class="home-clear">✓ No outstanding items were reported.</p>`
-          }
-          ${showOps ? html`<div id="home-ops-actions"></div>` : ''}
-        </section>`
+        </details>`
       : '';
 
   const numbers = kpis.length
@@ -187,8 +186,9 @@ export async function mount(el, { ctx, modules = [] }) {
 
   const messages = showMessages ? html`<div id="home-messages"></div>` : '';
 
-  const ownerBody = html`${priority}${numbers}${stockRow}
+  const ownerBody = html`${priority}
     <div id="home-closing-summary"></div>
+    ${numbers}${stockRow}
     <div id="home-ops-bi"></div>
     ${messages}${showTeam ? html`<div id="home-team"></div>` : ''}${fold('Recent activity', 'home-ops-activity')}`;
 
@@ -247,6 +247,21 @@ export async function mount(el, { ctx, modules = [] }) {
           </div>`
         : html`<p class="home-empty">Pin the pages you use most. Your favourites stay on this device.</p>`,
     );
+  }
+
+  // The closed "Needs attention" block shows the real total: its own rows plus the Action Centre's issues as they load or change.
+  const badge = el.querySelector('#home-attn-count');
+  const actionHost = el.querySelector('#home-ops-actions');
+  if (badge && actionHost) {
+    const update = () => {
+      const issues = actionHost.querySelectorAll('.ops-issue').length;
+      const critical = actionHost.querySelectorAll('.ops-sev-critical').length;
+      const total = n + issues;
+      badge.textContent = total ? `${total} item${total === 1 ? '' : 's'}${critical ? ` · ${critical} critical` : ''}` : 'All clear';
+      badge.className = `home-count ${critical ? 'is-bad' : total ? 'is-warn' : 'is-ok'}`;
+    };
+    new MutationObserver(update).observe(actionHost, { childList: true, subtree: true });
+    update();
   }
 
   // One Refresh for the whole page: it presses each section's own (hidden) refresh button.
