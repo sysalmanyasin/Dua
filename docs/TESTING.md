@@ -9,7 +9,7 @@
 | Lint | `npm run lint` | pass |
 | Formatting | `npm run format:check` | pass (`.md`, `.ts`, `.sql`, `android-app/` are excluded by `.prettierignore`) |
 | Unit and page tests | `npm test` | pass: 208 files, 3,751 tests (197 files and 3,514 tests at the first baseline); no `.skip`, `.only` or `.todo` |
-| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 141 migrations applied to an empty database, 128 test files, 3,480 `pass:` lines and 1,229 refusal checks (`pass (...)`), 0 FAIL/ERROR |
+| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 141 migrations applied to an empty database, 131 test files, 3,583 `pass:` lines and 1,275 refusal checks (`pass (...)`), 0 FAIL/ERROR |
 | Edge Function types | `deno check --no-lock <fn>/index.ts` for all 8 | pass |
 | Edge Function handlers | `tests/unit/edge-*.test.js` | All 8 handlers, against fake Supabase, Dropbox and ntfy clients. Not covered: real Auth, real Dropbox/ntfy, Firebase delivery in `notify-push` |
 | Workflow lint | `actionlint` | pass |
@@ -28,7 +28,7 @@ A passing jsdom or local PostgreSQL test proves only its own scope. It does not 
 | Front-end unit and page tests | `npm test`; `tests/unit/` | Domain calculations, parsing, permission registry, page interactions in jsdom, save/retry/conflict, view-only states, print/copy and Gmail dialogs |
 | Repository checks | `npm run lint`, `npm run format:check`, `npm run check:secrets`, `npm run check:vendor` | Style, unsafe DOM patterns, secret leakage and vendored-file hashes |
 | Combined repository verification | `npm run verify` | Runs the repository's configured app checks |
-| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 141 migrations applied to an empty database, 128 test files, 3,480 `pass:` lines and 1,229 refusal checks (`pass (...)`), 0 FAIL/ERROR |
+| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 141 migrations applied to an empty database, 131 test files, 3,583 `pass:` lines and 1,275 refusal checks (`pass (...)`), 0 FAIL/ERROR |
 | Edge Function checks | CI Deno checks in `.github/workflows/ci.yml` (all 8 functions) and handler tests `tests/unit/edge-*.test.js` | Types; for every function the handler's real code path against fake clients (`tests/helpers/edgeHarness.js`) |
 | Whole-database invariants | `supabase/tests/0999_global_exposure_test.sql` | Every public table has RLS; every SECURITY DEFINER function pins `search_path`; the visitor role runs no function at all (strict since KI-1 was closed) |
 | Workflow lint | CI actionlint step | Checks GitHub Actions workflow syntax |
@@ -82,7 +82,7 @@ These statements come from module progress records. Before production changes, q
 - Emergency Billing real-device and real-printer acceptance (owner checklist in `docs/modules/ebill-phase6.md` section 3) and live granting of `ebill.*` rights.
 - Workspace Notes real-phone and two-account acceptance: accepted by the owner after live testing (21 Nov 2026, reported in chat). Automated tests remain jsdom only.
 - Playwright browser end-to-end automation and Sentry production monitoring.
-- Database tests for the migrations listed in `docs/KNOWN_ISSUES.md` (`0215`, `0413`, `0419` have objects no test touches); Invoice Desk page tests; real-service handler tests.
+- Database tests for the migrations listed in `docs/KNOWN_ISSUES.md` (each now has its objects touched by a test; remaining limits are in the test files); Invoice Desk browser end-to-end and printer checks; real-service handler tests.
 - PostgreSQL 17 (the live version per older documents); the suite runs on 16 (KI-7).
 
 A passing jsdom or local PostgreSQL test proves only its test scope. It does not prove real-device usability, Google integration, production restore, or every live permission path.
