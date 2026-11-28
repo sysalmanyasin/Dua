@@ -1,0 +1,77 @@
+// In-cell editing in a real Chromium: desktop (mouse + keyboard) and a 390 px phone (touch). Screenshots go to /tmp/shots.
+const { chromium } = require('playwright'); const { spawn } = require('node:child_process');
+(async () => {
+  const srv = spawn('node', [__dirname + '/server.mjs'], { stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
+  const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-gpu'] });
+  const out = {};
+  const rect = (page, sel) => page.evaluate((s) => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }, sel);
+  const label = (page) => page.locator('.ws-formula-label').textContent();
+  const active = (page) => page.evaluate(() => (document.activeElement && (document.activeElement.className || document.activeElement.tagName)) + '');
+  const cell = (page, r, c) => page.locator(`.ws-cell[data-row="${r}"][data-col="${c}"]`);
+  const shown = (page, r, c) => cell(page, r, c).textContent();
+  const inCellOpen = (page) => page.evaluate(() => { const n = document.querySelector('.ws-incell'); return !!n && !n.hidden; });
+
+  // ───── desktop ─────
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    await page.goto('http://localhost:8765/'); await page.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
+    const d = {};
+    await cell(page, 5, 0).click(); d.afterClick = { label: await label(page), open: await inCellOpen(page), active: await active(page) };
+    await page.keyboard.type('Hi'); // type on the selected cell: opens the editor with the letters
+    d.typing = { open: await inCellOpen(page), value: await page.locator('.ws-incell').inputValue(), bar: await page.locator('.ws-edit-input').inputValue(), active: await active(page) };
+    d.positionMatchesCell = { box: await rect(page, '.ws-incell'), cell: await rect(page, '.ws-cell.is-selected') };
+    await page.screenshot({ path: '/tmp/shots/30-desktop-typing.png' });
+    await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+    d.afterEnter = { label: await label(page), open: await inCellOpen(page), active: await active(page), a6: await shown(page, 5, 0) };
+    await page.keyboard.type('x'); await page.keyboard.press('Tab'); await page.waitForTimeout(500);
+    d.afterTab = { label: await label(page), a7: await shown(page, 6, 0) };
+    await page.keyboard.type('y'); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500);
+    d.afterArrowDown = { label: await label(page), b7: await shown(page, 6, 1) };
+    await page.keyboard.type('zz'); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    d.afterEscape = { open: await inCellOpen(page), active: await active(page), b8: await shown(page, 7, 1) };
+    await page.keyboard.press('F2'); d.f2 = { open: await inCellOpen(page) };
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Delete'); await page.waitForTimeout(500); d.afterDelete = { b8: await shown(page, 7, 1), label: await label(page) };
+    // a long text grows the box to the right, and stays inside the grid
+    await cell(page, 9, 1).click(); await page.keyboard.type('A long piece of text that is wider than its column ' .repeat(3));
+    d.longDebug = await page.evaluate(() => { const n = document.querySelector('.ws-incell'); return { len: n.value.length, style: n.getAttribute('style'), sw: n.scrollWidth, cw: n.clientWidth }; });
+    d.longText = { box: await rect(page, '.ws-incell'), cell: await rect(page, '.ws-cell.is-selected'), grid: await rect(page, '.ws-grid') };
+    await page.screenshot({ path: '/tmp/shots/31-desktop-long.png' });
+    await page.keyboard.press('Escape');
+    // formula typed in the cell
+    await cell(page, 1, 3).click(); await page.keyboard.type('=A2+1'); await page.keyboard.press('Enter'); await page.waitForTimeout(1000);
+    d.formula = { d2: await shown(page, 1, 3), bar: null };
+    // scrolling while editing: the box leaves with its cell
+    await cell(page, 12, 0).click(); await page.keyboard.type('scroll');
+    await page.locator('.ws-grid-scroll').evaluate((n) => { n.scrollTop = 900; }); await page.waitForTimeout(300);
+    d.scrolledAway = { open: await inCellOpen(page) };
+    await page.locator('.ws-grid-scroll').evaluate((n) => { n.scrollTop = 0; }); await page.waitForTimeout(300);
+    d.scrolledBack = { open: await inCellOpen(page), value: await page.locator('.ws-incell').inputValue(), box: await rect(page, '.ws-incell'), cell: await rect(page, '.ws-cell.is-selected') };
+    await page.keyboard.press('Escape');
+    // clicking another cell while editing saves first
+    await cell(page, 14, 0).click(); await page.keyboard.type('moved'); await cell(page, 15, 0).click(); await page.waitForTimeout(500);
+    d.clickAway = { label: await label(page), a15: await shown(page, 14, 0), open: await inCellOpen(page) };
+    d.errors = await page.evaluate(() => window.__errors);
+    out.desktop = d; await ctx.close();
+  }
+  // ───── phone ─────
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const page = await ctx.newPage();
+    await page.goto('http://localhost:8765/'); await page.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
+    const p = {};
+    p.coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+    await cell(page, 5, 0).tap(); p.afterFirstTap = { open: await inCellOpen(page), label: await label(page) };
+    await cell(page, 5, 0).tap(); p.afterSecondTap = { open: await inCellOpen(page), active: await active(page) };
+    await page.keyboard.type('phone'); await page.screenshot({ path: '/tmp/shots/32-phone-editing.png' });
+    await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+    p.afterEnter = { label: await label(page), a6: await shown(page, 5, 0), open: await inCellOpen(page), active: await active(page) };
+    await page.keyboard.type('next'); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+    p.second = { label: await label(page), a7: await shown(page, 6, 0), open: await inCellOpen(page) };
+    p.errors = await page.evaluate(() => window.__errors);
+    out.phone = p; await ctx.close();
+  }
+  console.log(JSON.stringify(out, null, 1));
+  await browser.close(); srv.kill();
+})().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

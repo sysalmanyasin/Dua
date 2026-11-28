@@ -27,10 +27,11 @@ const shorten = (t) => ([...t].length > 80 ? `${[...t].slice(0, 80).join('')}…
 // deps: getSheet() -> the sheet shown; getHeadSeq() -> how far the local copy is current; sender -> createOperationSender;
 // canEdit() -> boolean; refresh() -> pulls and redraws (async); notify(text) -> a message for the screen;
 // blocked() -> a reason a NEW save cannot start now (a sheet change is still waiting in the shared sender), or '';
-// afterEnter() -> called after Enter saved the cell (the screen moves down one row).
+// getInCell() -> the text box laid over the selected cell (gridView's inCell), or null;
+// afterMove(dir) -> called after Enter, Tab or an arrow saved the cell: the screen moves the selection ('down', 'up', 'right', 'left').
 export function createCellEditor(
   bar,
-  { getSheet, getHeadSeq, sender, canEdit, refresh, notify = () => {}, blocked = () => '', afterEnter = () => {} },
+  { getSheet, getHeadSeq, sender, canEdit, refresh, notify = () => {}, blocked = () => '', afterMove = () => {}, getInCell = () => null },
 ) {
   bar.classList.add('ws-formula');
   const label = make('span', 'ws-formula-label', bar, '—');
@@ -95,12 +96,15 @@ export function createCellEditor(
       result.hidden = true;
       choice.hidden = true;
       box.rows = 1;
+      syncInCell();
       return;
     }
     label.textContent = cell.label;
     box.disabled = false;
     box.placeholder = '';
     box.readOnly = !ed.editable || ed.locked || ed.busy || ed.conflict !== null;
+    // typed in the cell over the grid: the bar follows (never while the bar itself is being typed in: that would move the caret)
+    if (box.value !== ed.draft && document.activeElement !== box) box.value = ed.draft;
     box.rows = Math.min(Math.max(box.value.split('\n').length, 1), 4);
     // in a conflict the choice buttons below replace Save and Cancel
     const showActions = ed.editable && (dirty() || ed.locked || ed.conflict !== null) && ed.conflict?.kind !== 'cell';
@@ -116,12 +120,26 @@ export function createCellEditor(
     choice.hidden = ed.conflict === null || ed.conflict.kind !== 'cell';
     mine.disabled = ed.busy;
     theirs.disabled = ed.busy;
+    syncInCell();
   }
+
+  // The box over the cell and the bar show ONE draft. Whichever is not being typed in follows the other.
+  function syncInCell() {
+    const ic = getInCell();
+    if (!ic?.isOpen()) return;
+    if (!ed) return ic.close({ focusGrid: false });
+    ic.el.readOnly = !ed.editable || ed.locked || ed.busy || ed.conflict !== null;
+    if (ic.el.value !== ed.draft) ic.el.value = ed.draft;
+    ic.fit();
+  }
+
+  const closeIn = (focusGrid = false) => getInCell()?.close({ focusGrid });
 
   // The screen tells the editor which cell is selected (info = null for none). Returns false when it must stay on the cell
   // being edited because there is unsaved text.
   function select(info) {
     const same = info && cell && info.rowId === cell.rowId && info.colId === cell.colId;
+    if (!same && !unsaved()) closeIn(false);
     if (unsaved() && !same) {
       if (info) return false;
       const lost = ed.draft;
@@ -199,6 +217,7 @@ export function createCellEditor(
       ed.locked = false;
       if (outcome === 'applied') {
         ed = null;
+        closeIn(false);
         await refresh(); // pulls the person's own change like anyone else's and redraws (which re-selects this cell)
         if (ed === null && cell) {
           begin();
@@ -207,6 +226,7 @@ export function createCellEditor(
         return true;
       }
       if (outcome === 'conflict') {
+        closeIn(false); // the bar shows what happened and the choices
         const kind = res.conflicts?.[0]?.kind ?? 'cell';
         await refresh(); // brings in what the other person did
         if (!ed) return false; // the cell is gone: select() already told the person and kept their text in the message
@@ -231,17 +251,20 @@ export function createCellEditor(
         paint();
         return false;
       }
+      closeIn(false);
       ed.message = res.reason ?? 'The change was not accepted.';
       paint();
       return false;
     }
     if (r.status === 'offline') {
+      closeIn(false);
       ed.locked = true; // the same change is resent when the person taps Try again
       ed.message = 'You seem to be offline, so your change is not saved yet. Try again when you are back online.';
       paint();
       return false;
     }
     sender.takeRefused();
+    closeIn(false);
     ed.locked = false;
     ed.message = r.error?.message ?? 'Your change was not saved.';
     paint();
@@ -251,18 +274,50 @@ export function createCellEditor(
   // True when there is typed text that can be saved right now (moving to another cell saves it, as in Excel).
   const canCommit = () => ed !== null && ed.editable && dirty() && !ed.locked && ed.conflict === null && !ed.busy;
 
-  // Puts the cursor in the box (the keyboard opens on a phone). `replaceWith` starts the text afresh: typing on a
-  // selected cell replaces what it held.
-  function focusBox(replaceWith) {
+  // Puts the cursor in the BAR (used when the cell cannot be edited, or has a message or a choice to show).
+  function focusBox() {
     if (!cell || !ed) return;
-    if (replaceWith !== undefined && ed.editable && !ed.locked && !ed.busy && ed.conflict === null) {
-      ed.draft = replaceWith;
-      ed.message = '';
-      box.value = replaceWith;
-    }
     paint();
     box.focus();
     if (!box.readOnly) box.setSelectionRange(box.value.length, box.value.length);
+  }
+
+  // Starts editing IN the cell, as a spreadsheet does (tap the selected cell again, F2, Enter, or just type). `replaceWith`
+  // starts the text afresh: typing on a selected cell replaces what it held. A cell that cannot be edited right now (read-only,
+  // a change waiting to be sent, a conflict) puts the cursor in the bar instead, where the reason and the buttons are.
+  function startInCell(replaceWith) {
+    const ic = getInCell();
+    if (!cell || !ed) return;
+    if (!ic || !ed.editable || ed.locked || ed.busy || ed.conflict !== null) return focusBox();
+    if (replaceWith !== undefined) {
+      ed.draft = replaceWith;
+      ed.message = '';
+    }
+    ic.open(ed.draft);
+    paint(); // after opening: the box takes over the editor's state (read-only or not)
+    return undefined;
+  }
+
+  // Saves what was typed (if anything), then asks the screen to move the selection.
+  async function commitAndMove(dir) {
+    if (!ed) return;
+    if (!dirty() && !ed.locked) {
+      closeIn(false);
+      afterMove(dir);
+      return;
+    }
+    if (await doSave()) afterMove(dir);
+  }
+
+  // Delete empties the selected cell.
+  function clearCell() {
+    if (!ed || !ed.editable || ed.locked || ed.busy || ed.conflict !== null) return focusBox();
+    if (ed.original === '') return undefined;
+    ed.draft = '';
+    ed.message = '';
+    paint();
+    doSave();
+    return undefined;
   }
 
   function doCancel() {
@@ -274,6 +329,7 @@ export function createCellEditor(
     }
     ed = null;
     begin();
+    closeIn(true);
     paint();
   }
 
@@ -291,13 +347,41 @@ export function createCellEditor(
     ed.message = '';
     paint();
   });
+  // The box over the cell: wired once, when the screen has created it.
+  let wired = false;
+  function wireInCell() {
+    const ic = getInCell();
+    if (wired || !ic) return;
+    wired = true;
+    ic.el.addEventListener('input', () => {
+      if (!ed) return;
+      ed.draft = norm(ic.el.value);
+      ed.message = '';
+      paint();
+    });
+    ic.el.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.isComposing) return;
+      const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+      if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        commitAndMove('down');
+      } else if (e.key === 'Tab' && plain) {
+        e.preventDefault();
+        commitAndMove(e.shiftKey ? 'left' : 'right');
+      } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && plain && !e.shiftKey) {
+        e.preventDefault();
+        commitAndMove(e.key === 'ArrowDown' ? 'down' : 'up');
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        doCancel();
+      }
+    });
+  }
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
-      if (!dirty() && !ed?.locked) return afterEnter(); // nothing typed: Enter just moves down
-      doSave().then((ok) => {
-        if (ok) afterEnter();
-      });
+      commitAndMove('down');
     } else if (e.key === 'Escape' && ed && ed.editable) {
       e.preventDefault();
       doCancel();
@@ -319,6 +403,12 @@ export function createCellEditor(
     hasUnsaved: unsaved,
     canCommit,
     commit: () => (canCommit() ? doSave() : Promise.resolve(false)),
+    // startInCell(text?) edits in the cell; focus() puts the cursor in the bar.
+    startInCell: (text) => {
+      wireInCell();
+      return startInCell(text);
+    },
+    clear: clearCell,
     focus: focusBox,
     where: () => cell?.label ?? '',
     cell: () => (cell ? { ...cell } : null),
