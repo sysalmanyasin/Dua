@@ -1,5 +1,6 @@
 // The grid itself: a scrolling area that draws only the rows and columns on screen (a sheet can hold 10,000 rows and 100
-// columns). Read-only: tap or arrow keys select a cell, nothing is edited here.
+// columns). Tap or arrow keys select a cell. Editing happens in a text box laid over the selected cell (inCell, below); the
+// editor (ui/cellEditor.js) owns what it holds and what the keys do.
 //
 // How it works: a scroll container holds an invisible "sizer" as big as the whole sheet, so the browser scrolls natively
 // (smooth on a phone), and a "stage" that stays in view (position: sticky). On every scroll the stage is redrawn with the
@@ -31,7 +32,7 @@ const schedule = (fn) => (globalThis.requestAnimationFrame ? globalThis.requestA
 
 // onSelect receives { label, rowIndex, colIndex, rowId, colId, text, value, formula } or null.
 // measure() may be passed to override the size of the viewport (tests; a hidden tab reports 0).
-export function createGridView(host, { onSelect = () => {}, onActivate = () => {}, measure = null } = {}) {
+export function createGridView(host, { onSelect = () => {}, onActivate = () => {}, onClear = () => {}, measure = null } = {}) {
   host.classList.add('ws-grid');
   host.setAttribute('role', 'grid');
   host.setAttribute('aria-readonly', 'true');
@@ -39,7 +40,21 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
   const scroller = el('div', 'ws-grid-scroll');
   const sizer = el('div', 'ws-grid-sizer', scroller);
   const stage = el('div', 'ws-grid-stage', scroller);
-  host.replaceChildren(scroller);
+  // The in-cell editor lives in its own layer, NOT in the stage: the stage is rebuilt on every draw and would destroy it (and
+  // its focus). The layer covers the body of the grid (below the headers) and clips what leaves it.
+  const editLayer = el('div', 'ws-edit-layer');
+  const inCell = el('textarea', 'ws-incell', editLayer);
+  inCell.rows = 1;
+  inCell.hidden = true;
+  inCell.autocomplete = 'off';
+  inCell.autocapitalize = 'off';
+  inCell.spellcheck = false;
+  inCell.setAttribute('aria-label', 'Edit cell');
+  editLayer.style.left = `${GRID.headerWidth}px`;
+  editLayer.style.top = `${GRID.headerHeight}px`;
+  host.replaceChildren(scroller, editLayer);
+  let editing = false;
+  let cellBox = null; // where the selected cell is, in the edit layer's coordinates
 
   let sheet = null;
   let calc = null; // calculated results for formula cells (domain/formulas/sheetCalc.js), or null
@@ -149,12 +164,53 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
     }
     place(el('div', 'ws-head ws-head-corner', layers.head), 0, 0, HW, HH);
     stage.replaceChildren(layers.body, layers.rows, layers.cols, layers.corner, layers.head);
+    placeEditor();
     // A number that does not fit its column is shown as #### (as spreadsheets do), never cut short: "170,0..." would look like
     // a different number. The full value is in the bar when the cell is selected. All reads happen after all writes, so the
     // browser measures once.
     for (const span of stage.querySelectorAll('.ws-cell.is-number .ws-cell-text')) {
       if (span.scrollWidth > span.clientWidth) span.textContent = '####';
     }
+  }
+
+  // Puts the in-cell editor on the selected cell, from the same numbers draw() uses. It is hidden while the cell is scrolled out
+  // of view (or under the frozen panes); editing carries on and the box reappears when the cell does.
+  function placeEditor() {
+    cellBox = null;
+    const j = sel ? rows.ids.indexOf(sel.row) : -1;
+    const i = sel ? cols.ids.indexOf(sel.col) : -1;
+    if (!editing || !sheet || j < 0 || i < 0) {
+      inCell.hidden = true;
+      return;
+    }
+    const { width, height } = viewport();
+    const fr = frozenRows();
+    const fc = frozenCols();
+    const x = cols.starts[i] - (i < fc ? 0 : scroller.scrollLeft);
+    const y = rows.starts[j] - (j < fr ? 0 : scroller.scrollTop);
+    const w = cols.starts[i + 1] - cols.starts[i];
+    const h = rows.starts[j + 1] - rows.starts[j];
+    const frozenW = cols.starts[fc] ?? 0;
+    const frozenH = rows.starts[fr] ?? 0;
+    const bodyW = Math.max(width - GRID.headerWidth, 0);
+    const bodyH = Math.max(height - GRID.headerHeight, 0);
+    const hiddenX = i >= fc && (x < frozenW || x >= bodyW);
+    const hiddenY = j >= fr && (y < frozenH || y >= bodyH);
+    if (hiddenX || hiddenY) {
+      inCell.hidden = true;
+      return;
+    }
+    cellBox = { x, y, w, h, room: Math.max(bodyW - x, w) };
+    inCell.hidden = false;
+    fitEditor();
+  }
+
+  // The box is as wide as its cell, and grows with the text up to the edge of the grid, as in a spreadsheet.
+  function fitEditor() {
+    if (!cellBox) return;
+    inCell.style.lineHeight = `${Math.max(cellBox.h - 4, 12)}px`;
+    place(inCell, cellBox.x, cellBox.y, cellBox.w, cellBox.h);
+    if (inCell.scrollWidth > cellBox.w) inCell.style.width = `${Math.min(inCell.scrollWidth + 12, cellBox.room)}px`;
   }
 
   function queue() {
@@ -197,11 +253,22 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
     if (again) onActivate(); // tapping the selected cell again starts editing it, as in a spreadsheet
   });
   host.addEventListener('keydown', (e) => {
+    if (e.target === inCell) return; // the editor handles its own keys
     if (!sheet || rows.ids.length === 0 || cols.ids.length === 0) return;
     const cur = selectionInfo();
     if (cur && (e.key === 'Enter' || e.key === 'F2')) {
       e.preventDefault();
       onActivate();
+      return;
+    }
+    if (cur && e.key === 'Delete') {
+      e.preventDefault();
+      onClear(); // empties the selected cell
+      return;
+    }
+    if (cur && e.key === 'Backspace') {
+      e.preventDefault();
+      onActivate(''); // starts editing with an empty cell
       return;
     }
     if (cur && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -254,6 +321,29 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
       select(rows.ids[clamp(cur.rowIndex + dRow, 0, rows.ids.length - 1)], cols.ids[clamp(cur.colIndex + dCol, 0, cols.ids.length - 1)]);
     },
     getSelection: selectionInfo,
+    focus: () => host.focus({ preventScroll: true }),
+    // The text box over the selected cell. open() shows it with `text` and puts the cursor at the end; close() hides it.
+    inCell: {
+      el: inCell,
+      isOpen: () => editing,
+      open(text) {
+        editing = true;
+        inCell.readOnly = false; // a save in flight makes it read-only; never carry that over to the next edit
+        inCell.value = text;
+        placeEditor();
+        inCell.focus({ preventScroll: true });
+        inCell.setSelectionRange(inCell.value.length, inCell.value.length);
+      },
+      close({ focusGrid = true } = {}) {
+        if (!editing) return;
+        editing = false;
+        inCell.hidden = true;
+        inCell.readOnly = false;
+        inCell.value = '';
+        if (focusGrid) host.focus({ preventScroll: true });
+      },
+      fit: fitEditor,
+    },
     redraw: draw,
     // Where a cell would be drawn; used by tests and by "scroll to".
     indexAt: (axis, offset) => indexAt(axis === 'rows' ? rows : cols, offset),

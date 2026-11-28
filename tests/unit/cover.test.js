@@ -161,6 +161,11 @@ describe('stock cards', () => {
     expect(buildStockCards(undefined)).toEqual([]);
     expect(buildStockCards('x')).toEqual([]);
   });
+  it('adds a Negative stock card only when the summary carries one', () => {
+    expect(buildStockCards(stockCover).some((x) => x.id === 'negative')).toBe(false);
+    const c = buildStockCards({ ...stockCover, negative: { count: 3, value: -4500 } });
+    expect(c.at(-1)).toMatchObject({ id: 'negative', count: 3, value: -4500, href: '#/inventory/health' });
+  });
   it('treats missing or odd parts as zero instead of showing NaN', () => {
     const c = buildStockCards({ stockValue: 'abc', reorder: { count: null } });
     expect(c[0].value).toBe(0);
@@ -269,9 +274,20 @@ describe('Cover page', () => {
     const t = el.textContent.replace(/\s+/g, ' ');
     expect(t).toContain('Stock value');
     expect(t).toContain('₨ 98,765,432');
-    expect(t).toContain('412 products');
-    expect(t).toMatch(/1 product(?!s)/);
-    expect(el.querySelector('a.kpi[href="#/inventory/reorder"]')).not.toBeNull();
+    expect(t).not.toContain('To reorder'); // Home keeps Stock value and Negative stock only
+    expect(t).not.toContain('Negative stock'); // the database has not sent a negative figure yet
+    expect(el.querySelector('a.home-stock-chip[href="#/inventory/health"]')).not.toBeNull();
+    expect(el.querySelector('a.home-stock-chip[href="#/inventory/reorder"]')).toBeNull();
+  });
+  it('shows Negative stock beside Stock value once the database sends it', async () => {
+    const { mount } = await import('../../js/modules/home/ui/page.js');
+    globalThis.__inv = async () => ({ ...stockCover, negative: { count: 7, value: -123456 } });
+    const el = document.getElementById('p');
+    await mount(el, { ctx: { ...ctx, permissions: [...ctx.permissions, 'inventory.view'] }, modules });
+    const t = el.textContent.replace(/\s+/g, ' ');
+    expect(t).toContain('Negative stock');
+    expect(t).toContain('₨ −123,456');
+    expect(t).toContain('7 products');
   });
   it('does not ask for or show stock numbers without inventory.view', async () => {
     const { mount } = await import('../../js/modules/home/ui/page.js');

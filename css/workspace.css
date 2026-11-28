@@ -569,6 +569,44 @@ input.ws-title:focus {
 .ws-layer > * {
   pointer-events: auto;
 }
+/* The text box laid over the selected cell while it is edited (sits below the headers and clips at the edge of the grid) */
+.ws-edit-layer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* textarea.ws-incell (and :focus) out-rank the page-wide textarea rules (a 90px minimum height, a theme background on focus) */
+textarea.ws-incell,
+textarea.ws-incell:focus,
+textarea.ws-incell:disabled {
+  min-height: 0;
+  max-width: none;
+  opacity: 1;
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: 2px solid var(--grid-accent);
+  outline-offset: -2px;
+  background: var(--grid-bg);
+  color: var(--grid-text);
+  font: inherit;
+  font-size: 0.85rem;
+  white-space: pre;
+  overflow: hidden;
+  resize: none;
+  pointer-events: auto;
+}
+.ws-incell[hidden],
+textarea.ws-incell[hidden] {
+  display: none;
+}
 .ws-cell,
 .ws-head {
   position: absolute;
