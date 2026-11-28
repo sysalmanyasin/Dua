@@ -204,10 +204,6 @@ export async function mount(el, { ctx, modules = [] }) {
 
   renderFavourites();
 
-  // A short "Needs attention" list is worth seeing straight away; a long one stays folded behind its badge.
-  const priorityBlock = el.querySelector('#home-priority');
-  if (priorityBlock && n > 0 && n <= 5) priorityBlock.open = true;
-
   if (showOps) {
     startClosingSummary({ host: el.querySelector('#home-closing-summary') });
     startOpsSections({
@@ -257,17 +253,12 @@ export async function mount(el, { ctx, modules = [] }) {
   const badge = el.querySelector('#home-attn-count');
   const actionHost = el.querySelector('#home-ops-actions');
   if (badge && actionHost) {
-    let autoOpened = false;
     const update = () => {
       const issues = actionHost.querySelectorAll('.ops-issue').length;
       const critical = actionHost.querySelectorAll('.ops-sev-critical').length;
       const total = n + issues;
       badge.textContent = total ? `${total} item${total === 1 ? '' : 's'}${critical ? ` · ${critical} critical` : ''}` : 'All clear';
       badge.className = `home-count ${critical ? 'is-bad' : total ? 'is-warn' : 'is-ok'}`;
-      if (!autoOpened && priorityBlock && total > 0 && total <= 5) {
-        priorityBlock.open = true;
-        autoOpened = true;
-      }
     };
     new MutationObserver(update).observe(actionHost, { childList: true, subtree: true });
     update();
