@@ -56,10 +56,10 @@ Run on this branch at the merged tip of `main` (see `docs/AUDIT_0_BASELINE.md` f
 | Check | Result |
 |---|---|
 | `npm run lint`, `format:check`, `check:secrets`, `check:vendor` | pass |
-| `npm test` | pass: 208 files, 3,751 tests (197 files and 3,514 tests at the first baseline) |
-| `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 141 migrations, 131 test files, 3,583 `pass:` lines and 1,275 refusal checks (`pass (...)`), 0 FAIL/ERROR (3,209 `pass:` lines at the first baseline) |
-| `deno check` (8 functions), `actionlint`, `build:sw` (no drift) | pass |
-| `npm run test:coverage` | 88.0% statements, 86.7% branches, 88.2% functions, 88.0% lines over `js/**` and `supabase/functions/**/*.ts` (v8; not a quality gate) |
+| `npm test` | pass: 215 files, 3,865 tests (197 files and 3,514 tests at the first baseline) |
+| `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 143 migrations, 132 test files, 3,710 `pass:` lines and 1,275 refusal checks (`pass (...)`), 0 FAIL/ERROR (3,209 `pass:` lines at the first baseline) |
+| `deno check` (9 functions), `actionlint`, `build:sw` (no drift) | pass |
+| `npm run test:coverage` | 89.5% statements, 86.8% branches, 88.3% functions, 89.5% lines over `js/**` and `supabase/functions/**/*.ts` (v8; not a quality gate) |
 
 Not run or not verifiable here: Gradle unit tests and APK build, live Supabase state, real devices, Gmail, Drive restore, owner acceptance.
 

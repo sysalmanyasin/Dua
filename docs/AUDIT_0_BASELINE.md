@@ -31,7 +31,7 @@ New tests: `supabase/tests/0999_global_exposure_test.sql`, `0014_...`, `0226_...
 | Check | Result |
 |---|---|
 | `npm run lint`, `format:check`, `check:secrets`, `check:vendor` | pass |
-| `npm run test:coverage` | pass: 202 files, 3,601 tests (197 files and 3,514 tests before Audit 0). Coverage: 88.0% statements, 86.7% branches, 88.2% functions, 88.0% lines over `js/**` and `supabase/functions/**/*.ts` (v8; not a quality gate) |
+| `npm run test:coverage` | pass: 202 files, 3,601 tests (197 files and 3,514 tests before Audit 0). Coverage: 89.5% statements, 86.8% branches, 88.3% functions, 89.5% lines over `js/**` and `supabase/functions/**/*.ts` (v8; not a quality gate) |
 | `bash supabase/tests/run.sh` | pass: 131 migrations, 119 test files, 3,268 `pass:` lines plus 843 `pass (refused)` lines, 0 FAIL/ERROR (3,209 `pass:` lines before Audit 0) |
 | `deno check` (7 functions), `actionlint`, `build:sw` | pass; `sw.js` unchanged |
 
@@ -41,7 +41,7 @@ Per-module matrix: `docs/TEST_ACCEPTANCE_MATRIX.md`. Current totals are also in 
 
 The first Audit 0 branch was merged as PR #111. Other work then reached `main` (attendance health, closing summary, workspace entry, audit live progress, database-CI fixes), so the baseline was re-measured on the merged tip before more tests were added.
 
-**Re-measured on `main`:** 137 migrations, 8 Edge Functions (`attendance-health` is new), 15 modules. Local PostgreSQL 16: 141 public tables (0 without RLS, 31 with RLS and no policy), 437 routines, 372 SECURITY DEFINER (0 without a pinned `search_path`), 8 views, 80 permission keys. The same five functions remain executable by `anon` (KI-1); `0999` passes against all 137 migrations, so the three newest migrations introduced no new exposure.
+**Re-measured on `main`:** 137 migrations, 9 Edge Functions (`attendance-health` is new), 15 modules. Local PostgreSQL 16: 141 public tables (0 without RLS, 31 with RLS and no policy), 437 routines, 372 SECURITY DEFINER (0 without a pinned `search_path`), 8 views, 80 permission keys. The same five functions remain executable by `anon` (KI-1); `0999` passes against all 137 migrations, so the three newest migrations introduced no new exposure.
 
 **What the first PR run taught:** CI failed on the PR because `main` had moved and `tests/unit/docs-consistency.test.js` compared my facts block with the merged repository. That is the guard working as designed; the facts block must be updated in any change that adds a migration, database test file, module or function.
 
@@ -49,7 +49,7 @@ The first Audit 0 branch was merged as PR #111. Other work then reached `main` (
 
 | Area | New |
 |---|---|
-| Edge handlers | `edge-attendance-health` (19), `edge-notify-ntfy` (19), `edge-sync-inventory` (23). All 8 handlers now have tests |
+| Edge handlers | `edge-attendance-health` (19), `edge-notify-ntfy` (19), `edge-sync-inventory` (23). All 9 handlers now have tests |
 | Database | `0004` (removed import helper stays gone), `0310` (deactivated products), `0212` (Closing book: `closing_book_own`, page JSON, previous page, saved list, grants), `1000` (Invoice Desk save and product save: idempotency, validation, totals, RLS) |
 | Docs | Facts, counts, cron list (10 jobs, `attendance-health-check` added), function count (8), test gaps and acceptance matrix updated |
 
@@ -58,6 +58,8 @@ The first Audit 0 branch was merged as PR #111. Other work then reached `main` (
 **Migrations applied to the live project (28 Nov, with your permission):** `1004_invoice_desk_revoke_public_execute` and `1405_app_devices_revoke_public_execute`, each a set of `REVOKE`/`GRANT EXECUTE` statements on five functions, tested first against all 141 migrations on a local PostgreSQL 16 (the whole database suite passes with them), then applied and registered by hand like `0113` and `1112`. Verified afterwards on the live project: `anon` executes no function; both Invoice Desk helpers are still callable by signed-in people and the service role; all three triggers are enabled; registry 141 rows. No data was read or changed.
 
 **Further live checks (28 Nov, read-only):** the scheduled jobs are exactly the ten the runbook lists, all active; the Vault holds exactly the three secrets the migrations reference (`ops_function_base_url`, `notify_drain_secret`, `inventory_sync_secret`; names only, no values were read); `pg_cron`, `pg_net`, `supabase_vault` are installed.
+
+**After `main` moved again (143 migrations, a ninth function `attendance-enrol`, iPhone attendance `1406`):** merged, re-ran everything, and added handler tests for `attendance-enrol` and for `attendance-event`'s new iPhone paths (`test`/`confirm`, forgiving input, no employee taken from the request). `0999` still passes: no function is callable by `anon` after `1406`. Local schema now: 142 tables (0 without RLS), 447 routines, 382 SECURITY DEFINER.
 
 **Later in the follow-up:** database tests for `0215` (`closing_refresh_draft`), `0413` (owner alerts and alert text) and `0419` (live balances), so every object the earlier-untested migrations define is now touched by a test; page tests for Invoice Desk Create (18), History (11) and Products (19). Writing them found KI-11 (live total does not update while typing, one-line root cause) and KI-12 (editing an inactive product reactivates it; owner decision). Mutation checks also showed three limits, now written at the top of the affected tests.
 
