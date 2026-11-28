@@ -102,6 +102,19 @@ export function buildStockCards(cover) {
   const notSold = part(cover.notSold);
   const excess = part(cover.excess);
 
+  const negative =
+    cover.negative && typeof cover.negative === 'object'
+      ? [
+          {
+            id: 'negative',
+            label: 'Negative stock',
+            ...part(cover.negative),
+            sub: 'below zero, at selling price',
+            href: '#/inventory/health',
+          },
+        ]
+      : [];
+
   return [
     {
       id: 'stock',
@@ -134,6 +147,7 @@ export function buildStockCards(cover) {
       sub: '200+ days of cover',
       href: '#/inventory/excess',
     },
+    ...negative,
   ];
 }
 

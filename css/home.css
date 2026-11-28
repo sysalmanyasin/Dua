@@ -357,13 +357,8 @@
 /* Stock: one slim row, shown once (the same four figures used to appear twice). */
 .home-stock {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: 10px;
-}
-@media (min-width: 720px) {
-  .home-stock {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 .home-stock-chip {
   display: grid;
@@ -397,14 +392,11 @@
 .s-stock {
   --accent: var(--h-sales);
 }
-.s-reorder {
-  --accent: var(--h-stock);
-}
-.s-notsold {
+.s-negative {
   --accent: var(--h-bad);
 }
-.s-excess {
-  --accent: var(--h-cust);
+.s-negative strong {
+  color: var(--danger);
 }
 
 /* Needs attention */
@@ -436,6 +428,23 @@
   border-radius: 50%;
   background: var(--amber);
 }
+/* Needs attention is closed by default; the badge in its title bar carries the count. */
+.home-priority {
+  background: var(--surface);
+  border-left: 4px solid var(--amber);
+}
+.home-priority > summary {
+  min-height: 52px;
+  padding: 0 14px 0 12px;
+  font-weight: 700;
+}
+.home-priority-body {
+  padding: 0 12px 12px;
+}
+.home-count.is-bad {
+  color: #fff;
+  background: var(--h-bad);
+}
 /* The owner's Action Centre sits inside this block, so its own heading is not repeated. */
 .home-priority .ops-section {
   margin: 0;
@@ -449,15 +458,18 @@
 }
 
 /* Things read now and then fold away. A fold with nothing inside it is not shown. */
-.home-fold {
+.home-fold,
+.home-priority {
   margin: 14px 0;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
   overflow: hidden;
 }
-.home-fold > summary {
+.home-fold > summary,
+.home-priority > summary {
   display: flex;
+  gap: 10px;
   align-items: center;
   justify-content: space-between;
   min-height: 50px;
@@ -466,16 +478,22 @@
   cursor: pointer;
   list-style: none;
 }
-.home-fold > summary::-webkit-details-marker {
+.home-fold > summary::-webkit-details-marker,
+.home-priority > summary::-webkit-details-marker {
   display: none;
 }
-.home-fold > summary::after {
+.home-priority > summary span:first-child {
+  flex: 1;
+}
+.home-fold > summary::after,
+.home-priority > summary::after {
   content: '›';
   color: var(--text-muted);
   font-size: 1.4rem;
   transition: transform 0.15s ease;
 }
-.home-fold[open] > summary::after {
+.home-fold[open] > summary::after,
+.home-priority[open] > summary::after {
   transform: rotate(90deg);
 }
 .home-fold .home-section {

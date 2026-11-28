@@ -62,8 +62,7 @@ describe('Home: Operations sections are for ops.view only', () => {
     expect(el.querySelector('#home-ops-actions .ops-section')).not.toBeNull();
     expect(el.querySelector('#home-ops-activity .ops-section')).not.toBeNull();
     const order = [...el.querySelectorAll('h2')].map((h) => h.textContent.trim());
-    expect(order.indexOf('Needs attention')).toBeGreaterThanOrEqual(0);
-    expect(order.indexOf('Action Centre')).toBeGreaterThan(order.indexOf('Needs attention')); // the Action Centre lives inside Needs attention
+    expect(el.querySelector('details.home-priority:not([open]) summary').textContent).toContain('Needs attention'); // closed until opened
     expect(order.indexOf('Recent activity')).toBeGreaterThan(order.indexOf('Action Centre'));
     expect(el.querySelector('.home-priority #home-ops-actions')).not.toBeNull();
     expect(el.querySelector('.home-fold #home-ops-activity')).not.toBeNull(); // Recent activity is folded away
