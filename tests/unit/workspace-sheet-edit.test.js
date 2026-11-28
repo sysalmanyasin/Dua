@@ -152,6 +152,13 @@ function type(text) {
   box().value = text;
   box().dispatchEvent(new Event('input', { bubbles: true }));
 }
+const inCell = () => host.querySelector('.ws-incell');
+function typeIn(text) {
+  inCell().value = text;
+  inCell().dispatchEvent(new Event('input', { bubbles: true }));
+}
+const pressIn = (key, extra = {}) =>
+  inCell().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra }));
 const press = (key, extra = {}) => box().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra }));
 const saved = () => vi.waitFor(() => expect(btn('save').closest('.ws-edit-actions').hidden).toBe(true));
 
@@ -405,21 +412,26 @@ describe('unsaved text is never dropped silently', () => {
     expect(applyCalls()).toHaveLength(1);
   });
 
-  it('tapping the selected cell again puts the cursor in the box', async () => {
+  it('tapping the selected cell again opens the editor IN the cell, holding what the cell holds', async () => {
     await open();
     select(1, 0);
-    expect(document.activeElement).not.toBe(box());
+    expect(inCell().hidden).toBe(true);
     select(1, 0);
-    expect(document.activeElement).toBe(box());
+    expect(inCell().hidden).toBe(false);
+    expect(document.activeElement).toBe(inCell());
+    expect(inCell().value).toBe(box().value);
+    expect(inCell().value).not.toBe('');
   });
 
-  it('typing on a selected cell replaces what it held and starts editing', async () => {
+  it('typing on a selected cell opens the editor with the typed letter, and the bar follows', async () => {
     await open();
     select(1, 0);
     const grid = host.querySelector('#ws-grid');
     grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'Z', bubbles: true, cancelable: true }));
-    expect(box().value).toBe('Z');
-    expect(document.activeElement).toBe(box());
+    expect(inCell().hidden).toBe(false);
+    expect(inCell().value).toBe('Z');
+    expect(box().value).toBe('Z'); // the bar shows the same draft
+    expect(document.activeElement).toBe(inCell());
     expect(btn('save').closest('.ws-edit-actions').hidden).toBe(false);
     // Ctrl+C and friends are left alone
     const copy = new KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true, cancelable: true });
@@ -427,29 +439,164 @@ describe('unsaved text is never dropped silently', () => {
     expect(copy.defaultPrevented).toBe(false);
   });
 
-  it('Enter saves and moves down one row, ready for the next entry', async () => {
+  it('what is typed in the bar shows in the cell, and what is typed in the cell shows in the bar', async () => {
     await open();
     select(1, 0);
-    type('Brufen');
-    press('Enter');
+    select(1, 0);
+    typeIn('abc');
+    expect(box().value).toBe('abc');
+    type('abcdef'); // typed in the bar
+    expect(inCell().value).toBe('abcdef');
+  });
+
+  it('Enter in the cell saves and moves down; the next key starts a new entry (the grid has the focus)', async () => {
+    await open();
+    select(1, 0);
+    host.querySelector('#ws-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'B', bubbles: true, cancelable: true }));
+    typeIn('Brufen');
+    pressIn('Enter');
     await vi.waitFor(() => expect(serverCell(2, 1).value).toBe('Brufen'));
     await vi.waitFor(() => expect(host.querySelector('.ws-formula-label').textContent).toBe('A3'));
-    expect(document.activeElement).toBe(box());
+    expect(inCell().hidden).toBe(true);
+    expect(document.activeElement).toBe(host.querySelector('#ws-grid'));
     expect(at(2, 0).classList.contains('is-selected')).toBe(true);
   });
 
-  it('Enter does not move down when the text could not be saved', async () => {
+  it('the box is writable again for the next edit after a save (a save in flight makes it read-only)', async () => {
     await open();
     select(1, 0);
-    type('=1+');
-    press('Enter');
-    await settle();
-    await settle();
-    expect(host.querySelector('.ws-formula-label').textContent).toBe('A2');
-    expect(box().value).toBe('=1+');
-    expect(msg()).not.toBe('');
-    expect(banner()).not.toContain('was not saved'); // Enter never even tried to move
+    select(1, 0);
+    typeIn('First');
+    pressIn('Enter');
+    await vi.waitFor(() => expect(serverCell(2, 1).value).toBe('First'));
+    await vi.waitFor(() => expect(host.querySelector('.ws-formula-label').textContent).toBe('A3'));
+    host.querySelector('#ws-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'S', bubbles: true, cancelable: true }));
+    expect(inCell().hidden).toBe(false);
+    expect(inCell().readOnly).toBe(false);
+    typeIn('Second');
+    pressIn('Enter');
+    await vi.waitFor(() => expect(serverCell(3, 1).value).toBe('Second'));
+  });
+
+  it('a cell that cannot be edited puts the cursor in the bar, not in a box over the cell', async () => {
+    role = 'viewer';
+    await open();
+    select(1, 0);
+    host.querySelector('#ws-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'Z', bubbles: true, cancelable: true }));
+    expect(inCell().hidden).toBe(true);
+    expect(document.activeElement).toBe(box());
     expect(applyCalls()).toHaveLength(0);
+  });
+
+  it('the Save button in the bar saves what was typed in the cell, and the editor closes without the selection moving', async () => {
+    await open();
+    select(1, 0);
+    select(1, 0);
+    typeIn('Via button');
+    btn('save').click();
+    await vi.waitFor(() => expect(serverCell(2, 1).value).toBe('Via button'));
+    await vi.waitFor(() => expect(inCell().hidden).toBe(true));
+    expect(host.querySelector('.ws-formula-label').textContent).toBe('A2');
+  });
+
+  it('clicking another cell while the editor is open but nothing was typed just closes it', async () => {
+    await open();
+    select(1, 0);
+    select(1, 0);
+    expect(inCell().hidden).toBe(false);
+    at(1, 1).click();
+    expect(host.querySelector('.ws-formula-label').textContent).toBe('B2');
+    expect(inCell().hidden).toBe(true);
+    expect(applyCalls()).toHaveLength(0);
+  });
+
+  it('Tab saves and moves right, Shift+Tab moves left', async () => {
+    await open();
+    select(1, 0);
+    select(1, 0);
+    typeIn('One');
+    pressIn('Tab');
+    await vi.waitFor(() => expect(serverCell(2, 1).value).toBe('One'));
+    await vi.waitFor(() => expect(host.querySelector('.ws-formula-label').textContent).toBe('B2'));
+    host.querySelector('#ws-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, cancelable: true }));
+    pressIn('Tab', { shiftKey: true }); // nothing typed: only moves
+    await vi.waitFor(() => expect(host.querySelector('.ws-formula-label').textContent).toBe('A2'));
+    expect(applyCalls()).toHaveLength(1);
+  });
+
+  it('Up and Down arrows in the cell save and move; Left and Right stay in the text', async () => {
+    await open();
+    select(2, 0);
+    select(2, 0);
+    typeIn('Down');
+    const left = new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true });
+    inCell().dispatchEvent(left);
+    expect(left.defaultPrevented).toBe(false); // the caret moves, nothing else
+    expect(applyCalls()).toHaveLength(0);
+    pressIn('ArrowDown');
+    await vi.waitFor(() => expect(serverCell(3, 1).value).toBe('Down'));
+    await vi.waitFor(() => expect(host.querySelector('.ws-formula-label').textContent).toBe('A4'));
+    host.querySelector('#ws-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, cancelable: true }));
+    typeIn('Up');
+    pressIn('ArrowUp');
+    await vi.waitFor(() => expect(serverCell(4, 1).value).toBe('Up'));
+    await vi.waitFor(() => expect(host.querySelector('.ws-formula-label').textContent).toBe('A3'));
+  });
+
+  it('Escape puts the old text back, closes the editor and returns to the grid', async () => {
+    await open();
+    select(1, 0);
+    select(1, 0);
+    const was = inCell().value;
+    typeIn('Oops');
+    pressIn('Escape');
+    expect(inCell().hidden).toBe(true);
+    expect(box().value).toBe(was);
+    expect(document.activeElement).toBe(host.querySelector('#ws-grid'));
+    expect(applyCalls()).toHaveLength(0);
+  });
+
+  it('a formula that cannot be read keeps the editor open with the reason, and sends nothing', async () => {
+    await open();
+    select(1, 0);
+    host.querySelector('#ws-grid').dispatchEvent(new KeyboardEvent('keydown', { key: '=', bubbles: true, cancelable: true }));
+    typeIn('=1+');
+    pressIn('Enter');
+    await settle();
+    expect(inCell().hidden).toBe(false);
+    expect(msg()).not.toBe('');
+    expect(applyCalls()).toHaveLength(0);
+  });
+
+  it('Delete empties a cell that has content; on an empty cell it sends nothing', async () => {
+    await open();
+    select(1, 0);
+    host.querySelector('#ws-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(serverCell(2, 1)?.value ?? null).toBeNull());
+    expect(applyCalls()).toHaveLength(1);
+    host.querySelector('#ws-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+    await settle();
+    expect(applyCalls()).toHaveLength(1);
+  });
+
+  it('Backspace starts an edit with an empty cell', async () => {
+    await open();
+    select(1, 0);
+    host.querySelector('#ws-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
+    expect(inCell().hidden).toBe(false);
+    expect(inCell().value).toBe('');
+    expect(applyCalls()).toHaveLength(0);
+  });
+
+  it('moving to another cell with the editor open saves first and closes it', async () => {
+    await open();
+    select(1, 0);
+    select(1, 0);
+    typeIn('Moved');
+    at(1, 1).click();
+    await vi.waitFor(() => expect(serverCell(2, 1).value).toBe('Moved'));
+    await vi.waitFor(() => expect(host.querySelector('.ws-formula-label').textContent).toBe('B2'));
+    expect(inCell().hidden).toBe(true);
   });
 
   it('Enter with nothing typed just moves down, and Shift+Enter stays a new line', async () => {

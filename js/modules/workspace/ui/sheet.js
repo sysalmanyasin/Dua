@@ -96,14 +96,19 @@ export async function mount(el, { measure = null } = {}) {
   }
 
   const sender = createOperationSender({ docId: id });
+  let inCellBox = null; // the text box over the selected cell; set once the grid exists
   const editor = createCellEditor($('#ws-formula'), {
     getSheet: activeSheet,
     getHeadSeq: () => s.wb.head_seq,
     sender,
     canEdit,
-    afterEnter() {
-      grid.move(1, 0);
-      editor.focus(); // keep typing: the keyboard stays open for the next cell
+    getInCell: () => inCellBox,
+    afterMove(dir) {
+      const [dRow, dCol] = { down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[dir];
+      grid.move(dRow, dCol);
+      // On a phone keep the keyboard up for the next cell; with a keyboard and mouse the next key starts a new entry.
+      if (globalThis.matchMedia?.('(pointer: coarse)').matches) editor.startInCell();
+      else grid.focus();
     },
     blocked: () => (s.pendingSheet ? 'A sheet change is waiting to be sent. Try it again or discard it first.' : ''),
     refresh: () => sync(),
@@ -135,9 +140,14 @@ export async function mount(el, { measure = null } = {}) {
       });
     },
     onActivate(typed) {
-      editor.focus(typed);
+      editor.startInCell(typed);
+    },
+    onClear() {
+      editor.clear();
     },
   });
+
+  inCellBox = grid.inCell;
 
   function drawHead() {
     $('#ws-sheet-title').textContent = s.info.title;
@@ -146,7 +156,7 @@ export async function mount(el, { measure = null } = {}) {
     $('#ws-foot').textContent = s.info.archived
       ? `Archived, so it cannot be changed. ${when}`
       : canEdit()
-        ? `Tap a cell, type, then Save. Start with = to enter a formula. Formatting arrives in a later update. ${when}`
+        ? `Select a cell and type, then press Enter (Tab moves right, Esc cancels). Start with = for a formula. Formatting arrives in a later update. ${when}`
         : `You can view this workbook but not change it. ${when}`;
     $('#ws-add-sheet').hidden = !canEdit();
     const refresh = $('[data-act="refresh"]');

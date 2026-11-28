@@ -406,7 +406,7 @@ describe('the workbook screen', () => {
     expect([...host.querySelectorAll('.ws-tab')].map(text)).toEqual(['Stock', 'Prices']);
     expect(host.querySelector('.ws-tab.is-active').textContent).toBe('Stock');
     expect(text(at(host, 0, 0))).toBe('Item');
-    expect(host.textContent).toContain('Tap a cell, type, then Save');
+    expect(host.textContent).toContain('Select a cell and type, then press Enter');
     expect(host.querySelector('[data-act="add-sheet"]')).toBeNull();
   });
 
