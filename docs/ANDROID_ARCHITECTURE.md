@@ -125,6 +125,19 @@ Shows today's Candela total (Pakistan business day), "Updated 14:07", and for th
 - **How it signs in without the web login:** when the person opens the app, the web app asks the server for a random per-device secret (shown once, stored on the server only as a SHA-256 hash, kept on the phone in Android Keystore-encrypted storage). The widget sends that secret to `widget-today`; the database re-checks the person's **current** permissions on every call. Revoke the permission, disable the person, sign out, or sign in as someone else on the phone, and the widget stops at once. (It does not reuse the web token because Supabase rotates refresh tokens, so a widget renewing it would sign the person out of the app.)
 - **Exception to MODULES.md rule 9** ("never cache sales totals on a staff phone"): the widget keeps the last figure in encrypted storage so it is not blank offline. It is wiped at sign-out and whenever the server refuses the secret. This is the one deliberate exception, and it exists because showing the figure on the home screen is the feature.
 
+## 6b. Google's barcode scanner (audit counting and the Barcode centre)
+
+Inside the app the audit scanner opens **Google's own scanner** (ML Kit code scanner, through the plugin `@capacitor-mlkit/barcode-scanning`, pinned in `android-app/package.json`). It focuses, zooms and reads by itself. In a browser, and whenever Google's scanner cannot run, the web camera scanner is used exactly as before.
+
+- **How it is chosen** (`js/modules/audit/ui/scanner.js`, `js/core/googleScan.js`): when the dialog opens it asks whether the app's `BarcodeScanner` plugin is there and Google's scanner module is on the phone. Yes → Google's full-screen scanner opens; one code comes back and goes through the same cleaning and acceptance as a typed one (`cleanBarcode`, `isValidBarcode`, `normalizeFormat`). No → the web camera. If Google's scanner throws, the web camera takes over for the rest of that dialog. An older APK without the plugin simply keeps the web camera.
+- **No camera permission** is added: the scanner screen belongs to Google Play services. The permission list in `check-shell.mjs` is unchanged and the check fails if `CAMERA` appears.
+- **First use:** the manifest asks Google Play services to download the scanner module when Dua is installed (`com.google.mlkit.vision.DEPENDENCIES = barcode_ui`). If it has not arrived yet, the web camera is used and the app asks for the module again (once per run), so a later scan uses Google's.
+- **What changes in the read rules:** Google's scanner returns a code only when it is sure, so the web camera's "same value twice" gate is not applied to it. Everything after the read (a scan only finds an item, quantity typed by the person, AUD-4/AUD-5) is unchanged.
+- **Closing Google's scanner** leaves the dialog open with *Scan again* and the typed field. The page being hidden and shown around Google's scanner does not reopen it.
+- **Formats:** EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF, QR (the same set as the web scanner).
+- **Needs a new APK** (new plugin and manifest entry). Until the new APK is installed the web camera is used. Nothing needs the owner's attention on the server.
+- **Not tested on a phone yet.** Phone test: Audit > count > Scan an item on a phone with the new APK: Google's scanner opens, a medicine box is read, the item is found; close it without scanning → *Scan again*; in the website (not the app) the web camera still opens.
+
 ## 7. Gmail
 
 Google blocks its sign-in inside an app's embedded browser, so **Send via Gmail is hidden in the APK** (`gmailAvailable()` in `js/core/gmail.js`; recognised by the native flag or the `DuaAndroid/` user-agent marker). It is unchanged on the website. "Copy", "Print" and the plain Email button still work.

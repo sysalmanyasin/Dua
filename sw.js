@@ -41,6 +41,7 @@ const PRECACHE = [
   "js/core/bell.js",
   "js/core/config.js",
   "js/core/gmail.js",
+  "js/core/googleScan.js",
   "js/core/logger.js",
   "js/core/native.js",
   "js/core/offlineContext.js",

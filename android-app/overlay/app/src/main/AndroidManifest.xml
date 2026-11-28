@@ -32,6 +32,10 @@
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_dua" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/dua_teal" />
 
+        <!-- Barcode scanning: Google's own scanner (ML Kit code scanner). This makes Google Play services download its module when Dua is
+             installed, so the first scan does not wait. The scanner screen is Google's, so Dua needs no camera permission for it. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+
         <receiver
             android:name=".TodayWidgetProvider"
             android:exported="false">

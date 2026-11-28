@@ -87,6 +87,34 @@ for (const [, ref] of manifest.matchAll(/@(?:xml|drawable|color)\/(\w+)/g)) {
   need(found, `the manifest refers to @…/${ref} which does not exist`);
 }
 
+// 5b. barcode scanning: Google's scanner through the ML Kit plugin. It needs no camera permission (the scanner screen is Google's), so the
+// permission list above must stay as it is; what it does need is the plugin, pinned, and Google's module requested at install time.
+const shellPkg = JSON.parse(read('package.json'));
+const scanVersion = shellPkg.dependencies?.['@capacitor-mlkit/barcode-scanning'];
+need(/^\d+\.\d+\.\d+$/.test(scanVersion ?? ''), '@capacitor-mlkit/barcode-scanning must be a dependency pinned to an exact version');
+need(
+  /com\.google\.mlkit\.vision\.DEPENDENCIES"\s+android:value="barcode_ui"/.test(manifest),
+  'the manifest must ask Google Play services for the barcode_ui module (meta-data com.google.mlkit.vision.DEPENDENCIES)',
+);
+need(!perms.includes('CAMERA'), "Google's scanner needs no CAMERA permission; do not add it unless the web camera is moved into the app on purpose");
+const googleScanJs = readFileSync(join(repo, 'js/core/googleScan.js'), 'utf8');
+const scanDefs = join(shell, 'node_modules/@capacitor-mlkit/barcode-scanning/dist/esm/definitions.d.ts');
+let scanDefsText = null;
+try {
+  scanDefsText = readFileSync(scanDefs, 'utf8');
+} catch {
+  // node_modules not installed (npm ci has not run): the method check below is skipped, the rest still ran
+}
+if (scanDefsText) {
+  for (const m of ['scan', 'isGoogleBarcodeScannerModuleAvailable', 'installGoogleBarcodeScannerModule']) {
+    need(new RegExp(`\\.${m}\\(`).test(googleScanJs), `core/googleScan.js no longer calls BarcodeScanner.${m}()`);
+    need(new RegExp(`\\b${m}\\(`).test(scanDefsText), `core/googleScan.js calls BarcodeScanner.${m}() but the plugin does not have it`);
+  }
+  for (const f of googleScanJs.match(/GOOGLE_SCAN_FORMATS = \[([^\]]*)\]/)?.[1].match(/'([A-Z0-9_]+)'/g) ?? []) {
+    need(scanDefsText.includes(`= ${f.replace(/'/g, '"')}`), `core/googleScan.js asks for the barcode format ${f}, which the plugin does not define`);
+  }
+}
+
 // 6. nothing secret is committed (a developer may keep google-services.json locally; it is git-ignored, so only tracked files count)
 let tracked = [];
 try {
