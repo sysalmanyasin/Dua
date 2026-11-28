@@ -260,6 +260,15 @@ export function agoText(iso, nowMs = Date.now()) {
 // One person's phone in the "who is at work" list. tone: ok / warn / bad.
 export function phoneSummary(phone, nowMs = Date.now()) {
   if (!phone) return { tone: 'warn', text: 'No phone set up', note: 'Their phone is set up when they open the new Dua app.' };
+  // An iPhone never reports a tracking state (iOS does not tell Dua), so it is described by its setup and last activity, never as "quiet".
+  if (phone.platform === 'ios_shortcuts') {
+    const word =
+      { working: 'working', confirmed: 'set up, no activity yet', tested: 'tested, not confirmed', set_up: 'set up, not tested' }[
+        phone.setup
+      ] ?? 'set up';
+    const last = phone.last_event_at ? `Last activity ${agoText(phone.last_event_at, nowMs)}` : 'No activity yet';
+    return { tone: phone.setup === 'working' ? 'ok' : 'warn', text: `iPhone · ${word}`, note: last };
+  }
   if (!phone.state)
     return { tone: 'warn', text: 'No report from this phone yet', note: 'It reports after the new Dua app has been installed and opened.' };
   const when = phone.reported_at ? `Last report ${agoText(phone.reported_at, nowMs)}` : '';

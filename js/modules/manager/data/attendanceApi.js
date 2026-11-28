@@ -32,6 +32,22 @@ export const health = () => one(db().rpc('mgmt_attendance_health'));
 export const gaps = (from, to) => one(db().rpc('mgmt_attendance_gaps', { p_staff: null, p_from: from, p_to: to }));
 export const setAuto = (enabled, reason, key) => db().rpc('mgmt_attendance_auto_set', { p_enabled: enabled, p_reason: reason, p_key: key });
 export const setup = () => one(db().rpc('mgmt_attendance_setup'));
+
+// ── iPhone attendance (migration 1406): the owner's list of iPhones, one-time setup codes, revoking, a phone's journal ──
+export const phones = () => one(db().rpc('mgmt_attendance_phones'));
+// Makes a one-time setup code (15 minutes) for one person. The answer holds the code ONCE; it is never stored or readable again.
+export const enrolCreate = (staff, replace, reason, key) =>
+  db().rpc('mgmt_attendance_ios_enrol_create', { p_staff: staff, p_replace: replace, p_reason: reason, p_key: key });
+export const enrolCancel = (enrolment, reason, key) =>
+  db().rpc('mgmt_attendance_ios_enrol_cancel', { p_enrolment: enrolment, p_reason: reason, p_key: key });
+export const deviceRevoke = (device, reason, key) =>
+  db().rpc('mgmt_attendance_device_revoke', { p_device: device, p_reason: reason, p_key: key });
+export const setIos = (arriveMargin, leaveMin, reason, key) =>
+  db().rpc('mgmt_attendance_ios_set', { p_arrive_margin_m: arriveMargin, p_leave_min_m: leaveMin, p_reason: reason, p_key: key });
+export const journal = (device, limit = 20) => one(db().rpc('mgmt_attendance_device_journal', { p_device: device, p_limit: limit }));
+// The page the setup code opens on the iPhone (enrol.html, Phase 4). False until that page and the shortcuts are published,
+// so the owner cannot hand out a code that opens nothing.
+export const enrolPageReady = () => false;
 export const saveSite = (s, reason, key) =>
   db().rpc('mgmt_attendance_site_save', {
     p_id: s.id ?? null,

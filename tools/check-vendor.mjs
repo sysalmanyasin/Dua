@@ -23,6 +23,7 @@ const EXPECTED = {
   'vendor/fonts/noto-naskh-arabic-arabic-400-normal.woff2': '9cc2d2e90f7b51904468558b4ed529de8a8206497c8edb5e33122bd077e0158c',
   'vendor/fonts/noto-naskh-arabic-arabic-700-normal.woff2': 'd2d8e6b155248d6706e2e9c6019e88d435873801efe3d5a3ed6f0ab69aa1511e',
   'vendor/fonts/LICENSES.txt': 'a1220057cd630538ea4fd2535cc7419d04326864ca4bdfadae6a4aa94dbd8a7b',
+  'vendor/qrcode-generator-1.4.4.js': '18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780',
   'vendor/chart-4.4.7.umd.js': '2812cb8825fdc57469eb2f7bb055e9429244e599920511ee477e828499b632cb',
   'vendor/zxing-wasm-reader-3.1.7.iife.js': '1c61f43ac68da5c242f58c0d05763c295cd8a605d46d14bc31821eee7160e778',
   'vendor/zxing_reader-3.1.7.wasm': '33c8c50be17d0bb05454b4fd3ffb5b5ab9a8e8d1c0ebeb21a1adf4a89c1a8b59',
