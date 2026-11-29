@@ -1,6 +1,13 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 29 Nov — Architecture audit fixes (branch `audit/architecture-fixes`; web only, no database change)
+- **Sign-out and Emergency Billing (EB-9):** signing out is blocked while the person has invoices that have not reached the server, with a message saying where to send them and no way to discard. The device id now survives sign-out (it was being erased, so each sign-out registered a new active device and a deactivated device came back).
+- **Small fixes:** inventory export file names use the Pakistan day; the shell removes its Escape-key listener and no longer throws for a hub with no titled page.
+- **Shared helpers:** one `one()`, `toast` (errors are announced to screen readers in every module), `addDays` and Edge Function caller instead of several copies.
+- **Removed:** `access/domain/permissions.js` and `inventory/domain/metrics.js` (used only by tests); the "not sold" rules are now tested through `computeCover`, the code the Home number actually uses.
+- **Tests:** new tests for each change.
+
 ## 29 Nov — Invoice Desk: whole rupees only, live total fixed, retired functions locked (migration `1005`, applied live on 29 Nov)
 - **Whole rupees only (owner decision):** the net payable must be a whole number of rupees. The amount in words has no paisa clause; Save is disabled with "Net payable must be a whole number of rupees" otherwise; the database function `invoice_desk_amount_words` refuses paisa, so the guard trigger refuses such a save. Closes KI-2. Existing invoices are untouched.
 - **KI-11 fixed:** the Create Invoice live total follows typing (the section had no id), and Save is kept in step with it. **KI-12 decided:** editing an inactive product and saving it makes it active again, as intended.

@@ -128,13 +128,18 @@ export function createMemoryQueue({ keyPath = 'event_id', groupField = 'assignme
 // ───────── registry ─────────
 const registry = new Map();
 
-/** Tell the shell that this module keeps unsent work. `label`/`plural` name one and many ("count", "counts"). `count` says how much; `discard` forgets it (and anything private it holds). */
-export function registerOutbox({ id, label, plural = `${label}s`, count, discard }) {
-  registry.set(id, { id, label, plural, count, discard });
+/**
+ * Tell the shell that this module keeps unsent work. `label`/`plural` name one and many ("count", "counts"). `count` says how much;
+ * `discard` forgets it (and anything private it holds).
+ * `blocking: true` is for work that must never be thrown away (money records, invoices): signing out is then refused while any
+ * is waiting, with no "discard" choice, and `discard` is never called. `help` says where the person can get it sent.
+ */
+export function registerOutbox({ id, label, plural = `${label}s`, count, discard, blocking = false, help = '' }) {
+  registry.set(id, { id, label, plural, count, discard, blocking, help });
 }
 export const clearOutboxRegistry = () => registry.clear();
 
-/** What is waiting on this device: [{ id, label, count }] for every registered outbox that has something. */
+/** What is waiting on this device: [{ id, label, count }] (plus blocking and help for a blocking outbox) for every registered outbox that has something. */
 export async function unsentSummary() {
   const out = [];
   for (const o of registry.values()) {
@@ -144,14 +149,17 @@ export async function unsentSummary() {
     } catch {
       n = 0; // an outbox that cannot be read must not trap the person in the app
     }
-    if (n > 0) out.push({ id: o.id, label: n === 1 ? o.label : o.plural, count: n });
+    if (n > 0)
+      out.push({ id: o.id, label: n === 1 ? o.label : o.plural, count: n, ...(o.blocking ? { blocking: true, help: o.help } : {}) });
   }
   return out;
 }
 
-/** Forget everything on this device. Used only after the person agreed, or when nothing is waiting. Never throws. */
+/** Forget everything on this device. Used only after the person agreed, or when nothing is waiting. Never throws.
+ *  A blocking outbox (invoices) is never discarded here, whatever happens. */
 export async function discardAll() {
   for (const o of registry.values()) {
+    if (o.blocking) continue;
     try {
       await o.discard();
     } catch {
@@ -175,11 +183,18 @@ export function signOutMessage(list) {
   return `${sentence(list)} ${total === 1 ? 'has' : 'have'} not been sent yet. If you sign out now ${total === 1 ? 'it is' : 'they are'} lost.\n\nOK discards ${total === 1 ? 'it' : 'them'} and signs out. Cancel keeps you signed in so ${total === 1 ? 'it' : 'they'} can send.`;
 }
 
+/** The refusal for work that cannot be thrown away: no discard choice, only what to do to get it sent. */
+export function blockedMessage(list) {
+  const total = list.reduce((n, x) => n + x.count, 0);
+  const help = [...new Set(list.map((x) => x.help).filter(Boolean))].join(' ');
+  return `You cannot sign out yet. ${sentence(list)} ${total === 1 ? 'has' : 'have'} not reached the server, and signing out would leave ${total === 1 ? 'it' : 'them'} stuck on this device.${help ? `\n\n${help}` : ''}\n\nSign out once ${total === 1 ? 'it has' : 'they have'} been sent.`;
+}
+
 /**
  * Blocks the Sign out button while anything is unsent. The shell's button is core code, so this listens for its click first
  * (capture phase) and lets it through only after the person confirmed. Safe to call more than once.
  */
-export function installSignOutGuard(doc = document, ask = (message) => window.confirm(message)) {
+export function installSignOutGuard(doc = document, ask = (message) => window.confirm(message), tell = (message) => window.alert(message)) {
   if (installed?.doc === doc) return;
   const handler = (e) => {
     const button = e.target?.closest?.('[data-action="signout"]');
@@ -188,6 +203,11 @@ export function installSignOutGuard(doc = document, ask = (message) => window.co
     e.preventDefault();
     (async () => {
       const waiting = await unsentSummary();
+      const blocked = waiting.filter((x) => x.blocking);
+      if (blocked.length > 0) {
+        tell(blockedMessage(blocked)); // refused: nothing is discarded and the person stays signed in
+        return;
+      }
       if (waiting.length > 0 && !ask(signOutMessage(waiting))) return;
       await discardAll();
       passing = true;

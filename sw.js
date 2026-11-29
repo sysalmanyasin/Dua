@@ -167,6 +167,7 @@ const PRECACHE = [
   "js/modules/ebill/data/localPin.js",
   "js/modules/ebill/data/offline.js",
   "js/modules/ebill/data/offlineKit.js",
+  "js/modules/ebill/data/outbox.js",
   "js/modules/ebill/data/products.js",
   "js/modules/ebill/data/receiptSettings.js",
   "js/modules/ebill/data/sync.js",
