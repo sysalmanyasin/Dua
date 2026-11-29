@@ -89,9 +89,10 @@ export function startShell(root, ctx, manifests) {
     if (action === 'close-menu') setMenu(false);
     if (e.target.closest('.side-link')) setMenu(false);
   };
-  root.addEventListener('keydown', (e) => {
+  const onKeydown = (e) => {
     if (e.key === 'Escape') setMenu(false);
-  });
+  };
+  root.addEventListener('keydown', onKeydown); // removed again in the stop function below: the shell is started again after every sign-in
   const off = new Set(ctx.modules_disabled ?? []);
   const pillOwners = manifests.filter((m) => m.status && isUsable(m, new Set(ctx.permissions), off));
   const bellOwner = modules.find((m) => m.bell);
@@ -117,10 +118,12 @@ export function startShell(root, ctx, manifests) {
       const pages = titled(mod),
         onHome = mod.id === 'home';
       const homeLink = home && !onHome ? html`<a class="nav-sub nav-home" href="#/home">‹ Home</a>` : '';
-      subtabs.hidden = onHome || (!homeLink && (mod.hub || pages.length < 2));
+      subtabs.hidden = true; // the sub-tabs are shown below, once this page's links are known
       if (!onHome) {
         const hubBack =
-          mod.hub && route.path !== pages[0].path ? html`<a class="nav-sub" href="#${pages[0].path}">← ${pages[0].title}</a>` : '';
+          mod.hub && pages[0] && route.path !== pages[0].path
+            ? html`<a class="nav-sub" href="#${pages[0].path}">← ${pages[0].title}</a>`
+            : '';
         render(
           subtabs,
           html`${homeLink}${mod.hub ? hubBack : pages.map((r) => html`<a class="nav-sub" href="#${r.path}" data-path="${r.path}">${r.title}</a>`)}`,
@@ -164,6 +167,7 @@ export function startShell(root, ctx, manifests) {
       ),
   );
   return () => {
+    root.removeEventListener('keydown', onKeydown);
     stopRouter();
     stopStatus();
     stopTracking();

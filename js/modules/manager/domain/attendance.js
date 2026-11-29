@@ -106,12 +106,8 @@ export function workedText(minutes) {
   return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
 }
 
-// A business date (YYYY-MM-DD) moved by whole days. Calendar maths in UTC, so the phone's time zone never shifts the date.
-export function addDays(date, n) {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
+// A business date (YYYY-MM-DD) moved by whole days (calendar maths in UTC, in shared/format.js).
+export { addDays } from '../../../shared/format.js';
 
 // What the "Now" column and the staff list say about a day.
 export const dayState = (day) => (day.open ? 'Still in' : day.last_out ? 'Done' : '—');

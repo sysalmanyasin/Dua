@@ -1,5 +1,7 @@
 // The four kinds of closing slot and which one comes next. The same order the database enforces (migration 0203, CLS-6):
 // Night needs yesterday's Evening, Morning needs the Night, a handover or the Evening needs the latest Morning/handover.
+import { addDays } from '../../../shared/format.js';
+
 export const KINDS = [
   { kind: 'night', label: 'Night', dot: 'night', seq: 10 },
   { kind: 'morning', label: 'Morning', dot: 'morning', seq: 20 },
@@ -16,7 +18,7 @@ export function slotLabel(kind, seq) {
   return `Handover ${n}`;
 }
 
-export const addDays = (iso, n) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+export { addDays }; // kept here so this module's own callers and tests keep importing it from the slots
 
 /**
  * The slot that normally follows a submitted one. Handovers are optional, so after a Morning the suggestion is the Evening.

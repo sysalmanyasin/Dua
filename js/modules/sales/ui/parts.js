@@ -1,21 +1,7 @@
 // Small UI helpers shared by the Sales pages: toast, dialog, loading and error cards.
 import { html, render } from '../../../shared/html.js';
 
-export function toast(message, kind = 'ok') {
-  let box = document.getElementById('toasts');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'toasts';
-    box.setAttribute('role', 'status');
-    box.setAttribute('aria-live', 'polite');
-    document.body.append(box);
-  }
-  const t = document.createElement('div');
-  t.className = `toast toast-${kind}`;
-  t.textContent = message;
-  box.append(t);
-  setTimeout(() => t.remove(), kind === 'error' ? 6000 : 3500);
-}
+export { toast } from '../../../shared/toast.js';
 
 export function openDialog(content, { label = 'Details' } = {}) {
   const dlg = document.createElement('dialog');

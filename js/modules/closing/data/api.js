@@ -1,12 +1,7 @@
 // The only file in the Closing module that talks to Supabase. Reads follow the person's permissions (row-level security);
 // every write goes through a closing_* database function, which holds the rules (slots, carry, versions, locks).
 import { db } from '../../../core/supabase.js';
-
-const one = async (query) => {
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
-};
+import { one } from '../../../shared/query.js';
 
 // Every child table formFromRow() reads. If one is missing here its section opens blank on reopen, and the next autosave
 // (closing_save_draft replaces those rows with what the form holds) would overwrite what was saved with zeros.

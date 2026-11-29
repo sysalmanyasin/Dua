@@ -27,6 +27,14 @@ describe('signing out', () => {
     expect(localStorage.getItem('theme')).toBe('dark');
     expect(sessionStorage.getItem('other')).toBe('x');
   });
+  it('keeps the Emergency Billing device id, so signing out does not register a new device', async () => {
+    const id = '3f9a1c2e-0000-4000-8000-000000000000';
+    localStorage.setItem('dua.ebill.device', id);
+    localStorage.setItem('dua.offline.ctx', '{}');
+    await signOut();
+    expect(localStorage.getItem('dua.ebill.device')).toBe(id);
+    expect(localStorage.getItem('dua.offline.ctx')).toBeNull(); // the person's saved context still goes
+  });
   it('still signs out if storage is unavailable', async () => {
     expect(() => clearLocalWork([null, undefined])).not.toThrow();
   });

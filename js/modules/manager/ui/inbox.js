@@ -3,7 +3,7 @@
 // if Closing changes a line after it was filed, the line only shows "changed after filing" and the owner decides (Reopen).
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { money, monthLabel, shortDate } from '../../../shared/format.js';
+import { money, monthLabel, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { monthStart } from '../domain/credit.js';
 import { SHIFTS, directionWord } from '../domain/ledger.js';
@@ -21,7 +21,6 @@ import {
 } from '../domain/inbox.js';
 import { askReason, errorCard, loadingCard, newKey, openDialog, toast } from './parts.js';
 
-const todayIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
 const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 });
 
 export async function mount(el, { ctx }) {
@@ -186,7 +185,7 @@ export async function mount(el, { ctx }) {
           <div class="mg-date-shift">
             <label class="field ${errors.date ? 'bad' : ''}"
               ><span>Date</span
-              ><input type="date" data-f="date" value="${form.date}" max="${todayIso()}" />
+              ><input type="date" data-f="date" value="${form.date}" max="${todayPkt()}" />
               ${errors.date ? html`<small class="err">${errors.date}</small>` : ''}</label
             >
             ${

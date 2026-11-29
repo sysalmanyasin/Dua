@@ -48,10 +48,17 @@ export async function loadContext() {
 
 // Work kept on this phone (unsent check-list drafts, page hand-offs) is removed when someone signs out,
 // so the next person using the same phone cannot see it.
+// Keys that identify this INSTALLATION, not a person, so they must survive a sign-out. Emergency Billing's device id is one: the
+// server tracks (and the owner can deactivate) a device by it, so a new id after every sign-out would register a fresh, active device each time.
+export const KEEP_ON_SIGN_OUT = Object.freeze(['dua.ebill.device']);
+
 export function clearLocalWork(storages = [globalThis.localStorage, globalThis.sessionStorage]) {
   for (const st of storages) {
     if (!st) continue;
-    for (const key of Object.keys(st)) if (key.startsWith('dua.') || key.startsWith('sales.')) st.removeItem(key);
+    for (const key of Object.keys(st)) {
+      if (KEEP_ON_SIGN_OUT.includes(key)) continue;
+      if (key.startsWith('dua.') || key.startsWith('sales.')) st.removeItem(key);
+    }
   }
 }
 

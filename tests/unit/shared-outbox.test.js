@@ -123,6 +123,93 @@ describe('registry and sign-out guard', () => {
     expect(reached).toHaveBeenCalledTimes(1);
     expect(audit.discarded).toBe(1);
   });
+  describe('a blocking outbox (invoices)', () => {
+    const blocker = (n) => {
+      const state = { n, discarded: 0 };
+      registerOutbox({
+        id: 'ebill',
+        label: 'invoice',
+        blocking: true,
+        help: 'Open History and tap Upload now.',
+        count: async () => state.n,
+        discard: async () => state.discarded++,
+      });
+      return state;
+    };
+    const click = async () => {
+      document.querySelector('button').click();
+      await tick();
+    };
+
+    it('refuses to sign out, tells the person how to send them, and offers no discard', async () => {
+      const inv = blocker(3);
+      const ask = vi.fn(() => true);
+      const tell = vi.fn();
+      installSignOutGuard(document, ask, tell);
+      const reached = vi.fn();
+      document.body.addEventListener('click', (e) => e.target.closest('[data-action="signout"]') && reached());
+      await click();
+      expect(reached).not.toHaveBeenCalled();
+      expect(ask).not.toHaveBeenCalled(); // there is no "OK discards" question
+      expect(tell).toHaveBeenCalledTimes(1);
+      expect(tell.mock.calls[0][0]).toMatch(/cannot sign out/i);
+      expect(tell.mock.calls[0][0]).toMatch(/3 invoices have not reached the server/);
+      expect(tell.mock.calls[0][0]).toContain('Open History and tap Upload now.');
+      expect(inv.n).toBe(3);
+      expect(inv.discarded).toBe(0);
+    });
+    it('words it for a single invoice', async () => {
+      blocker(1);
+      const tell = vi.fn();
+      installSignOutGuard(document, vi.fn(), tell);
+      await click();
+      expect(tell.mock.calls[0][0]).toMatch(/1 invoice has not reached the server/);
+      expect(tell.mock.calls[0][0]).toMatch(/leave it stuck/);
+    });
+    it('blocks even when a discardable outbox is also waiting, and discards nothing', async () => {
+      const audit = fake('audit', 2);
+      const inv = blocker(1);
+      const ask = vi.fn(() => true);
+      const tell = vi.fn();
+      installSignOutGuard(document, ask, tell);
+      const reached = vi.fn();
+      document.body.addEventListener('click', (e) => e.target.closest('[data-action="signout"]') && reached());
+      await click();
+      expect(reached).not.toHaveBeenCalled();
+      expect(ask).not.toHaveBeenCalled();
+      expect(tell.mock.calls[0][0]).not.toMatch(/count/); // only the blocking work is named
+      expect(audit.discarded).toBe(0);
+      expect(inv.discarded).toBe(0);
+    });
+    it('lets sign-out through once the invoices are sent, and never discards them even then', async () => {
+      const inv = blocker(0);
+      const ask = vi.fn();
+      const tell = vi.fn();
+      installSignOutGuard(document, ask, tell);
+      const reached = vi.fn();
+      document.body.addEventListener('click', (e) => e.target.closest('[data-action="signout"]') && reached());
+      await click();
+      expect(reached).toHaveBeenCalledTimes(1);
+      expect(tell).not.toHaveBeenCalled();
+      expect(inv.discarded).toBe(0); // discardAll skips a blocking outbox
+    });
+    it('an unreadable invoice store does not trap the person', async () => {
+      registerOutbox({
+        id: 'ebill',
+        label: 'invoice',
+        blocking: true,
+        count: async () => Promise.reject(new Error('idb')),
+        discard: async () => {},
+      });
+      const tell = vi.fn();
+      installSignOutGuard(document, vi.fn(), tell);
+      const reached = vi.fn();
+      document.body.addEventListener('click', (e) => e.target.closest('[data-action="signout"]') && reached());
+      await click();
+      expect(tell).not.toHaveBeenCalled();
+      expect(reached).toHaveBeenCalledTimes(1);
+    });
+  });
   it('installing twice does not ask twice', async () => {
     fake('audit', 1);
     const ask = vi.fn(() => false);

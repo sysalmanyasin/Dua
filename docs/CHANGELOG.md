@@ -1,6 +1,13 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 29 Nov — Architecture audit fixes (branch `audit/architecture-fixes`; web only, no database change)
+- **Sign-out and Emergency Billing (EB-9):** signing out is blocked while the person has invoices that have not reached the server, with a message saying where to send them and no way to discard. The device id now survives sign-out (it was being erased, so each sign-out registered a new active device and a deactivated device came back).
+- **Small fixes:** inventory export file names use the Pakistan day; the shell removes its Escape-key listener and no longer throws for a hub with no titled page.
+- **Shared helpers:** one `one()`, `toast` (errors are announced to screen readers in every module), `addDays` and Edge Function caller instead of several copies.
+- **Removed:** `access/domain/permissions.js` and `inventory/domain/metrics.js` (used only by tests); the "not sold" rules are now tested through `computeCover`, the code the Home number actually uses.
+- **Tests:** new tests for each change.
+
 ## 29 Nov — Android: arrival push, quiet "Dua is active" service, no Sign out for staff in the app (branch `feature/android-keepalive-arrival-push`; migration `1408` applied live 29 Nov; new APK needed for the service)
 - **Arrival push to the owner (migration `1408`, applied live by hand on 29 Nov, registered as `1408`):** an after-insert trigger on `mgmt_attendance` raises `attendance.checked_in` for every accepted check-in (automatic, manual, iPhone). "Dua: Name arrived 09:02", time in Asia/Karachi, dedupe key from the attendance id; it can never block or fail the check-in. `_shared/ntfy.ts` (text), `_shared/fcm.ts` + `notify-push` (a separate notification tag per arrival), `js/shared/alerts.js` (label). Owner approved names in alerts (D-72). `notify-push` must be redeployed (the integration does it on merge) for the new text and tag; until then an arrival alert uses the generic text.
 - **Quiet foreground service (Android, new APK):** `AttendanceKeepAliveService` shows a silent minimised "Dua is active" notice (own channel `dua_attendance_keepalive`, IMPORTANCE_MIN, location type, START_STICKY, no wake lock, no location polling) while a phone is set up, recording is on and nothing is wrong. Started by `startAutoAttendance`, `BootReceiver` and the 15-minute check; stopped by `stopAutoAttendance`. Every start is wrapped; a refusal becomes a journal line and never a crash. New permissions `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_LOCATION`; `check-shell.mjs` updated on purpose. Decision logic in `AttendanceLogic` with tests.
