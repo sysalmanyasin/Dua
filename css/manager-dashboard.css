@@ -44,18 +44,22 @@
 }
 .md-staff {
   --ledger-accent: var(--primary);
+  --ledger-on-accent: var(--primary-text);
   --ledger-bg: var(--primary-soft);
 }
 .md-jazz {
   --ledger-accent: var(--ok);
+  --ledger-on-accent: var(--primary-text);
   --ledger-bg: color-mix(in srgb, var(--ok) 8%, var(--surface));
 }
 .md-expense {
   --ledger-accent: #8a6418;
+  --ledger-on-accent: #fff;
   --ledger-bg: color-mix(in srgb, #d9a441 10%, var(--surface));
 }
 .md-misc {
   --ledger-accent: #6d5590;
+  --ledger-on-accent: #fff;
   --ledger-bg: color-mix(in srgb, #9270b6 8%, var(--surface));
 }
 .md-ledger-head {
@@ -184,7 +188,7 @@
 .md-chip.is-on {
   border-color: var(--ledger-accent);
   background: var(--ledger-accent);
-  color: var(--primary-text);
+  color: var(--ledger-on-accent, #fff);
 }
 .md-chip-reset {
   color: #b42318;
@@ -297,7 +301,7 @@
   margin-top: 12px;
   padding: 13px 16px;
   border-radius: 12px;
-  background: linear-gradient(105deg, #101b2d, #087f70);
+  background: linear-gradient(105deg, var(--teal-950), var(--teal-700));
   color: #fff;
 }
 .md-total-band div {
