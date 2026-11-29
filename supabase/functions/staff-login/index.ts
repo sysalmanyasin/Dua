@@ -1,10 +1,11 @@
 // POST {username, pin} -> {access_token, refresh_token, expires_in}
 // Lockout: 5 wrong PINs lock the username for 1 hour (30 per IP per hour). The owner can unlock early. Generic errors only.
-// PINs are 4 digits; a 6-digit PIN set before that change still works until the owner resets it.
+// PINs are exactly 4 digits. The attempt is reserved in the database BEFORE Supabase Auth is called (login_attempt_reserve, migration
+// 1409), so parallel requests cannot outrun the limit: each one is counted under a lock before it is allowed to try.
 import { anonClient, serviceClient } from '../_shared/clients.ts';
 import { authPasswordFor } from '../_shared/codes.ts';
 import { json, pinPepper, preflight, readJson, requestIpHash, sleep, staffDomain } from '../_shared/http.ts';
-import { LOCK_WINDOW_MIN, isLocked, normalizeUsername, staffEmail, validLoginPin, validUsername } from '../_shared/validate.ts';
+import { LOCK_WINDOW_MIN, MAX_FAILS_PER_IP, MAX_FAILS_PER_USER, normalizeUsername, staffEmail, validLoginPin, validUsername } from '../_shared/validate.ts';
 
 const BAD = { error: 'invalid', message: 'Invalid username or PIN.' };
 
@@ -18,14 +19,28 @@ Deno.serve(async (req) => {
   const pin = body?.pin;
   if (!validUsername(username) || !validLoginPin(pin)) return json(req, 400, BAD);
 
+  // Derived before any attempt is counted: a server set-up problem (PIN_PEPPER) must never use up a person's attempts.
+  let password: string;
+  try {
+    password = await authPasswordFor(pinPepper(), username, pin);
+  } catch {
+    return json(req, 500, { error: 'server', message: 'Sign-in is not set up correctly. Tell the owner.' }); // PIN_PEPPER missing
+  }
+
   const db = serviceClient();
   const iph = await requestIpHash(req);
-  const since = new Date(Date.now() - LOCK_WINDOW_MIN * 60_000).toISOString();
-  const [u, i] = await Promise.all([
-    db.from('login_attempts').select('id', { count: 'exact', head: true }).eq('username', username).eq('success', false).gte('at', since),
-    db.from('login_attempts').select('id', { count: 'exact', head: true }).eq('ip_hash', iph).eq('success', false).gte('at', since),
-  ]);
-  if (isLocked(u.count ?? 0, i.count ?? 0)) {
+  const { data: reservation, error: reserveError } = await db.rpc('login_attempt_reserve', {
+    p_username: username,
+    p_ip_hash: iph,
+    p_max_user: MAX_FAILS_PER_USER,
+    p_max_ip: MAX_FAILS_PER_IP,
+    p_window_min: LOCK_WINDOW_MIN,
+  });
+  if (reserveError) {
+    // Fail closed: if attempts cannot be counted, nobody gets to try a PIN.
+    return json(req, 503, { error: 'server', message: 'Sign-in is temporarily unavailable. Try again in a minute.' });
+  }
+  if (reservation === null || reservation === undefined) {
     return json(req, 429, { error: 'locked', message: 'Too many attempts. Try again in about an hour or ask the owner to unlock you.' });
   }
 
@@ -35,12 +50,6 @@ Deno.serve(async (req) => {
 
   let session: { access_token: string; refresh_token: string; expires_in: number } | null = null;
   if (usable) {
-    let password: string;
-    try {
-      password = await authPasswordFor(pinPepper(), username, pin);
-    } catch {
-      return json(req, 500, { error: 'server', message: 'Sign-in is not set up correctly. Tell the owner.' }); // PIN_PEPPER missing
-    }
     const { data, error } = await anonClient().auth.signInWithPassword({ email: staffEmail(username, staffDomain()), password });
     if (!error && data.session) {
       session = { access_token: data.session.access_token, refresh_token: data.session.refresh_token, expires_in: data.session.expires_in };
@@ -49,8 +58,9 @@ Deno.serve(async (req) => {
     await sleep(300); // keep timing similar for unknown/disabled accounts
   }
 
-  await db.from('login_attempts').insert({ username, ip_hash: iph, success: !!session });
+  // A wrong PIN needs nothing more: the reserved attempt already counts as a failure.
   if (!session) return json(req, 401, BAD);
-  await db.from('login_attempts').delete().eq('username', username).eq('success', false);
+  const { error: succeedError } = await db.rpc('login_attempt_succeed', { p_id: reservation, p_username: username });
+  if (succeedError) console.error('staff-login: could not clear the failed-attempt count'); // the person is still let in
   return json(req, 200, session);
 });
