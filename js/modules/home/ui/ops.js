@@ -16,7 +16,7 @@ import {
   normaliseEvents,
   normaliseItems,
   timeAgo,
-} from '../domain/ops.js';
+} from '../../../shared/ops.js';
 
 const REFRESH_MS = 60_000;
 

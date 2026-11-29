@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  categoriesIn,
-  countBySeverity,
-  filterItems,
-  freshness,
-  normaliseEvents,
-  normaliseItems,
-  timeAgo,
-} from '../../js/modules/home/domain/ops.js';
+import { categoriesIn, countBySeverity, filterItems, freshness, normaliseEvents, normaliseItems, timeAgo } from '../../js/shared/ops.js';
 
 const raw = (o = {}) => ({
   rule_key: 'sales_missing',

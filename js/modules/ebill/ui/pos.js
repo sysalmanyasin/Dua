@@ -1265,4 +1265,13 @@ export async function mount(el, { ctx }) {
   await load();
   drawStatus();
   drawSync();
+  // Leaving the page: the shell calls this at once, so the till's keyboard shortcuts and timers stop immediately (the clock timer
+  // above still does the same when it notices the page is gone, as a safety net).
+  let ended = false;
+  return () => {
+    if (ended) return;
+    ended = true;
+    clearInterval(clockTimer);
+    stops.forEach((f) => f());
+  };
 }

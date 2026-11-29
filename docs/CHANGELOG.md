@@ -10,6 +10,8 @@ Dates are 2026. Counts are as of the end of each step.
 - **Small fixes:** inventory export file names use the Pakistan day; the shell removes its Escape-key listener and no longer throws for a hub with no titled page.
 - **Shared helpers:** one `one()`, `toast` (errors are announced to screen readers in every module), `addDays` and Edge Function caller instead of several copies.
 - **Removed:** `access/domain/permissions.js` and `inventory/domain/metrics.js` (used only by tests); the "not sold" rules are now tested through `computeCover`, the code the Home number actually uses.
+- **Leaving a page:** new shell contract (docs/MODULES.md rule 10): `mount()` may return a clean-up the shell runs when the person leaves. Closing ledger, Audit count and barcode, Emergency POS, Manager attendance and the Inventory pages now stop their timers and window/document listeners (before, they kept running, and Audit count stacked a new set on each re-entry).
+- **Module boundaries (R4):** the cycles between Home, Sales, Tasks and Inbox are gone. `csv`, `xlsx`, `search`, `pdf`, Home's status helpers (`ops`), the Task Master screen controller (`screen`) and `friendlyError` moved to `js/shared/`; the lifetime-sales read now lives in Sales. A new test fails if a module imports another outside the two listed edges.
 - **Tests:** new tests for each change.
 
 ## 29 Nov — Android: arrival push, quiet "Dua is active" service, no Sign out for staff in the app (branch `feature/android-keepalive-arrival-push`; migration `1408` applied live 29 Nov; new APK needed for the service)

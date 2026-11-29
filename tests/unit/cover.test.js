@@ -4,12 +4,12 @@ import {
   buildAlertItems,
   buildAttention,
   buildKpis,
-  buildLifetimeSales,
   buildStockCards,
   buildTiles,
   greeting,
   hourInPkt,
 } from '../../js/modules/home/domain/cover.js';
+import { buildLifetimeSales } from '../../js/modules/sales/domain/lifetime.js';
 
 const full = {
   sales: {
@@ -180,7 +180,6 @@ describe('Cover page', () => {
     coverSummary: (...a) => globalThis.__cover(...a),
     notificationsAttention: (...a) => globalThis.__alerts(...a),
     inventoryCover: (...a) => globalThis.__inv(...a),
-    lifetimeSalesMonths: (...a) => globalThis.__lifetime(...a),
   }));
   beforeEach(() => {
     document.body.innerHTML = '<div id="p"></div>';
@@ -189,7 +188,6 @@ describe('Cover page', () => {
     globalThis.__cover = api.coverSummary;
     globalThis.__alerts = async () => null;
     globalThis.__inv = async () => stockCover;
-    globalThis.__lifetime = async () => [{ month: '2026-11-01', days: 5, total: 1234567 }];
     api.coverSummary.mockImplementation(async () => full);
   });
   const ctx = {

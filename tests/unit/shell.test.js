@@ -287,3 +287,109 @@ describe('app shell', () => {
     });
   });
 });
+
+describe('page cleanup contract: mount() may return a function', () => {
+  const events = [];
+  const withCleanup = (name, { delay = 0, throws = false } = {}) => ({
+    id: name,
+    title: name,
+    icon: 'shield',
+    nav: { order: 10 },
+    permission: null,
+    routes: [
+      {
+        path: `/${name}`,
+        title: name,
+        load: async () => ({
+          mount: async (el) => {
+            events.push(`mount:${name}`);
+            el.textContent = `page:${name}`;
+            if (delay) await new Promise((r) => setTimeout(r, delay));
+            return () => {
+              events.push(`cleanup:${name}`);
+              if (throws) throw new Error('boom');
+            };
+          },
+        }),
+      },
+    ],
+  });
+  const homeOnly = manifests[0];
+  beforeEach(() => (events.length = 0));
+  const go = async (hash) => {
+    location.hash = hash;
+    await tick();
+  };
+
+  it('runs the cleanup when the person leaves for another page, before the next page starts', async () => {
+    stop = startShell(root, admin, [homeOnly, withCleanup('aa'), withCleanup('bb')]);
+    await tick();
+    await go('#/aa');
+    expect(events).toEqual(['mount:aa']);
+    await go('#/bb');
+    expect(events).toEqual(['mount:aa', 'cleanup:aa', 'mount:bb']);
+  });
+  it('runs it once only, and not again when the shell stops later', async () => {
+    const stopShell = startShell(root, admin, [homeOnly, withCleanup('aa')]);
+    await tick();
+    await go('#/aa');
+    await go('#/home');
+    expect(events.filter((e) => e === 'cleanup:aa')).toHaveLength(1);
+    stopShell();
+    expect(events.filter((e) => e === 'cleanup:aa')).toHaveLength(1);
+  });
+  it('runs the current page\u2019s cleanup when the shell is stopped (sign-out)', async () => {
+    const stopShell = startShell(root, admin, [homeOnly, withCleanup('aa')]);
+    await tick();
+    await go('#/aa');
+    stopShell();
+    expect(events).toEqual(['mount:aa', 'cleanup:aa']);
+  });
+  it('runs it when the person goes to a page that does not exist', async () => {
+    stop = startShell(root, admin, [homeOnly, withCleanup('aa')]);
+    await tick();
+    await go('#/aa');
+    await go('#/nowhere');
+    expect(events).toEqual(['mount:aa', 'cleanup:aa']);
+    expect(root.querySelector('#content').textContent).toContain('Not found');
+  });
+  it('a cleanup that throws does not stop navigation', async () => {
+    stop = startShell(root, admin, [homeOnly, withCleanup('aa', { throws: true }), withCleanup('bb')]);
+    await tick();
+    await go('#/aa');
+    await go('#/bb');
+    expect(events).toEqual(['mount:aa', 'cleanup:aa', 'mount:bb']);
+    expect(root.querySelector('#content').textContent).toContain('page:bb');
+  });
+  it('a page that is still starting when the person moves on is cleaned up as soon as it finishes', async () => {
+    stop = startShell(root, admin, [homeOnly, withCleanup('slow', { delay: 60 }), withCleanup('bb')]);
+    await tick();
+    location.hash = '#/slow';
+    await new Promise((r) => setTimeout(r, 30)); // mounting, not finished
+    await go('#/bb');
+    await new Promise((r) => setTimeout(r, 80));
+    expect(events).toContain('cleanup:slow');
+    expect(root.querySelector('#content').textContent).toContain('page:bb');
+  });
+  it('a page that returns nothing, or something that is not a function, is unaffected', async () => {
+    const odd = {
+      id: 'odd',
+      title: 'odd',
+      icon: 'shield',
+      nav: { order: 10 },
+      permission: null,
+      routes: [
+        {
+          path: '/odd',
+          title: 'odd',
+          load: async () => ({ mount: (el) => ((el.textContent = 'page:odd'), { stop: () => events.push('called') }) }),
+        },
+      ],
+    };
+    stop = startShell(root, admin, [homeOnly, odd, withCleanup('bb')]);
+    await tick();
+    await go('#/odd');
+    await go('#/bb');
+    expect(events).toEqual(['mount:bb']); // the object with a stop() is not called
+  });
+});

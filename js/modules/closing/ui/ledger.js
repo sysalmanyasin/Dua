@@ -1563,4 +1563,10 @@ export async function mount(el, { ctx } = {}) {
   if (S.status === 'dirty') queueSave(500);
   else refreshPreview();
   startSync();
+  // Leaving the page: the shell calls this at once (the isConnected checks above remain as a safety net).
+  return () => {
+    stopSync();
+    window.removeEventListener('resize', onResize);
+    window.removeEventListener('online', onOnlineSave);
+  };
 }

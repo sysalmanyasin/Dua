@@ -35,11 +35,22 @@ const q = (n) => String(Number(n));
 
 const label = (a) => `${a.engagement_name} · Round ${a.round_number}${a.round_suffix ?? ''}`;
 
+// The counting screen's background sending (an `online` listener and a timer). Moving between the list and a count inside this page
+// shows a new screen in the same element, so the screen being replaced must stop its own sending first.
+let endView = null;
+const endCurrentView = () => {
+  const end = endView;
+  endView = null;
+  end?.();
+};
+
 export async function mount(el, { ctx } = {}) {
   installSignOutGuard();
+  endCurrentView();
   const view = getView();
-  if (view?.assignment) return mountCounting(el, view.assignment, ctx);
-  return mountList(el, ctx);
+  if (view?.assignment) await mountCounting(el, view.assignment, ctx);
+  else await mountList(el, ctx);
+  return endCurrentView; // the shell calls this when the person leaves the page
 }
 
 // ───────── the person's assignments ─────────
@@ -116,6 +127,7 @@ async function mountList(el, ctx, auto = true) {
 
 // ───────── the counting screen ─────────
 async function mountCounting(el, assignmentId, ctx) {
+  endCurrentView();
   const store = outboxStore();
   render(el, loadingCard());
   const s = {
@@ -862,4 +874,8 @@ async function mountCounting(el, assignmentId, ctx) {
 
   drawShell();
   if (s.waiting > 0 && !s.fromCache) flush(false);
+  endView = () => {
+    clearInterval(every);
+    window.removeEventListener('online', onOnline);
+  };
 }

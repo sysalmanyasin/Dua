@@ -7,7 +7,7 @@ import * as api from '../data/api.js';
 import { groupMine, normaliseSnapshot, normaliseTasks } from '../domain/tasks.js';
 import { detailView, taskCard } from './detail.js';
 import { loadDetail, taskAct } from './actions.js';
-import { mountScreen } from './kit.js';
+import { mountScreen } from '../../../shared/screen.js';
 
 const count = (label, n, tone = '') =>
   html`<div class="tk-count ${n && tone ? `tk-${tone}` : ''}"><strong>${n}</strong><span>${label}</span></div>`;

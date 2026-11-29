@@ -158,8 +158,9 @@ async function ledger() {
   sessionStorage.setItem('dua.closing.open', JSON.stringify({ key: 'k1', date: '2026-11-10', kind: 'night', mode: 'shift' }));
   location.hash = '#/closing/ledger';
   const { mount } = await import('../../js/modules/closing/ui/ledger.js');
-  await mount(el);
+  const leave = await mount(el);
   await tick();
+  return leave; // what the shell calls when the person leaves the page
 }
 const remote = async (changes) => {
   api.loadSync.mockImplementation(async () => ({ ...ROW, ...changes }));
@@ -294,5 +295,36 @@ describe('ledger: live sync', () => {
     await tick(400);
     expect(stop).toHaveBeenCalled();
     expect(api.loadSync).not.toHaveBeenCalled();
+  });
+});
+
+describe('ledger: leaving the page', () => {
+  it('hands the shell a clean-up that stops the live watch, the timer and the window listeners at once', async () => {
+    const unwatch = vi.fn();
+    api.watchDraft.mockImplementation((id, onChange, onStatus) => {
+      heard = { id, onChange, onStatus };
+      return unwatch;
+    });
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const clear = vi.spyOn(globalThis, 'clearInterval');
+    const leave = await ledger();
+    expect(typeof leave).toBe('function');
+    const added = (type) => add.mock.calls.filter((c) => c[0] === type).map((c) => c[1]);
+    const removed = (type) => remove.mock.calls.filter((c) => c[0] === type).map((c) => c[1]);
+    const [onResize] = added('resize');
+    const onlineHandlers = added('online');
+    expect(onlineHandlers.length).toBeGreaterThanOrEqual(2); // the sync one and the save-when-back-online one
+    expect(unwatch).not.toHaveBeenCalled(); // still on the page
+    leave();
+    expect(unwatch).toHaveBeenCalledTimes(1);
+    expect(removed('resize')).toContain(onResize);
+    for (const h of onlineHandlers) expect(removed('online')).toContain(h);
+    expect(clear).toHaveBeenCalled();
+    leave();
+    expect(unwatch).toHaveBeenCalledTimes(1); // twice is harmless
+    add.mockRestore();
+    remove.mockRestore();
+    clear.mockRestore();
   });
 });

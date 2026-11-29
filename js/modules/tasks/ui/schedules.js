@@ -4,7 +4,7 @@ import { html } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { EVIDENCE, WEEKDAYS, checkSchedule, describeSchedule, normaliseSchedules, normaliseTeam } from '../domain/tasks.js';
-import { mountScreen } from './kit.js';
+import { mountScreen } from '../../../shared/screen.js';
 
 export async function mount(el) {
   mountScreen(el, {

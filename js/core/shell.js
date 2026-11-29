@@ -100,9 +100,30 @@ export function startShell(root, ctx, manifests) {
   const stopStatus = startStatusBar(root.querySelector('#status-bar'), ctx, pillOwners);
   const stopTracking = startTrackingBanner(root.querySelector('#tracking-banner'), ctx);
   let token = 0;
+  // Page cleanup contract: a page's mount() may return a function. The shell calls it exactly once, when the person leaves the page
+  // (another route, not-found, or the shell stopping), so a page can switch off its timers and window listeners there. A page that
+  // returns nothing is unaffected. Only a returned FUNCTION counts; anything else is ignored.
+  let endPage = () => {};
+  const runCleanup = (fn, module) => {
+    try {
+      fn();
+    } catch (err) {
+      log.error('page cleanup failed', { module, message: String(err?.message ?? err) });
+    }
+  };
+  const keepCleanup = (fn, module) => {
+    let done = false;
+    endPage = () => {
+      if (done) return;
+      done = true;
+      endPage = () => {};
+      runCleanup(fn, module);
+    };
+  };
   const stopRouter = startRouter(
     () => routes,
     async (route) => {
+      endPage(); // the page being left switches itself off before the next one starts
       const mine = ++token,
         mod = modules.find((m) => m.id === route.moduleId);
       const appShell = root.querySelector('.app-shell');
@@ -143,7 +164,11 @@ export function startShell(root, ctx, manifests) {
         const host = document.createElement('div');
         host.className = 'page';
         content.replaceChildren(host);
-        await page.mount(host, { ctx, route, modules });
+        const cleanup = await page.mount(host, { ctx, route, modules });
+        if (typeof cleanup === 'function') {
+          if (mine === token) keepCleanup(cleanup, mod.id);
+          else runCleanup(cleanup, mod.id); // the person moved on while this page was still starting: it is already off screen
+        }
       } catch (err) {
         log.error('module failed', { module: mod.id, message: String(err?.message ?? err) });
         if (mine === token)
@@ -156,7 +181,9 @@ export function startShell(root, ctx, manifests) {
           );
       }
     },
-    (path) =>
+    (path) => {
+      endPage();
+      token++; // a page still loading must not replace this message
       render(
         content,
         html`<div class="card">
@@ -164,11 +191,13 @@ export function startShell(root, ctx, manifests) {
           <p class="muted">There is nothing at ${path ?? 'that address'}, or you do not have access.</p>
           <a class="btn" href="#/home">Go home</a>
         </div>`,
-      ),
+      );
+    },
   );
   return () => {
     root.removeEventListener('keydown', onKeydown);
     stopRouter();
+    endPage();
     stopStatus();
     stopTracking();
     bell.stop();

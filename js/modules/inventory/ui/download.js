@@ -1,7 +1,7 @@
 // Hand a file to the person: build it in memory and let the browser save it. Nothing is sent anywhere.
 import { todayPkt } from '../../../shared/format.js';
-import { toCsv } from '../domain/csv.js';
-import { toXlsx, XLSX_MIME } from '../domain/xlsx.js';
+import { toCsv } from '../../../shared/csv.js';
+import { toXlsx, XLSX_MIME } from '../../../shared/xlsx.js';
 
 function save(filename, blob) {
   const url = URL.createObjectURL(blob);

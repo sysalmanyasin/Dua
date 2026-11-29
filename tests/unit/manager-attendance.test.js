@@ -251,8 +251,9 @@ const me = (o = {}) => ({ state: 'out', has_place: true, require_app: true, max_
 let el;
 async function open(permissions) {
   const { mount } = await import('../../js/modules/manager/ui/attendance.js');
-  await mount(el, { ctx: { permissions } });
+  const leave = await mount(el, { ctx: { permissions } });
   await tick();
+  return leave;
 }
 
 // Opens a tab (and, on History, a range) the way a person would: by tapping it.
@@ -1012,5 +1013,20 @@ describe('attendance page: who is at work (owner)', () => {
     api.health.mockResolvedValue(health());
     await open(['attendance.view_all']);
     expect(el.textContent).not.toContain('Times a phone was not tracking');
+  });
+});
+
+describe('leaving the page', () => {
+  it('hands the shell a clean-up that stops the refresh-on-return listener', async () => {
+    const added = vi.spyOn(document, 'addEventListener');
+    const removed = vi.spyOn(document, 'removeEventListener');
+    const leave = await open(['attendance.manage']);
+    expect(typeof leave).toBe('function');
+    const handler = added.mock.calls.filter((c) => c[0] === 'visibilitychange').at(-1)?.[1];
+    expect(handler).toBeTypeOf('function');
+    leave();
+    expect(removed).toHaveBeenCalledWith('visibilitychange', handler);
+    added.mockRestore();
+    removed.mockRestore();
   });
 });

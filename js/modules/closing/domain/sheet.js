@@ -2,7 +2,7 @@
 // banner) and page 2 is the Final page (Part 1 net final sale, Part 2 net final cash). The sheet MODEL is plain data built from one page of
 // closing_book, so it can be tested without drawing anything; drawing turns it into a PDF with ./pdf.js. Every figure printed is one the database
 // stored or worked out in migrations 0208 / 0210; nothing is calculated here except labelling.
-import { Pdf, fit, textWidth } from './pdf.js';
+import { Pdf, fit, textWidth } from '../../../shared/pdf.js';
 import { slotLabel } from './slots.js';
 
 const num = (v) => Number(v) || 0;

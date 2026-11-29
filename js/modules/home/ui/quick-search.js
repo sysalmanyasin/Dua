@@ -1,6 +1,6 @@
 // Home: Quick product search. Type a name, generic, code, company or supplier and the best matches appear at once; tap one for its details.
-// It reads the one product copy Inventory keeps on this phone (js/modules/inventory/data/local.js) and ranks with Inventory's own
-// search, so there is no second database or second search. Home starts it only for people who hold inventory.search.
+// It reads the one product copy Inventory keeps on this phone (js/modules/inventory/data/local.js) and ranks with the shared
+// product search (js/shared/search.js), so there is no second database or second search. Home starts it only for people who hold inventory.search.
 import { html, render } from '../../../shared/html.js';
 import { money } from '../../../shared/format.js';
 import { localMirror, refreshOnReturn, syncFor, wipeOnSignOut } from '../../inventory/data/local.js';

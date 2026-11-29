@@ -5,7 +5,7 @@ import { money } from '../../../shared/format.js';
 import { html, render } from '../../../shared/html.js';
 import { localMirror, refreshOnReturn, syncFor } from '../data/local.js';
 import { joinProducts } from '../domain/join.js';
-import { filterAndRank, SEARCH_FIELDS } from '../domain/search.js';
+import { filterAndRank, SEARCH_FIELDS } from '../../../shared/search.js';
 import { downRound } from '../domain/stockMath.js';
 import { emptyCard, errorCard, loadingCard } from './parts.js';
 
@@ -179,7 +179,7 @@ export async function mount(el, { ctx }) {
       drawResults();
     }
   });
-  refreshOnReturn(ctx, {
+  const stopReturn = refreshOnReturn(ctx, {
     alive: () => el.isConnected,
     onUpdated: async () => {
       await readLocal();
@@ -192,10 +192,12 @@ export async function mount(el, { ctx }) {
   try {
     await readLocal();
   } catch {
-    return render(el, errorCard('the product list'));
+    render(el, errorCard('the product list'));
+    return stopReturn;
   }
   skeleton();
   drawStatus();
   drawResults();
   await refresh();
+  return stopReturn; // the shell calls this when the person leaves the page
 }

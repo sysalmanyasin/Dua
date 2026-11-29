@@ -4,9 +4,8 @@ import { money, monthLabel, shortDate, signed, todayPkt, weekday } from '../../.
 import { PALETTE, chartTheme, loadChartJs } from '../../../shared/chartjs.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
-import { lifetimeSalesMonths } from '../../home/data/api.js';
 import { BRAND } from '../../../core/config.js';
-import { buildLifetimeSales } from '../../home/domain/cover.js';
+import { buildLifetimeSales } from '../domain/lifetime.js';
 import {
   PRESETS,
   bestWorst,
@@ -48,7 +47,7 @@ export async function mount(el) {
       api.listTargets(),
       api.listClientTotals(),
       loadChartJs().catch(() => null),
-      lifetimeSalesMonths().catch(() => null),
+      api.lifetimeSalesMonths().catch(() => null),
     ]);
     months = normalizeMonths(m);
     days = normalizeDays(d);

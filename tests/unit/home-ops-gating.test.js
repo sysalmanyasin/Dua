@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../js/modules/home/data/api.js', () => ({
   coverSummary: vi.fn(async () => ({ sales: { last_day: { date: '2026-11-20', total: 1000 } } })),
   inventoryCover: vi.fn(async () => null),
-  lifetimeSalesMonths: vi.fn(async () => null),
   notificationsAttention: vi.fn(async () => null),
   opsActionItems: vi.fn(async () => ({ items: [] })),
   opsRecentActivity: vi.fn(async () => ({ events: [] })),

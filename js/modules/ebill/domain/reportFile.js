@@ -1,9 +1,9 @@
 // Turns the server's report (ebill_report) into the tables and files a manager takes away: CSV, Excel and PDF.
 // Pure: no screen, no network. The CSV and Excel writers are Inventory's and the PDF writer is Closing's (small, tested, no libraries,
 // work offline); money stays a real number in the sheets so Excel can add it up.
-import { toCsv } from '../../inventory/domain/csv.js';
-import { toXlsx, XLSX_MIME } from '../../inventory/domain/xlsx.js';
-import { fit, Pdf } from '../../closing/domain/pdf.js';
+import { toCsv } from '../../../shared/csv.js';
+import { toXlsx, XLSX_MIME } from '../../../shared/xlsx.js';
+import { fit, Pdf } from '../../../shared/pdf.js';
 import { STATUS_WORDS } from './refund.js';
 import { receiptTime } from './receipt.js';
 

@@ -122,3 +122,11 @@ export async function autofillSources(date) {
   const [c, k] = await Promise.all([feed('closing_day_feed', date), feed('candela_day_feed', date)]);
   return { closing: c.data, candela: k.data, closingError: c.error, candelaError: k.error };
 }
+
+// Read only for people with sales.view_history. The view is security_invoker and keeps the
+// same row-level permission boundary as the Sales Dashboard, including monthly-only history.
+export async function lifetimeSalesMonths() {
+  const { data, error } = await db().from('v_monthly_full').select('month, days, total').gte('month', '2020-04-01').order('month');
+  if (error) throw error;
+  return data ?? [];
+}

@@ -1,6 +1,6 @@
 // Home "Quick product search": what to show, and who may see it. No database, no DOM.
-// Matching and ranking are Inventory's own (filterAndRank over SEARCH_FIELDS); nothing is re-implemented here.
-import { filterAndRank, SEARCH_FIELDS } from '../../inventory/domain/search.js';
+// Matching and ranking are the shared product search (filterAndRank over SEARCH_FIELDS, js/shared/search.js); nothing is re-implemented here.
+import { filterAndRank, SEARCH_FIELDS } from '../../../shared/search.js';
 
 export const QUICK_RESULTS = 8; // suggestions shown while typing; Inventory has the full list
 
