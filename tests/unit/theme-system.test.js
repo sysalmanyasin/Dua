@@ -30,12 +30,8 @@ describe('application-wide teal theme', () => {
     const links = [...index.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];
     const paths = links.map((match) => match[1]);
     expect(paths.indexOf('css/tokens.css')).toBeGreaterThanOrEqual(0);
-    expect(paths.indexOf('css/home.css')).toBeGreaterThan(
-      paths.indexOf('css/tokens.css'),
-    );
-    expect(paths.indexOf('css/responsive-fixes.css')).toBeGreaterThan(
-      paths.indexOf('css/home.css'),
-    );
+    expect(paths.indexOf('css/home.css')).toBeGreaterThan(paths.indexOf('css/tokens.css'));
+    expect(paths.indexOf('css/responsive-fixes.css')).toBeGreaterThan(paths.indexOf('css/home.css'));
   });
 
   it('uses teal Home hero and KPI accents', () => {
@@ -48,9 +44,7 @@ describe('application-wide teal theme', () => {
   });
 
   it('uses global tokens for shared surfaces and status bar', () => {
-    expect(components).toContain(
-      'linear-gradient(90deg, var(--teal-950), var(--teal-800))',
-    );
+    expect(components).toContain('linear-gradient(90deg, var(--teal-950), var(--teal-800))');
     expect(base).toContain('background: var(--bg)');
     expect(base).toContain('color: var(--text)');
   });
