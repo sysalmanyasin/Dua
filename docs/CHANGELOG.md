@@ -1,6 +1,13 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 29 Nov — iPhone attendance, Phase 4: the setup page and the shortcut recipes (web only; the shortcuts themselves are NOT built yet)
+- **Setup page `enrol.html`** (outside the app: the employee is not signed in on their phone). Opened from the owner's QR code. It reads the one-time code from the part of the address after `#` (never sent to any server), asks `attendance-enrol` whose phone it is for (first name only), and shows the four steps Apple does not let a web page do: add the three shortcuts, run **Dua Setup**, make the Arrive and Leave automations, confirm. Its own strict policy: no inline script or style, only this site and the project's functions, no referrer, not indexed. If the name check fails (offline), the steps still show; a refused code shows one plain message.
+- **Gate:** `js/enrol/links.js` holds the three iCloud links, empty until the shortcuts exist. `enrolPageReady()` is true only when all three are real iCloud links, so the owner's **Make setup code** button stays off and no code can open a page with nothing to add.
+- **Documents:** `docs/ios/SHORTCUTS_BUILD.md` (action-by-action recipe for Dua Setup, Dua Check-in, Dua Check-out; what may never go in a shared shortcut; pending-file and rolling-key order) and `docs/ios/EMPLOYEE_GUIDE.md` (the employee's ten minutes, and what Dua cannot see).
+- **Still needs an Apple device:** the on-phone spike (`docs/IPHONE_SPIKE.md`), building and sharing the three shortcuts, filling in the links, and a real enrolment on one iPhone. No screenshots from a real phone yet.
+- **Tests:** `enrol-page.test.js` (code reading, name check answers, what is shown, links, and the page's policy and file list).
+
 ## 28 Nov — iPhone attendance, Phase 2: the database and Edge Functions (migration `1406`, NOT applied, NOT deployed)
 - Same system as Android: an iPhone (Apple Shortcuts, Arrive / Leave automations) sends its events to the same `attendance-event` function and the same decision function. `app_devices.platform` now allows `ios_shortcuts`; one active iPhone per person; enrolling an iPhone retires the person's Android attendance key, and the Android app cannot enrol while an iPhone is active.
 - **Enrolment:** the owner makes a one-time, 15-minute code for ONE chosen employee (only its hash is stored; it is shown once). The setup shortcut shows the employee's first name (`peek`), then swaps the code for a device id and secret (`consume`, new Edge Function `attendance-enrol`). The employee is always found from the device; no request carries an employee id.

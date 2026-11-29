@@ -243,13 +243,21 @@ Decision after the spike: all pass → build as designed. S4 fails → ask for a
 - Two more alert kinds: `attendance.key_refused` (a secret that is neither the current nor an issued one; once a day per phone) and `attendance.ios_rejects` (three or more refused iPhone events for one person in a day). Both carry a date only.
 - Applying it is a separate step that needs the owner's word (see `docs/ops/f7-registry-reconciliation.md`: apply by hand, then register `1406`).
 
+## 11b. Phase 4 as built (29 Nov 2026, pull request, not deployed)
+
+- `enrol.html`, `js/enrol/enrol.js`, `css/enrol.css`, `js/enrol/links.js`. The script is the only one the page loads; the page is not part of the app's offline file list and does not use the app shell.
+- The page calls only `attendance-enrol` `peek` (a browser call, so it needs the site's address in the function's allowed origin, as the app already does). If that call fails the page still shows the steps and the setup shortcut checks the code again. It never calls `consume`: only the shortcut uses up a code.
+- Gate: the owner's **Make setup code** needs three real iCloud links in `js/enrol/links.js` (they exist only once the shortcuts are built on an Apple device).
+- The shortcut recipes are in `docs/ios/SHORTCUTS_BUILD.md`. One change from section 7: a check shortcut saves its event to the pending file **before** it sends it (Shortcuts cannot catch a failed request, so this is the only way an offline run is not lost), and deletes it after a final answer. Dua Setup can be run again without a new code: when `dua-device.json` exists it skips straight to the pharmacy test and the confirmation.
+- Employee instructions: `docs/ios/EMPLOYEE_GUIDE.md`. Screenshots from a real phone are not included yet.
+
 ## 12. Implementation plan
 
 | Phase | Work | Files (new unless marked "changed") |
 |---|---|---|
 | **2 Supabase** (needs D1–D4, spike) | migration 1406, `attendance-enrol` function, extend `attendance-event` and `_shared/attendance.ts` (kinds, optional accuracy, 32-hex event id if needed), config and CI lists, new alert wording | `supabase/migrations/1406_app_ios_attendance.sql`, `supabase/functions/attendance-enrol/index.ts`, `supabase/functions/attendance-event/index.ts` (changed), `supabase/functions/_shared/attendance.ts` (changed), `supabase/config.toml` (changed), `.github/workflows/ci.yml` (changed), `supabase/functions/_shared/ntfy.ts`, `fcm.ts` (changed), `js/shared/alerts.js` (changed), tests `supabase/tests/1406_app_ios_attendance_test.sql`, `0199_mgmt_exposure_test.sql` (changed), `tests/unit/fcm.test.js` (changed) |
 | **3 Admin UI** | iPhone card, QR (vendored generator), device list, revoke/replace, journal, incomplete list, platform-aware owner health | `js/modules/manager/ui/attendance.js`, `data/attendanceApi.js`, `domain/attendance.js` (all changed), `css/manager.css` (changed), `vendor/qrcode-generator-<version>.js` + `vendor/README.md` (changed), tests |
-| **4 Shortcuts and setup page** (needs an Apple device) | `enrol.html` + script + styles, three shortcut specs and iCloud links, screenshots, employee guide | `enrol.html`, `js/enrol.js` (or inline-free script), `css/enrol.css`, `sw.js` list (via `tools/sw-precache.mjs`), `docs/ios/*` |
+| **4 Shortcuts and setup page** (needs an Apple device) | `enrol.html` + script + styles, three shortcut specs and iCloud links, screenshots, employee guide | `enrol.html`, `js/enrol/enrol.js`, `js/enrol/links.js`, `css/enrol.css`, `sw.js` list (via `tools/sw-precache.mjs`), `docs/ios/*` |
 | **5 Android compatibility** | regression tests only; code changes only if a test finds one | tests |
 | **6 Tests on real devices** | iPhone test script and Android regression on the same events table | `docs/IPHONE_ATTENDANCE_TESTS.md` |
 | **7 Documentation** | administrator guide, employee iPhone guide, Android guide, troubleshooting, limitations, final diagram | `docs/` |
