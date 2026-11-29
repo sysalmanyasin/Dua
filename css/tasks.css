@@ -289,7 +289,7 @@
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: #fff;
+  color: var(--primary-text);
   background: var(--accent, var(--primary));
 }
 .ib-body {

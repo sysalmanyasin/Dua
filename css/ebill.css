@@ -1201,7 +1201,7 @@ html.eb-full .status-bar {
 }
 .eb-desk .eb-lines thead th {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-text);
 }
 .eb-desk .eb-lines tbody tr[data-id]:focus,
 .eb-desk .eb-lines tbody tr[data-id]:focus-within {
@@ -1228,7 +1228,7 @@ html.eb-full .status-bar {
 }
 .eb-desk .eb-net {
   background: var(--primary);
-  color: #fff;
+  color: var(--primary-text);
   border: 2px solid var(--primary-soft-border);
   min-height: 5rem;
   display: flex;
