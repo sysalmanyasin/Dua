@@ -11,7 +11,7 @@ on:
   pull_request:
     paths: ['android-mailroutine/**', '.github/workflows/mailroutine-build.yml']
   push:
-    branches: [main, feature/integrate-mailroutine-repository] # TEMP: branch trigger for pre-merge verification, removed before merge
+    branches: [main]
     paths: ['android-mailroutine/**', '.github/workflows/mailroutine-build.yml']
     tags: ['mailroutine-v*']
   workflow_dispatch:
