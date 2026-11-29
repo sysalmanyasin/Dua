@@ -30,8 +30,12 @@ describe('application-wide teal theme', () => {
     const links = [...index.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];
     const paths = links.map((match) => match[1]);
     expect(paths.indexOf('css/tokens.css')).toBeGreaterThanOrEqual(0);
-    expect(paths.indexOf('css/home.css')).toBeGreaterThan(paths.indexOf('css/tokens.css'));
-    expect(paths.indexOf('css/responsive-fixes.css')).toBeGreaterThan(paths.indexOf('css/home.css'));
+    expect(paths.indexOf('css/home.css')).toBeGreaterThan(
+      paths.indexOf('css/tokens.css'),
+    );
+    expect(paths.indexOf('css/responsive-fixes.css')).toBeGreaterThan(
+      paths.indexOf('css/home.css'),
+    );
   });
 
   it('uses teal Home hero and KPI accents', () => {
