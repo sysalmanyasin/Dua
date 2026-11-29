@@ -26,9 +26,29 @@ final class AttendanceLogic {
 
     private AttendanceLogic() {}
 
+    /**
+     * The only Supabase project(s) this app may send a device secret to: Dua's own. Any other project on supabase.co is refused, so a
+     * page that somehow ran inside the app could not point the secret at a project somebody else controls. Keep it equal to the project
+     * in js/core/config.js (scripts/check-shell.mjs fails the build if they differ). A new project needs its host added here and a new APK.
+     */
+    static final String[] SUPABASE_HOSTS = {"sdsynzsflubdxnelgthh.supabase.co"};
+
+    private static boolean ownFunction(String url, String function) {
+        if (url == null) return false;
+        for (String host : SUPABASE_HOSTS) {
+            if (url.equals("https://" + host + "/functions/v1/" + function)) return true;
+        }
+        return false;
+    }
+
     /** The phone may only send its secret to our own Edge Function. */
     static boolean validEndpoint(String endpoint) {
-        return endpoint != null && endpoint.matches("https://[a-z0-9-]+\\.supabase\\.co/functions/v1/attendance-event");
+        return ownFunction(endpoint, "attendance-event");
+    }
+
+    /** The widget may only send its secret to our own widget-today function. */
+    static boolean validWidgetEndpoint(String endpoint) {
+        return ownFunction(endpoint, "widget-today");
     }
 
     /**

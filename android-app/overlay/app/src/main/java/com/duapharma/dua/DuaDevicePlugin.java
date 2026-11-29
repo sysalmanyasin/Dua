@@ -298,8 +298,7 @@ public class DuaDevicePlugin extends Plugin {
             deviceId != null &&
             secret != null &&
             secret.matches("[0-9a-f]{64}") &&
-            endpoint != null &&
-            endpoint.matches("https://[a-z0-9-]+\\.supabase\\.co/functions/v1/widget-today");
+            AttendanceLogic.validWidgetEndpoint(endpoint);
         if (!valid) {
             call.reject("Invalid widget settings");
             return;
