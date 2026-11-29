@@ -5,8 +5,8 @@
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
 <!-- repo-facts -->
-- Migration files: 145
-- Database test files: 134
+- Migration files: 146
+- Database test files: 136
 - Registered modules: 15
 - Edge Functions: 9
 <!-- /repo-facts -->
@@ -21,7 +21,7 @@ The block above is checked by `tests/unit/docs-consistency.test.js`. Update it w
 
 ## 1. Implemented and verified (automated only)
 
-Fifteen modules are registered in `js/modules/index.js` and their automated tests pass: **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 145 migrations that apply cleanly to an empty PostgreSQL 16, 9 Edge Functions that type-check and have handler tests, a service worker whose precache list is current, and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
+Fifteen modules are registered in `js/modules/index.js` and their automated tests pass: **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 146 migrations that apply cleanly to an empty PostgreSQL 16, 9 Edge Functions that type-check and have handler tests, a service worker whose precache list is current, and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
 
 ## 2. Implemented but not fully tested
 
