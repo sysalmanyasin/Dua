@@ -96,11 +96,8 @@ describe('Create Invoice page: totals', () => {
     expect(text()).toMatch(/Net payable\s*Rs\. 316\.00/);
     expect(text()).toContain(amountInWords(31600));
   });
-  // KNOWN DEFECT KI-11 (docs/KNOWN_ISSUES.md): create.js:188 looks for '#id-total-preview' but the section is rendered with class="id-total-preview"
-  // and no id (create.js:137), so the live total is not recalculated while typing; it catches up on the next redraw (add/remove line, change business,
-  // save). The saved invoice is always right because Save recalculates. `it.fails` passes while the defect exists and turns red when it is fixed;
-  // then change it to `it` and close KI-11.
-  it.fails('the live total follows typing without needing any other click (KI-11)', async () => {
+  // KI-11 (closed 29 Nov 2026): the total section had no id, so typing never refreshed it. It now has id="id-total-preview"; this test guards it.
+  it('the live total follows typing without needing any other click (KI-11)', async () => {
     await open();
     typeLine(0, 'quantity', '2');
     typeLine(0, 'unitPrice', '150.50');
@@ -212,9 +209,17 @@ describe('Create Invoice page: saving', () => {
     await open();
     await fillValid();
     await save();
-    typeLine(0, 'quantity', '3');
+    // 4 x 150.50 = 602.00 (a whole-rupee total; invoice totals with paisa are refused, so 3 x 150.50 would not reach a second save)
+    typeLine(0, 'quantity', '4');
     await save();
     expect(api.saveInvoice.mock.calls[1][2]).not.toBe(api.saveInvoice.mock.calls[0][2]);
+  });
+  it('a net payable with paisa shows the reason and disables Save (whole rupees only)', async () => {
+    await open();
+    typeLine(0, 'quantity', '3');
+    typeLine(0, 'unitPrice', '150.50');
+    expect(text()).toContain('Net payable must be a whole number of rupees');
+    expect(el.querySelector('[data-act="save"]').disabled).toBe(true);
   });
   it('a product picked from the list brings its suggested price and its id into the payload', async () => {
     api.listProducts.mockResolvedValue([{ id: 'p-9', name: 'Test Pen', suggested_price: '25' }]);

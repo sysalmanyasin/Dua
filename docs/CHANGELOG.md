@@ -1,6 +1,12 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 29 Nov — Invoice Desk: whole rupees only, live total fixed, retired functions locked (migration `1005`, applied live on 29 Nov)
+- **Whole rupees only (owner decision):** the net payable must be a whole number of rupees. The amount in words has no paisa clause; Save is disabled with "Net payable must be a whole number of rupees" otherwise; the database function `invoice_desk_amount_words` refuses paisa, so the guard trigger refuses such a save. Closes KI-2. Existing invoices are untouched.
+- **KI-11 fixed:** the Create Invoice live total follows typing (the section had no id), and Save is kept in step with it. **KI-12 decided:** editing an inactive product and saving it makes it active again, as intended.
+- **Tests:** unit tests for Invoice Desk updated (the paisa wording assertions in `1001`, `1002` and the domain tests were replaced by whole-rupee ones and refusals); new `supabase/tests/1005_invoice_desk_whole_rupee_words_test.sql`, mutation-checked against the old function. 144 migrations, 133 database test files.
+- **Live project:** `1005` applied and registered as version `1005`; `claim-account` and `request-access` redeployed unchanged (410 stubs) with JWT verification on. They still need deleting in the dashboard (KI-9).
+
 ## 28 Nov — Android app: Google's barcode scanner for audit counting (new APK needed)
 - Inside the Dua app the audit scanner (counting and Barcode centre) now opens **Google's scanner** (ML Kit code scanner via `@capacitor-mlkit/barcode-scanning` 8.2.2). In a browser, or if Google's scanner cannot run, the web camera is used as before. No camera permission is added; Google Play services is asked for the scanner module at install (`barcode_ui`).
 - A code from Google's scanner is cleaned and checked like a typed one; a scan still only finds an item and never adds a quantity. Closing Google's scanner leaves the dialog open with *Scan again*.
