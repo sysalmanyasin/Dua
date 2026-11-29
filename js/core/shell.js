@@ -9,6 +9,7 @@ import { startRouter } from './router.js';
 import { startStatusBar } from './statusbar.js';
 import { startTrackingBanner } from './trackingBanner.js';
 import { signOut } from './auth.js';
+import { signOutHidden } from './native.js';
 const ROLE_LABEL = { admin: 'Owner / Manager', senior: 'Senior staff', junior: 'Junior staff' };
 const titled = (m) => m.routes.filter((r) => r.title);
 const moduleIcon = (m) =>
@@ -52,7 +53,7 @@ export function startShell(root, ctx, manifests) {
         <div class="hdr-right">
           <span class="bell-slot" id="bell-slot" hidden></span>
           <div class="who"><strong>${ctx.full_name}</strong><span>${ROLE_LABEL[ctx.role] ?? ctx.role}</span></div>
-          <button class="btn btn-ghost btn-sm" data-action="signout">${icon('logout')}<span>Sign out</span></button>
+          ${signOutHidden(ctx) ? '' : html`<button class="btn btn-ghost btn-sm" data-action="signout">${icon('logout')}<span>Sign out</span></button>`}
         </div>
       </header>
       <div class="app-workspace">

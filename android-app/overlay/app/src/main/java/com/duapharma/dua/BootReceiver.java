@@ -17,6 +17,7 @@ public class BootReceiver extends BroadcastReceiver {
         if (!new AttendanceStore(context).enrolled()) return;
         final PendingResult pending = goAsync();
         AttendanceGeofence.ensureWatchdog(context);
+        AttendanceKeepAliveService.sync(context); // BOOT_COMPLETED and MY_PACKAGE_REPLACED are allowed to start a foreground service; a refusal is journaled
         AttendanceGeofence.register(context, (ok, error) -> pending.finish());
     }
 }

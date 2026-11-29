@@ -173,6 +173,11 @@ const SHORT_REASON = {
   stale: 'too old to use',
   back_inside: 'you came back',
   bad_event: 'could not be sent',
+  // why the quiet "Dua is active" notice could not start (the geofence still works without it)
+  not_allowed: 'Android did not allow it in the background',
+  security: 'Android refused it',
+  no_type: 'this Android version needs a setting',
+  error: 'unknown problem',
 };
 
 const kindWord = (kind) => (kind === 'out' ? 'Check-out' : 'Check-in');
@@ -193,6 +198,7 @@ export function journalLabel(entry, stableSeconds = 120) {
   if (type === 'no_fix') return 'No GPS position, nothing sent';
   if (type === 'off') return 'Automatic recording is off';
   if (type === 'key_rejected') return 'This phone was not accepted';
+  if (type === 'keepalive_failed') return 'Could not show "Dua is active"';
   if (String(type ?? '').startsWith('error:')) return 'Location service problem';
   return 'Unknown';
 }
@@ -201,13 +207,17 @@ export function journalLabel(entry, stableSeconds = 120) {
 export function journalDetail(entry) {
   if (entry?.type === 'key_rejected') return 'open Dua again to fix it';
   if (entry?.type === 'off') return 'test mode: listed only';
+  if (entry?.type === 'keepalive_failed') return `${SHORT_REASON[entry?.reason] ?? SHORT_REASON.error}; attendance still works`;
   return SHORT_REASON[entry?.reason] ?? '';
 }
 
 // How the journal line is coloured: ok = recorded, warn = something to look at, plain = everything else.
 export function journalTone(entry) {
   if (entry?.type === 'recorded') return 'ok';
-  if (['refused', 'dropped', 'no_fix', 'key_rejected'].includes(entry?.type) || String(entry?.type ?? '').startsWith('error:'))
+  if (
+    ['refused', 'dropped', 'no_fix', 'key_rejected', 'keepalive_failed'].includes(entry?.type) ||
+    String(entry?.type ?? '').startsWith('error:')
+  )
     return 'warn';
   return 'plain';
 }

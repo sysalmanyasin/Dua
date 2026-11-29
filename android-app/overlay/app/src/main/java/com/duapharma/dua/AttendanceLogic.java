@@ -156,4 +156,34 @@ final class AttendanceLogic {
         if (backgroundRestricted) return "background_restricted";
         return null;
     }
+
+    // ───── the quiet foreground service (AttendanceKeepAliveService) ─────
+
+    /** A failed start is written to the journal at most this often, so the 15-minute check cannot fill the journal with the same line. */
+    static final long KEEPALIVE_JOURNAL_GAP_MS = 6L * 60 * 60 * 1000;
+
+    /**
+     * The anchor runs only on a phone that is set up for automatic attendance, with recording on, and with nothing wrong with its tracking
+     * ({@link #problem} is null). When any of that stops being true the notice goes away, so it never promises tracking that is not happening.
+     */
+    static boolean keepAliveWanted(boolean enrolled, boolean autoOn, String problem) {
+        return enrolled && autoOn && problem == null;
+    }
+
+    /**
+     * Why Android refused to start the service, in one word for the journal. Matched by class name because two of the exceptions only exist
+     * on newer Android versions (ForegroundServiceStartNotAllowedException from API 31) and cannot be named on an older one.
+     */
+    static String keepAliveFailure(Throwable t) {
+        if (t == null) return "error";
+        String name = t.getClass().getName();
+        if (name.endsWith("ForegroundServiceStartNotAllowedException")) return "not_allowed";
+        if (name.endsWith("MissingForegroundServiceTypeException") || name.endsWith("InvalidForegroundServiceTypeException")) return "no_type";
+        if (t instanceof SecurityException) return "security";
+        return "error";
+    }
+
+    static boolean shouldJournalKeepAliveFailure(long lastFailureAt, long now) {
+        return lastFailureAt <= 0 || now < lastFailureAt || now - lastFailureAt >= KEEPALIVE_JOURNAL_GAP_MS;
+    }
 }

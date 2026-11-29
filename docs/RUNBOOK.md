@@ -96,6 +96,15 @@ Copy the pattern of `js/modules/sales/`: `manifest.js`, `domain/`, `data/`, `ui/
 - Entry points: `inventory_apply_sync_body(jsonb)` is the one the function calls (one unnamed jsonb parameter, so the request body is not re-parsed); `inventory_apply_sync(...)` is the older named-argument call, kept as a fallback. Both are service-role only.
 - Fix database functions by hand with SQL, then register the version in `supabase_migrations.schema_migrations` (see §4). Never use `apply_migration`.
 
+### Automatic attendance: the stay time and turning recording on
+**Faster arrival (the stay time).** In Manager > Attendance > Places and limits the owner sets the **stay time**: how long a phone must stay inside the place before an arrival is recorded, and how long it must stay outside before a leaving is recorded (one value for both; the database allows 30 to 600 seconds; the default is 120). Setting it to **30 seconds** makes an arrival appear about 1.5 minutes sooner, but: (a) Google may still deliver its "stayed inside" signal a minute or two late, so the gain is smaller than it looks; (b) a short stay time also confirms a **leaving** after 30 seconds, so someone walking along the edge of the radius, or a weak GPS fix, can cause a wrong out followed by a new in (the server ignores exact repeats, but the day then shows extra records); (c) each phone picks up the new value only when Dua is opened **while online** (the phone compares the saved stay time with its own and registers its geofences again, which restarts any waiting timers). No code and no new APK are needed. Suggested: change it to 30, watch two or three days of arrivals and leavings, and go back up (60 or 90) if extra records appear.
+
+**Turning recording on (do not do this before the phone test).** Recording is OFF today; phones only list what they detect. The owner turns it on only after phone test steps 10 to 12 (and 13 to 16 for the quiet notice, the owner push and the hidden Sign out) have passed on the staff phones:
+1. In Manager > Attendance tick *Record arrivals and leaving automatically* and save (this calls `mgmt_attendance_auto_set` with a reason, and needs the owner's authenticator code).
+2. **Every phone must open Dua once while online.** That is when it sees the switch, receives its own key and starts the "Dua is active" notice. Until then that phone records nothing. Ask each person to open Dua once that day.
+3. Watch the "Who is at work" list: each phone should say *Tracking works* within a few minutes; a phone that says *no phone set up* or *no report yet* has not opened the new app.
+4. To go back: untick and save. Phones go back to test mode the next time they open Dua online; the key stays on each phone but the server stops recording.
+
 ## 9. Incident log
 | Date | What happened | Cause | Result |
 |---|---|---|---|
