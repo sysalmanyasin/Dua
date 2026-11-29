@@ -69,6 +69,9 @@ export async function mount(el) {
             : html`<p class="note note-error">${calcError}</p>`
         }`,
     );
+    // Keep Save in step with the live total: an invalid total (bad quantity, or a net payable with paisa) must not be savable from stale state.
+    const saveButton = el.querySelector('[data-act="save"]');
+    if (saveButton) saveButton.disabled = Boolean(state.busy || !result);
   }
   function draw() {
     let result = null,
@@ -135,7 +138,7 @@ export async function mount(el) {
             ${state.businessId === 'best-choice-store' ? html`<label class="field"><span>Time</span><input id="time" value="${state.time}" placeholder="17:42:15 PM" /></label>` : ''}
           </div>
         </section>
-        <section class="card id-total-preview">
+        <section class="card id-total-preview" id="id-total-preview">
           <h2>Live total</h2>
           ${
             result

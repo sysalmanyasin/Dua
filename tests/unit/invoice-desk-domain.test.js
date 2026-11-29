@@ -40,8 +40,27 @@ describe('Invoice Desk validation and template mapping', () => {
 describe('PKR amount in words', () => {
   it.each([
     [0, 'Zero Pakistani Rupees Only'],
-    [1234, 'Twelve Pakistani Rupees And Thirty Four Paisa Only'],
+    [123400, 'One Thousand Two Hundred Thirty Four Pakistani Rupees Only'],
     [10000000, 'One Lakh Pakistani Rupees Only'],
-    [1234567890, 'One Crore Twenty Three Lakh Forty Five Thousand Six Hundred Seventy Eight Pakistani Rupees And Ninety Paisa Only'],
+    [1234567800, 'One Crore Twenty Three Lakh Forty Five Thousand Six Hundred Seventy Eight Pakistani Rupees Only'],
   ])('formats %i paisa', (paisa, expected) => expect(amountInWords(paisa)).toBe(expected));
+  // Whole rupees only (owner decision 29 Nov 2026): an amount with paisa is refused, never spelled with a paisa clause.
+  it.each([1, 50, 99, 150, 1234])('refuses %i paisa (not a whole number of rupees)', (paisa) =>
+    expect(() => amountInWords(paisa)).toThrow('whole number of rupees'),
+  );
+});
+
+describe('whole-rupee net payable (owner decision 29 Nov 2026)', () => {
+  const line = (quantity, unitPrice) => ({ description: 'Item', quantity, unitPrice });
+  it('accepts a net payable that is a whole number of rupees', () => {
+    expect(calculateInvoice([line('2', '150.50')]).grandTotalPaisa).toBe(30100);
+    expect(calculateInvoice([line('1', '100.00')], 0).grandTotalPaisa).toBe(10000);
+  });
+  it('refuses a net payable with paisa, with a message that says what to adjust', () => {
+    expect(() => calculateInvoice([line('3', '150.50')])).toThrow(/whole number of rupees/);
+    expect(() => calculateInvoice([line('1', '100.00')], 50)).toThrow(/whole number of rupees/);
+  });
+  it('judges the net payable after the discount, not the subtotal', () => {
+    expect(calculateInvoice([line('1', '100.50')], 50).grandTotalPaisa).toBe(10000);
+  });
 });

@@ -38,5 +38,8 @@ export function calculateInvoice(lines, discountPaisa = 0) {
   }, 0);
   if (!Number.isSafeInteger(discountPaisa) || discountPaisa < 0 || discountPaisa > subtotalPaisa)
     throw new Error('Discount must be between zero and subtotal.');
-  return { lines: normalized, subtotalPaisa, discountPaisa, grandTotalPaisa: subtotalPaisa - discountPaisa };
+  const grandTotalPaisa = subtotalPaisa - discountPaisa;
+  if (grandTotalPaisa % 100 !== 0)
+    throw new Error('Net payable must be a whole number of rupees. Adjust a price, quantity or the discount.');
+  return { lines: normalized, subtotalPaisa, discountPaisa, grandTotalPaisa };
 }

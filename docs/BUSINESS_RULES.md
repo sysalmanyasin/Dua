@@ -96,3 +96,7 @@ Cart search by name/generic/code; add blocked if stock cannot be verified. Disco
 - **Months and years:** a month belongs to the date of its days; two old April months were corrected (30 days typed with the wrong year); April 2021 exists only as a monthly figure (11,182,353).
 - **Corrections:** a saved day is never deleted or silently overwritten; a correction needs a reason and keeps the earlier version.
 - **Staff view:** a basic staff member sees only the latest closed day's total.
+
+## Invoice Desk
+
+Invoice amounts are whole rupees only (owner decision, 29 Nov 2026). The net payable (subtotal minus discount) must be a whole number of rupees; Save is disabled otherwise, and the database refuses such a save. The amount in words has no paisa clause. Editing an inactive product and saving it makes it active again (owner decision, 29 Nov 2026).

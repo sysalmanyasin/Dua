@@ -119,9 +119,9 @@ describe('Products page: add and edit', () => {
     expect(text()).toContain('Add product');
     expect(el.querySelector('#name').value).toBe('');
   });
-  // BEHAVIOUR TO CONFIRM WITH THE OWNER (KI-12): the form has no Active control and Save always sends active: true, so editing an inactive
-  // product and saving it switches it back on. This test records what happens today; it does not say it is right.
-  it('editing an inactive product and saving it reactivates it (KI-12: confirm this is intended)', async () => {
+  // OWNER DECISION (29 Nov 2026, closes KI-12): editing an inactive product and saving it makes it active again. Intended behaviour. Original note: the form has no Active control and Save always sends active: true, so editing an inactive
+  // product and saving it switches it back on. The owner confirmed this is the wanted behaviour, so this test now guards it.
+  it('editing an inactive product and saving it reactivates it (KI-12: confirmed intended by the owner)', async () => {
     await open();
     await click('[data-id="p2"][data-act="edit"]');
     await click('[data-act="save"]');
