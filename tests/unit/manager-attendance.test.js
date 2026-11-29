@@ -255,6 +255,16 @@ async function open(permissions) {
   await tick();
 }
 
+// Opens a tab (and, on History, a range) the way a person would: by tapping it.
+async function go(id, range) {
+  el.querySelector(`[data-act="tab"][data-tab="${id}"]`).click();
+  await tick();
+  if (range) {
+    el.querySelector(`[data-act="range"][data-range="${range}"]`).click();
+    await tick();
+  }
+}
+
 beforeEach(() => {
   el = document.createElement('div');
   document.body.append(el);
@@ -435,8 +445,10 @@ describe('attendance page', () => {
       sites: [{ id: 'p1', name: 'Test Shop', latitude: 10, longitude: 20, radius_m: 100, active: true }],
     });
     await open(['attendance.view_all']);
+    await go('history');
     expect(el.textContent).toContain('Test A');
     expect(el.textContent).toContain('Refused attempts');
+    await go('places');
     expect(el.textContent).toContain('Test Shop');
     expect(el.querySelector('[data-act="add-site"]')).toBeNull();
     expect(el.querySelector('#at-acc')).toBeNull();
@@ -460,6 +472,7 @@ describe('attendance page', () => {
       events: [],
     });
     await open(['attendance.check_in']);
+    await go('history');
     expect(api.myHistory).toHaveBeenCalledTimes(1);
     const [from, to] = api.myHistory.mock.calls[0];
     expect(to).toBe(todayPkt());
@@ -473,6 +486,7 @@ describe('attendance page', () => {
 
   it('says so when a staff member has nothing recorded in two weeks', async () => {
     await open(['attendance.check_in']);
+    await go('history');
     expect(el.textContent).toContain('Nothing recorded in the last two weeks.');
   });
 
@@ -505,6 +519,7 @@ describe('attendance page', () => {
       ],
     });
     await open(['attendance.view_all']);
+    await go('history', 'week');
     expect(api.summary).toHaveBeenCalledWith(addDays(day, -6), day);
     expect(el.textContent).toContain('8 h');
     expect(el.textContent).toContain('Test B');
@@ -515,6 +530,7 @@ describe('attendance page', () => {
 
   it('reloads the week when the owner picks another day', async () => {
     await open(['attendance.view_all']);
+    await go('history', 'week');
     const input = el.querySelector('#at-date');
     input.value = '2026-11-10';
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -525,12 +541,14 @@ describe('attendance page', () => {
   it('shows a failure card when the history cannot be loaded', async () => {
     api.myHistory.mockRejectedValue(new Error('offline'));
     await open(['attendance.check_in']);
+    await go('history');
     expect(el.querySelector('[data-act="punch"]')).toBeNull();
   });
 
   it('lets the owner add a place, asks why, and saves with a key', async () => {
     api.saveSite.mockResolvedValue({ data: { id: 'p1' }, error: null });
     await open(['attendance.view_all', 'attendance.manage']);
+    await go('places');
     el.querySelector('[data-act="add-site"]').click();
     const dlg = document.querySelector('dialog');
     dlg.querySelector('#s-name').value = 'Test Shop';
@@ -592,6 +610,7 @@ describe('attendance page', () => {
         }),
       );
       await open(['attendance.check_in']);
+      await go('phone');
       expect(el.textContent).toContain('Automatic attendance');
       expect(el.textContent).toContain('Watching the pharmacy');
       expect(el.textContent.replace(/\s+/g, ' ')).toContain('Test Shop, 100 m. Counted after you stay 2 min.');
@@ -605,6 +624,7 @@ describe('attendance page', () => {
       api.autoStatus.mockResolvedValueOnce(phone({ background: false, problem: 'no_background_location', registered: false }));
       api.autoStatus.mockResolvedValue(phone());
       await open(['attendance.check_in']);
+      await go('phone');
       expect(el.textContent).toContain('all the time');
       const fix = el.querySelector('[data-act="auto-background"]');
       expect(fix).not.toBeNull();
@@ -619,6 +639,7 @@ describe('attendance page', () => {
     it('asks the server for the places when the page opens, and again on "Check again" (a place added after Dua started)', async () => {
       api.autoStatus.mockResolvedValue(phone());
       await open(['attendance.check_in']);
+      await go('phone');
       expect(api.syncPlaces).toHaveBeenCalledTimes(1);
       el.querySelector('[data-act="auto-refresh"]').click();
       await tick();
@@ -630,12 +651,14 @@ describe('attendance page', () => {
       api.syncPlaces.mockRejectedValue(new Error('offline'));
       api.autoStatus.mockResolvedValue(phone());
       await open(['attendance.check_in']);
+      await go('phone');
       expect(el.textContent).toContain('Watching the pharmacy');
     });
 
     it('opens the battery and phone settings', async () => {
       api.autoStatus.mockResolvedValue(phone({ backgroundRestricted: true, problem: 'background_restricted', locationOn: false }));
       await open(['attendance.check_in']);
+      await go('phone');
       el.querySelector('[data-act="auto-battery"]').click();
       el.querySelector('[data-act="auto-app"]').click();
       await tick();
@@ -647,6 +670,7 @@ describe('attendance page', () => {
       api.autoStatus.mockResolvedValueOnce(phone({ locationOn: false, problem: 'location_off' }));
       api.autoStatus.mockResolvedValue(phone());
       await open(['attendance.check_in']);
+      await go('phone');
       expect(el.textContent).toContain('switched off');
       document.dispatchEvent(new Event('visibilitychange'));
       await tick();
@@ -657,6 +681,7 @@ describe('attendance page', () => {
       const yesterday = Date.now() - 24 * 3600 * 1000;
       api.autoStatus.mockResolvedValue({ ...phone(), journal: [{ type: 'exit', at: yesterday, accuracy: 13 }] });
       await open(['attendance.check_in']);
+      await go('phone');
       const when = el.querySelector('.at-when');
       expect(when.querySelector('b').textContent).toMatch(/^\d\d:\d\d$/);
       expect(when.querySelector('small').textContent).toMatch(/\d{4}/);
@@ -675,6 +700,7 @@ describe('attendance page', () => {
         ],
       });
       await open(['attendance.check_in']);
+      await go('phone');
       const text = el.textContent.replace(/\s+/g, ' ');
       expect(text).toContain('recorded automatically');
       expect(text).toContain('2 events are waiting to be sent.');
@@ -691,6 +717,8 @@ describe('attendance page', () => {
       await open(['attendance.check_in']);
       expect(el.textContent).toContain('My attendance');
       expect(el.textContent).not.toContain('Automatic attendance');
+      await go('phone');
+      expect(el.textContent).toContain('could not be read on this phone');
     });
   });
 
@@ -706,6 +734,7 @@ describe('attendance page', () => {
     };
     it('starts in test mode and the switch is a normal-sized checkbox', async () => {
       await open(['attendance.view_all', 'attendance.manage']);
+      await go('places');
       const box = el.querySelector('#at-auto');
       expect(box.checked).toBe(false);
       expect(el.textContent).toContain('Test mode');
@@ -715,6 +744,7 @@ describe('attendance page', () => {
       api.setConfig.mockResolvedValue({ error: null });
       api.setAuto.mockResolvedValue({ error: null });
       await open(['attendance.view_all', 'attendance.manage']);
+      await go('places');
       el.querySelector('#at-auto').checked = true;
       el.querySelector('[data-act="save-config"]').click();
       await ask('phone test passed');
@@ -726,6 +756,7 @@ describe('attendance page', () => {
     it('does not call the switch when it did not change', async () => {
       api.setConfig.mockResolvedValue({ error: null });
       await open(['attendance.view_all', 'attendance.manage']);
+      await go('places');
       el.querySelector('[data-act="save-config"]').click();
       await ask('just checking');
       expect(api.setAuto).not.toHaveBeenCalled();
@@ -738,6 +769,7 @@ describe('attendance page', () => {
       api.setConfig.mockResolvedValue({ error: null });
       api.setAuto.mockResolvedValue({ error: null });
       await open(['attendance.view_all', 'attendance.manage']);
+      await go('places');
       expect(el.querySelector('#at-auto').checked).toBe(true);
       el.querySelector('#at-auto').checked = false;
       el.querySelector('[data-act="save-config"]').click();
@@ -748,6 +780,7 @@ describe('attendance page', () => {
       api.setConfig.mockResolvedValue({ error: null });
       api.setAuto.mockResolvedValue({ error: { message: 'not allowed' } });
       await open(['attendance.view_all', 'attendance.manage']);
+      await go('places');
       el.querySelector('#at-auto').checked = true;
       el.querySelector('[data-act="save-config"]').click();
       await ask('try');
@@ -779,8 +812,9 @@ describe('attendance page', () => {
         },
       ]);
       await open(['attendance.view_all']);
-      expect(el.querySelectorAll('.at-row-warn .chip').length).toBe(1);
-      expect(el.textContent).toContain('Automatic');
+      await go('history');
+      const automatic = [...el.querySelectorAll('.at-row-warn .chip')].filter((c) => c.textContent.trim() === 'Automatic');
+      expect(automatic.length).toBe(1);
     });
   });
 
@@ -798,6 +832,7 @@ describe('attendance page', () => {
       api.setConfig.mockResolvedValue({ error: null });
       api.setStable.mockResolvedValue({ error: null });
       await open(['attendance.view_all', 'attendance.manage']);
+      await go('places');
       expect(el.querySelector('#at-stable').value).toBe('120');
       el.querySelector('#at-stable').value = '90';
       el.querySelector('[data-act="save-config"]').click();
@@ -811,6 +846,7 @@ describe('attendance page', () => {
     it('does not call the stay-time function when it did not change', async () => {
       api.setConfig.mockResolvedValue({ error: null });
       await open(['attendance.view_all', 'attendance.manage']);
+      await go('places');
       el.querySelector('[data-act="save-config"]').click();
       await ask('just checking');
       expect(api.setConfig).toHaveBeenCalledTimes(1);
@@ -818,6 +854,7 @@ describe('attendance page', () => {
     });
     it('refuses a stay time outside 30 to 600 seconds before asking for a reason', async () => {
       await open(['attendance.view_all', 'attendance.manage']);
+      await go('places');
       el.querySelector('#at-stable').value = '10';
       el.querySelector('[data-act="save-config"]').click();
       await tick();
@@ -828,6 +865,7 @@ describe('attendance page', () => {
 
   it('refuses a bad place before asking for a reason', async () => {
     await open(['attendance.view_all', 'attendance.manage']);
+    await go('places');
     el.querySelector('[data-act="add-site"]').click();
     const dlg = document.querySelector('dialog');
     dlg.querySelector('#s-name').value = 'Test Shop';
@@ -944,8 +982,10 @@ describe('attendance page: who is at work (owner)', () => {
     api.health.mockRejectedValue(new Error('no such function'));
     api.gaps.mockRejectedValue(new Error('no such function'));
     await open(['attendance.view_all']);
-    expect(el.textContent).toContain('Attendance records');
+    expect(el.textContent).toContain('All clear today');
     expect(el.textContent).not.toContain('Who is at work');
+    await go('history');
+    expect(el.textContent).toContain('Nobody recorded on');
   });
   it('lists the times a phone was not tracking on the chosen day', async () => {
     api.health.mockResolvedValue(health());
@@ -954,6 +994,7 @@ describe('attendance page: who is at work (owner)', () => {
       { staff_id: 'a', name: 'Ali Raza', state: 'silent', from_at: '2026-11-27T07:00:00Z', to_at: null },
     ]);
     await open(['attendance.view_all']);
+    await go('history');
     expect(el.textContent).toContain('Times a phone was not tracking');
     expect(el.textContent).toContain('Location is switched off · 10:20 to 11:05');
     expect(el.textContent).toContain('since 12:00, still not tracking');

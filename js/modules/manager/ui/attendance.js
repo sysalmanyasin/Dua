@@ -1,10 +1,11 @@
-// Attendance. One page, three parts, each shown only to people who may use it (the database checks every call again):
-//   attendance.check_in   the person's own Check in / Check out button and their last 24 hours, and (in the Android app) whether
-//                         automatic attendance works on this phone
-//   attendance.view_all   the owner's day view: who is at work now and whether each phone is tracking, first in, last out, refused
-//                         attempts, and the times a phone was not tracking
-//   attendance.manage     the owner's places (geofence) and limits
-// The phone only reports where it is. The server measures the distance and decides (migration 0110).
+// Attendance. Sub tabs, each shown only to people who may use it (the database checks every call again):
+//   Today    the person's own Check in / Check out button; for the owner a "needs attention" strip and who is at work now
+//   History  the person's own last two weeks; for the owner a Day / Week view with a "problems only" filter
+//   Phone    automatic attendance on this phone (Android app only): a short status, the checklist, what the phone detected
+//   Places   the owner's places (geofence) and limits
+//   Devices  the owner's iPhone list: setup codes, revoking, journals, iPhone distances
+// Permissions: attendance.check_in, attendance.view_all, attendance.manage.
+// Each tab loads only its own data when it is opened. The phone only reports where it is. The server measures the distance and decides (migration 0110).
 import { html, render } from '../../../shared/html.js';
 import { hero, sectionLabel } from '../../../shared/ui.js';
 import { shortDate, todayPkt } from '../../../shared/format.js';
@@ -44,13 +45,19 @@ export async function mount(el, { ctx } = {}) {
   const has = (k) => (perms?.has ? perms.has(k) : (perms ?? []).includes(k));
   const can = { checkIn: has('attendance.check_in'), view: has('attendance.view_all'), manage: has('attendance.manage') };
   const state = {
+    tab: null,
+    loaded: new Set(), // tabs whose data has been read at least once
+    range: null, // History: 'day' | 'week' | 'mine'
+    problems: false, // History: show only what needs a look
     me: null,
     mine: null,
-    records: null,
+    records: null, // the owner's chosen day
+    gaps: [],
     week: null,
+    todayRecords: null, // today, for the "needs attention" strip
+    todayGaps: [],
     health: null,
     phones: null,
-    gaps: [],
     auto: null,
     autoBusy: false,
     setup: null,
@@ -59,6 +66,39 @@ export async function mount(el, { ctx } = {}) {
     message: null,
     key: null,
     error: false,
+  };
+
+  // ── which tabs this person gets ──
+  const historyRanges = () => [can.view ? 'day' : null, can.view ? 'week' : null, can.checkIn ? 'mine' : null].filter(Boolean);
+  const RANGE_LABEL = { day: 'Day', week: 'Week', mine: 'Mine' };
+
+  // everything that needs a look today, in one place (also the badge on the Today tab)
+  const attention = () => {
+    if (!can.view) return { items: [], total: 0 };
+    const today = todayPkt();
+    const bad = state.health ? attentionCount(state.health) : 0;
+    const refused = state.todayRecords ? refusedAttempts(state.todayRecords, today).length : 0;
+    const gaps = state.todayGaps.length;
+    const items = [];
+    if (bad) items.push(`${bad} phone${bad === 1 ? '' : 's'} not tracking`);
+    if (refused) items.push(`${refused} refused attempt${refused === 1 ? '' : 's'} today`);
+    if (gaps) items.push(`${gaps} time${gaps === 1 ? '' : 's'} a phone stopped tracking today`);
+    return { items, total: bad + refused + gaps };
+  };
+
+  const availableTabs = () => {
+    const tabs = [];
+    if (can.checkIn || can.view) {
+      const n = attention().total;
+      tabs.push({ id: 'today', label: n ? `Today (${n})` : 'Today' });
+      tabs.push({ id: 'history', label: 'History' });
+    }
+    if (can.checkIn && api.autoSupported()) tabs.push({ id: 'phone', label: 'Phone' });
+    if (can.view || can.manage) {
+      tabs.push({ id: 'places', label: 'Places' });
+      tabs.push({ id: 'devices', label: 'Devices' });
+    }
+    return tabs;
   };
 
   // What the phone says about automatic attendance. A failure here only hides the card; it never breaks the rest of the page.
@@ -78,46 +118,80 @@ export async function mount(el, { ctx } = {}) {
     }
   }
 
-  async function load() {
+  // Reads only what one tab needs.
+  async function loadTab(tab) {
     try {
       const jobs = [];
-      if (can.checkIn) {
-        jobs.push(api.today().then((v) => (state.me = v)));
-        jobs.push(api.myHistory(addDays(todayPkt(), -13), todayPkt()).then((v) => (state.mine = v)));
-      }
-      if (can.checkIn && api.autoSupported()) jobs.push(readAuto(true));
-      if (can.view) {
-        jobs.push(api.list(state.date, state.date).then((v) => (state.records = v)));
-        jobs.push(api.summary(addDays(state.date, -6), state.date).then((v) => (state.week = v)));
-        // an older database has no health functions: the rest of the page must still work
-        jobs.push(
-          api.health().then(
-            (v) => (state.health = v),
-            () => (state.health = null),
-          ),
-        );
-        jobs.push(
-          api.gaps(state.date, state.date).then(
-            (v) => (state.gaps = v ?? []),
-            () => (state.gaps = []),
-          ),
-        );
-      }
-      if (can.view || can.manage) jobs.push(api.setup().then((v) => (state.setup = v)));
-      // The iPhone card is optional: if the list cannot be read the rest of the page still works.
-      if (can.view || can.manage)
+      if (tab === 'today') {
+        const today = todayPkt();
+        if (can.checkIn) jobs.push(api.today().then((v) => (state.me = v)));
+        if (can.view) {
+          jobs.push(api.list(today, today).then((v) => (state.todayRecords = v)));
+          // an older database has no health functions: the rest of the page must still work
+          jobs.push(
+            api.health().then(
+              (v) => (state.health = v),
+              () => (state.health = null),
+            ),
+          );
+          jobs.push(
+            api.gaps(today, today).then(
+              (v) => (state.todayGaps = v ?? []),
+              () => (state.todayGaps = []),
+            ),
+          );
+        }
+      } else if (tab === 'history') {
+        const today = todayPkt();
+        if (state.range === 'mine') jobs.push(api.myHistory(addDays(today, -13), today).then((v) => (state.mine = v)));
+        if (state.range === 'day') {
+          jobs.push(api.list(state.date, state.date).then((v) => (state.records = v)));
+          jobs.push(
+            api.gaps(state.date, state.date).then(
+              (v) => (state.gaps = v ?? []),
+              () => (state.gaps = []),
+            ),
+          );
+        }
+        if (state.range === 'week') jobs.push(api.summary(addDays(state.date, -6), state.date).then((v) => (state.week = v)));
+      } else if (tab === 'phone') {
+        jobs.push(readAuto(true));
+      } else if (tab === 'places') {
+        jobs.push(api.setup().then((v) => (state.setup = v)));
+      } else if (tab === 'devices') {
+        // The iPhone list is optional: if it cannot be read the rest of the page still works.
         jobs.push(
           api.phones().then(
             (v) => (state.phones = v),
             () => (state.phones = null),
           ),
         );
+      }
       await Promise.all(jobs);
-      state.error = false;
+      state.loaded.add(tab);
+      if (state.tab === tab) state.error = false;
     } catch {
-      state.error = true;
+      if (state.tab === tab) state.error = true;
     }
     paint();
+  }
+
+  const load = () => loadTab(state.tab);
+
+  function setTab(id) {
+    if (!id || id === state.tab) return;
+    state.tab = id;
+    state.error = false;
+    if (id === 'history' && !historyRanges().includes(state.range)) state.range = historyRanges()[0] ?? null;
+    paint();
+    loadTab(id);
+  }
+
+  function refreshHistory() {
+    state.loaded.delete('history');
+    state.error = false;
+    paint();
+    loadTab('history');
   }
 
   // ── the person's own check-in ──
@@ -145,6 +219,7 @@ export async function mount(el, { ctx } = {}) {
     }
     state.key = null;
     state.message = resultMessage(data, kind);
+    state.loaded.delete('history');
     await load();
   }
 
@@ -155,7 +230,21 @@ export async function mount(el, { ctx } = {}) {
     return html`<span class="at-when"><b>${timeLabel(iso)}</b>${day === todayPkt() ? '' : html`<small>${shortDate(day)}</small>`}</span>`;
   };
 
-  // ── the person's own check-in card ──
+  // ═══════════ TODAY ═══════════
+
+  // One strip that says whether anything needs a look, instead of the same problems spread over four cards.
+  const attentionStrip = () => {
+    const { items } = attention();
+    return html`<div class="at-status at-status-${items.length ? 'warn' : 'ok'}" role="status">
+      <span class="at-dot"></span>
+      <div>
+        <strong>${items.length ? 'Needs a look' : 'All clear today'}</strong>
+        ${items.map((t) => html`<small>${t}</small>`)}
+        ${items.length ? html`<button type="button" class="link" data-act="see-problems">See details</button>` : ''}
+      </div>
+    </div>`;
+  };
+
   const checkInCard = () => {
     const me = state.me;
     const needApp = me.require_app && !api.insideApp();
@@ -192,130 +281,7 @@ export async function mount(el, { ctx } = {}) {
     </section>`;
   };
 
-  // ── automatic attendance on this phone ──
-  const autoCard = () => {
-    const st = state.auto;
-    const sum = autoSummary(st);
-    const checks = autoChecklist(st);
-    const broken = checks.filter((c) => !c.ok && !c.advisory);
-    const journal = (st.journal ?? []).slice(0, 8);
-    const place = (st.sites ?? [])[0];
-    const waiting = pendingText(st);
-    const mark = (c) =>
-      c.ok
-        ? html`<span class="at-tick">✓</span>`
-        : c.advisory
-          ? html`<span class="at-tick at-tick-warn">!</span>`
-          : html`<span class="at-tick at-tick-no">✗</span>`;
-    return html`<section class="card at-card">
-      <h2>Automatic attendance</h2>
-      <div class="at-status at-status-${sum.tone}" role="status">
-        <span class="at-dot"></span>
-        <div>
-          <strong>${sum.text}</strong>
-          ${waiting ? html`<small>${waiting}</small>` : ''}
-        </div>
-      </div>
-      ${
-        place
-          ? html`<p class="muted at-place">
-              ${place.name}, ${place.radius} m. Counted after you stay
-              ${st.stableSeconds >= 60 ? `${Math.round(st.stableSeconds / 60)} min` : `${st.stableSeconds} s`}.
-            </p>`
-          : ''
-      }
-      <ul class="at-checks">
-        ${checks.map((c) => html`<li>${mark(c)} <span>${c.label}</span></li>`)}
-      </ul>
-      <div class="actions">
-        ${
-          broken.some((c) => c.fix === 'background')
-            ? html`<button type="button" class="btn btn-primary" data-act="auto-background" ${state.autoBusy ? 'disabled' : ''}>
-                Allow location all the time
-              </button>`
-            : ''
-        }
-        ${
-          broken.some((c) => c.fix === 'app')
-            ? html`<button type="button" class="btn btn-primary" data-act="auto-app">Open phone settings</button>`
-            : ''
-        }
-        ${
-          checks.some((c) => !c.ok && c.fix === 'battery')
-            ? html`<button type="button" class="btn btn-ghost" data-act="auto-battery">Battery settings</button>`
-            : ''
-        }
-        <button type="button" class="btn btn-ghost" data-act="auto-refresh" ${state.autoBusy ? 'disabled' : ''}>Check again</button>
-      </div>
-      ${sectionLabel('Detected on this phone')}
-      <p class="muted">
-        ${
-          st.auto
-            ? 'Automatic recording is on: what happened to each arrival and leaving is shown here.'
-            : 'Test mode: these are listed here only. They are not recorded as attendance yet.'
-        }
-      </p>
-      ${
-        journal.length
-          ? html`<ul class="at-list">
-              ${journal.map((j) => {
-                const detail = [journalDetail(j), j.accuracy ? `accuracy about ${Math.round(j.accuracy)} m` : '']
-                  .filter(Boolean)
-                  .join(' · ');
-                return html`<li class="at-row at-row-${journalTone(j)}">
-                  <span class="at-main"
-                    ><strong>${journalLabel(j, st.stableSeconds)}</strong>${detail ? html`<small>${detail}</small>` : ''}</span
-                  >
-                  <span class="at-side">${when(j.at)}</span>
-                </li>`;
-              })}
-            </ul>`
-          : html`<p class="muted">Nothing detected yet.</p>`
-      }
-    </section>`;
-  };
-
-  async function autoAction(act) {
-    if (state.autoBusy) return;
-    if (act === 'auto-battery') return api.openBatterySettings();
-    if (act === 'auto-app') return api.openAppSettings();
-    state.autoBusy = true;
-    paint();
-    try {
-      if (act === 'auto-background') await api.askBackgroundLocation(); // on Android 11+ this opens the app's location settings
-    } catch {
-      // the person said no; the status below shows what is still missing
-    }
-    await readAuto(act === 'auto-refresh' || act === 'auto-background');
-    state.autoBusy = false;
-    paint();
-  }
-
-  // ── the person's own last two weeks ──
-  const historyCard = () => {
-    const days = state.mine?.days ?? [];
-    return html`<section class="card at-card">
-      <h2>My last two weeks</h2>
-      ${
-        days.length
-          ? html`<ul class="at-list">
-              ${days.map(
-                (d) =>
-                  html`<li class="at-row">
-                    <span class="at-main"><strong>${shortDate(d.date)}</strong><small>${spanText(d)}</small></span>
-                    <span class="at-side">
-                      <b>${workedText(d.worked_minutes)}</b
-                      >${d.refused ? html`<span class="chip chip-warn">${d.refused} refused</span>` : ''}
-                    </span>
-                  </li>`,
-              )}
-            </ul>`
-          : html`<p class="muted">Nothing recorded in the last two weeks.</p>`
-      }
-    </section>`;
-  };
-
-  // ── the owner's "who is at work now": each person's state and whether their phone is tracking ──
+  // the owner's "who is at work": each person's state and whether their phone is tracking
   const peopleCard = () => {
     const people = peopleRows(state.health);
     const bad = attentionCount(state.health);
@@ -351,58 +317,92 @@ export async function mount(el, { ctx } = {}) {
     </section>`;
   };
 
-  // ── the owner's week ending on the chosen day ──
-  const weekCard = () => {
-    const days = groupByDay(state.week?.rows);
-    const today = todayPkt();
+  const todayPanel = () =>
+    html`${can.view ? attentionStrip() : ''} ${can.checkIn && state.me ? checkInCard() : ''} ${can.view && state.health ? peopleCard() : ''}`;
+
+  // ═══════════ HISTORY ═══════════
+
+  const rangeBar = () => {
+    const ranges = historyRanges();
+    if (ranges.length < 2) return '';
+    return html`<div class="tabs-seg" role="tablist" aria-label="History range">
+      ${ranges.map(
+        (r) =>
+          html`<button
+            type="button"
+            role="tab"
+            class="tab"
+            aria-selected="${state.range === r ? 'true' : 'false'}"
+            data-act="range"
+            data-range="${r}"
+          >
+            ${RANGE_LABEL[r]}
+          </button>`,
+      )}
+    </div>`;
+  };
+
+  // ‹ date › instead of a bare date field
+  const dateBar = () =>
+    html`<div class="actions">
+        <button type="button" class="btn btn-ghost" data-act="day-prev" aria-label="Day before">‹</button>
+        <input type="date" id="at-date" value="${state.date}" max="${todayPkt()}" aria-label="Day" />
+        <button
+          type="button"
+          class="btn btn-ghost"
+          data-act="day-next"
+          aria-label="Day after"
+          ${state.date >= todayPkt() ? 'disabled' : ''}
+        >
+          ›
+        </button>
+      </div>
+      <label class="at-check">
+        <input type="checkbox" id="at-prob" ${state.problems ? 'checked' : ''} />
+        <span><strong>Problems only</strong><small>Refused attempts and days without a check-out.</small></span>
+      </label>`;
+
+  const historyCard = () => {
+    const days = state.mine?.days ?? [];
     return html`<section class="card at-card">
-      <h2>The week up to ${shortDate(state.date)}</h2>
-      <p class="muted">One line per person per day. Time at work counts only completed in and out pairs.</p>
+      <h2>My last two weeks</h2>
       ${
         days.length
-          ? days.map(
-              (day) =>
-                html`<h3 class="at-day">${shortDate(day.date)}</h3>
-                  <ul class="at-list">
-                    ${day.rows.map(
-                      (r) =>
-                        html`<li class="at-row">
-                          <span class="at-main"><strong>${r.name}</strong><small>${spanText(r)}</small></span>
-                          <span class="at-side">
-                            <b>${workedText(r.worked_minutes)}</b
-                            >${r.refused ? html`<span class="chip chip-warn">${r.refused} refused</span>` : ''}
-                            ${
-                              r.open && r.date < today
-                                ? html`<span class="chip chip-warn">No check-out</span>`
-                                : html`<span class="chip">${dayState(r)}</span>`
-                            }
-                          </span>
-                        </li>`,
-                    )}
-                  </ul>`,
-            )
-          : html`<p class="muted">Nobody recorded in this week.</p>`
+          ? html`<ul class="at-list">
+              ${days.map(
+                (d) =>
+                  html`<li class="at-row">
+                    <span class="at-main"><strong>${shortDate(d.date)}</strong><small>${spanText(d)}</small></span>
+                    <span class="at-side">
+                      <b>${workedText(d.worked_minutes)}</b
+                      >${d.refused ? html`<span class="chip chip-warn">${d.refused} refused</span>` : ''}
+                    </span>
+                  </li>`,
+              )}
+            </ul>`
+          : html`<p class="muted">Nothing recorded in the last two weeks.</p>`
       }
     </section>`;
   };
 
-  // ── the owner's day view ──
+  // the owner's chosen day
   const dayCard = () => {
-    const rows = dayRows(state.records, state.date);
+    const allRows = dayRows(state.records, state.date);
+    const rows = state.problems ? allRows.filter((r) => r.refused) : allRows;
     const refused = refusedAttempts(state.records, state.date);
-    const nIn = rows.filter((r) => r.present).length;
+    const nIn = allRows.filter((r) => r.present).length;
     return html`<section class="card at-card">
-      <h2>Attendance records</h2>
-      <label class="field"><span>Day</span><input type="date" id="at-date" value="${state.date}" max="${todayPkt()}" /></label>
+      <h2>${state.date === todayPkt() ? 'Today' : shortDate(state.date)}</h2>
+      ${dateBar()}
       <p class="muted">
-        ${rows.length ? `${nIn} in now · ${rows.length} recorded on ${shortDate(state.date)}` : `Nobody recorded on ${shortDate(state.date)}.`}
+        ${allRows.length ? `${nIn} in now · ${allRows.length} recorded on ${shortDate(state.date)}` : `Nobody recorded on ${shortDate(state.date)}.`}
       </p>
       ${
         rows.length
           ? html`<ul class="at-list">
               ${rows.map(
                 (r) =>
-                  html`<li class="at-row">
+                  html`<li class="at-row${r.refused ? ' at-row-warn' : ''}">
                     <span class="at-main"
                       ><strong>${r.name}</strong
                       ><small>${spanText({ firstIn: r.firstIn, lastOut: r.lastOut, open: r.present })}</small></span
@@ -414,7 +414,9 @@ export async function mount(el, { ctx } = {}) {
                   </li>`,
               )}
             </ul>`
-          : ''
+          : state.problems && allRows.length
+            ? html`<p class="muted">No problems on this day.</p>`
+            : ''
       }
       ${
         state.gaps.length
@@ -452,7 +454,177 @@ export async function mount(el, { ctx } = {}) {
     </section>`;
   };
 
-  // ── places and limits ──
+  // the owner's week ending on the chosen day
+  const weekCard = () => {
+    const today = todayPkt();
+    const isProblem = (r) => r.refused || (r.open && r.date < today);
+    const days = groupByDay(state.week?.rows)
+      .map((d) => (state.problems ? { ...d, rows: d.rows.filter(isProblem) } : d))
+      .filter((d) => d.rows.length);
+    return html`<section class="card at-card">
+      <h2>The week up to ${shortDate(state.date)}</h2>
+      ${dateBar()}
+      <p class="muted">One line per person per day. Time at work counts only completed in and out pairs.</p>
+      ${
+        days.length
+          ? days.map(
+              (day) =>
+                html`<h3 class="at-day">${shortDate(day.date)}</h3>
+                  <ul class="at-list">
+                    ${day.rows.map(
+                      (r) =>
+                        html`<li class="at-row${isProblem(r) ? ' at-row-warn' : ''}">
+                          <span class="at-main"><strong>${r.name}</strong><small>${spanText(r)}</small></span>
+                          <span class="at-side">
+                            <b>${workedText(r.worked_minutes)}</b
+                            >${r.refused ? html`<span class="chip chip-warn">${r.refused} refused</span>` : ''}
+                            ${
+                              r.open && r.date < today
+                                ? html`<span class="chip chip-warn">No check-out</span>`
+                                : html`<span class="chip">${dayState(r)}</span>`
+                            }
+                          </span>
+                        </li>`,
+                    )}
+                  </ul>`,
+            )
+          : html`<p class="muted">${state.problems ? 'No problems in this week.' : 'Nobody recorded in this week.'}</p>`
+      }
+    </section>`;
+  };
+
+  const historyPanel = () => {
+    let body = '';
+    if (state.range === 'mine') body = state.mine ? historyCard() : '';
+    else if (state.range === 'day') body = state.records ? dayCard() : '';
+    else if (state.range === 'week') body = state.week ? weekCard() : '';
+    return html`${rangeBar()} ${body}`;
+  };
+
+  // ═══════════ PHONE (automatic attendance on this phone) ═══════════
+
+  const autoCard = () => {
+    const st = state.auto;
+    const sum = autoSummary(st);
+    const checks = autoChecklist(st);
+    const broken = checks.filter((c) => !c.ok && !c.advisory);
+    const allOk = checks.every((c) => c.ok);
+    const journal = (st.journal ?? []).slice(0, 8);
+    const place = (st.sites ?? [])[0];
+    const waiting = pendingText(st);
+    const mark = (c) =>
+      c.ok
+        ? html`<span class="at-tick">✓</span>`
+        : c.advisory
+          ? html`<span class="at-tick at-tick-warn">!</span>`
+          : html`<span class="at-tick at-tick-no">✗</span>`;
+    const checklist = html`<ul class="at-checks">
+      ${checks.map((c) => html`<li>${mark(c)} <span>${c.label}</span></li>`)}
+    </ul>`;
+    return html`<section class="card at-card">
+      <h2>Automatic attendance</h2>
+      <div class="at-status at-status-${sum.tone}" role="status">
+        <span class="at-dot"></span>
+        <div>
+          <strong>${sum.text}</strong>
+          ${waiting ? html`<small>${waiting}</small>` : ''}
+        </div>
+      </div>
+      ${
+        place
+          ? html`<p class="muted at-place">
+              ${place.name}, ${place.radius} m. Counted after you stay
+              ${st.stableSeconds >= 60 ? `${Math.round(st.stableSeconds / 60)} min` : `${st.stableSeconds} s`}.
+            </p>`
+          : ''
+      }
+      ${
+        allOk
+          ? html`<details>
+              <summary>Everything that was checked</summary>
+              ${checklist}
+            </details>`
+          : checklist
+      }
+      <div class="actions">
+        ${
+          broken.some((c) => c.fix === 'background')
+            ? html`<button type="button" class="btn btn-primary" data-act="auto-background" ${state.autoBusy ? 'disabled' : ''}>
+                Allow location all the time
+              </button>`
+            : ''
+        }
+        ${
+          broken.some((c) => c.fix === 'app')
+            ? html`<button type="button" class="btn btn-primary" data-act="auto-app">Open phone settings</button>`
+            : ''
+        }
+        ${
+          checks.some((c) => !c.ok && c.fix === 'battery')
+            ? html`<button type="button" class="btn btn-ghost" data-act="auto-battery">Battery settings</button>`
+            : ''
+        }
+        <button type="button" class="btn btn-ghost" data-act="auto-refresh" ${state.autoBusy ? 'disabled' : ''}>Check again</button>
+      </div>
+      <details>
+        <summary>Detected on this phone (${journal.length})</summary>
+        <p class="muted">
+          ${
+            st.auto
+              ? 'Automatic recording is on: what happened to each arrival and leaving is shown here.'
+              : 'Test mode: these are listed here only. They are not recorded as attendance yet.'
+          }
+        </p>
+        ${
+          journal.length
+            ? html`<ul class="at-list">
+                ${journal.map((j) => {
+                  const detail = [journalDetail(j), j.accuracy ? `accuracy about ${Math.round(j.accuracy)} m` : '']
+                    .filter(Boolean)
+                    .join(' · ');
+                  return html`<li class="at-row at-row-${journalTone(j)}">
+                    <span class="at-main"
+                      ><strong>${journalLabel(j, st.stableSeconds)}</strong>${detail ? html`<small>${detail}</small>` : ''}</span
+                    >
+                    <span class="at-side">${when(j.at)}</span>
+                  </li>`;
+                })}
+              </ul>`
+            : html`<p class="muted">Nothing detected yet.</p>`
+        }
+      </details>
+    </section>`;
+  };
+
+  async function autoAction(act) {
+    if (state.autoBusy) return;
+    if (act === 'auto-battery') return api.openBatterySettings();
+    if (act === 'auto-app') return api.openAppSettings();
+    state.autoBusy = true;
+    paint();
+    try {
+      if (act === 'auto-background') await api.askBackgroundLocation(); // on Android 11+ this opens the app's location settings
+    } catch {
+      // the person said no; the status below shows what is still missing
+    }
+    await readAuto(act === 'auto-refresh' || act === 'auto-background');
+    state.autoBusy = false;
+    paint();
+  }
+
+  const phonePanel = () =>
+    state.auto
+      ? autoCard()
+      : html`<section class="card at-card">
+          <h2>Automatic attendance</h2>
+          <p class="muted">The state of automatic attendance could not be read on this phone.</p>
+          <div class="actions">
+            <button type="button" class="btn btn-ghost" data-act="auto-refresh">Check again</button>
+          </div>
+        </section>`;
+
+  // ═══════════ PLACES (places and limits) ═══════════
+
   const setupCard = () => {
     const { sites, config } = state.setup;
     return html`<section class="card at-card">
@@ -481,22 +653,7 @@ export async function mount(el, { ctx } = {}) {
       ${
         can.manage
           ? html`<div class="actions"><button type="button" class="btn btn-primary" data-act="add-site">Add a place</button></div>
-              ${sectionLabel('Limits')}
-              <div class="at-form">
-                <label class="field"
-                  ><span>Worst GPS accuracy allowed (metres)</span><input id="at-acc" inputmode="numeric" value="${config.max_accuracy_m}"
-                /></label>
-                <label class="field"
-                  ><span>Stay this long (seconds) before arrival or leaving counts</span
-                  ><input id="at-stable" inputmode="numeric" value="${config.stable_seconds ?? 120}"
-                /></label>
-              </div>
-              <label class="at-check"
-                ><input type="checkbox" id="at-app" ${config.require_app ? 'checked' : ''} />
-                <span
-                  ><strong>Check-in only from the Android app</strong><small>The website cannot prove where a person is.</small></span
-                ></label
-              >
+              ${sectionLabel('Rules')}
               <label class="at-check"
                 ><input type="checkbox" id="at-auto" ${config.auto_enabled ? 'checked' : ''} />
                 <span
@@ -509,8 +666,27 @@ export async function mount(el, { ctx } = {}) {
                   ></span
                 ></label
               >
+              <label class="at-check"
+                ><input type="checkbox" id="at-app" ${config.require_app ? 'checked' : ''} />
+                <span
+                  ><strong>Check-in only from the Android app</strong><small>The website cannot prove where a person is.</small></span
+                ></label
+              >
+              <details>
+                <summary>Advanced limits</summary>
+                <div class="at-form">
+                  <label class="field"
+                    ><span>Worst GPS accuracy allowed (metres)</span
+                    ><input id="at-acc" inputmode="numeric" value="${config.max_accuracy_m}"
+                  /></label>
+                  <label class="field"
+                    ><span>Stay this long (seconds) before arrival or leaving counts</span
+                    ><input id="at-stable" inputmode="numeric" value="${config.stable_seconds ?? 120}"
+                  /></label>
+                </div>
+              </details>
               <small class="err" id="at-cfg-err" hidden></small>
-              <div class="actions"><button type="button" class="btn btn-primary" data-act="save-config">Save limits</button></div>`
+              <div class="actions"><button type="button" class="btn btn-primary" data-act="save-config">Save</button></div>`
           : ''
       }
     </section>`;
@@ -584,7 +760,7 @@ export async function mount(el, { ctx } = {}) {
     box.textContent = bad ?? '';
     box.hidden = !bad;
     if (bad) return;
-    const reason = await askReason({ title: 'Why this change?', hint: 'Logged with the change.', confirm: 'Save limits' });
+    const reason = await askReason({ title: 'Why this change?', hint: 'Logged with the change.', confirm: 'Save' });
     if (!reason) return;
     const { error } = await api.setConfig(acc, el.querySelector('#at-app').checked, reason, newKey());
     if (error) return toast(error.message || 'Could not save.', 'error');
@@ -597,22 +773,69 @@ export async function mount(el, { ctx } = {}) {
       const res = await api.setAuto(auto, reason, newKey());
       if (res.error) return toast(res.error.message || 'The automatic recording switch was not saved.', 'error');
     }
-    toast('Limits saved');
+    toast('Saved');
     load();
   }
 
-  const iphone = createIphoneCard({ api, state, can, reload: () => load() });
+  // ═══════════ DEVICES (iPhones) ═══════════
+
+  const iphone = createIphoneCard({
+    api,
+    state,
+    can,
+    reload: () => {
+      state.loaded.delete('devices');
+      return loadTab('devices');
+    },
+  });
+
+  const devicesPanel = () =>
+    state.phones
+      ? iphone.card()
+      : html`<section class="card at-card">
+          <h2>iPhones</h2>
+          <p class="muted">The iPhone list could not be read. Try again in a moment.</p>
+        </section>`;
+
+  // ═══════════ the page ═══════════
+
+  const tabBar = (tabs) =>
+    tabs.length < 2
+      ? ''
+      : html`<div class="tabs-seg" role="tablist" aria-label="Attendance sections">
+          ${tabs.map(
+            (t) =>
+              html`<button
+                type="button"
+                role="tab"
+                class="tab"
+                aria-selected="${state.tab === t.id ? 'true' : 'false'}"
+                data-act="tab"
+                data-tab="${t.id}"
+              >
+                ${t.label}
+              </button>`,
+          )}
+        </div>`;
+
+  const panel = () => {
+    if (state.error) return errorCard('attendance');
+    if (!state.loaded.has(state.tab)) return loadingCard();
+    if (state.tab === 'today') return todayPanel();
+    if (state.tab === 'history') return historyPanel();
+    if (state.tab === 'phone') return phonePanel();
+    if (state.tab === 'places') return state.setup ? setupCard() : '';
+    if (state.tab === 'devices') return devicesPanel();
+    return '';
+  };
 
   function paint() {
-    if (state.error) return render(el, errorCard('attendance'));
-    if (can.checkIn && !state.me) return render(el, loadingCard());
+    const tabs = availableTabs();
+    if (!tabs.some((t) => t.id === state.tab)) state.tab = tabs[0]?.id ?? null;
     render(
       el,
       html`${hero({ label: 'Manager', title: 'Attendance', sub: 'Your arrival and leaving at the pharmacy. The server checks where you are.' })}
-      ${can.checkIn && state.me ? checkInCard() : ''} ${can.checkIn && state.auto ? autoCard() : ''}
-      ${can.checkIn && state.mine ? historyCard() : ''} ${can.view && state.health ? peopleCard() : ''}
-      ${(can.view || can.manage) && state.phones ? iphone.card() : ''} ${can.view && state.records ? dayCard() : ''}
-      ${can.view && state.week ? weekCard() : ''} ${(can.view || can.manage) && state.setup ? setupCard() : ''}`,
+      ${tabBar(tabs)} ${state.tab ? panel() : html`<p class="muted">You do not have access to attendance.</p>`}`,
     );
   }
 
@@ -621,28 +844,52 @@ export async function mount(el, { ctx } = {}) {
     if (!b) return;
     const a = b.dataset.act;
     if (iphone.act(a, b, el)) return;
-    if (a === 'punch') punch();
+    if (a === 'tab') setTab(b.dataset.tab);
+    else if (a === 'range') {
+      if (b.dataset.range === state.range) return;
+      state.range = b.dataset.range;
+      refreshHistory();
+    } else if (a === 'day-prev' || a === 'day-next') {
+      const next = addDays(state.date, a === 'day-prev' ? -1 : 1);
+      if (next > todayPkt()) return;
+      state.date = next;
+      refreshHistory();
+    } else if (a === 'see-problems') {
+      state.date = todayPkt();
+      state.range = 'day';
+      state.problems = true;
+      state.tab = 'history';
+      refreshHistory();
+    } else if (a === 'punch') punch();
     else if (a === 'add-site') siteDialog(null);
     else if (a === 'edit-site') siteDialog(state.setup.sites.find((s) => s.id === b.dataset.id) ?? null);
     else if (a === 'save-config') saveConfig();
-    else if (a.startsWith('auto-') && a !== 'auto-refresh') autoAction(a);
-    else if (a === 'auto-refresh') autoAction('auto-refresh');
+    else if (a.startsWith('auto-')) autoAction(a);
   });
   el.addEventListener('change', (e) => {
+    if (e.target.id === 'at-prob') {
+      state.problems = e.target.checked;
+      paint();
+      return;
+    }
     if (e.target.id !== 'at-date' || !e.target.value) return;
-    state.date = e.target.value;
-    load();
+    state.date = e.target.value > todayPkt() ? todayPkt() : e.target.value;
+    refreshHistory();
   });
 
   // After the person fixes something in Android's settings and returns to Dua, look again.
   const onShown = async () => {
     if (!el.isConnected) return document.removeEventListener('visibilitychange', onShown);
-    if (document.visibilityState !== 'visible' || !state.auto) return;
+    if (document.visibilityState !== 'visible' || state.tab !== 'phone' || !state.auto) return;
     await readAuto();
     paint();
   };
   document.addEventListener('visibilitychange', onShown);
 
   render(el, loadingCard());
-  await load();
+  const first = availableTabs()[0]?.id ?? null;
+  state.tab = first;
+  state.range = historyRanges()[0] ?? null;
+  if (first) await loadTab(first);
+  else paint();
 }

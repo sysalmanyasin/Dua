@@ -50,7 +50,7 @@ Anonymous reads nothing · a basic staff member cannot read sales history, salar
 | Separate production project | Not yet; staging and live share one project (`js/core/config.js:3-7`, KI-3). |
 | Deployment is not gated by CI | GitHub Pages publishes from `main` on its own, in parallel with CI (KI-4). Branch protection not verified. |
 | Functions callable by the visitor role | None (KI-1 closed 28 Nov by `1004` and `1405`; `0999` now fails if any function becomes callable by `anon`). New functions must revoke `execute` from `public, anon` themselves. |
-| Retired Edge Functions still deployed | `claim-account` and `request-access` are ACTIVE live with `verify_jwt = false` and no source in the repo (KI-9). |
+| Retired Edge Functions still deployed | `claim-account` and `request-access` are still deployed on the live project as inert stubs that return `410 Gone`, with `verify_jwt = true` since 29 Nov 2026 (version 39), and no source in the repo. They need deleting in the dashboard (KI-9). |
 | Edge Function auth surface | `supabase/config.toml` sets `verify_jwt = false` for the functions listed there; each checks its own credential (PIN lockout, `users.manage`, shared secret or per-device secret). `notify-ntfy` is not listed there. Handler tests cover all nine. |
 | Error monitoring (Sentry) | Not yet. |
 | End-to-end browser tests (Playwright) | Not yet; checked in a simulated browser and by the owner by hand. |

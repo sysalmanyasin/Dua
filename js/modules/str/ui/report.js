@@ -67,6 +67,7 @@ export async function mount(el) {
                 </div>
                 <p class="muted">${e.h.dispatchBranch || '—'} → ${e.h.receiveBranch || '—'} · ${date(e.h.strDate)}</p>
                 ${linesTable(e.groups, REPORT_COLUMNS, cols)}
+                ${e.h.comments ? html`<p class="str-comments"><strong>Comments:</strong> ${e.h.comments}</p>` : ''}
               </div>`,
           )}
         </section>`,

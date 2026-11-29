@@ -1,20 +1,24 @@
-// KNOWN DEFECT KI-2 (docs/KNOWN_ISSUES.md). `it.fails` passes while the defect exists and turns red the day it is fixed, which is the
-// signal to change `it.fails` to `it` and close KI-2. The database function public.invoice_desk_amount_words behaves the same way
-// (supabase/tests/1002_invoice_desk_amount_words_fix_test.sql), and the two must be fixed together or the invoice guard trigger rejects saves.
+// KI-2 (closed 29 Nov 2026). Invoice amounts are whole rupees only: the words never have a paisa clause and an amount with paisa is refused,
+// so a sub-rupee amount can no longer produce a leading word-less "Pakistani Rupees". The database function public.invoice_desk_amount_words
+// (migration 1005, supabase/tests/1005_invoice_desk_whole_rupee_words_test.sql) behaves the same way; the two must stay in step or the invoice
+// guard trigger rejects saves.
 import { describe, expect, it } from 'vitest';
 import { amountInWords } from '../../js/modules/invoice-desk/domain/amount-in-words.js';
 
-describe('KI-2: amount in words below one rupee', () => {
-  it.fails('has no empty leading word (no leading or double space)', () => {
-    for (const paisa of [1, 5, 50, 99]) expect(amountInWords(paisa)).not.toMatch(/^\s|\s\s/);
+describe('KI-2: amount in words below one rupee (closed: whole rupees only)', () => {
+  it('refuses a sub-rupee amount instead of spelling it with an empty leading word', () => {
+    for (const paisa of [1, 5, 50, 99]) expect(() => amountInWords(paisa)).toThrow('whole number of rupees');
   });
-  it('still ends with the paisa words and "Only" (this part is correct today)', () => {
-    expect(amountInWords(50)).toMatch(/Fifty Paisa Only$/);
-    expect(amountInWords(1)).toMatch(/One Paisa Only$/);
+  it('never produces a paisa clause or a stray space', () => {
+    for (const paisa of [0, 100, 2000, 12300, 10000000]) {
+      const words = amountInWords(paisa);
+      expect(words).not.toMatch(/^\s|\s\s|Paisa|And/);
+      expect(words).toMatch(/Pakistani Rupees Only$/);
+    }
   });
-  it('whole-rupee amounts are unaffected', () => {
+  it('whole-rupee amounts read as before', () => {
     expect(amountInWords(0)).toBe('Zero Pakistani Rupees Only');
     expect(amountInWords(100)).toBe('One Pakistani Rupees Only');
-    expect(amountInWords(150)).toBe('One Pakistani Rupees And Fifty Paisa Only');
+    expect(amountInWords(15000)).toBe('One Hundred Fifty Pakistani Rupees Only');
   });
 });
