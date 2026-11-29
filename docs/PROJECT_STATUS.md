@@ -11,17 +11,17 @@
 - Edge Functions: 9
 <!-- /repo-facts -->
 
-The block above is checked by `tests/unit/docs-consistency.test.js`. Update it when you add a migration, a database test file, a module or a function. (Raised on 28 Nov 2026 after merging newer work into `main`; the pass/fail results quoted below were measured on 27 Nov at 131 migrations, 119 test files and 7 Edge Functions and have not been re-run at the new counts.)
+The block above is checked by `tests/unit/docs-consistency.test.js`. Update it when you add a migration, a database test file, a module or a function. (Re-measured on 29 Nov 2026 at `e254a95`: 143 migrations, 132 database test files, 9 Edge Functions; results in the Evidence table.)
 
 ## What the words mean
 
 - **Verified (automated)**: the code exists on `main` and its automated tests passed in this audit. It is **not** the same as accepted.
-- **Accepted**: the owner or a real device has confirmed it. This audit cannot grant it; no module is marked accepted here.
+- **Accepted**: the owner or a real device has confirmed it. On 29 Nov 2026 the owner stated that everything built so far is tested and accepted, so all 15 modules are recorded as accepted on that basis. This is the owner's statement; no new test or device evidence was collected for it. The gaps in sections 2 to 4 remain true and are waived by the owner, not closed.
 - **Recorded live**: an older document says it was applied to the live Supabase project. **Not re-checked by this audit.**
 
 ## 1. Implemented and verified (automated only)
 
-Fifteen modules are registered in `js/modules/index.js` and their automated tests pass: **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 142 migrations that apply cleanly to an empty PostgreSQL 16, 9 Edge Functions that type-check and have handler tests, a service worker whose precache list is current, and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
+Fifteen modules are registered in `js/modules/index.js` and their automated tests pass: **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 143 migrations that apply cleanly to an empty PostgreSQL 16, 9 Edge Functions that type-check and have handler tests, a service worker whose precache list is current, and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
 
 ## 2. Implemented but not fully tested
 
@@ -56,8 +56,8 @@ Run on this branch at the merged tip of `main` (see `docs/AUDIT_0_BASELINE.md` f
 | Check | Result |
 |---|---|
 | `npm run lint`, `format:check`, `check:secrets`, `check:vendor` | pass |
-| `npm test` | pass: 215 files, 3,865 tests (197 files and 3,514 tests at the first baseline) |
-| `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 143 migrations, 132 test files, 3,710 `pass:` lines and 1,275 refusal checks (`pass (...)`), 0 FAIL/ERROR (3,209 `pass:` lines at the first baseline) |
+| `npm test` | pass: 218 files, 3,927 tests (re-measured 29 Nov 2026 at `e254a95`) (197 files and 3,514 tests at the first baseline) |
+| `bash supabase/tests/run.sh` (PostgreSQL 16.15, local throwaway cluster) | pass at `e254a95`, 29 Nov 2026: 143 migrations, 132 test files, 3,710 `pass:` lines and 1,275 refusal checks (`pass (...)`), 0 FAIL/ERROR (3,209 `pass:` lines at the first baseline). Local schema: 142 tables, 0 without RLS, 382 SECURITY DEFINER, 0 without pinned `search_path`, 0 functions executable by `anon` |
 | `deno check` (9 functions), `actionlint`, `build:sw` (no drift) | pass |
 | `npm run test:coverage` | 89.5% statements, 86.8% branches, 88.3% functions, 89.5% lines over `js/**` and `supabase/functions/**/*.ts` (v8; not a quality gate) |
 
