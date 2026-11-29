@@ -1,15 +1,15 @@
 # Roadmap — remaining work
 
-**Status snapshot:** 27 November 2026 (Audit 0 updated the header; item text below is from 22 Nov unless marked). This file lists unfinished work only. Current verified state: `docs/PROJECT_STATUS.md`; defects and gaps: `docs/KNOWN_ISSUES.md`. **Corrections to items below:** main now has 131 migration files (not 92) and `0015`/`0017` are on `main`; the CI run numbers quoted are from 22 Nov. **Done in Audit 0:** KI-1 (migrations `1004`, `1405`, live 28 Nov); handler tests for all 8 Edge Functions. **New P0 items from Audit 0:** KI-2 (amount in words under one rupee, browser and database together), KI-9 (review and delete the retired `claim-account` and `request-access` functions), KI-4 (confirm branch protection and CI gating of Pages), KI-7 (run the database suite on PostgreSQL 17), handler tests for `sync-inventory-from-dropbox` and `notify-ntfy`, and the migration-test gaps listed in `docs/KNOWN_ISSUES.md`.
+**Status snapshot:** 29 November 2026. Item text below is from 22 Nov unless marked; where it contradicted the code or the live project it was corrected on 29 Nov. This file lists unfinished work only. Current verified state: `docs/PROJECT_STATUS.md`; defects and gaps: `docs/KNOWN_ISSUES.md`. **Corrections applied 29 Nov:** `main` has 146 migration files and the live registry has the same 146 versions; `0015` and `0017` are on `main`; the CI run numbers quoted on 22 Nov are history. **Done since Audit 0:** KI-1 (migrations `1004`, `1405`, live 28 Nov), KI-2, KI-11 and KI-12 (closed 29 Nov), handler tests for all 9 Edge Function folders, and the live part of KI-9 (the owner deleted the retired functions on 29 Nov). **Still open from Audit 0:** KI-4 (confirm branch protection and CI gating of Pages), KI-7 (run the database suite on PostgreSQL 17), KI-13 (leaked-password protection) and the release-path items below.
 
 ## P0 — Deployment, migration and security confidence
 
-1. **Migration registry numbering:** **Reconciled on 22 Nov 2026; source parity still open:** the live registry has 93 four-digit rows; main has 92 migration files and none uses a timestamp version (the 12 timestamp rows listed in the 21 Nov audit were already numbered when checked; `0412` was renamed from `20261122035159`). `0015_core_trigger_search_path.sql` is applied and registered live and its file arrives in `main` with the Operations Redesign merge (never reapply it); `0219`, `0700` and `0701` were applied by hand on 22 Nov 2026. Do not edit applied migrations or insert duplicate rows. Migration `0214_closing_staff_see_all` is present in both repository and live registry; the old missing-file warning was incorrect.
-2. **Security advisor review:** review the 220 authenticated-callable SECURITY DEFINER functions for explicit permission checks and least-privilege grants; migration 0015 has fixed the two trigger search-path findings live; its source must be reconciled into main. The advisor currently flags leaked-password protection as disabled; assess compatibility with staff PIN sign-in before enabling. Do not blanket-revoke RPCs without mapping required clients.
-3. **Real backup restore drill:** restore an actual encrypted Drive backup into a separate empty Supabase project. The local 39/39 round-trip and upload checksum do not prove the real restore path.
+1. **Migration registry numbering:** **Reconciled.** On 29 Nov 2026 the live registry has 146 rows with the same versions as the 146 migration files on `main`, and none uses a timestamp version. `0015_core_trigger_search_path.sql` is on `main` (never reapply it). Do not edit applied migrations or insert duplicate rows. Migration `0214_closing_staff_see_all` is present in both repository and live registry; the old missing-file warning was incorrect.
+2. **Security advisor review:** review the 289 authenticated-callable SECURITY DEFINER functions (security advisor, 29 Nov; it was 220 on 22 Nov) for explicit permission checks and least-privilege grants; migration `0015` fixed the two trigger search-path findings. The advisor still flags leaked-password protection as disabled (KI-13); assess compatibility with staff PIN sign-in before enabling. Do not blanket-revoke RPCs without mapping required clients.
+3. **Real backup restore drill:** restore an actual encrypted Drive backup into a separate empty Supabase project. The local 39/39 round-trip and upload checksum do not prove the real restore path, and `backup_log` has no `restore_drill` row (29 Nov).
 4. **Separate production project:** plan a controlled production/staging split, secrets/Vault/cron recreation and data/config validation before broader launch.
-5. **Performance hygiene:** prioritize 124 unindexed foreign keys and five RLS initplan warnings; review 23 unused indexes only after representative workload observation. The advisor also reports one duplicate permissive policy on `payment_methods`.
-6. **CI baseline:** current audited `main` commit `18283f1` has green CI run #444 and Pages deployment #244. Continue checking the exact commit after every merge.
+5. **Performance hygiene** (figures from 22 Nov, not re-checked on 29 Nov): prioritize 124 unindexed foreign keys and five RLS initplan warnings; review 23 unused indexes only after representative workload observation. The advisor also reported one duplicate permissive policy on `payment_methods`.
+6. **CI baseline:** the CI and Pages run numbers quoted on 22 Nov are history. Check the exact commit after every merge.
 
 ## P1 — Owner acceptance and production confidence
 
@@ -23,11 +23,13 @@
 8. **Invoice Desk:** rerun full repository and database verification; add save/product/history/RLS E2E tests; compare all three rendered invoices to source workbooks; include Safari Book Land logo; Android/Windows browser and physical 80mm printer tests.
 9. **Home:** real-device acceptance of Home 2.0 and its permission-filtered shortcuts.
 
+On 29 Nov 2026 the owner stated that everything built so far is tested and accepted (`docs/PROJECT_STATUS.md`); the items above are the recorded gaps that the owner waived, not closed ones.
+
 ## P2 — Finish active module scope
 
 ### Emergency Billing
 - **Done (21 Nov 2026):** Phase 5 (partial refunds by item and quantity, receipt settings and printing in the shop's own slip layout, Search receipt, reports and CSV/Excel/PDF exports with pending/failed warnings) and migrations `0633`, `0634`, `0640`, `0641`, `0642`, all applied live with the owner's approval. Phase 6 automated testing (money fuzz, preview-vs-database cross-check, large data, real print-engine layout, screenshots).
-- **Owner actions:** grant the `ebill.*` rights (none are granted yet), fill in Settings > Receipt, and run the real-device and real-printer checklist in `docs/modules/ebill-phase6.md` section 3.
+- **Owner actions:** grant the `ebill.*` rights (none are granted yet; confirmed live 29 Nov: 6 defined, none granted to any role or user), fill in Settings > Receipt, and run the real-device and real-printer checklist in `docs/modules/ebill-phase6.md` section 3.
 - Open decisions: whether counter "Return" bills are wanted (refunds are a manager action in History today); Settings "Device settings" panel (last sync, pending/failed counts).
 
 ### Audit
@@ -41,14 +43,13 @@
 - **Done 22 Nov 2026 (merged, PR #66):** Phase 5 increment 2, the JS reference model with a parity test against the database.
 - **Done 22 Nov 2026 (merged 23 Nov as PR #70):** Phase 5 increment 3, the data layer `data/workbooks.js` (no screens).
 - **Done 23 Nov 2026 (merged as PR #77):** Phase 5 increment 4, the read-only grid screen and New workbook.
-- **Now:** Notes acceptance was reported by the owner on 21 Nov 2026. Cell editing (Phase 5 increment 5) is built; next is Sheets Phase 5 increment 6 (sheet management), then row and column structure operations and formats. Run real-browser CSP and phone grid-performance checks as the UI takes shape.
-- **Next (Phase 5):** workbooks and the spreadsheet grid. `1102` (sheets, cells with stable row/column ids, styles, operation log, snapshots) is on `main` and applied live (21 Nov 2026); the Sheets UI is not built; next are the JS domain model with a parity fixture, then the grid.
-- **Done 24 Nov 2026:** Phase 6, the formula engine (rules in `docs/modules/workspace.formulas.md`).
+- **Done by 29 Nov 2026 (per `docs/PROJECT_STATUS.md` section 3):** cell editing with conflict handling, sheet management (add, rename, reorder, delete), and the formula engine (Phase 6, 24 Nov; rules in `docs/modules/workspace.formulas.md`). `1102` (sheets, cells with stable row/column ids, styles, operation log, snapshots) is on `main` and applied live. Notes acceptance was reported by the owner on 21 Nov 2026.
+- **Not built (per `docs/modules/workspace.design.md`):** cell formats beyond display, row and column structure operations, CSV, offline editing and synchronisation, attachments. Run real-browser CSP and phone grid-performance checks as the UI takes shape.
 - **Then:** formatting/sort/filter/CSV (7), IndexedDB offline queue with sign-out hook (8), synchronisation and conflict merge screens (9), attachments (10), integration and acceptance (11). Details and acceptance gates: `docs/modules/workspace.design.md`.
 
 ### Closing / Manager / STR
 - Treat the core implementations as built; prioritize acceptance and documented integration gaps rather than rebuilding their existing screens.
-- Registry reconciled (22 Nov 2026). Get `0015_core_trigger_search_path.sql` onto `main`; the 12 Nov registry backup is dropped; the 21 and 22 Nov backups can go after review.
+- Registry reconciled (22 Nov 2026); `0015_core_trigger_search_path.sql` is on `main`. The 12 Nov registry backup is dropped; the 21 and 22 Nov backups can go after review.
 - STR supplier/pack metadata and presentation follow-ups should not block unrelated module acceptance.
 
 ## P3 — Quality and future modules
@@ -59,7 +60,7 @@
 - Quarterly restore drills after the first successful real Drive restore.
 - Unified Reports after source-module data contracts are stable.
 - Read-only assistant only after deterministic, permission-safe interfaces exist; business calculations remain in trusted code/database.
-- Android widgets and Attendance/geofencing are later projects, not prerequisites for accepting the current web app.
+- Android attendance (arrival and leaving tracking), push alerts and the home-screen widget are built (migrations `1401`–`1408`; Edge Functions `attendance-enrol`, `attendance-event`, `attendance-health`, `notify-push`, `widget-today`; see `docs/ANDROID_ARCHITECTURE.md`). What remains is real-device acceptance, not a later project.
 
 ## Decisions still requiring the owner
 
@@ -69,6 +70,6 @@
 - Audit Barcode is built; confirm owner acceptance of scanner/offline workflows and complete Foundation OD-6 shared outbox/sign-out hardening.
 - Senior vs Junior permission differences.
 - Whether to port Bar Race, briefing email and other Sales extras.
-- Whether Attendance/geofencing returns in the Android phase.
+- Whether to enable Auth leaked-password protection (KI-13).
 
 Do not mark a roadmap item complete because a design, route or migration file exists. Require integrated code, reproducible tests, live verification where applicable and owner acceptance.

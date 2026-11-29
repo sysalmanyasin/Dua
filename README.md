@@ -4,13 +4,13 @@ A modular pharmacy operations web app: plain HTML and JavaScript ES modules (no 
 
 **Live site:** https://sysalmanyasin.github.io/Dua/
 **Repository:** https://github.com/sysalmanyasin/Dua
-**Current status:** [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) (measured 28 Nov 2026 at `fb462f8`; owner acceptance recorded 29 Nov 2026)
+**Current status:** [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) (snapshot 29 Nov 2026 at `d86da26`; live Supabase project re-read 29 Nov 2026; owner acceptance recorded 29 Nov 2026)
 **Known issues:** [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)
 **What is tested, and what is not:** [docs/TEST_ACCEPTANCE_MATRIX.md](docs/TEST_ACCEPTANCE_MATRIX.md)
 
 ## Status in one paragraph
 
-Fifteen modules are on `main` and registered (home, sales, manager, access, tools, closing, inventory, str, candela-sales, ebill, audit, invoice-desk, workspace, tasks, inbox). Their automated checks pass: lint, formatting, unit tests, 144 migrations applied to an empty PostgreSQL 16 with the database security tests, Deno type-checks and handler tests of the 9 Edge Functions, secret and vendor scans. **Acceptance:** on 29 Nov 2026 the owner stated that everything built so far is tested and accepted; this is recorded in `docs/TEST_ACCEPTANCE_MATRIX.md` as an owner statement, not as new test evidence. The release path (backup restore drill, live-project checks, retiring old Edge Functions, a separate production project) is **not** accepted and stays open. Still true: there are no browser end-to-end tests, no real restore of a Drive backup has been recorded, "production" and "staging" are the same Supabase project, and known defects (`docs/KNOWN_ISSUES.md`) are open. Statements about the live Supabase project in older documents were not re-checked. Do not infer that a feature is live because its code exists.
+Fifteen modules are on `main` and registered (home, sales, manager, access, tools, closing, inventory, str, candela-sales, ebill, audit, invoice-desk, workspace, tasks, inbox). Their automated checks pass: lint, formatting, unit tests, the database security tests on PostgreSQL 16 (146 migrations in the repository; the last recorded full run covered 143, see `docs/PROJECT_STATUS.md`), Deno type-checks and handler tests of the 9 Edge Function folders in the repository (8 are deployed; `notify-ntfy` is retired and not deployed), secret and vendor scans. **Acceptance:** on 29 Nov 2026 the owner stated that everything built so far is tested and accepted; this is recorded in `docs/TEST_ACCEPTANCE_MATRIX.md` as an owner statement, not as new test evidence. The release path (backup restore drill, the remaining live-project checks such as Auth settings and a function-body comparison, a separate production project) is **not** accepted and stays open. Still true: there are no browser end-to-end tests, no real restore of a Drive backup has been recorded, "production" and "staging" are the same Supabase project, and known defects (`docs/KNOWN_ISSUES.md`) are open. On 29 Nov 2026 the live project was re-read (read-only): migration registry, table and RLS counts, Edge Functions, cron jobs, backup log and the security advisor; the results are in `docs/PROJECT_STATUS.md` under "Live verification". Older dated documents were not re-checked. Do not infer that a feature is live because its code exists.
 
 ## Read this first
 
@@ -24,7 +24,7 @@ Fifteen modules are on `main` and registered (home, sales, manager, access, tool
 | checking test evidence | `docs/TESTING.md`, `docs/TEST_ACCEPTANCE_MATRIX.md`, `docs/AUDIT_0_BASELINE.md` |
 | planning work | `docs/PROJECT_STATUS.md`, `docs/KNOWN_ISSUES.md`, `docs/ROADMAP.md` |
 
-Dated files (`PROJECT_PROGRESS.md`, `docs/CHANGELOG.md`, `docs/PROJECT_AUDIT_*`, `docs/modules/*.progress.md`) are history.
+Dated files (`PROJECT_PROGRESS.md`, `docs/CHANGELOG.md`, `docs/PROJECT_AUDIT_*`, `docs/MODULE_PROGRESS_REGISTER.md`, `docs/modules/*.progress.md`) are history.
 
 ## Local development
 
