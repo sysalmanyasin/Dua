@@ -52,6 +52,19 @@ describe('notify-ntfy secret gates', () => {
     expect(rpc).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it('reads nothing from a caller without a valid secret: an unknown action is a 401, not a 400', async () => {
+    const { handler, rpc } = await setup();
+    expect((await call(handler, { action: 'wipe' }, 'wrong-secret')).status).toBe(401);
+    expect((await call(handler, { action: 'wipe' })).status).toBe(401);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it('never parses an oversized body from an unauthenticated caller (401), and refuses one from an authenticated caller (400)', async () => {
+    const { handler, rpc } = await setup();
+    const huge = { action: 'drain', pad: 'x'.repeat(200 * 1024) };
+    expect((await call(handler, huge, 'wrong-secret')).status).toBe(401);
+    expect((await call(handler, huge, 'drain-secret-value')).status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+  });
   it('fails closed when the secret is not configured, even for an empty header', async () => {
     const { handler, rpc } = await setup({ e: { ...ENV, NTFY_TOPIC: TOPIC } });
     expect((await call(handler, { action: 'drain' }, '')).status).toBe(500);
