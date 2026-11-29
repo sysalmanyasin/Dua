@@ -332,6 +332,15 @@ describe("automatic recording: the phone's story", () => {
     for (const type of ['refused', 'dropped', 'no_fix', 'key_rejected', 'error:1000']) expect(journalTone({ type })).toBe('warn');
     for (const type of ['dwell', 'exit', 'ignored', 'cancelled', 'off']) expect(journalTone({ type })).toBe('plain');
   });
+  it('words a refused start of the quiet "Dua is active" notice, as a warning that attendance still works', () => {
+    expect(journalLabel({ type: 'keepalive_failed', reason: 'not_allowed' })).toBe('Could not show "Dua is active"');
+    expect(journalDetail({ type: 'keepalive_failed', reason: 'not_allowed' })).toBe(
+      'Android did not allow it in the background; attendance still works',
+    );
+    expect(journalDetail({ type: 'keepalive_failed', reason: 'security' })).toMatch(/refused.*still works/);
+    expect(journalDetail({ type: 'keepalive_failed' })).toMatch(/still works/);
+    expect(journalTone({ type: 'keepalive_failed' })).toBe('warn');
+  });
   it('does not tell a refused check-out to "check in when you arrive"', () => {
     expect(reasonText('outside')).toMatch(/Check in when you arrive/);
     expect(reasonText('outside', 'in')).toMatch(/Check in when you arrive/);

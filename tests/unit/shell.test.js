@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startShell } from '../../js/core/shell.js';
+import { signOut } from '../../js/core/auth.js';
+
+vi.mock('../../js/core/auth.js', () => ({ signOut: vi.fn() }));
 
 const loads = { home: 0, closing: 0, access: 0, broken: 0, ebill: 0 };
 const page = (name) => async () => {
@@ -208,5 +211,45 @@ describe('app shell', () => {
     await tick();
     expect(root.querySelector('img:not(.hdr-logo)')).toBeNull();
     expect(root.querySelector('.who strong').textContent).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  describe('Sign out button', () => {
+    const staff = { ...junior, permissions: ['closing.enter_own', 'attendance.check_in'] };
+    const owner = { ...admin, permissions: ['closing.enter_own', 'users.manage', 'attendance.check_in'] };
+    const inTheApp = () => (globalThis.Capacitor = { isNativePlatform: () => true });
+    afterEach(() => delete globalThis.Capacitor);
+    const button = () => root.querySelector('[data-action="signout"]');
+
+    it('is gone for staff who check in by phone, inside the app', async () => {
+      inTheApp();
+      stop = startShell(root, staff, manifests);
+      await tick();
+      expect(button()).toBeNull();
+      expect(root.querySelector('.who').textContent).toContain('Ali Khan'); // the rest of the header is intact
+    });
+    it('stays for the owner inside the app, even though the owner can check in too', async () => {
+      inTheApp();
+      stop = startShell(root, owner, manifests);
+      await tick();
+      expect(button()).not.toBeNull();
+    });
+    it('stays on the web for staff who check in', async () => {
+      stop = startShell(root, staff, manifests);
+      await tick();
+      expect(button()).not.toBeNull();
+    });
+    it('stays inside the app for someone who does not check in by phone', async () => {
+      inTheApp();
+      stop = startShell(root, junior, manifests);
+      await tick();
+      expect(button()).not.toBeNull();
+    });
+    it('still signs out when it is shown', async () => {
+      vi.mocked(signOut).mockClear();
+      stop = startShell(root, staff, manifests);
+      await tick();
+      button().click();
+      expect(signOut).toHaveBeenCalledTimes(1);
+    });
   });
 });

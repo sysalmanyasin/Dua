@@ -94,7 +94,11 @@ export const notificationText = (push: PushMessage): { title: string; body: stri
   body: fitBytes(plainText(push.message), 3200),
 });
 
-export function buildFcmMessage(token: string, push: PushMessage, kind: string) {
+// A phone shows one notification per tag, so two alerts of the same kind REPLACE each other. That is wanted for most kinds (one "backup
+// failed" is enough) but not for arrivals: three people arriving within minutes must be three lines in the shade.
+export const tagFor = (kind: string, id?: string): string => (kind === 'attendance.checked_in' && id ? `${kind}:${id}` : kind);
+
+export function buildFcmMessage(token: string, push: PushMessage, kind: string, tag: string = kind) {
   const text = notificationText(push);
   return {
     message: {
@@ -104,7 +108,7 @@ export function buildFcmMessage(token: string, push: PushMessage, kind: string) 
       android: {
         priority: 'HIGH',
         ttl: '86400s',
-        notification: { channel_id: channelFor(push.priority), tag: kind },
+        notification: { channel_id: channelFor(push.priority), tag },
       },
     },
   };

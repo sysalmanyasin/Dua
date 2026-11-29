@@ -224,7 +224,7 @@ begin
   perform pg_temp.ok(v ->> 'status' = 'rejected' and v ->> 'reason' = 'weak_signal', 'a weak iPhone fix is refused');
   cur := v ->> 'next_secret';
   perform pg_temp.ok(exists (select 1 from public.notifications where kind = 'attendance.ios_rejects'), 'three refused iPhone events in a day alert the owner');
-  perform pg_temp.ok(not exists (select 1 from public.notifications where payload::text ~* '(Junior|Ayesha)'), 'alerts carry no names');
+  perform pg_temp.ok(not exists (select 1 from public.notifications where kind <> 'attendance.checked_in' and payload::text ~* '(Junior|Ayesha)'), 'alerts carry no names (the arrival alert is the one owner exception, migration 1408, D-72)');
 
   -- stale and bad input
   v := public.app_attendance_event(ios, pg_temp.hash(cur), gen_random_uuid(), 'in', now() - interval '2 days', 10.0005, 20, 20, false);

@@ -175,4 +175,39 @@ public class AttendanceLogicTest {
             assertTrue(state, known);
         }
     }
+
+    @Test
+    public void theQuietAnchorRunsOnlyWhileTrackingIsReallyWorking() {
+        assertTrue(AttendanceLogic.keepAliveWanted(true, true, null));
+        assertFalse(AttendanceLogic.keepAliveWanted(false, true, null));
+        assertFalse(AttendanceLogic.keepAliveWanted(true, false, null));
+        assertFalse(AttendanceLogic.keepAliveWanted(true, true, "location_off"));
+        assertFalse(AttendanceLogic.keepAliveWanted(false, false, "no_background_location"));
+    }
+
+    // Stand-ins named like the Android classes that only exist on newer versions (matched by class name, so the real ones are not needed).
+    private static class ForegroundServiceStartNotAllowedException extends IllegalStateException {}
+
+    private static class InvalidForegroundServiceTypeException extends IllegalArgumentException {}
+
+    private static class MissingForegroundServiceTypeException extends IllegalArgumentException {}
+
+    @Test
+    public void aRefusedStartIsNamedInOneWord() {
+        assertEquals("not_allowed", AttendanceLogic.keepAliveFailure(new ForegroundServiceStartNotAllowedException()));
+        assertEquals("no_type", AttendanceLogic.keepAliveFailure(new MissingForegroundServiceTypeException()));
+        assertEquals("no_type", AttendanceLogic.keepAliveFailure(new InvalidForegroundServiceTypeException()));
+        assertEquals("security", AttendanceLogic.keepAliveFailure(new SecurityException("no permission")));
+        assertEquals("error", AttendanceLogic.keepAliveFailure(new RuntimeException("x")));
+        assertEquals("error", AttendanceLogic.keepAliveFailure(null));
+    }
+
+    @Test
+    public void aRepeatedRefusalIsJournaledOnlyOnceInAWhile() {
+        long now = 1_700_000_000_000L;
+        assertTrue(AttendanceLogic.shouldJournalKeepAliveFailure(0, now));
+        assertFalse(AttendanceLogic.shouldJournalKeepAliveFailure(now - 15 * 60 * 1000, now));
+        assertTrue(AttendanceLogic.shouldJournalKeepAliveFailure(now - AttendanceLogic.KEEPALIVE_JOURNAL_GAP_MS, now));
+        assertTrue(AttendanceLogic.shouldJournalKeepAliveFailure(now + 60_000, now)); // the clock moved back: do not stay silent forever
+    }
 }

@@ -38,8 +38,18 @@ need(gradle.includes(`namespace = "${cfg.appId}"`) && gradle.includes(`applicati
 // 2. permissions: exactly the ones the features need
 const perms = [...manifest.matchAll(/uses-permission android:name="android\.permission\.([A-Z_]+)"/g)].map((m) => m[1]).sort();
 // ACCESS_BACKGROUND_LOCATION and RECEIVE_BOOT_COMPLETED are for automatic attendance (the geofence must work while Dua is closed and be
-// registered again after a restart). Nothing else may be added without changing this list on purpose.
-const expected = ['ACCESS_BACKGROUND_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'INTERNET', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED'];
+// registered again after a restart). FOREGROUND_SERVICE and FOREGROUND_SERVICE_LOCATION are for the quiet "Dua is active" anchor
+// (AttendanceKeepAliveService). Nothing else may be added without changing this list on purpose.
+const expected = [
+  'ACCESS_BACKGROUND_LOCATION',
+  'ACCESS_COARSE_LOCATION',
+  'ACCESS_FINE_LOCATION',
+  'FOREGROUND_SERVICE',
+  'FOREGROUND_SERVICE_LOCATION',
+  'INTERNET',
+  'POST_NOTIFICATIONS',
+  'RECEIVE_BOOT_COMPLETED',
+];
 need(JSON.stringify(perms) === JSON.stringify(expected), `permissions must be ${expected.join(', ')}; found ${perms.join(', ')}`);
 need(/android:allowBackup="false"/.test(manifest) && /usesCleartextTraffic="false"/.test(manifest), 'backup and cleartext must be off');
 need(/android:name="\.TodayWidgetProvider"[^>]*android:exported="false"/s.test(manifest), 'the widget receiver must not be exported');
@@ -52,7 +62,15 @@ need(
   'the boot receiver must listen for BOOT_COMPLETED and MY_PACKAGE_REPLACED (geofences are forgotten at both)',
 );
 need(/FLAG_MUTABLE/.test(javaAll), 'the geofence PendingIntent must be mutable on Android 12 and later (geofencing fills in the event)');
-need(!/android\.permission\.FOREGROUND_SERVICE|ACCESS_MEDIA_LOCATION/.test(manifest), 'automatic attendance uses geofences, not a foreground service: do not add foreground-service permissions');
+need(!/ACCESS_MEDIA_LOCATION/.test(manifest), 'do not add media-location access');
+// The foreground service is only an anchor: geofences stay the engine. It must be private, of the location type, on its own silent channel,
+// and must not poll location or hold a wake lock.
+need(/<service[^>]*android:name="\.AttendanceKeepAliveService"[^>]*android:exported="false"[^>]*android:foregroundServiceType="location"/s.test(manifest), 'AttendanceKeepAliveService must be declared with exported="false" and foregroundServiceType="location"');
+need(!/<service[^>]*android:name="\.AttendanceKeepAliveService"[^>]*android:exported="true"/s.test(manifest), 'AttendanceKeepAliveService must not be exported');
+const keepAlive = readFileSync(join(javaDir, 'AttendanceKeepAliveService.java'), 'utf8');
+need(/CHANNEL\s*=\s*"dua_attendance_keepalive"/.test(keepAlive) && /IMPORTANCE_MIN/.test(keepAlive), 'the keep-alive notice must use its own channel (dua_attendance_keepalive) at IMPORTANCE_MIN; an existing channel cannot be made quieter');
+need(/START_STICKY/.test(keepAlive) && /ServiceCompat\.startForeground\([^;]*FOREGROUND_SERVICE_TYPE_LOCATION/.test(keepAlive), 'the keep-alive service must be START_STICKY and start with ServiceCompat and the location type');
+need(!/WakeLock|requestLocationUpdates|FusedLocationProviderClient|getCurrentLocation/.test(keepAlive), 'the keep-alive service is an anchor only: no wake lock and no location polling');
 need(/GEOFENCE_TRANSITION_DWELL/.test(javaAll) && /setLoiteringDelay/.test(javaAll), 'the geofence must wait for the stability period (DWELL with a loitering delay), not fire on the first touch of the edge');
 
 // 3. every plugin method the web app calls exists in Java, and the other way round

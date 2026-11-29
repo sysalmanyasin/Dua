@@ -1,6 +1,13 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 29 Nov — Android: arrival push, quiet "Dua is active" service, no Sign out for staff in the app (branch `feature/android-keepalive-arrival-push`; nothing applied live; new APK needed for the service)
+- **Arrival push to the owner (migration `1408`, NOT applied):** an after-insert trigger on `mgmt_attendance` raises `attendance.checked_in` for every accepted check-in (automatic, manual, iPhone). "Dua: Name arrived 09:02", time in Asia/Karachi, dedupe key from the attendance id; it can never block or fail the check-in. `_shared/ntfy.ts` (text), `_shared/fcm.ts` + `notify-push` (a separate notification tag per arrival), `js/shared/alerts.js` (label). **Needs the owner's decision D-72** (names in alerts) and a redeploy of `notify-push` after merge.
+- **Quiet foreground service (Android, new APK):** `AttendanceKeepAliveService` shows a silent minimised "Dua is active" notice (own channel `dua_attendance_keepalive`, IMPORTANCE_MIN, location type, START_STICKY, no wake lock, no location polling) while a phone is set up, recording is on and nothing is wrong. Started by `startAutoAttendance`, `BootReceiver` and the 15-minute check; stopped by `stopAutoAttendance`. Every start is wrapped; a refusal becomes a journal line and never a crash. New permissions `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_LOCATION`; `check-shell.mjs` updated on purpose. Decision logic in `AttendanceLogic` with tests.
+- **Sign out hidden for phone check-in staff inside the app** (`signOutHidden`); the owner and the website keep it; forced sign-out screens unchanged.
+- **Docs:** stay time and recording-switch rollout in `RUNBOOK.md`; architecture §4b/§4c/§10 (steps 13 to 16); D-72 proposed; progress rows and a proposal for an owner "remove Android phone" action (not built).
+- **Not done / not verified:** the Java was not compiled here (GitHub Actions does that); nothing was seen on a phone; recording stays OFF.
+
 ## 29 Nov — Invoice Desk: whole rupees only, live total fixed, retired functions locked (migration `1005`, applied live on 29 Nov)
 - **Whole rupees only (owner decision):** the net payable must be a whole number of rupees. The amount in words has no paisa clause; Save is disabled with "Net payable must be a whole number of rupees" otherwise; the database function `invoice_desk_amount_words` refuses paisa, so the guard trigger refuses such a save. Closes KI-2. Existing invoices are untouched.
 - **KI-11 fixed:** the Create Invoice live total follows typing (the section had no id), and Save is kept in step with it. **KI-12 decided:** editing an inactive product and saving it makes it active again, as intended.

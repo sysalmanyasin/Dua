@@ -33,6 +33,9 @@ public class AttendanceWatchdogWorker extends Worker {
 
         if (store.autoOn() && store.hasKey() && store.queueSize() > 0) AttendanceSender.flush(context);
         check(context, store);
+        // After the check, so the anchor follows the final situation (a repaired problem starts it, a new problem stops it). A background start
+        // from a worker is not always allowed; the service journals a refusal and the geofence carries on regardless.
+        AttendanceKeepAliveService.sync(context);
         // Last, so it reports the state after any repair above. Whatever happened, the server hears from this phone every 15 minutes;
         // a phone that goes quiet is itself an alert for the owner.
         AttendanceSender.reportHealth(context);
