@@ -184,7 +184,7 @@
 .md-chip.is-on {
   border-color: var(--ledger-accent);
   background: var(--ledger-accent);
-  color: var(--primary-text);
+  color: #fff;
 }
 .md-chip-reset {
   color: #b42318;

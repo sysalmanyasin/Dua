@@ -104,7 +104,6 @@ describe('index.html and the service worker', () => {
   });
 });
 
-
 describe('global teal theme', () => {
   const tokens = read('css/tokens.css');
 
@@ -117,7 +116,7 @@ describe('global teal theme', () => {
 
   it('follows the operating-system colour scheme unless light mode is explicitly selected', () => {
     expect(tokens).toContain('@media (prefers-color-scheme: dark)');
-    expect(tokens).toContain(':root:not([data-theme=\'light\'])');
+    expect(tokens).toContain(":root:not([data-theme='light'])");
     expect(tokens).toContain(':root[data-theme=\'dark\']');
   });
 
