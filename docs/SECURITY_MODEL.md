@@ -55,7 +55,7 @@ Anonymous reads nothing · a basic staff member cannot read sales history, salar
 | Error monitoring (Sentry) | Not yet. |
 | End-to-end browser tests (Playwright) | Not yet; checked in a simulated browser and by the owner by hand. |
 | Real-device and real-Google verification of the newest pages | Owner try-out pending. |
-| 4-digit PIN | Only 10,000 combinations, weaker than a password. Mitigated by the weak-PIN list, a 1-hour lockout (about 40 days on average to guess one PIN at 5 tries an hour), rate limits and instant disable. Lockout can be abused to lock someone out for an hour; the owner can unlock. `PIN_PEPPER` leaking would remove the extra protection on stored PINs, so keep it private. |
+| 4-digit PIN | Only 10,000 combinations, weaker than a password. Mitigated by the weak-PIN list, a 1-hour lockout that is counted in the database before each PIN is tried (migration 1409), so parallel guesses cannot outrun it (about 40 days on average to guess one PIN at 5 tries an hour), rate limits and instant disable. Lockout can be abused to lock someone out for an hour; the owner can unlock. `PIN_PEPPER` leaking would remove the extra protection on stored PINs, so keep it private. |
 | Public repository | Business rules are visible to anyone; no secrets or real figures are in it. |
 | Free-plan limits | Storage, egress and a pause after a week of inactivity; the app reads small summaries to stay within them. |
 | Staff sign-in shares Supabase's per-address limit | Fine for one shop; a flood of bad attempts could briefly block logins. |

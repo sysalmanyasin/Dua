@@ -81,6 +81,18 @@ public class AttendanceLogicTest {
         assertFalse(AttendanceLogic.validEndpoint("https://sdsynzsflubdxnelgthh.supabase.co.evil.com/functions/v1/attendance-event"));
         assertFalse(AttendanceLogic.validEndpoint("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/widget-today"));
         assertFalse(AttendanceLogic.validEndpoint("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-event?x=1"));
+        // Another project on supabase.co is NOT ours, even though the shape of the address is right.
+        assertFalse(AttendanceLogic.validEndpoint("https://attackerprojectref.supabase.co/functions/v1/attendance-event"));
+        assertFalse(AttendanceLogic.validEndpoint("https://sdsynzsflubdxnelgthh.supabase.co@attackerprojectref.supabase.co/functions/v1/attendance-event"));
+        assertFalse(AttendanceLogic.validEndpoint("https://xsdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-event"));
+        assertNull(AttendanceLogic.healthEndpoint("https://attackerprojectref.supabase.co/functions/v1/attendance-event"));
+        assertNull(AttendanceLogic.healthEndpoint(null));
+        // The widget address follows the same rule.
+        assertTrue(AttendanceLogic.validWidgetEndpoint("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/widget-today"));
+        assertFalse(AttendanceLogic.validWidgetEndpoint("https://attackerprojectref.supabase.co/functions/v1/widget-today"));
+        assertFalse(AttendanceLogic.validWidgetEndpoint("http://sdsynzsflubdxnelgthh.supabase.co/functions/v1/widget-today"));
+        assertFalse(AttendanceLogic.validWidgetEndpoint("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-event"));
+        assertFalse(AttendanceLogic.validWidgetEndpoint(null));
         assertFalse(AttendanceLogic.validEndpoint(null));
     }
 
@@ -146,12 +158,12 @@ public class AttendanceLogicTest {
 
     @Test
     public void theHealthReportGoesOnlyToOurOwnSiblingFunction() {
-        String events = "https://abcdefghijkl.supabase.co/functions/v1/attendance-event";
-        assertEquals("https://abcdefghijkl.supabase.co/functions/v1/attendance-health", AttendanceLogic.healthEndpoint(events));
+        String events = "https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-event";
+        assertEquals("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-health", AttendanceLogic.healthEndpoint(events));
         assertNull(AttendanceLogic.healthEndpoint(null));
         assertNull(AttendanceLogic.healthEndpoint("https://evil.example.com/functions/v1/attendance-event"));
-        assertNull(AttendanceLogic.healthEndpoint("http://abcdefghijkl.supabase.co/functions/v1/attendance-event"));
-        assertNull(AttendanceLogic.healthEndpoint("https://abcdefghijkl.supabase.co/functions/v1/attendance-health"));
+        assertNull(AttendanceLogic.healthEndpoint("http://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-event"));
+        assertNull(AttendanceLogic.healthEndpoint("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-health"));
     }
 
     @Test

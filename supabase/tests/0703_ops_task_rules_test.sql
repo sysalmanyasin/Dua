@@ -85,6 +85,6 @@ do $t$ declare today date := (now() at time zone 'Asia/Karachi')::date; j1 uuid 
 
   -- ── the function is still closed to visitors and keeps its pinned search path ──
   perform pg_temp.ok(not has_function_privilege('anon', 'public.ops_action_items()', 'execute') and has_function_privilege('authenticated', 'public.ops_action_items()', 'execute'), 'ops_action_items keeps its grants');
-  perform pg_temp.ok((select p.prosecdef and 'search_path=public' = any (p.proconfig) from pg_proc p where p.proname = 'ops_action_items'), 'ops_action_items is still a definer function with search_path pinned');
+  perform pg_temp.ok((select p.prosecdef and p.proconfig && array['search_path=public', 'search_path=public, pg_temp'] from pg_proc p where p.proname = 'ops_action_items'), 'ops_action_items is still a definer function with search_path pinned');
 end $t$;
 rollback;

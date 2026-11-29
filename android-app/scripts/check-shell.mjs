@@ -80,10 +80,18 @@ for (const m of jsMethods) need(javaMethods.includes(m), `the web app calls DuaD
 for (const m of javaMethods) need(jsMethods.includes(m), `DuaDevicePlugin.${m}() is never called by the web app`);
 
 // 4. the widget talks only to our Edge Function
-need(plugin.includes('functions/v1/widget-today'), 'the plugin must pin the widget endpoint to .../functions/v1/widget-today');
+need(plugin.includes('AttendanceLogic.validWidgetEndpoint('), 'the plugin must check the widget endpoint with AttendanceLogic.validWidgetEndpoint (our own project, .../functions/v1/widget-today)');
+need(javaAll.includes('ownFunction(endpoint, "widget-today")'), 'the widget endpoint must be pinned to our own widget-today function');
 need(nativeJs.includes('/widget-today'), 'native.js must use the widget-today endpoint');
 
-need(javaAll.includes('functions/v1/attendance-event'), 'the shell must pin the automatic-attendance endpoint to .../functions/v1/attendance-event');
+need(javaAll.includes('ownFunction(endpoint, "attendance-event")'), 'the shell must pin the automatic-attendance endpoint to our own .../functions/v1/attendance-event');
+// The secrets may only go to OUR Supabase project, never to "any project on supabase.co": no wildcard host patterns, and the pinned
+// hosts must be exactly the project(s) the web app itself uses (js/core/config.js).
+need(!/matches\([^)]*supabase/.test(javaAll), 'no Java file may accept a wildcard supabase.co host: pin the exact project in AttendanceLogic.SUPABASE_HOSTS');
+const pinned = [...(javaAll.match(/SUPABASE_HOSTS\s*=\s*\{([^}]*)\}/)?.[1] ?? '').matchAll(/"([a-z0-9]+)\.supabase\.co"/g)].map((m) => m[1]).sort();
+const configRefs = [...new Set([...readFileSync(join(repo, 'js/core/config.js'), 'utf8').matchAll(/https:\/\/([a-z0-9]{15,})\.supabase\.co/g)].map((m) => m[1]))].sort();
+need(pinned.length > 0, 'AttendanceLogic.SUPABASE_HOSTS must list the project host(s)');
+need(JSON.stringify(pinned) === JSON.stringify(configRefs), `AttendanceLogic.SUPABASE_HOSTS (${pinned.join(', ')}) must equal the project(s) in js/core/config.js (${configRefs.join(', ')})`);
 need(nativeJs.includes('/attendance-event'), 'native.js must use the attendance-event endpoint');
 need(javaAll.includes('attendance-health') && !/"https:\/\/[^"]*attendance-health/.test(javaAll), 'the health report address is derived from the pinned events address, never typed in');
 need(/AttendanceStore[\s\S]*"secret"/.test(javaAll) && !/Log\.[a-z]\([^;]*secret/i.test(javaAll), 'the attendance secret is kept in the encrypted store and never logged');
