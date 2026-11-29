@@ -102,7 +102,8 @@ jobs:
       - name: Verify the debug APK and show its signing certificate
         shell: bash
         run: |
-          APK=$(ls app/build/outputs/apk/debug/*.apk | head -n1)
+          APKS=(app/build/outputs/apk/debug/*.apk)
+          APK="${APKS[0]}"
           BT="$ANDROID_HOME/build-tools/34.0.0"
           PKG=$("$BT/aapt2" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
           echo "Package in APK: $PKG"
@@ -245,7 +246,8 @@ jobs:
           VERSION_NAME: ${{ steps.ver.outputs.version }}
         run: |
           BT="$ANDROID_HOME/build-tools/34.0.0"
-          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          APKS=(app/build/outputs/apk/release/*.apk)
+          APK="${APKS[0]}"
           # 1. A valid signature at all (an unsigned release APK fails here).
           "$BT/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
           # 2. The application ID is the release one, not the .debug variant and not Dua's.
