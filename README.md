@@ -4,13 +4,13 @@ A modular pharmacy operations web app: plain HTML and JavaScript ES modules (no 
 
 **Live site:** https://sysalmanyasin.github.io/Dua/
 **Repository:** https://github.com/sysalmanyasin/Dua
-**Current status:** [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) (verified 27 Nov 2026, commit `07e87e4`)
+**Current status:** [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) (measured 28 Nov 2026 at `fb462f8`; owner acceptance recorded 29 Nov 2026)
 **Known issues:** [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)
 **What is tested, and what is not:** [docs/TEST_ACCEPTANCE_MATRIX.md](docs/TEST_ACCEPTANCE_MATRIX.md)
 
 ## Status in one paragraph
 
-Fifteen modules are on `main` and registered (home, sales, manager, access, tools, closing, inventory, str, candela-sales, ebill, audit, invoice-desk, workspace, tasks, inbox). Their automated checks pass: lint, formatting, unit tests, 141 migrations applied to an empty PostgreSQL 16 with the database security tests, Deno type-checks and handler tests of the 8 Edge Functions, secret and vendor scans. **That is not the same as accepted.** There are no browser end-to-end tests, no real restore of a Drive backup has been recorded, "production" and "staging" are the same Supabase project, and owner/device acceptance is outstanding for most modules. Statements about the live Supabase project in older documents were not re-checked. Do not infer that a feature is live because its code exists.
+Fifteen modules are on `main` and registered (home, sales, manager, access, tools, closing, inventory, str, candela-sales, ebill, audit, invoice-desk, workspace, tasks, inbox). Their automated checks pass: lint, formatting, unit tests, 144 migrations applied to an empty PostgreSQL 16 with the database security tests, Deno type-checks and handler tests of the 9 Edge Functions, secret and vendor scans. **Acceptance:** on 29 Nov 2026 the owner stated that everything built so far is tested and accepted; this is recorded in `docs/TEST_ACCEPTANCE_MATRIX.md` as an owner statement, not as new test evidence. The release path (backup restore drill, live-project checks, retiring old Edge Functions, a separate production project) is **not** accepted and stays open. Still true: there are no browser end-to-end tests, no real restore of a Drive backup has been recorded, "production" and "staging" are the same Supabase project, and known defects (`docs/KNOWN_ISSUES.md`) are open. Statements about the live Supabase project in older documents were not re-checked. Do not infer that a feature is live because its code exists.
 
 ## Read this first
 

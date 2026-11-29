@@ -10,7 +10,7 @@ import {
   resetZxing,
   warmEngine,
 } from '../../js/modules/audit/ui/scanEngine.js';
-import { IDLE_MS, cameraMessage, openScanner } from '../../js/modules/audit/ui/scanner.js';
+import { GOOGLE_COOLDOWN_MS, IDLE_MS, cameraMessage, openScanner } from '../../js/modules/audit/ui/scanner.js';
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
 
@@ -341,5 +341,137 @@ describe('the scanner dialog', () => {
     reads.push([{ text: '5901234123457', format: 'ean_13' }]);
     await vi.advanceTimersByTimeAsync(1500);
     expect(onCode).toHaveBeenCalledTimes(1);
+  });
+
+  describe("in the Dua app (Google's scanner)", () => {
+    const makeGoogle = (over = {}) => {
+      const onCode = vi.fn();
+      const onClose = vi.fn();
+      const googleScan = over.googleScan ?? vi.fn(async () => ({ code: '5901234123457', format: 'EAN_13' }));
+      const mediaDevices = { getUserMedia: vi.fn(async () => stream()) };
+      const handle = openScanner({
+        onCode,
+        onClose,
+        continuous: over.continuous,
+        deps: {
+          mediaDevices,
+          googleScannerReady: async () => over.ready ?? true,
+          googleScan,
+          chooseEngine: async () => ({ name: 'native', detect: async () => reads.shift() ?? [] }),
+          win: { navigator: { vibrate: vi.fn() } },
+        },
+      });
+      return { handle, onCode, onClose, googleScan, mediaDevices };
+    };
+
+    it("opens Google's scanner instead of the web camera, passes the code on and closes", async () => {
+      const { onCode, onClose, googleScan, mediaDevices } = makeGoogle();
+      await flush();
+      expect(googleScan).toHaveBeenCalledTimes(1);
+      expect(mediaDevices.getUserMedia).not.toHaveBeenCalled();
+      expect(onCode).toHaveBeenCalledWith({ code: '5901234123457', format: 'ean13', type: 'ean13' });
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(dialog()).toBeNull();
+      expect(document.activeElement.id).toBe('opener');
+    });
+
+    it('cleans the code like a typed one, and refuses one the database would not accept', async () => {
+      const ok = makeGoogle({ googleScan: vi.fn(async () => ({ code: ' ab 1234 ', format: 'CODE_128' })) });
+      await flush();
+      expect(ok.onCode).toHaveBeenCalledWith({ code: 'AB1234', format: 'code128', type: 'code128' });
+      document.querySelector('.aud-scan')?.remove();
+      const bad = makeGoogle({ googleScan: vi.fn(async () => ({ code: 'A!', format: 'QR_CODE' })) });
+      await flush();
+      expect(bad.onCode).not.toHaveBeenCalled();
+      expect(dialog()).toBeTruthy();
+      expect(status()).toMatch(/cannot be used/);
+      expect(dialog().querySelector('input[data-s="typed-input"]')).toBeTruthy();
+    });
+
+    it("stays open with a Scan again button when the person closes Google's scanner, and opens it again on request", async () => {
+      const googleScan = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ code: '5901234123457', format: 'EAN_13' });
+      const { onCode } = makeGoogle({ googleScan });
+      await flush();
+      expect(onCode).not.toHaveBeenCalled();
+      expect(status()).toBe('Scanning stopped.');
+      expect(dialog().querySelector('video')).toBeNull();
+      dialog().querySelector('[data-s="resume"]').click();
+      await flush();
+      expect(googleScan).toHaveBeenCalledTimes(2);
+      expect(onCode).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not reopen the scanner when the page hides and returns around it', async () => {
+      let finish;
+      const googleScan = vi.fn(() => new Promise((resolve) => (finish = resolve)));
+      const { onCode } = makeGoogle({ googleScan });
+      await flush();
+      hidden = true;
+      document.dispatchEvent(new Event('visibilitychange'));
+      hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await flush();
+      expect(googleScan).toHaveBeenCalledTimes(1);
+      expect(status()).toBe('Opening the Google scanner…');
+      finish(null); // the person closes it: the page stays quiet and shows Scan again
+      await flush();
+      hidden = true;
+      document.dispatchEvent(new Event('visibilitychange'));
+      hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await flush();
+      expect(googleScan).toHaveBeenCalledTimes(1);
+      expect(onCode).not.toHaveBeenCalled();
+      expect(dialog().querySelector('[data-s="resume"]')).toBeTruthy();
+    });
+
+    it("uses the web camera when Google's scanner cannot run, here and for the rest of the dialog", async () => {
+      const googleScan = vi.fn(async () => {
+        throw new Error('no Google Play services');
+      });
+      const { onCode, mediaDevices } = makeGoogle({ googleScan });
+      await flush();
+      expect(googleScan).toHaveBeenCalledTimes(1);
+      expect(mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+      reads.push([{ text: '5901234123457', format: 'ean_13' }]);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(onCode).toHaveBeenCalledWith({ code: '5901234123457', format: 'ean13', type: 'ean13' });
+    });
+
+    it('uses the web camera when Google does not have its scanner module yet', async () => {
+      const { googleScan, mediaDevices } = makeGoogle({ ready: false });
+      await flush();
+      expect(googleScan).not.toHaveBeenCalled();
+      expect(mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a result that arrives after the dialog was closed', async () => {
+      let finish;
+      const { handle, onCode } = makeGoogle({ googleScan: vi.fn(() => new Promise((resolve) => (finish = resolve))) });
+      await flush();
+      handle.close();
+      finish({ code: '5901234123457', format: 'EAN_13' });
+      await flush();
+      expect(onCode).not.toHaveBeenCalled();
+    });
+
+    it('keeps asking Google for the next code in continuous mode, after a pause, and not twice for the same code', async () => {
+      const codes = ['5901234123457', '5901234123457', '4006381333931'];
+      const googleScan = vi.fn(async () => (codes.length ? { code: codes.shift(), format: 'EAN_13' } : null)); // then the person closes Google's scanner
+      const { handle, onCode } = makeGoogle({ googleScan, continuous: true });
+      await flush();
+      expect(googleScan).toHaveBeenCalledTimes(1); // it waits before opening again
+      await vi.advanceTimersByTimeAsync(GOOGLE_COOLDOWN_MS + 10);
+      expect(googleScan).toHaveBeenCalledTimes(2); // the same box again: ignored
+      expect(onCode).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(GOOGLE_COOLDOWN_MS + 10);
+      expect(onCode.mock.calls.map((c) => c[0].code)).toEqual(['5901234123457', '4006381333931']);
+      await vi.advanceTimersByTimeAsync(GOOGLE_COOLDOWN_MS + 10);
+      expect(googleScan).toHaveBeenCalledTimes(4);
+      expect(status()).toBe('Scanning stopped.');
+      handle.close();
+      await vi.advanceTimersByTimeAsync(GOOGLE_COOLDOWN_MS * 2);
+      expect(googleScan).toHaveBeenCalledTimes(4);
+    });
   });
 });

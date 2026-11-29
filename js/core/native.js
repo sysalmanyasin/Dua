@@ -1,9 +1,9 @@
 // The bridge between the web app and the Dua Android app (Capacitor). In an ordinary browser every function here does nothing.
 //
-// The app shell injects window.Capacitor into the live site. We use only two native plugins, and only through that object (the CSP forbids
+// The app shell injects window.Capacitor into the live site. We use only native plugins, and only through that object (the CSP forbids
 // loading anything else): Capacitor's PushNotifications (Firebase push) and our own DuaDevice (android/.../DuaDevicePlugin.java: install id,
 // location with Android's mock flag, the home-screen widget's saved secret, the automatic-attendance geofence). If the shell is an older APK without a plugin, that part is
-// skipped and the rest keeps working.
+// skipped and the rest keeps working. Google's barcode scanner (the ML Kit plugin) is used by the audit scanner through core/googleScan.js.
 import { getConfig } from './config.js';
 import { log } from './logger.js';
 import { db } from './supabase.js';

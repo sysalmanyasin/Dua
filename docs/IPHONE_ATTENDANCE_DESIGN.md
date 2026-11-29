@@ -241,7 +241,7 @@ Decision after the spike: all pass → build as designed. S4 fails → ask for a
 - Edge Functions: new `attendance-enrol` (peek / consume); `attendance-event` also carries `test` and `confirm` and the rolling `next_secret`.
 - Deviations from sections 2 to 5: up to three unused rolling secrets instead of one (so two runs at the same moment cannot lock a phone out); codes and secrets are about 240 bits (two random UUIDs, the same method as the existing widget and Android secrets); a code that is made again with the same request key returns no code, so nothing that can be read back ever holds one.
 - Two more alert kinds: `attendance.key_refused` (a secret that is neither the current nor an issued one; once a day per phone) and `attendance.ios_rejects` (three or more refused iPhone events for one person in a day). Both carry a date only.
-- Applying it is a separate step that needs the owner's word (see `docs/ops/f7-registry-reconciliation.md`: apply by hand, then register `1406`).
+- Applied live on 28 Nov 2026 by hand and registered as `1406` (see `docs/ops/f7-registry-reconciliation.md`); the Edge Functions were deployed by the Supabase integration on merge of PR #126. Nothing is enrolled yet.
 
 ## 11b. Phase 4 as built (29 Nov 2026, pull request, not deployed)
 

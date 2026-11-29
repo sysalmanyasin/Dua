@@ -1,6 +1,12 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 29 Nov — Invoice Desk: whole rupees only, live total fixed, retired functions locked (migration `1005`, applied live on 29 Nov)
+- **Whole rupees only (owner decision):** the net payable must be a whole number of rupees. The amount in words has no paisa clause; Save is disabled with "Net payable must be a whole number of rupees" otherwise; the database function `invoice_desk_amount_words` refuses paisa, so the guard trigger refuses such a save. Closes KI-2. Existing invoices are untouched.
+- **KI-11 fixed:** the Create Invoice live total follows typing (the section had no id), and Save is kept in step with it. **KI-12 decided:** editing an inactive product and saving it makes it active again, as intended.
+- **Tests:** unit tests for Invoice Desk updated (the paisa wording assertions in `1001`, `1002` and the domain tests were replaced by whole-rupee ones and refusals); new `supabase/tests/1005_invoice_desk_whole_rupee_words_test.sql`, mutation-checked against the old function. 144 migrations, 133 database test files.
+- **Live project:** `1005` applied and registered as version `1005`; `claim-account` and `request-access` redeployed unchanged (410 stubs) with JWT verification on. They still need deleting in the dashboard (KI-9).
+
 ## 29 Nov — iPhone attendance, Phase 4: the setup page and the shortcut recipes (web only; the shortcuts themselves are NOT built yet)
 - **Setup page `enrol.html`** (outside the app: the employee is not signed in on their phone). Opened from the owner's QR code. It reads the one-time code from the part of the address after `#` (never sent to any server), asks `attendance-enrol` whose phone it is for (first name only), and shows the four steps Apple does not let a web page do: add the three shortcuts, run **Dua Setup**, make the Arrive and Leave automations, confirm. Its own strict policy: no inline script or style, only this site and the project's functions, no referrer, not indexed. If the name check fails (offline), the steps still show; a refused code shows one plain message.
 - **Gate:** `js/enrol/links.js` holds the three iCloud links, empty until the shortcuts exist. `enrolPageReady()` is true only when all three are real iCloud links, so the owner's **Make setup code** button stays off and no code can open a page with nothing to add.
@@ -8,13 +14,20 @@ Dates are 2026. Counts are as of the end of each step.
 - **Still needs an Apple device:** the on-phone spike (`docs/IPHONE_SPIKE.md`), building and sharing the three shortcuts, filling in the links, and a real enrolment on one iPhone. No screenshots from a real phone yet.
 - **Tests:** `enrol-page.test.js` (code reading, name check answers, what is shown, links, and the page's policy and file list).
 
-## 28 Nov — iPhone attendance, Phase 2: the database and Edge Functions (migration `1406`, NOT applied, NOT deployed)
+## 28 Nov — Android app: Google's barcode scanner for audit counting (new APK needed)
+- Inside the Dua app the audit scanner (counting and Barcode centre) now opens **Google's scanner** (ML Kit code scanner via `@capacitor-mlkit/barcode-scanning` 8.2.2). In a browser, or if Google's scanner cannot run, the web camera is used as before. No camera permission is added; Google Play services is asked for the scanner module at install (`barcode_ui`).
+- A code from Google's scanner is cleaned and checked like a typed one; a scan still only finds an item and never adds a quantity. Closing Google's scanner leaves the dialog open with *Scan again*.
+- **Web:** `js/core/googleScan.js` (new), `audit/ui/scanner.js`, `sw.js` list. **Shell:** `android-app/package.json` and lock, manifest meta-data, `scripts/check-shell.mjs` (plugin pinned, manifest module, no CAMERA permission, the plugin methods and formats the web code uses exist). **Tests:** `google-scan` (9) and 7 new in `audit-scanner`. Whole suite and `npm run verify` pass.
+- **Not compiled or seen on a phone in this change:** the Android build runs in GitHub Actions. Phone test in `docs/ANDROID_ARCHITECTURE.md` section 6b.
+
+## 28 Nov — iPhone attendance, Phase 2: the database and Edge Functions (migration `1406`, applied live on 28 Nov)
 - Same system as Android: an iPhone (Apple Shortcuts, Arrive / Leave automations) sends its events to the same `attendance-event` function and the same decision function. `app_devices.platform` now allows `ios_shortcuts`; one active iPhone per person; enrolling an iPhone retires the person's Android attendance key, and the Android app cannot enrol while an iPhone is active.
 - **Enrolment:** the owner makes a one-time, 15-minute code for ONE chosen employee (only its hash is stored; it is shown once). The setup shortcut shows the employee's first name (`peek`), then swaps the code for a device id and secret (`consume`, new Edge Function `attendance-enrol`). The employee is always found from the device; no request carries an employee id.
 - **Credentials:** a rolling device secret. Every answer carries a fresh `next_secret`; a copied secret stops working once the real phone has used its next one, and a refused secret is counted and alerts the owner once a day. Detects a copy; cannot prevent one (Shortcuts has no Keychain).
 - **iPhone distance rules** (owner can change them): arrival accepted up to the site radius + 100 m (plain radius if no accuracy), departure accepted at 50 m or more from the place; the mock flag is never used. A `test` (measured at the pharmacy) and a `confirm` are recorded on the device and never in attendance.
 - **Owner functions** (all `attendance.manage`, owner with authenticator code): make / cancel a code, revoke a phone, set the two distances; lists of every person's iPhone setup status and each phone's journal. Setup status is split into what the server verified (tested, working) and what the employee only confirmed.
 - **Android unchanged:** the 1403 and 1404 database tests pass unchanged; new tests also prove an iPhone row cannot be taken over by the Android functions. Two new alert kinds (`attendance.key_refused`, `attendance.ios_rejects`).
+- **Live:** `1406` applied by hand to the live project and registered (143 registry rows = 143 files, no odd versions); `attendance-enrol` v1 and `attendance-event` v4 were deployed by the Supabase integration when PR #126 merged. No iPhone is enrolled yet: no codes, no iPhone devices. The 5 Android phones with a key are untouched.
 - **Tests:** new `1406_app_ios_attendance_test.sql`; `0199` lists the six new owner functions; 9 new unit tests for the shortcut request reader and the enrolment reader. Edge Functions type-checked with Deno. Next: the 30-minute on-phone test (`docs/IPHONE_SPIKE.md`), then the owner's page and QR code (Phase 3).
 
 ## 28 Nov — Manager Balance Tally: the ledger figure has the opposite sign and always follows the latest ledger (migration `0113`)
@@ -39,6 +52,7 @@ Dates are 2026. Counts are as of the end of each step.
 ## 28 Nov — Audit 0 follow-up: handler tests for all 8 Edge Functions, more database tests, facts re-measured
 - New handler tests for `attendance-health`, `notify-ntfy`, `sync-inventory-from-dropbox` (all 8 Edge Functions now covered against fake clients). New database tests `0004`, `0310`, `0212` (Closing book), `1000` (Invoice Desk save). Each was mutation-checked.
 - Facts re-measured on `main` (141 migrations incl. the two below, 8 functions, 141 tables, 128 database test files); docs, runbook cron list and acceptance matrix updated. No application code or workflow changed; no existing test weakened.
+- Handler tests for the ninth function `attendance-enrol` and the new iPhone paths of `attendance-event` (all 9 handlers covered). New DB tests `0215`, `0413`, `0419`; Invoice Desk page tests (Create, History, Products). Found KI-11 (live total not updating while typing) and KI-12 (editing an inactive product reactivates it). Live read-only checks: cron jobs (10, active) and Vault secret names match the repo.
 - **KI-1 closed:** migrations `1004` (Invoice Desk) and `1405` (Android) revoke the built-in PUBLIC execute right from five functions. Applied to the live project on 28 Nov and registered; verified afterwards. `0999` is now strict. Live read-only verification recorded in `docs/AUDIT_0_BASELINE.md`; new findings KI-9 (retired Edge Functions still deployed) and KI-10 (live/main drift window).
 
 ## 27 Nov — Audit 0: code and documentation reconciliation, test baseline

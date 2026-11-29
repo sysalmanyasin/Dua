@@ -32,17 +32,14 @@ do $t$ begin
   perform pg_temp.ok(public.invoice_desk_amount_words(10000000) = 'One Crore Pakistani Rupees Only', 'one crore');
   perform pg_temp.ok(public.invoice_desk_amount_words(10100000) = 'One Crore One Lakh Pakistani Rupees Only', 'a crore and a lakh, nothing between');
   perform pg_temp.ok(public.invoice_desk_amount_words(123456) = 'One Lakh Twenty Three Thousand Four Hundred Fifty Six Pakistani Rupees Only', '123456');
-  perform pg_temp.ok(public.invoice_desk_amount_words(1234.50) = 'One Thousand Two Hundred Thirty Four Pakistani Rupees And Fifty Paisa Only', 'rupees and paisa');
-  perform pg_temp.ok(public.invoice_desk_amount_words(12345678.99) = 'One Crore Twenty Three Lakh Forty Five Thousand Six Hundred Seventy Eight Pakistani Rupees And Ninety Nine Paisa Only', 'crore, lakh and paisa');
-  perform pg_temp.ok(public.invoice_desk_amount_words(999999999.99) = 'Ninety Nine Crore Ninety Nine Lakh Ninety Nine Thousand Nine Hundred Ninety Nine Pakistani Rupees And Ninety Nine Paisa Only', 'the largest allowed amount');
-  perform pg_temp.ok(public.invoice_desk_amount_words(1.005) = public.invoice_desk_amount_words(1.01), 'paisa rounds half up at the third decimal');
+  -- Whole rupees only since migration 1005 (owner decision 29 Nov 2026): the earlier paisa expectations moved to 1005_..._test.sql as refusals.
+  perform pg_temp.ok(public.invoice_desk_amount_words(1234) = 'One Thousand Two Hundred Thirty Four Pakistani Rupees Only', 'a four-digit amount');
+  perform pg_temp.ok(public.invoice_desk_amount_words(12345678) = 'One Crore Twenty Three Lakh Forty Five Thousand Six Hundred Seventy Eight Pakistani Rupees Only', 'crore and lakh');
+  perform pg_temp.ok(public.invoice_desk_amount_words(999999999) = 'Ninety Nine Crore Ninety Nine Lakh Ninety Nine Thousand Nine Hundred Ninety Nine Pakistani Rupees Only', 'the largest allowed amount');
   perform pg_temp.ok(public.invoice_desk_amount_words(null) is null, 'null in, null out (strict)');
   perform pg_temp.fails('select public.invoice_desk_amount_words(-0.01)', 'a negative amount is refused', 'out of range');
   perform pg_temp.fails('select public.invoice_desk_amount_words(1000000000)', 'an amount of 100 crore or more is refused', 'out of range');
   perform pg_temp.ok((select provolatile = 'i' and proisstrict from pg_proc where proname = 'invoice_desk_amount_words'), 'the function is immutable and strict');
   perform pg_temp.ok((select proconfig::text like '%search_path=public%' from pg_proc where proname = 'invoice_desk_amount_words'), 'its search_path is pinned');
-  -- KNOWN DEFECT KI-2 (docs/KNOWN_ISSUES.md): an amount below one rupee yields ' Pakistani Rupees And ... Paisa Only' with an empty
-  -- leading word. The browser function has the same behaviour (tests/unit/invoice-desk-known-defects.test.js). Not asserted here as correct.
-  perform pg_temp.ok(public.invoice_desk_amount_words(0.50) like '%Fifty Paisa Only', 'a sub-rupee amount still ends in its paisa words (wording is KI-2)');
 end $t$;
 rollback;
