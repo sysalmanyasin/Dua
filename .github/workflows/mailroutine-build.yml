@@ -1,0 +1,297 @@
+name: Mail Routine APK
+
+# Builds the Mail Routine Android app (android-mailroutine/), a SEPARATE Gradle project and a SEPARATE APK from the Dua shell
+# (android-app/, built by android-build.yml). The two pipelines share nothing: different path filters, tags, secrets and artifacts.
+#   * pull request / push to main touching android-mailroutine/ -> unit tests + debug APK (no signing secrets needed)
+#   * "Run workflow" with publish_release                        -> unit tests + debug APK + signed release APK + draft GitHub Release
+#   * push a tag mailroutine-v1.2.3                              -> same as above (Dua's android-v* tags never match this workflow)
+# The release job is the ONLY place signing secrets exist: they live on the protected "mailroutine-release" environment
+# (MAILROUTINE_KEYSTORE_BASE64, MAILROUTINE_KEYSTORE_PASSWORD, MAILROUTINE_KEY_ALIAS, MAILROUTINE_KEY_PASSWORD). See android-mailroutine/README.md.
+on:
+  pull_request:
+    paths: ['android-mailroutine/**', '.github/workflows/mailroutine-build.yml']
+  push:
+    branches: [main]
+    paths: ['android-mailroutine/**', '.github/workflows/mailroutine-build.yml']
+    tags: ['mailroutine-v*']
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Also build a signed release and create a GitHub Release (needs the mailroutine-release environment secrets)'
+        type: boolean
+        default: false
+      release_as_draft:
+        description: 'Create the GitHub Release as a draft (recommended: publish it by hand after installing and checking the APK)'
+        type: boolean
+        default: true
+      version_name:
+        description: 'Release version name, e.g. 1.0.0 (ignored for tag pushes)'
+        type: string
+        default: '1.0.0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mailroutine-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  # The public, debug-only certificate committed in android-mailroutine/keystore/. A release APK signed with it is refused below.
+  DEBUG_CERT_SHA256: 'c017d3a4c43c379a7e33848a941a3b657dc2713328555ab0af39aab8a01f0c56'
+
+jobs:
+  build:
+    name: Unit tests and debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android-mailroutine
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+
+      - name: Ensure Android SDK platform 34
+        run: |
+          # GitHub-hosted runners ship an Android SDK; make sure the exact packages we compile against exist.
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: Unit tests
+        shell: bash
+        run: gradle --no-daemon --console=plain --stacktrace testDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/gradle-test.log"
+
+      - name: Decode stable debug keystore (optional)
+        id: dbgkey
+        env:
+          DBG_B64: ${{ secrets.MAILROUTINE_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          # Optional secret. Without it (always the case on fork PRs) the build uses the public debug keystore committed in the project.
+          if [ -n "$DBG_B64" ]; then
+            echo "$DBG_B64" | base64 -d > "$RUNNER_TEMP/mailroutine-debug.jks"
+            chmod 600 "$RUNNER_TEMP/mailroutine-debug.jks"
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No debug keystore secret; using the debug keystore committed in android-mailroutine/keystore/."
+          fi
+
+      - name: Build debug APK
+        shell: bash
+        env:
+          MAILROUTINE_DEBUG_KEYSTORE_PATH: ${{ steps.dbgkey.outputs.stable == 'true' && format('{0}/mailroutine-debug.jks', runner.temp) || '' }}
+          MAILROUTINE_DEBUG_KEYSTORE_PASSWORD: ${{ secrets.MAILROUTINE_DEBUG_KEYSTORE_PASSWORD }}
+          MAILROUTINE_DEBUG_KEY_ALIAS: ${{ secrets.MAILROUTINE_DEBUG_KEY_ALIAS }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: gradle --no-daemon --console=plain --stacktrace assembleDebug "-PappVersionCode=$RUN_NUMBER" 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
+
+      - name: Verify the debug APK and show its signing certificate
+        shell: bash
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -n1)
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          PKG=$("$BT/aapt2" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          echo "Package in APK: $PKG"
+          if [ "$PKG" != "com.duapharma.mailroutine.debug" ]; then
+            echo "::error::Unexpected debug application ID '$PKG' (expected com.duapharma.mailroutine.debug)"; exit 1
+          fi
+          OUT=$("$BT/apksigner" verify --print-certs "$APK" | grep -E "SHA-(1|256) digest|Signer #1 certificate DN")
+          echo "$OUT"
+          {
+            echo "### Debug APK signing certificate"
+            echo "Package: \`$PKG\`"
+            echo '```'; echo "$OUT"; echo '```'
+            echo "Register this SHA-1 in the Google Cloud Android OAuth client for the debug package."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove debug keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/mailroutine-debug.jks"
+
+      - name: Summarise Gradle failure
+        if: failure()
+        shell: bash
+        run: |
+          # Surface the real compiler/test errors in the step summary so a failure can be diagnosed without downloading logs.
+          for f in "$RUNNER_TEMP/gradle-test.log" "$RUNNER_TEMP/gradle-build.log"; do
+            [ -f "$f" ] || continue
+            MSG=$(grep -E -A4 '^e: |What went wrong|Execution failed|Could not |error:|Unresolved|Caused by:|FAILED$|AssertionError' "$f" | head -c 55000 || true)
+            [ -n "$MSG" ] || continue
+            { echo "### $(basename "$f")"; echo '```'; echo "$MSG"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mailroutine-test-reports
+          path: android-mailroutine/app/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: mailroutine-debug-apk
+          path: android-mailroutine/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload exported Room schema
+        uses: actions/upload-artifact@v7
+        with:
+          name: mailroutine-room-schemas
+          path: android-mailroutine/app/schemas/
+          if-no-files-found: warn
+          retention-days: 30
+
+  release:
+    name: Signed release APK
+    needs: build
+    # Only a manual run or a mailroutine-v* tag can release, and only from main or such a tag (never from a feature branch or a PR).
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/main') || startsWith(github.ref, 'refs/tags/mailroutine-v') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Protect this environment in repo settings (required reviewers, deployment branches: main and mailroutine-v* tags) and
+    # store the four signing secrets on the ENVIRONMENT, not as repository-wide secrets.
+    environment: mailroutine-release
+    permissions:
+      contents: write # only used to create the GitHub Release
+    defaults:
+      run:
+        working-directory: android-mailroutine
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+
+      - name: Ensure Android SDK platform 34
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+
+      - name: Resolve version
+        id: ver
+        env:
+          INPUT_VERSION: ${{ inputs.version_name }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/mailroutine-v* ]]; then
+            V="${GITHUB_REF_NAME#mailroutine-v}"
+          else
+            V="$INPUT_VERSION"
+          fi
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Invalid version '$V'"; exit 1
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Decode signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.MAILROUTINE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.MAILROUTINE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MAILROUTINE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MAILROUTINE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::MAILROUTINE_KEYSTORE_BASE64, MAILROUTINE_KEYSTORE_PASSWORD, MAILROUTINE_KEY_ALIAS and MAILROUTINE_KEY_PASSWORD must all be set on the mailroutine-release environment"; exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/mailroutine-release.jks"
+          chmod 600 "$RUNNER_TEMP/mailroutine-release.jks"
+
+      - name: Build signed release APK
+        env:
+          MAILROUTINE_KEYSTORE_PATH: ${{ runner.temp }}/mailroutine-release.jks
+          MAILROUTINE_KEYSTORE_PASSWORD: ${{ secrets.MAILROUTINE_KEYSTORE_PASSWORD }}
+          MAILROUTINE_KEY_ALIAS: ${{ secrets.MAILROUTINE_KEY_ALIAS }}
+          MAILROUTINE_KEY_PASSWORD: ${{ secrets.MAILROUTINE_KEY_PASSWORD }}
+          VERSION_NAME: ${{ steps.ver.outputs.version }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: gradle --no-daemon --console=plain --stacktrace assembleRelease "-PappVersionCode=$RUN_NUMBER" "-PappVersionName=$VERSION_NAME"
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/mailroutine-release.jks"
+
+      - name: Verify release APK (signature, package, not the debug key)
+        id: apk
+        env:
+          VERSION_NAME: ${{ steps.ver.outputs.version }}
+        run: |
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          # 1. A valid signature at all (an unsigned release APK fails here).
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          # 2. The application ID is the release one, not the .debug variant and not Dua's.
+          PKG=$("$BT/aapt2" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          if [ "$PKG" != "com.duapharma.mailroutine" ]; then
+            echo "::error::Unexpected release application ID '$PKG' (expected com.duapharma.mailroutine)"; exit 1
+          fi
+          # 3. Never the public debug certificate.
+          SHA256=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -n1 | tr -d ':' | tr 'A-F' 'a-f')
+          if [ -z "$SHA256" ]; then echo "::error::Could not read the signing certificate"; exit 1; fi
+          if [ "$SHA256" = "$DEBUG_CERT_SHA256" ]; then
+            echo "::error::The release APK is signed with the public debug keystore. Refusing to publish it."; exit 1
+          fi
+          OUT="mailroutine-${VERSION_NAME}.apk"
+          cp "$APK" "$OUT"
+          sha256sum "$OUT" | tee "$OUT.sha256"
+          {
+            echo "### Release APK signing certificate"
+            echo "Package: \`$PKG\`"
+            echo '```'; grep -E "SHA-(1|256) digest|Signer #1 certificate DN" "$RUNNER_TEMP/certs.txt"; echo '```'
+            echo "Register this SHA-1 in the Google Cloud Android OAuth client for package \`$PKG\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: mailroutine-release-apk
+          path: |
+            android-mailroutine/${{ steps.apk.outputs.file }}
+            android-mailroutine/${{ steps.apk.outputs.file }}.sha256
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ steps.ver.outputs.version }}
+          FILE: ${{ steps.apk.outputs.file }}
+          AS_DRAFT: ${{ github.event_name == 'workflow_dispatch' && inputs.release_as_draft || false }}
+        run: |
+          TAG="mailroutine-v${VERSION_NAME}"
+          EXTRA=()
+          if [ "$AS_DRAFT" = "true" ]; then EXTRA+=(--draft); fi
+          gh release create "$TAG" "$FILE" "$FILE.sha256" "${EXTRA[@]}" --target "$GITHUB_SHA" \
+            --title "Mail Routine ${VERSION_NAME}" \
+            --notes "Signed Mail Routine release (package com.duapharma.mailroutine). Register this APK's signing certificate SHA-1 in the Google Cloud Android OAuth client before using Gmail sending. See android-mailroutine/README.md. This is a separate app from the Dua Android app." \
+            --repo "$GITHUB_REPOSITORY" \
+            || echo "::warning::Release $TAG could not be created (it may already exist); the APK is still available as a workflow artifact."
