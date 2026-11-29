@@ -16,7 +16,7 @@ The block above is checked by `tests/unit/docs-consistency.test.js`. Update it w
 ## What the words mean
 
 - **Verified (automated)**: the code exists on `main` and its automated tests passed in this audit. It is **not** the same as accepted.
-- **Accepted**: the owner or a real device has confirmed it. On 29 Nov 2026 the owner stated that everything built so far is tested and accepted, so all 15 modules are recorded as accepted on that basis. This is the owner's statement; no new test or device evidence was collected for it. The gaps in sections 2 to 4 remain true and are waived by the owner, not closed.
+- **Accepted**: the owner or a real device has confirmed it. On 29 Nov 2026 the owner stated that everything built so far is tested and accepted, so all 15 modules are recorded as accepted on that basis. This is the owner's statement; no new test or device evidence was collected for it. The module gaps in sections 2 to 4 remain true and are waived by the owner, not closed. **The release path is explicitly not accepted:** the restore drill (KI-5), live-project advisor, Auth and function-body checks, KI-9 and the production/staging split (KI-3) remain open blockers. Next work chosen by the owner: KI-9, KI-2 and KI-11, a decision on KI-12, then browser end-to-end tests.
 - **Recorded live**: an older document says it was applied to the live Supabase project. **Not re-checked by this audit.**
 
 ## 1. Implemented and verified (automated only)
