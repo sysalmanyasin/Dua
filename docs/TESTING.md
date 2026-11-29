@@ -8,7 +8,7 @@
 |---|---|---|
 | Lint | `npm run lint` | pass |
 | Formatting | `npm run format:check` | pass (`.md`, `.ts`, `.sql`, `android-app/` are excluded by `.prettierignore`) |
-| Unit and page tests | `npm test` | pass: 215 files, 3,865 tests (197 files and 3,514 tests at the first baseline); no `.skip`, `.only` or `.todo` |
+| Unit and page tests | `npm test` | pass: 218 files, 3,927 tests (re-measured 29 Nov 2026 at `e254a95`) (197 files and 3,514 tests at the first baseline); no `.skip`, `.only` or `.todo` |
 | Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 143 migrations applied to an empty database, 132 test files, 3,710 `pass:` lines and 1,275 refusal checks (`pass (...)`), 0 FAIL/ERROR |
 | Edge Function types | `deno check --no-lock <fn>/index.ts` for all 9 | pass |
 | Edge Function handlers | `tests/unit/edge-*.test.js` | All 9 handlers, against fake Supabase, Dropbox and ntfy clients. Not covered: real Auth, real Dropbox/ntfy, Firebase delivery in `notify-push` |
