@@ -4,7 +4,7 @@
 } /* the POS uses the whole screen; other pages keep the narrow column */
 .eb {
   display: grid;
-  background: #d9f0f7;
+  background: var(--primary-soft);
   padding: 0.5rem;
   border-radius: var(--radius-lg);
   gap: var(--space-3);
@@ -43,7 +43,7 @@
 
 .eb-top {
   display: grid;
-  background: #e6f4f9;
+  background: var(--primary-soft);
   gap: var(--space-2);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -149,7 +149,7 @@
 .eb-table th,
 .eb-table td {
   padding: 0.35rem 0.5rem;
-  border: 3px solid #b8d4e3;
+  border: 3px solid var(--primary-soft-border);
   text-align: left;
   vertical-align: middle;
 }
@@ -221,7 +221,7 @@
 
 .eb-side {
   position: sticky;
-  background: #e6f4f9;
+  background: var(--primary-soft);
   top: var(--space-2);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -305,7 +305,7 @@
 
 .eb-bottom {
   display: grid;
-  background: #d9f0f7;
+  background: var(--primary-soft);
   border-radius: var(--radius-lg);
   padding: var(--space-3);
   grid-template-columns: auto auto 1fr 1fr auto auto;
@@ -1141,23 +1141,23 @@ html.eb-full .status-bar {
 
 /* Candela-inspired ergonomics for the Emergency POS */
 .eb.eb-desk {
-  background: #d9f0f7;
-  border: 1px solid #b8d4e3;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-soft-border);
   border-radius: 8px;
   padding: 8px;
-  color: #172b3a;
+  color: var(--text);
 }
 .eb-desk .eb-bar,
 .eb-desk .eb-top,
 .eb-desk .eb-side,
 .eb-desk .eb-bottom,
 .eb-desk .eb-hold {
-  background: #e6f4f9;
+  background: var(--primary-soft);
 }
 .eb-desk .eb-top,
 .eb-desk .eb-side,
 .eb-desk .eb-bottom {
-  border: 1px solid #b8d4e3;
+  border: 1px solid var(--primary-soft-border);
   border-radius: 7px;
   padding: 8px 10px;
 }
@@ -1165,14 +1165,14 @@ html.eb-full .status-bar {
 .eb-desk select,
 .eb-desk textarea {
   background: #fff;
-  border: 1px solid #b8d4e3;
+  border: 1px solid var(--primary-soft-border);
   border-radius: 4px;
-  color: #172b3a;
+  color: var(--text);
 }
 .eb-desk input:focus,
 .eb-desk select:focus,
 .eb-desk textarea:focus {
-  outline: 2px solid #397da4;
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 .eb-desk .eb-date {
@@ -1196,22 +1196,22 @@ html.eb-full .status-bar {
 }
 .eb-desk .eb-table th,
 .eb-desk .eb-table td {
-  border: 3px solid #b8d4e3;
+  border: 3px solid var(--primary-soft-border);
   padding: 0.3rem 0.45rem;
 }
 .eb-desk .eb-lines thead th {
-  background: #2454cf;
+  background: var(--primary);
   color: #fff;
 }
 .eb-desk .eb-lines tbody tr[data-id]:focus,
 .eb-desk .eb-lines tbody tr[data-id]:focus-within {
-  outline: 2px solid #2454cf;
+  outline: 2px solid var(--primary);
   outline-offset: -2px;
-  background: #eef7fb;
+  background: var(--primary-soft);
 }
 .eb-desk .eb-lines tfoot td {
   background: #fff9c4;
-  border-top: 3px solid #b8d4e3;
+  border-top: 3px solid var(--primary-soft-border);
   font-weight: 800;
 }
 .eb-desk .eb-del {
@@ -1219,7 +1219,7 @@ html.eb-full .status-bar {
   place-items: center;
   min-width: 2rem;
   min-height: 1.8rem;
-  border: 1px solid #b8d4e3;
+  border: 1px solid var(--primary-soft-border);
   border-radius: 4px;
   background: #fff;
   color: #9b2525;
@@ -1227,22 +1227,22 @@ html.eb-full .status-bar {
   cursor: pointer;
 }
 .eb-desk .eb-net {
-  background: #2454cf;
+  background: var(--primary);
   color: #fff;
-  border: 2px solid #b8d4e3;
+  border: 2px solid var(--primary-soft-border);
   min-height: 5rem;
   display: flex;
   align-items: center;
   justify-content: flex-end;
 }
 .eb-desk .eb-hold {
-  border: 1px solid #b8d4e3;
+  border: 1px solid var(--primary-soft-border);
   border-radius: 6px;
   padding: 6px;
 }
 .eb-desk .eb-sync-row {
-  background: #e6f4f9;
-  border-color: #b8d4e3;
+  background: var(--primary-soft);
+  border-color: var(--primary-soft-border);
 }
 @media (max-width: 1100px) {
   .eb.eb-desk {

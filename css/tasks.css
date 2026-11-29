@@ -290,7 +290,7 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: #fff;
-  background: var(--accent, #1f5fa8);
+  background: var(--accent, var(--primary));
 }
 .ib-body {
   overflow-wrap: anywhere;
