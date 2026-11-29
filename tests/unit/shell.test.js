@@ -120,6 +120,40 @@ describe('app shell', () => {
     expect(app.classList.contains('nav-open')).toBe(false);
   });
 
+  it('the stop function removes the Escape-key listener, so starting the shell again does not stack handlers', async () => {
+    const added = [];
+    const removed = [];
+    const add = root.addEventListener.bind(root);
+    const remove = root.removeEventListener.bind(root);
+    root.addEventListener = (type, fn, ...rest) => (type === 'keydown' && added.push(fn), add(type, fn, ...rest));
+    root.removeEventListener = (type, fn, ...rest) => (type === 'keydown' && removed.push(fn), remove(type, fn, ...rest));
+    const stopShell = startShell(root, admin, manifests);
+    await tick();
+    stopShell();
+    expect(added).toHaveLength(1);
+    expect(removed).toEqual(added);
+  });
+
+  it('a hub module whose visible pages have no title still opens instead of throwing', async () => {
+    const hub = [
+      manifests[0],
+      {
+        id: 'hubby',
+        title: 'Hubby',
+        icon: 'shield',
+        hub: true,
+        nav: { order: 10 },
+        permission: null,
+        routes: [{ path: '/hubby', load: page('closing') }],
+      },
+    ];
+    stop = startShell(root, admin, hub);
+    await tick();
+    location.hash = '#/hubby';
+    await tick();
+    expect(root.querySelector('#content').textContent).toContain('page:closing');
+  });
+
   it('a junior sees only permitted modules and the owner-only module is not routable', async () => {
     stop = startShell(root, junior, manifests);
     await tick();

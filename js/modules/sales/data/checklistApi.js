@@ -1,11 +1,6 @@
 // Daily Check List: the only file that talks to Supabase for this page.
 import { db } from '../../../core/supabase.js';
-
-const one = async (query) => {
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
-};
+import { one } from '../../../shared/query.js';
 
 export async function loadTemplate() {
   const [sections, items, options, competitorDefaults] = await Promise.all([

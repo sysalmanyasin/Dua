@@ -2,12 +2,7 @@
 // owner-gated function where core tables are not readable); every write is a database function that checks, validates, logs
 // and accepts an idempotency key. Mutations return { data, error } so pages can show the database's plain message.
 import { callAdminFunction, db } from '../../../core/supabase.js';
-
-const one = async (query) => {
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
-};
+import { one } from '../../../shared/query.js';
 
 // ── Staff ──
 export const listStaff = () => one(db().rpc('mgmt_staff_list'));

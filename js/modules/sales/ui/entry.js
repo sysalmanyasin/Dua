@@ -1,14 +1,13 @@
 // Add Entry: enter or correct one day of sales. The preview uses the same rule as the database.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { longDate, money, signed, todayPkt } from '../../../shared/format.js';
+import { addDays, longDate, money, signed, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { applyAutofill, buildAutofill, isNotAllowed } from '../domain/autofill.js';
 import { HEADER_FIELDS, emptyForm, formFromDay, friendlyError, parseForm, preview } from '../domain/entry.js';
 import { diffClass, errorCard, loadingCard, toast } from './parts.js';
 
 const SECTIONS = ['Cash', 'Banks', 'Credit Clients'];
-const shiftDate = (iso, days) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + days * 86_400_000).toISOString().slice(0, 10);
 
 export async function mount(el, { ctx }) {
   render(el, loadingCard());
@@ -30,7 +29,7 @@ export async function mount(el, { ctx }) {
     try {
       recent = await api.recentDays(7);
       const last = recent[0]?.business_date;
-      if (last) autoDate = last >= today ? today : shiftDate(last, 1);
+      if (last) autoDate = last >= today ? today : addDays(last, 1);
     } catch {
       recent = [];
     }
@@ -265,7 +264,7 @@ export async function mount(el, { ctx }) {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     if (b.dataset.act === 'prev' || b.dataset.act === 'next') {
-      state.date = shiftDate(state.date, b.dataset.act === 'prev' ? -1 : 1);
+      state.date = addDays(state.date, b.dataset.act === 'prev' ? -1 : 1);
       if (state.date > today) state.date = today;
       return loadDay();
     }

@@ -1,12 +1,7 @@
 // The only file in the Audit module that talks to Supabase. Reads follow the person's permissions (row-level security);
 // every write is a database function that holds the rules.
 import { db } from '../../../core/supabase.js';
-
-const one = async (query) => {
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
-};
+import { one } from '../../../shared/query.js';
 
 /** Audits the person may see (row-level security decides), newest first. */
 export const listEngagements = (limit = 50) =>

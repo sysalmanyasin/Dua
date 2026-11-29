@@ -1,24 +1,10 @@
-// Small UI helpers for the Manager pages: toast, dialog, reason prompt, loading and error cards.
-// (Local copies on purpose: shared promotion goes through the owner, SESSIONS.md §5 F8. The dialog and toast styles live in css/sales.css.)
+// Small UI helpers for the Manager pages: toast (shared), dialog, reason prompt, loading and error cards.
+// (The toast was promoted to js/shared/toast.js; the dialog and the rest stay local. The dialog and toast styles live in css/sales.css.)
 import { html, render } from '../../../shared/html.js';
 
 export const newKey = () => crypto.randomUUID();
 
-export function toast(message, kind = 'ok') {
-  let box = document.getElementById('toasts');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'toasts';
-    box.setAttribute('role', 'status');
-    box.setAttribute('aria-live', 'polite');
-    document.body.append(box);
-  }
-  const t = document.createElement('div');
-  t.className = `toast toast-${kind}`;
-  t.textContent = message;
-  box.append(t);
-  setTimeout(() => t.remove(), kind === 'error' ? 6000 : 3500);
-}
+export { toast } from '../../../shared/toast.js';
 
 export function openDialog(content, { label = 'Details' } = {}) {
   const dlg = document.createElement('dialog');
