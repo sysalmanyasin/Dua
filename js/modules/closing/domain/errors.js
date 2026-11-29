@@ -36,7 +36,8 @@ export const MESSAGES = {
   invalid_rows: 'A list in the form is not valid. Reload and try again.',
   invalid_cash_count: 'The cash count is not valid.',
   too_many_tiers: 'At most 3 staff-tier credit lines are allowed.',
-  inventory_not_allowed: 'You are not allowed to read stock, so the audit cannot run. Ask the owner.',
+  inventory_not_allowed:
+    'You are not allowed to read stock, so the audit cannot run. Ask the owner to give you the closing audit stock permission.',
   no_audit_codes: 'No audit codes are switched on. Ask the owner to set them in Closing settings.',
   audit_not_needed: 'The opening closing has no inventory audit.',
   audit_already_verified: 'The audit is already verified for this closing.',

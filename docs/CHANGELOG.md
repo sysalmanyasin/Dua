@@ -1,6 +1,10 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 29 Nov — Closing audit stock permission (branch `feature/closing-audit-stock-permission`; migration `0228`)
+- **New permission `closing.view_audit_stock`:** lets a closer see the stock of the closing audit codes without `inventory.search` (which opens all inventory). Not given to any role by default. `closing_audit_preview()` accepts either key and reads only the active audit codes (name and quantity). Search, feed, prices, sales and the Inventory and Home screens are unchanged. See D-73.
+- **Tests:** `supabase/tests/0228_closing_audit_stock_permission_test.sql`.
+
 ## 29 Nov — Architecture audit fixes (branch `audit/architecture-fixes`; web only, no database change)
 - **Sign-out and Emergency Billing (EB-9):** signing out is blocked while the person has invoices that have not reached the server, with a message saying where to send them and no way to discard. The device id now survives sign-out (it was being erased, so each sign-out registered a new active device and a deactivated device came back).
 - **Small fixes:** inventory export file names use the Pakistan day; the shell removes its Escape-key listener and no longer throws for a hub with no titled page.

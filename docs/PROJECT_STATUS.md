@@ -5,8 +5,8 @@
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
 <!-- repo-facts -->
-- Migration files: 146
-- Database test files: 136
+- Migration files: 147
+- Database test files: 137
 - Registered modules: 15
 - Edge Functions: 9
 <!-- /repo-facts -->
