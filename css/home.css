@@ -1218,3 +1218,133 @@
     transform: translateY(8px);
   }
 }
+
+/* Quick product search on Home. Reads the same product copy as Inventory; only drawn for people with inventory.search. */
+.qs-box {
+  position: relative;
+}
+.qs-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  font-size: 1.05rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--primary-soft-border);
+  border-radius: var(--radius-lg);
+  box-sizing: border-box;
+}
+.qs-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.qs-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  margin: 6px 2px;
+  font-size: 0.8rem;
+}
+.qs-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.qs-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.qs-item:hover,
+.qs-item:focus-visible {
+  border-color: var(--primary);
+}
+.qs-item-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.qs-item-main strong {
+  overflow-wrap: anywhere;
+}
+.qs-item-qty,
+.qs-figure {
+  display: grid;
+  justify-items: end;
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.qs-item-qty span,
+.qs-figure span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.qs-item-qty.zero b,
+.qs-figure.zero b {
+  color: var(--text-muted);
+}
+.qs-item-qty.neg b,
+.qs-figure.neg b {
+  color: var(--danger);
+}
+.qs-detail {
+  display: grid;
+  gap: 12px;
+}
+.qs-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.qs-detail-head h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.qs-figures {
+  display: flex;
+  gap: 24px;
+}
+.qs-figure {
+  justify-items: start;
+}
+.qs-figure b {
+  font-size: 1.3rem;
+}
+.qs-facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.qs-fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.qs-fact dt {
+  color: var(--text-muted);
+}
+.qs-fact dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.qs-sales {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
