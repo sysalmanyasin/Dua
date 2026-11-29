@@ -255,6 +255,9 @@ async function open(permissions = OWNER) {
   const { mount } = await import('../../js/modules/manager/ui/attendance.js');
   await mount(el, { ctx: { permissions } });
   await tick();
+  // the iPhone list lives on the Devices tab
+  el.querySelector('[data-act="tab"][data-tab="devices"]')?.click();
+  await tick();
 }
 const phones = (people) => ({ auto_enabled: true, ios_arrive_margin_m: 100, ios_leave_min_m: 50, people });
 const answerReason = async (text) => {
@@ -289,6 +292,9 @@ describe('iPhone card', () => {
     api.phones.mockRejectedValue(new Error('offline'));
     await open();
     expect(el.querySelector('#at-ios')).toBeNull();
+    expect(el.textContent).toMatch(/iPhone list could not be read/);
+    el.querySelector('[data-act="tab"][data-tab="today"]').click();
+    await tick();
     expect(el.textContent).toMatch(/Who is at work/);
   });
   it('is hidden from a person with neither the view nor the manage right', async () => {
