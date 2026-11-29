@@ -19,7 +19,7 @@ begin
    where s.nspname = 'public' and p.proname = any (allowed) and has_function_privilege('authenticated', p.oid, 'execute');
   perform pg_temp.ok(n = cardinality(allowed), 'all ' || cardinality(allowed) || ' whitelisted functions exist and are callable (found ' || n || ')');
   select string_agg(p.proname, ', ') into bad from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-   where s.nspname = 'public' and p.proname like 'ntf\_%' and (not p.prosecdef or not ('search_path=public' = any (coalesce(p.proconfig, '{}'))));
+   where s.nspname = 'public' and p.proname like 'ntf\_%' and (not p.prosecdef or not (coalesce(p.proconfig, '{}') && array['search_path=public', 'search_path=public, pg_temp']));
   perform pg_temp.ok(bad is null, 'every ntf function is a definer function with search_path pinned' || coalesce(' (found ' || bad || ')', ''));
   perform pg_temp.ok(not has_table_privilege('authenticated', 'public.ntf_messages', 'select, insert, update, delete') and not has_table_privilege('anon', 'public.ntf_messages', 'select'), 'the table is closed');
   -- the task side: the notice functions are server-only

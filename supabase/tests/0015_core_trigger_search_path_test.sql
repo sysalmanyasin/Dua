@@ -6,7 +6,7 @@ begin if cond is not true then raise exception 'FAIL: %', msg; end if; raise not
 
 select pg_temp.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname in ('set_updated_at', 'activity_log_immutable')
-    and 'search_path=public' = any (coalesce(p.proconfig, array[]::text[]))) = 2, 'both core trigger functions pin search_path to public');
+    and coalesce(p.proconfig, array[]::text[]) && array['search_path=public', 'search_path=public, pg_temp']) = 2, 'both core trigger functions pin search_path to public');
 select pg_temp.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname in ('set_updated_at', 'activity_log_immutable')
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))) = 0, 'both stay uncallable from the browser');

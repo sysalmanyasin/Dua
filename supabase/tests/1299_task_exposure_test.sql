@@ -28,7 +28,7 @@ begin
   perform pg_temp.ok(n = cardinality(allowed), 'all ' || cardinality(allowed) || ' whitelisted task functions exist and are callable (found ' || n || ')');
 
   select string_agg(p.proname, ', ') into bad from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-   where s.nspname = 'public' and p.proname like 'task\_%' and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c = 'search_path=public');
+   where s.nspname = 'public' and p.proname like 'task\_%' and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c in ('search_path=public', 'search_path=public, pg_temp'));
   perform pg_temp.ok(bad is null, 'every task function has search_path pinned to public' || coalesce(' (missing: ' || bad || ')', ''));
 
   select string_agg(p.proname, ', ') into bad from pg_proc p join pg_namespace s on s.oid = p.pronamespace
