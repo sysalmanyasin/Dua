@@ -14,9 +14,9 @@
   border-radius: 20px;
   color: #fff;
   background:
-    radial-gradient(ellipse at 88% 8%, rgb(45 212 191 / 24%), transparent 34%),
-    radial-gradient(ellipse at 8% 100%, rgb(245 190 90 / 13%), transparent 38%),
-    linear-gradient(118deg, #10243e 0%, #173b59 55%, #125c61 100%);
+    radial-gradient(ellipse at 88% 8%, rgb(85 198 193 / 28%), transparent 34%),
+    radial-gradient(ellipse at 8% 100%, rgb(242 184 75 / 12%), transparent 38%),
+    linear-gradient(118deg, var(--teal-950) 0%, var(--teal-900) 55%, var(--teal-700) 100%);
   box-shadow: 0 14px 34px rgb(12 35 54 / 20%);
 }
 .home-lifetime-hero::before {
@@ -181,13 +181,13 @@
 
 /* ───────── Home 3.0: quiet header, one colour per area, one Refresh ───────── */
 :root {
-  --h-sales: #2563eb;
-  --h-month: #0d9488;
-  --h-cust: #7c3aed;
-  --h-stock: #d97706;
-  --h-bad: #dc2626;
-  --h-msg: #0284c7;
-  --h-pay: #059669;
+  --h-sales: var(--teal-600);
+  --h-month: var(--teal-500);
+  --h-cust: var(--teal-800);
+  --h-stock: #b7791f;
+  --h-bad: var(--danger);
+  --h-msg: #087e9a;
+  --h-pay: var(--ok);
 }
 
 .home-top {
@@ -876,9 +876,9 @@
    Appearance only. Markup, permissions, navigation and the status bar are untouched.
    Selectors are prefixed with .home-section / .home-* so nothing outside Home changes. */
 :root {
-  --h-hero-a: #0b2f4f;
-  --h-hero-b: #0f4c5c;
-  --h-hero-c: #134e4a;
+  --h-hero-a: var(--teal-950);
+  --h-hero-b: var(--teal-800);
+  --h-hero-c: var(--teal-700);
 }
 
 /* Header */
@@ -988,7 +988,7 @@
   background: rgb(255 255 255 / 20%);
 }
 .home-section .home-kpis .kpfill {
-  background: linear-gradient(90deg, #5eead4, #fde68a);
+  background: linear-gradient(90deg, var(--teal-400), #f2d28a);
   transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .home-section .home-kpis .kpfill.g {

@@ -51,12 +51,12 @@
   --ledger-bg: color-mix(in srgb, var(--ok) 8%, var(--surface));
 }
 .md-expense {
-  --ledger-accent: #b18a43;
-  --ledger-bg: #fffaf1;
+  --ledger-accent: #8a6418;
+  --ledger-bg: color-mix(in srgb, #d9a441 10%, var(--surface));
 }
 .md-misc {
-  --ledger-accent: #9270b6;
-  --ledger-bg: #fcf9ff;
+  --ledger-accent: #6d5590;
+  --ledger-bg: color-mix(in srgb, #9270b6 8%, var(--surface));
 }
 .md-ledger-head {
   display: flex;
@@ -184,7 +184,7 @@
 .md-chip.is-on {
   border-color: var(--ledger-accent);
   background: var(--ledger-accent);
-  color: #fff;
+  color: var(--primary-text);
 }
 .md-chip-reset {
   color: #b42318;

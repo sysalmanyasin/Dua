@@ -1,5 +1,6 @@
 /* Dua global brand tokens: pharmacy-inspired teal. Status colours remain semantic. */
 :root {
+  color-scheme: light;
   --teal-950: #062e33;
   --teal-900: #073b40;
   --teal-800: #075b63;
@@ -48,10 +49,17 @@
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --hero-from: #073b40;
   --hero-to: #087681;
+  --chart-sales: var(--teal-600);
+  --chart-volume: var(--teal-500);
+  --chart-operations: var(--teal-800);
+  --chart-info: #087e9a;
+  --chart-warning: #b7791f;
+  --chart-negative: var(--danger);
   --shadow: 0 1px 2px rgb(7 59 64 / 7%), 0 8px 24px rgb(7 59 64 / 5%);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    color-scheme: dark;
     --bg: #091b20;
     --surface: #10272c;
     --surface-2: #18343a;
@@ -71,6 +79,7 @@
   }
 }
 :root[data-theme='dark'] {
+  color-scheme: dark;
   --bg: #091b20;
   --surface: #10272c;
   --surface-2: #18343a;
