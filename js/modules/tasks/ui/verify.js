@@ -7,7 +7,7 @@ import * as api from '../data/api.js';
 import { normaliseTasks } from '../domain/tasks.js';
 import { detailView, taskCard } from './detail.js';
 import { loadDetail, taskAct } from './actions.js';
-import { mountScreen } from './kit.js';
+import { mountScreen } from '../../../shared/screen.js';
 
 export async function mount(el) {
   mountScreen(el, {

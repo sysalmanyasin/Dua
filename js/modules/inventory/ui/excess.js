@@ -6,7 +6,7 @@ import { excessState, saveExcessSettings, setRetained } from '../data/feed.js';
 import { loadSettings, saveSettings } from '../data/prefs.js';
 import { applyRecalcFilters, computeExcessRows, retainKey, summarizeExcess } from '../domain/excess.js';
 import { computeLedger } from '../domain/ledger.js';
-import { filterAndRank } from '../domain/search.js';
+import { filterAndRank } from '../../../shared/search.js';
 import { exportReport, KINDS } from './export.js';
 import { days, qty, rs } from './fmt.js';
 import { openReport } from './frame.js';

@@ -3,7 +3,7 @@
 //   Filter 2: ONE global search. Every word typed must appear somewhere in the searchable fields (a leading * is allowed and changes nothing).
 //   Filter 3: a filter on EVERY visible column (text, number, date or pick-list), like Candela's "Search here..." row.
 // All active filters combine with AND. Sorting and paging come after filtering and never change what matches.
-import { score } from '../../inventory/domain/search.js';
+import { score } from '../../../shared/search.js';
 
 // The visible columns, matched to what the product copy really holds (no barcode, batch or expiry exists in the feed yet).
 export const COLUMNS = [

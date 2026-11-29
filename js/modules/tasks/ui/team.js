@@ -5,7 +5,7 @@ import { hero } from '../../../shared/ui.js';
 import { shortDate } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { normaliseTeam, rateText } from '../domain/tasks.js';
-import { mountScreen } from './kit.js';
+import { mountScreen } from '../../../shared/screen.js';
 
 export async function mount(el) {
   mountScreen(el, {

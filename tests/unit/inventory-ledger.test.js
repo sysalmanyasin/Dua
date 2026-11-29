@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { computeLedger, DEFAULT_WINDOW_DAYS, sumValue } from '../../js/modules/inventory/domain/ledger.js';
 import { joinProducts } from '../../js/modules/inventory/domain/join.js';
 import { computeCover } from '../../js/modules/inventory/domain/cover.js';
-import { filterAndRank, score, SEARCH_FIELDS } from '../../js/modules/inventory/domain/search.js';
+import { filterAndRank, score, SEARCH_FIELDS } from '../../js/shared/search.js';
 import { daysSince, downRound, isPackValid } from '../../js/modules/inventory/domain/stockMath.js';
 
 // inventory-golden.json holds what the OLD app computes for 401 invented products (tests/fixtures/inventory-golden/make-golden.mjs

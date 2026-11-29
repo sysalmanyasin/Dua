@@ -5,7 +5,7 @@ import { html, render } from '../../../shared/html.js';
 import { inTransit } from '../data/feed.js';
 import { loadSettings, saveSettings } from '../data/prefs.js';
 import { reorderLists, sortRows, WINDOWS } from '../domain/reorder.js';
-import { filterAndRank } from '../domain/search.js';
+import { filterAndRank } from '../../../shared/search.js';
 import { exportReport, KINDS } from './export.js';
 import { days, qty, rs } from './fmt.js';
 import { openReport } from './frame.js';

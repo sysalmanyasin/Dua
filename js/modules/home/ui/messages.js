@@ -2,7 +2,7 @@
 import { html, render } from '../../../shared/html.js';
 import { createRefresher } from '../../../shared/refresh.js';
 import { myInboxList, myInboxUnread } from '../data/api.js';
-import { freshness } from '../domain/ops.js';
+import { freshness } from '../../../shared/ops.js';
 import { ago, normaliseMessages, unreadOf, unreadText } from '../../inbox/domain/inbox.js';
 
 const REFRESH_MS = 60_000;

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import sample from '../fixtures/closing-sheet-sample.json';
 import { PRESETS, SHIFTS, inRange, rangeFor, variance } from '../../js/modules/closing/domain/book.js';
-import { Pdf, encode, fit, textWidth } from '../../js/modules/closing/domain/pdf.js';
+import { Pdf, encode, fit, textWidth } from '../../js/shared/pdf.js';
 import {
   buildClosingBookPdf,
   closingTitle,

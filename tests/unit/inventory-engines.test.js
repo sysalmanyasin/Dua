@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { computeCover } from '../../js/modules/inventory/domain/cover.js';
-import { csvCell, toCsv } from '../../js/modules/inventory/domain/csv.js';
+import { csvCell, toCsv } from '../../js/shared/csv.js';
 import {
   applyRecalcFilters,
   computeExcessRows,

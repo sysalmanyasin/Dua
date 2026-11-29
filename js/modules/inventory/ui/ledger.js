@@ -3,7 +3,7 @@
 import { html, render } from '../../../shared/html.js';
 import { loadSettings, saveSettings } from '../data/prefs.js';
 import { computeLedger, DEFAULT_WINDOW_DAYS, sumValue } from '../domain/ledger.js';
-import { filterAndRank, SEARCH_FIELDS } from '../domain/search.js';
+import { filterAndRank, SEARCH_FIELDS } from '../../../shared/search.js';
 import { exportReport, KINDS } from './export.js';
 import { days, qty, rs } from './fmt.js';
 import { openReport } from './frame.js';

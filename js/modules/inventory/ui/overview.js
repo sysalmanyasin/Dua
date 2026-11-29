@@ -5,7 +5,7 @@ import { money } from '../../../shared/format.js';
 import { html, render } from '../../../shared/html.js';
 import { localMirror, refreshOnReturn, syncFor } from '../data/local.js';
 import { joinProducts } from '../domain/join.js';
-import { filterAndRank, SEARCH_FIELDS } from '../domain/search.js';
+import { filterAndRank, SEARCH_FIELDS } from '../../../shared/search.js';
 import { downRound } from '../domain/stockMath.js';
 import { emptyCard, errorCard, loadingCard } from './parts.js';
 
