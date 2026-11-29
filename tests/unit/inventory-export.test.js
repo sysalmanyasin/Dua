@@ -15,6 +15,10 @@ describe('file names', () => {
     expect(stamp('reorder-60d-cover30', d)).toBe('inventory-reorder-60d-cover30-2026-11-17.csv');
     expect(stampAs('excess-working', 'xlsx', d)).toBe('inventory-excess-working-2026-11-17.xlsx');
   });
+  it('use the Pakistan day: an export at 01:00 on the 18th in Karachi is not stamped the 17th', () => {
+    const d = new Date('2026-11-17T20:00:00Z'); // 01:00 on 18 Nov in Asia/Karachi
+    expect(stamp('reorder-60d-cover30', d)).toBe('inventory-reorder-60d-cover30-2026-11-18.csv');
+  });
 });
 
 describe('exportReport', () => {

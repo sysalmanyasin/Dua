@@ -1,4 +1,5 @@
 // Hand a file to the person: build it in memory and let the browser save it. Nothing is sent anywhere.
+import { todayPkt } from '../../../shared/format.js';
 import { toCsv } from '../domain/csv.js';
 import { toXlsx, XLSX_MIME } from '../domain/xlsx.js';
 
@@ -22,8 +23,8 @@ export function downloadXlsx(filename, sheets) {
   save(filename, new Blob([toXlsx(sheets)], { type: XLSX_MIME }));
 }
 
-/** inventory-ledger-never-sold-2026-11-14.xlsx */
-export const stampAs = (name, ext, now = new Date()) => `inventory-${name}-${now.toISOString().slice(0, 10)}.${ext}`;
+/** inventory-ledger-never-sold-2026-11-14.xlsx (the day is the Pakistan business day, not the UTC day) */
+export const stampAs = (name, ext, now = new Date()) => `inventory-${name}-${todayPkt(now)}.${ext}`;
 
 /** inventory-ledger-never-sold-2026-11-14.csv */
 export const stamp = (name, now = new Date()) => stampAs(name, 'csv', now);

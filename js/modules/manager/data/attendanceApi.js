@@ -3,12 +3,7 @@
 import { db } from '../../../core/supabase.js';
 import { syncAttendance } from '../../../core/native.js';
 import { shortcutsReady } from '../../../enrol/links.js';
-
-const one = async (query) => {
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
-};
+import { one } from '../../../shared/query.js';
 
 // ── the person's own check-in ──
 export const today = () => one(db().rpc('mgmt_attendance_today'));

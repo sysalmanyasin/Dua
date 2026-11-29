@@ -167,9 +167,5 @@ export function compareTotals(today, yesterday) {
 }
 
 // ───────── dates (plain YYYY-MM-DD strings; no time zones involved) ─────────
-export function addDays(iso, days) {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
+export { addDays } from '../../../shared/format.js';
 export const monthStart = (iso) => `${iso.slice(0, 7)}-01`;

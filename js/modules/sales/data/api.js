@@ -1,6 +1,7 @@
 // The only file in this module that talks to Supabase. Reads follow the person's permissions (row-level security);
 // writes go through the sales_save_day database function.
 import { db } from '../../../core/supabase.js';
+import { one } from '../../../shared/query.js';
 
 const PAGE = 1000; // Supabase returns at most 1000 rows per request
 
@@ -13,12 +14,6 @@ async function fetchAll(makeQuery) {
     if (data.length < PAGE) return rows;
   }
 }
-const one = async (query) => {
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
-};
-
 export const listMethods = () =>
   one(db().from('payment_methods').select('code, label, section, sign, sort, show_in_entry').eq('active', true).order('sort'));
 
