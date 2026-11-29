@@ -117,7 +117,7 @@ describe('global teal theme', () => {
   it('follows the operating-system colour scheme unless light mode is explicitly selected', () => {
     expect(tokens).toContain('@media (prefers-color-scheme: dark)');
     expect(tokens).toContain(":root:not([data-theme='light'])");
-    expect(tokens).toContain(':root[data-theme=\'dark\']');
+    expect(tokens).toContain(":root[data-theme='dark']");
   });
 
   it('provides matching dark-mode semantic surfaces and accessible teal action colours', () => {
