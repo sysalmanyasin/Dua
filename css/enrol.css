@@ -1,0 +1,55 @@
+/* The iPhone setup page (enrol.html): one narrow column, big tap targets, no app chrome. */
+.enrol {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: var(--space-4) max(var(--space-4), env(safe-area-inset-left)) var(--space-5);
+}
+.enrol h1 {
+  font-size: 1.35rem;
+  margin: var(--space-3) 0 var(--space-4);
+}
+.enrol h2 {
+  font-size: 1.05rem;
+  margin: 0 0 var(--space-2);
+}
+.enrol .muted {
+  color: var(--text-muted);
+}
+.enrol .fine {
+  font-size: 0.85rem;
+}
+.enrol .who {
+  font-size: 1.1rem;
+  margin: 0 0 var(--space-1);
+}
+.enrol .steps {
+  display: grid;
+  gap: var(--space-4);
+  padding-left: 1.4rem;
+  margin: var(--space-4) 0;
+}
+.enrol .steps > li {
+  padding-left: var(--space-1);
+}
+.enrol .sub {
+  padding-left: 1.2rem;
+  display: grid;
+  gap: var(--space-1);
+}
+.enrol .shortcuts {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-2) 0 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.enrol .btn {
+  text-decoration: none;
+  width: 100%;
+}
+.enrol .notice {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}

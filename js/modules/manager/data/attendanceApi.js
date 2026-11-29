@@ -2,6 +2,7 @@
 // attendance slice never conflicts with the rest of Manager. Writes are database functions with an idempotency key.
 import { db } from '../../../core/supabase.js';
 import { syncAttendance } from '../../../core/native.js';
+import { shortcutsReady } from '../../../enrol/links.js';
 
 const one = async (query) => {
   const { data, error } = await query;
@@ -45,9 +46,9 @@ export const deviceRevoke = (device, reason, key) =>
 export const setIos = (arriveMargin, leaveMin, reason, key) =>
   db().rpc('mgmt_attendance_ios_set', { p_arrive_margin_m: arriveMargin, p_leave_min_m: leaveMin, p_reason: reason, p_key: key });
 export const journal = (device, limit = 20) => one(db().rpc('mgmt_attendance_device_journal', { p_device: device, p_limit: limit }));
-// The page the setup code opens on the iPhone (enrol.html, Phase 4). False until that page and the shortcuts are published,
-// so the owner cannot hand out a code that opens nothing.
-export const enrolPageReady = () => false;
+// True once the three shortcuts exist and their iCloud links are in js/enrol/links.js. Until then the owner cannot make a setup code, so
+// no code is handed out that opens a setup page with nothing to add.
+export const enrolPageReady = () => shortcutsReady();
 export const saveSite = (s, reason, key) =>
   db().rpc('mgmt_attendance_site_save', {
     p_id: s.id ?? null,
