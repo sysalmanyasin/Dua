@@ -63,6 +63,7 @@ These are enforced by tests and CI. Breaking one fails the build.
 7. **No secrets in Git** (service-role key, tokens, passwords, notification topics). Only the publishable key is public. `npm run check:secrets` enforces it.
 8. **Public repo:** no real staff names, phone numbers, salaries or business amounts in code, seeds, tests or docs. Use made-up test data. (D-16)
 9. Never cache sales totals, credit or salary data on a staff phone. Offline storage holds only the signed-in user's own work and is wiped on logout.
+10. **Leaving a page:** a page's `mount()` may return a function. The shell calls it once when the person goes to another route, to a not-found page, or the shell stops. Use it to remove `window`/`document` listeners and clear timers the page started. Only a returned function counts; returning anything else is ignored. A cleanup that throws is logged and does not stop navigation.
 
 ### Code
 

@@ -16,7 +16,7 @@ const DEFAULTS = { minAgeOn: true, minAgeDays: 90, minStockDaysOn: true, minStoc
 const STATUSES = ['All', 'Excess', 'Retained', 'Loose'];
 
 export async function mount(el, { ctx }) {
-  await openReport(el, ctx, {
+  return openReport(el, ctx, {
     title: 'Excess Working',
     sub: 'Whole packs of stock you do not need',
     build: async (body, api) => {

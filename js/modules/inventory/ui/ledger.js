@@ -73,7 +73,7 @@ function detail(tab, r) {
 }
 
 export async function mount(el, { ctx }) {
-  await openReport(el, ctx, {
+  return openReport(el, ctx, {
     title: 'Stock Ledger',
     sub: 'Never sold, dead stock, excess',
     build: async (body, api) => {

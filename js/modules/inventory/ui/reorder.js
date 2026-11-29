@@ -20,7 +20,7 @@ const SORTS = {
 const DEFAULTS = { window: 60, coverDays: 30, includeToday: true, tab: 'top', topN: 50, group: true, sort: 'cover' };
 
 export async function mount(el, { ctx }) {
-  await openReport(el, ctx, {
+  return openReport(el, ctx, {
     title: 'Reorder Report',
     sub: 'What to buy, by days of cover',
     build: async (body, api) => {

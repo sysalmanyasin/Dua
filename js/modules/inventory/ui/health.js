@@ -28,7 +28,7 @@ const FLAG_COLOR = {
 
 export async function mount(el, { ctx }) {
   let charts = [];
-  await openReport(el, ctx, {
+  return openReport(el, ctx, {
     title: 'Inventory Health',
     sub: 'Where the stock stands',
     build: async (body, api) => {

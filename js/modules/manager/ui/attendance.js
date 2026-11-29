@@ -892,4 +892,5 @@ export async function mount(el, { ctx } = {}) {
   state.range = historyRanges()[0] ?? null;
   if (first) await loadTab(first);
   else paint();
+  return () => document.removeEventListener('visibilitychange', onShown); // the shell calls this when the person leaves the page
 }

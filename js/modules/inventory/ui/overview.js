@@ -179,7 +179,7 @@ export async function mount(el, { ctx }) {
       drawResults();
     }
   });
-  refreshOnReturn(ctx, {
+  const stopReturn = refreshOnReturn(ctx, {
     alive: () => el.isConnected,
     onUpdated: async () => {
       await readLocal();
@@ -192,10 +192,12 @@ export async function mount(el, { ctx }) {
   try {
     await readLocal();
   } catch {
-    return render(el, errorCard('the product list'));
+    render(el, errorCard('the product list'));
+    return stopReturn;
   }
   skeleton();
   drawStatus();
   drawResults();
   await refresh();
+  return stopReturn; // the shell calls this when the person leaves the page
 }

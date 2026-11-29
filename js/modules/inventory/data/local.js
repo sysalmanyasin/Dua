@@ -35,8 +35,8 @@ export function syncFor(ctx) {
 
 /**
  * Refresh when the tab becomes visible again after 15 minutes (decision INV-11: no timers).
- * `alive()` says whether the screen that asked is still on show; once it is not, the listener removes itself,
- * because the shell gives every page a fresh container and has no clean-up hook.
+ * Returns a function that removes the listener: the page hands it to the shell as its clean-up (mount returns it).
+ * `alive()` stays as a safety net: if the screen that asked is no longer on show, the listener removes itself.
  */
 export function refreshOnReturn(ctx, { alive, onUpdated }) {
   const handler = async () => {
@@ -52,4 +52,5 @@ export function refreshOnReturn(ctx, { alive, onUpdated }) {
     }
   };
   document.addEventListener('visibilitychange', handler);
+  return () => document.removeEventListener('visibilitychange', handler);
 }
