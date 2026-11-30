@@ -1,5 +1,6 @@
 // Invoice Desk is the only module layer that reads Supabase or calls its write RPCs.
 import { db } from '../../../core/supabase.js';
+import { one } from '../../../shared/query.js';
 
 const PAGE = 500;
 async function rows(makeQuery) {
@@ -10,11 +11,6 @@ async function rows(makeQuery) {
     result.push(...(data ?? []));
     if (!data || data.length < PAGE) return result;
   }
-}
-async function one(query) {
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
 }
 export const listProducts = (businessId, { includeInactive = false } = {}) => {
   let q = db()

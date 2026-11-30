@@ -18,6 +18,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - name: Preview theme test formatting
+        run: npx prettier tests/unit/theme-system.test.js
       - run: npm run format:check
       - run: npm test
       - run: npm run check:secrets

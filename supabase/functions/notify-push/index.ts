@@ -13,7 +13,7 @@
 // A missing secret or a missing device is recorded as a failed notification with a plain reason; it is never silent.
 import { serviceClient } from '../_shared/clients.ts';
 import { json, readJson } from '../_shared/http.ts';
-import { buildFcmMessage, forgetAccessToken, getAccessToken, notificationText, parseServiceAccount, sendFcm } from '../_shared/fcm.ts';
+import { buildFcmMessage, tagFor, forgetAccessToken, getAccessToken, notificationText, parseServiceAccount, sendFcm } from '../_shared/fcm.ts';
 import { auditRoundMessage, canEnqueue, cleanBackupReport, cleanExternalPayload, closingMessage, messageFor, safeEqual, scrubError, type PushMessage } from '../_shared/ntfy.ts';
 
 type Row = { id: string; kind: string; payload: Record<string, unknown> };
@@ -70,7 +70,7 @@ async function deliver(db: Db, sa: NonNullable<ReturnType<typeof parseServiceAcc
   let delivered = 0;
   const issues: string[] = [];
   for (const d of devices) {
-    const out = await sendFcm(sa.project_id, access, buildFcmMessage(d.fcm_token, push, row.kind));
+    const out = await sendFcm(sa.project_id, access, buildFcmMessage(d.fcm_token, push, row.kind, tagFor(row.kind, row.id)));
     if (out.kind === 'ok') delivered++;
     else if (out.kind === 'dead') {
       const { error: offErr } = await db.rpc('app_push_disable', { p_device_id: d.device_id, p_reason: 'Firebase: push address no longer valid' });

@@ -4,11 +4,16 @@
 // ONE EXCEPTION, chosen by the owner (D-62): closing.submitted carries the closing's figures and staff-entered credit labels
 // (see closingMessage). The audit.compiled push ("Audit Round Complete", D-64) is the second exception: it lists the round's
 // differing items and their values (see auditRoundMessage). Keep NTFY_TOPIC secret, and prefer NTFY_TOKEN / a self-hosted NTFY_SERVER.
+// The THIRD exception, also the owner's choice: attendance.checked_in names the person who arrived and the Pakistan clock time (migration 1408).
+// The comment above about a public server is out of date for delivery (alerts now go by private Firebase push, notify-push), but the retired
+// notify-ntfy function is still deployed and builds its text with this same file: it must stay unscheduled, or be deleted (KI-9), or an arrival
+// name would be posted to a public ntfy server.
 
 export type PushMessage = { title: string; message: string; priority: 1 | 2 | 3 | 4 | 5; tags: string[]; markdown?: boolean };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KIND = /^[a-z][a-z0-9_.]{0,59}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const dateOf = (p: Record<string, unknown>, key = 'date'): string => {
   const v = p?.[key];
   return typeof v === 'string' && DATE.test(v) ? ` (${v})` : '';
@@ -24,6 +29,11 @@ const KNOWN: Record<string, (p: Record<string, unknown>) => PushMessage> = {
   'attendance.rejected': (p) => ({ title: 'Dua: attendance attempt refused', message: `A check-in was refused${dateOf(p)}. Open Attendance to see why.`, priority: 4, tags: ['warning'] }),
   'attendance.tracking_off': (p) => ({ title: 'Dua: staff tracking is off', message: `A staff phone is not tracking arrival and leaving${dateOf(p)}. Open Attendance to see whose.`, priority: 4, tags: ['warning'] }),
   'attendance.checkout_missed': (p) => ({ title: 'Dua: check-out missing', message: `Someone has been checked in for over 14 hours${dateOf(p)}. Open Attendance to see who.`, priority: 4, tags: ['warning'] }),
+  'attendance.checked_in': (p) => {
+    const name = cleanLabel(p?.name, false).slice(0, 60) || 'Someone';
+    const time = typeof p?.time === 'string' && TIME.test(p.time) ? p.time : '';
+    return { title: `Dua: ${name} arrived${time ? ` ${time}` : ''}`, message: `${name} arrived${time ? ` at ${time}` : ''}${dateOf(p)}.`, priority: 3, tags: ['white_check_mark'] };
+  },
   'attendance.key_refused': (p) => ({ title: 'Dua: iPhone key refused', message: `An iPhone attendance key was refused${dateOf(p)}. It may have been copied. Open Attendance to check.`, priority: 4, tags: ['warning'] }),
   'attendance.ios_rejects': (p) => ({ title: 'Dua: iPhone check-ins refused', message: `An iPhone's check-ins were refused several times${dateOf(p)}. Open Attendance to see why.`, priority: 4, tags: ['warning'] }),
   'inventory.sync_stale': () => ({ title: 'Dua: inventory feed is late', message: 'No successful inventory sync for over 3 hours.', priority: 4, tags: ['warning'] }),

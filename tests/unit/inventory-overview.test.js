@@ -211,3 +211,40 @@ describe('overview', () => {
     expect(el.querySelector('#inv-status').textContent).toContain('No products yet');
   });
 });
+
+describe('leaving the page', () => {
+  const spyOnDocument = () => ({
+    added: vi.spyOn(document, 'addEventListener'),
+    removed: vi.spyOn(document, 'removeEventListener'),
+  });
+  const handlerOf = (spy) => spy.mock.calls.filter((c) => c[0] === 'visibilitychange').at(-1)?.[1];
+
+  it('the product list hands the shell a clean-up that stops its refresh-on-return listener at once', async () => {
+    const { added, removed } = spyOnDocument();
+    const { mount } = await import('../../js/modules/inventory/ui/overview.js');
+    const el = document.createElement('div');
+    document.body.append(el);
+    const leave = await mount(el, { ctx: OWNER, route: {}, modules: [] });
+    expect(typeof leave).toBe('function');
+    const handler = handlerOf(added);
+    expect(handler).toBeTypeOf('function');
+    expect(removed.mock.calls.some((c) => c[1] === handler)).toBe(false); // still on the page
+    leave();
+    expect(removed).toHaveBeenCalledWith('visibilitychange', handler);
+    added.mockRestore();
+    removed.mockRestore();
+  });
+  it('the shared report frame (Reorder, Health, Ledger, Excess) does the same', async () => {
+    const { added, removed } = spyOnDocument();
+    const { openReport } = await import('../../js/modules/inventory/ui/frame.js');
+    const el = document.createElement('div');
+    document.body.append(el);
+    const leave = await openReport(el, OWNER, { title: 'Test report', build: async () => {} });
+    expect(typeof leave).toBe('function');
+    const handler = handlerOf(added);
+    leave();
+    expect(removed).toHaveBeenCalledWith('visibilitychange', handler);
+    added.mockRestore();
+    removed.mockRestore();
+  });
+});

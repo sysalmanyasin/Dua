@@ -4,7 +4,7 @@
 import { PALETTE, chartTheme, loadChartJs } from '../../../shared/chartjs.js';
 import { html, render } from '../../../shared/html.js';
 import { computeHealth, FLAGS, healthKpis, supplierBreakdown, topMovers } from '../domain/health.js';
-import { filterAndRank } from '../domain/search.js';
+import { filterAndRank } from '../../../shared/search.js';
 import { days, qty, rs } from './fmt.js';
 import { openReport } from './frame.js';
 
@@ -28,7 +28,7 @@ const FLAG_COLOR = {
 
 export async function mount(el, { ctx }) {
   let charts = [];
-  await openReport(el, ctx, {
+  return openReport(el, ctx, {
     title: 'Inventory Health',
     sub: 'Where the stock stands',
     build: async (body, api) => {

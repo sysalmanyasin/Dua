@@ -1,6 +1,6 @@
 // Display helpers for the Closing Book filters, the history tabs and the review list. Pure functions: every figure shown is one the database
 // stored (closing_results) or one that was typed; nothing is added up or worked out here.
-import { money, shortDate } from '../../../shared/format.js';
+import { addDays, money, shortDate } from '../../../shared/format.js';
 import { snapshotTitle } from './ledgers.js';
 
 const M = (v) => money(v, { decimals: true });
@@ -14,11 +14,6 @@ export const PRESETS = [
   { id: 'days15', label: 'Last 15 days', days: 15 },
 ];
 
-const addDays = (iso, n) => {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 /** The date range to ask the database for. `today` is 'YYYY-MM-DD'. A 3-day range is today and the two days before it. */
 export function rangeFor(id, today) {
   const days = PRESETS.find((p) => p.id === id)?.days ?? 3;

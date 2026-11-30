@@ -5,7 +5,7 @@ import { html, render } from '../../../shared/html.js';
 import { createRefresher } from '../../../shared/refresh.js';
 import { money } from '../../../shared/format.js';
 import { myPayslips, myRecentClosings } from '../data/api.js';
-import { clockTime, freshness, timeAgo } from '../domain/ops.js';
+import { clockTime, freshness, timeAgo } from '../../../shared/ops.js';
 import { normaliseMyClosings, normalisePayslips } from '../domain/staff.js';
 
 const REFRESH_MS = 5 * 60_000;

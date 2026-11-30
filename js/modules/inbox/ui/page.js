@@ -4,7 +4,7 @@ import { html } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { ago, normaliseMessages, unreadOf, unreadText } from '../domain/inbox.js';
-import { mountScreen } from '../../tasks/ui/kit.js'; // the shared refresh, keep-what-is-typed and message handling
+import { mountScreen } from '../../../shared/screen.js'; // the shared refresh, keep-what-is-typed and message handling
 
 export async function mount(el) {
   mountScreen(el, {

@@ -103,7 +103,7 @@ export async function openReport(el, ctx, { label = 'Inventory', title, sub, nee
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-act="refresh"]')) refresh();
   });
-  refreshOnReturn(ctx, {
+  const stopReturn = refreshOnReturn(ctx, {
     alive: () => el.isConnected,
     onUpdated: async () => {
       await readLocal();
@@ -113,4 +113,5 @@ export async function openReport(el, ctx, { label = 'Inventory', title, sub, nee
   });
   await build(el.querySelector('#inv-body'), api);
   await refresh();
+  return stopReturn; // the page returns this to the shell, which calls it when the person leaves
 }

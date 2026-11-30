@@ -202,6 +202,16 @@ final class AttendanceStore {
         }
     }
 
+    // ───── the quiet foreground service ─────
+
+    long keepAliveFailedAt() {
+        return prefs == null ? 0L : prefs.getLong("keepalive_failed_at", 0L);
+    }
+
+    void setKeepAliveFailedAt(long at) {
+        if (prefs != null) prefs.edit().putLong("keepalive_failed_at", at).apply();
+    }
+
     // ───── journal: the last detections, newest first ─────
 
     /** What happened to an event: recorded, refused, ignored, cancelled, queued, dropped ... (type), for kind in/out, with the reason if any. */

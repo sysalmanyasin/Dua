@@ -26,5 +26,5 @@ select pg_temp.ok(not pg_temp.v('{"size":7}') and not pg_temp.v('{"size":100}') 
 select pg_temp.ok(not pg_temp.v('{"borders":{"middle":"thin"}}') and not pg_temp.v('{"borders":{"top":"dotted"}}') and not pg_temp.v('{"numfmt":{"type":"text"}}') and not pg_temp.v('{"numfmt":{"decimals":11}}') and not pg_temp.v('{"numfmt":{"pattern":"mm/dd"}}') and not pg_temp.v('{"numfmt":{"extra":1}}'), 'unknown sides, values and number format keys stay refused');
 -- the function is still internal and still the table constraint
 select pg_temp.ok(not has_function_privilege('authenticated', 'public.workspace_style_valid(jsonb)', 'execute') and not has_function_privilege('anon', 'public.workspace_style_valid(jsonb)', 'execute'), 'the validator is not callable from the browser');
-select pg_temp.ok(exists (select 1 from pg_proc where proname = 'workspace_style_valid' and 'search_path=public' = any (proconfig) and provolatile = 'i'), 'it is still immutable with a pinned search_path');
+select pg_temp.ok(exists (select 1 from pg_proc where proname = 'workspace_style_valid' and proconfig && array['search_path=public', 'search_path=public, pg_temp'] and provolatile = 'i'), 'it is still immutable with a pinned search_path');
 rollback;

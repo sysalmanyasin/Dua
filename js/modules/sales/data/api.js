@@ -1,6 +1,7 @@
 // The only file in this module that talks to Supabase. Reads follow the person's permissions (row-level security);
 // writes go through the sales_save_day database function.
 import { db } from '../../../core/supabase.js';
+import { one } from '../../../shared/query.js';
 
 const PAGE = 1000; // Supabase returns at most 1000 rows per request
 
@@ -13,12 +14,6 @@ async function fetchAll(makeQuery) {
     if (data.length < PAGE) return rows;
   }
 }
-const one = async (query) => {
-  const { data, error } = await query;
-  if (error) throw error;
-  return data;
-};
-
 export const listMethods = () =>
   one(db().from('payment_methods').select('code, label, section, sign, sort, show_in_entry').eq('active', true).order('sort'));
 
@@ -126,4 +121,12 @@ async function feed(name, date) {
 export async function autofillSources(date) {
   const [c, k] = await Promise.all([feed('closing_day_feed', date), feed('candela_day_feed', date)]);
   return { closing: c.data, candela: k.data, closingError: c.error, candelaError: k.error };
+}
+
+// Read only for people with sales.view_history. The view is security_invoker and keeps the
+// same row-level permission boundary as the Sales Dashboard, including monthly-only history.
+export async function lifetimeSalesMonths() {
+  const { data, error } = await db().from('v_monthly_full').select('month, days, total').gte('month', '2020-04-01').order('month');
+  if (error) throw error;
+  return data ?? [];
 }

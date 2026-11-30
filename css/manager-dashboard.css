@@ -33,8 +33,8 @@
   align-items: stretch;
 }
 .md-ledger-card {
-  --ledger-accent: #168b79;
-  --ledger-bg: #f5fcfa;
+  --ledger-accent: var(--primary);
+  --ledger-bg: var(--primary-soft);
   min-width: 0;
   padding: 12px;
   border: 1.5px solid var(--ledger-accent);
@@ -43,20 +43,24 @@
   color: var(--text);
 }
 .md-staff {
-  --ledger-accent: #168b79;
-  --ledger-bg: #f4fbfa;
+  --ledger-accent: var(--primary);
+  --ledger-on-accent: var(--primary-text);
+  --ledger-bg: var(--primary-soft);
 }
 .md-jazz {
-  --ledger-accent: #218d62;
-  --ledger-bg: #f5fbf7;
+  --ledger-accent: var(--ok);
+  --ledger-on-accent: var(--primary-text);
+  --ledger-bg: color-mix(in srgb, var(--ok) 8%, var(--surface));
 }
 .md-expense {
-  --ledger-accent: #b18a43;
-  --ledger-bg: #fffaf1;
+  --ledger-accent: #8a6418;
+  --ledger-on-accent: #fff;
+  --ledger-bg: color-mix(in srgb, #d9a441 10%, var(--surface));
 }
 .md-misc {
-  --ledger-accent: #9270b6;
-  --ledger-bg: #fcf9ff;
+  --ledger-accent: #6d5590;
+  --ledger-on-accent: #fff;
+  --ledger-bg: color-mix(in srgb, #9270b6 8%, var(--surface));
 }
 .md-ledger-head {
   display: flex;
@@ -99,7 +103,7 @@
   border: 1px solid var(--ledger-accent);
   border-radius: 7px;
   color: var(--ledger-accent);
-  background: #fff;
+  background: var(--surface);
   font-size: 0.88rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -161,8 +165,8 @@
   min-width: 0;
   min-height: 32px;
   padding: 0 6px;
-  background: #fff;
-  color: #1f2933;
+  background: var(--surface);
+  color: var(--text);
   font-size: 0.68rem;
 }
 .md-exp-presets {
@@ -175,8 +179,8 @@
   padding: 0 9px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: #fff;
-  color: #1f2933;
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
   font-size: 0.66rem;
   cursor: pointer;
@@ -184,7 +188,7 @@
 .md-chip.is-on {
   border-color: var(--ledger-accent);
   background: var(--ledger-accent);
-  color: #fff;
+  color: var(--ledger-on-accent, #fff);
 }
 .md-chip-reset {
   color: #b42318;
@@ -231,10 +235,10 @@
   font-variant-numeric: tabular-nums;
 }
 .md-pos {
-  color: #0f7b53;
+  color: var(--ok);
 }
 .md-neg {
-  color: #c62828;
+  color: var(--danger);
 }
 .md-entries {
   display: grid;
@@ -248,13 +252,13 @@
   gap: 8px;
   padding: 4px 6px;
   border-radius: 6px;
-  background: #fff;
-  color: #1f2933;
+  background: var(--surface);
+  color: var(--text);
   font-size: 0.64rem;
 }
 .md-entry small {
   display: block;
-  color: #5b6770;
+  color: var(--text-muted);
 }
 .md-entry b {
   flex: 0 0 auto;
@@ -297,7 +301,7 @@
   margin-top: 12px;
   padding: 13px 16px;
   border-radius: 12px;
-  background: linear-gradient(105deg, #101b2d, #087f70);
+  background: linear-gradient(105deg, var(--teal-950), var(--teal-700));
   color: #fff;
 }
 .md-total-band div {

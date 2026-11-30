@@ -337,4 +337,5 @@ export async function mount(el, { ctx } = {}) {
     void flush();
   };
   window.addEventListener('online', onOnline);
+  return () => window.removeEventListener('online', onOnline); // the shell calls this when the person leaves the page
 }

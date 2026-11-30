@@ -32,6 +32,10 @@
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_dua" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/dua_teal" />
 
+        <!-- Barcode scanning: Google's own scanner (ML Kit code scanner). This makes Google Play services download its module when Dua is
+             installed, so the first scan does not wait. The scanner screen is Google's, so Dua needs no camera permission for it. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+
         <receiver
             android:name=".TodayWidgetProvider"
             android:exported="false">
@@ -57,6 +61,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- A silent anchor while automatic attendance works (no location polling, no wake lock); see AttendanceKeepAliveService. -->
+        <service
+            android:name=".AttendanceKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -77,6 +87,9 @@
     <!-- Automatic attendance: arrival and departure are detected while Dua is closed. The person must choose "Allow all the time". -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- A quiet foreground service keeps Dua alive on phones that kill background apps. The location type is required from Android 14. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Android 13 and later ask before showing any notification. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

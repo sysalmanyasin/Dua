@@ -11,6 +11,7 @@ const FUNCTIONS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 //   cfg.counts(q)            -> number for `select(..., { count, head })` queries
 //   cfg.single[table](q)     -> { data, error } for maybeSingle()
 //   cfg.result['table:kind'] -> { data, error } for awaited insert/update/delete/select
+//   cfg.rpc[name](args)      -> { data, error } for db.rpc(name, args) (recorded in calls as { kind: 'rpc', name, args })
 export function fakeDb(cfg = {}) {
   const calls = [];
   const from = (table) => {
@@ -57,7 +58,12 @@ export function fakeDb(cfg = {}) {
     };
     return b;
   };
-  return { from, calls, auth: { admin: cfg.admin ?? {} } };
+  const rpc = (name, args) => {
+    calls.push({ table: null, kind: 'rpc', name, args });
+    const r = cfg.rpc?.[name];
+    return Promise.resolve(typeof r === 'function' ? r(args) : (r ?? { data: null, error: null }));
+  };
+  return { from, rpc, calls, auth: { admin: cfg.admin ?? {} } };
 }
 
 // Loads a function's index.ts with the given env and client fakes and returns its request handler.

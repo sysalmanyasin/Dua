@@ -9,13 +9,14 @@ const future = new Date(Date.now() + 86_400_000).toISOString();
 const past = new Date(Date.now() - 86_400_000).toISOString();
 
 async function setup({
-  userFails = 0,
-  ipFails = 0,
+  locked = false,
+  reserveError = null,
   profile = { user_id: 'u1', role_template: 'junior', disabled_at: null, expires_at: null },
   signIn,
 } = {}) {
   const db = fakeDb({
-    counts: (q) => (q.filters.username ? userFails : ipFails),
+    // The database does the counting under a lock (migration 1409); here it simply answers "reserved as attempt 101", "locked" or an error.
+    rpc: { login_attempt_reserve: () => (reserveError ? { data: null, error: reserveError } : { data: locked ? null : 101, error: null }) },
     single: { profiles: () => ({ data: profile, error: null }) },
   });
   const signInWithPassword = vi.fn(signIn ?? (async () => ({ data: { session: SESSION }, error: null })));
@@ -25,8 +26,9 @@ async function setup({
   });
   return { handler, db, signInWithPassword };
 }
-const attempts = (db) => db.calls.filter((c) => c.table === 'login_attempts');
-const inserted = (db) => attempts(db).find((c) => c.kind === 'insert');
+const rpcs = (db, name) => db.calls.filter((c) => c.kind === 'rpc' && c.name === name);
+// Nothing may write to login_attempts directly any more: every count goes through the two locked database functions.
+const directWrites = (db) => db.calls.filter((c) => c.table === 'login_attempts');
 
 describe('staff-login handler', () => {
   beforeEach(() => vi.resetModules());
@@ -42,13 +44,16 @@ describe('staff-login handler', () => {
   it('allows only the configured origin', async () => {
     const { handler } = await setup();
     const res = await handler(post(GOOD, { origin: 'https://evil.example' }));
-    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('null');
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull(); // not even the text "null"
+    const sandboxed = await handler(post(GOOD, { origin: 'null' }));
+    expect(sandboxed.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
   it.each([
     ['a bad username', { username: 'A!', pin: '4827' }],
     ['a short PIN', { username: 'ali.khan', pin: '482' }],
     ['a non-numeric PIN', { username: 'ali.khan', pin: 'abcd' }],
+    ['a 5-digit PIN', { username: 'ali.khan', pin: '48271' }],
     ['a PIN sent as a number', { username: 'ali.khan', pin: 4827 }],
     ['an empty body', {}],
   ])('rejects %s with the generic message and never signs in', async (_n, body) => {
@@ -57,7 +62,8 @@ describe('staff-login handler', () => {
     expect(res.status).toBe(400);
     expect((await res.json()).message).toBe('Invalid username or PIN.');
     expect(signInWithPassword).not.toHaveBeenCalled();
-    expect(attempts(db)).toHaveLength(0);
+    expect(rpcs(db, 'login_attempt_reserve')).toHaveLength(0);
+    expect(directWrites(db)).toHaveLength(0);
   });
 
   it('rejects a body that is not JSON', async () => {
@@ -65,28 +71,84 @@ describe('staff-login handler', () => {
     expect((await handler(post('not json'))).status).toBe(400);
   });
 
-  it('locks a username after 5 wrong PINs and does not even try the PIN', async () => {
-    const { handler, signInWithPassword } = await setup({ userFails: 5 });
+  it('refuses an oversized body before reading it all: 400, no attempt counted, no PIN tried', async () => {
+    const { handler, signInWithPassword, db } = await setup();
+    const res = await handler(post({ ...GOOD, pad: 'x'.repeat(40 * 1024) }));
+    expect(res.status).toBe(400);
+    expect(signInWithPassword).not.toHaveBeenCalled();
+    expect(rpcs(db, 'login_attempt_reserve')).toHaveLength(0);
+  });
+  it('still accepts a normal small body', async () => {
+    const { handler } = await setup();
+    expect((await handler(post(GOOD))).status).toBe(200);
+  });
+
+  it('an older 6-digit PIN still signs in (until the owner resets it), and its attempt is reserved and counted like any other', async () => {
+    const { handler, db, signInWithPassword } = await setup();
+    const res = await handler(post({ username: 'ali.khan', pin: '482719' }));
+    expect(res.status).toBe(200);
+    expect(rpcs(db, 'login_attempt_reserve')).toHaveLength(1);
+    expect(signInWithPassword.mock.calls[0][0].password).toBe('482719'); // legacy: stored as typed; retiring it is the separate A2 change
+  });
+
+  it('reserves the attempt BEFORE it tries the PIN, with the 5 / 30 / 60-minute limits', async () => {
+    const { handler, db, signInWithPassword } = await setup();
+    signInWithPassword.mockImplementationOnce(async () => {
+      expect(rpcs(db, 'login_attempt_reserve')).toHaveLength(1); // already counted when Auth is called
+      return { data: { session: SESSION }, error: null };
+    });
+    expect((await handler(post(GOOD))).status).toBe(200);
+    expect(rpcs(db, 'login_attempt_reserve')[0].args).toMatchObject({
+      p_username: 'ali.khan',
+      p_max_user: 5,
+      p_max_ip: 30,
+      p_window_min: 60,
+    });
+    expect(rpcs(db, 'login_attempt_reserve')[0].args.p_ip_hash).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it('answers 429 when the database says locked, and does not even try the PIN', async () => {
+    const { handler, signInWithPassword, db } = await setup({ locked: true });
     const res = await handler(post(GOOD));
     expect(res.status).toBe(429);
     expect((await res.json()).error).toBe('locked');
     expect(signInWithPassword).not.toHaveBeenCalled();
+    expect(rpcs(db, 'login_attempt_succeed')).toHaveLength(0);
   });
 
-  it('does not lock at 4 wrong PINs', async () => {
-    const { handler } = await setup({ userFails: 4 });
-    expect((await handler(post(GOOD))).status).toBe(200);
-  });
-
-  it('locks an address after 30 wrong attempts', async () => {
-    const { handler, signInWithPassword } = await setup({ ipFails: 30 });
-    expect((await handler(post(GOOD))).status).toBe(429);
+  it('fails closed when attempts cannot be counted: no PIN is tried', async () => {
+    const { handler, signInWithPassword } = await setup({ reserveError: { message: 'db down' } });
+    const res = await handler(post(GOOD));
+    expect(res.status).toBe(503);
+    expect(JSON.stringify(await res.json())).not.toContain('db down');
     expect(signInWithPassword).not.toHaveBeenCalled();
   });
 
-  it('does not lock an address at 29', async () => {
-    const { handler } = await setup({ ipFails: 29 });
-    expect((await handler(post(GOOD))).status).toBe(200);
+  it('a burst of parallel requests cannot outrun the limit (only 5 PINs are ever tried)', async () => {
+    let reserved = 0;
+    const db = fakeDb({
+      // Stands in for the database: reservations are serialised by its lock, so the 6th and later are refused.
+      rpc: {
+        login_attempt_reserve: async () => {
+          await new Promise((r) => setTimeout(r, 1)); // let the 40 requests interleave
+          reserved += 1;
+          return { data: reserved <= 5 ? reserved : null, error: null };
+        },
+      },
+      single: { profiles: () => ({ data: { user_id: 'u1', role_template: 'junior', disabled_at: null, expires_at: null }, error: null }) },
+    });
+    const signInWithPassword = vi.fn(async () => {
+      await new Promise((r) => setTimeout(r, 5)); // Auth is slow; this is the window the old code left open
+      return { data: { session: null }, error: { message: 'Invalid login' } };
+    });
+    const handler = await loadHandler('staff-login', {
+      env: ENV,
+      clients: { serviceClient: () => db, anonClient: () => ({ auth: { signInWithPassword } }) },
+    });
+    const answers = await Promise.all(Array.from({ length: 40 }, () => handler(post(GOOD))));
+    expect(signInWithPassword).toHaveBeenCalledTimes(5);
+    expect(answers.filter((r) => r.status === 401)).toHaveLength(5);
+    expect(answers.filter((r) => r.status === 429)).toHaveLength(35);
   });
 
   it.each([
@@ -94,13 +156,14 @@ describe('staff-login handler', () => {
     ['disabled', { user_id: 'u', role_template: 'junior', disabled_at: past, expires_at: null }],
     ['expired', { user_id: 'u', role_template: 'junior', disabled_at: null, expires_at: past }],
     ['an admin (admins sign in with email, MFA)', { user_id: 'u', role_template: 'admin', disabled_at: null, expires_at: null }],
-  ])('refuses %s accounts with the same generic answer and records a failure', async (_n, profile) => {
+  ])('refuses %s accounts with the same generic answer; the reserved attempt stays a failure', async (_n, profile) => {
     const { handler, signInWithPassword, db } = await setup({ profile });
     const res = await handler(post(GOOD));
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: 'invalid', message: 'Invalid username or PIN.' });
     expect(signInWithPassword).not.toHaveBeenCalled();
-    expect(inserted(db).payload).toMatchObject({ username: 'ali.khan', success: false });
+    expect(rpcs(db, 'login_attempt_reserve')).toHaveLength(1);
+    expect(rpcs(db, 'login_attempt_succeed')).toHaveLength(0);
   });
 
   it('a wrong PIN and an unknown user cannot be told apart by the response', async () => {
@@ -112,11 +175,12 @@ describe('staff-login handler', () => {
     expect(await a.json()).toEqual(await b.json());
   });
 
-  it('records a failed attempt on a wrong PIN and keeps no success row', async () => {
+  it('counts a wrong PIN as a failure (the reservation) and never marks a success', async () => {
     const { handler, db } = await setup({ signIn: async () => ({ data: { session: null }, error: { message: 'x' } }) });
     expect((await handler(post(GOOD))).status).toBe(401);
-    expect(inserted(db).payload.success).toBe(false);
-    expect(attempts(db).some((c) => c.kind === 'delete')).toBe(false);
+    expect(rpcs(db, 'login_attempt_reserve')).toHaveLength(1);
+    expect(rpcs(db, 'login_attempt_succeed')).toHaveLength(0);
+    expect(directWrites(db)).toHaveLength(0);
   });
 
   it('a still-valid expiry date does not block sign-in', async () => {
@@ -133,15 +197,8 @@ describe('staff-login handler', () => {
     expect(arg.email).toBe('ali.khan@staff.dua.invalid');
     expect(arg.password).toMatch(/^[0-9a-f]{64}$/);
     expect(arg.password).not.toContain('4827');
-    expect(inserted(db).payload.success).toBe(true);
-    const del = attempts(db).find((c) => c.kind === 'delete');
-    expect(del.filters).toEqual({ username: 'ali.khan', success: false });
-  });
-
-  it('an older 6-digit PIN is passed as typed', async () => {
-    const { handler, signInWithPassword } = await setup();
-    expect((await handler(post({ username: 'ali.khan', pin: '482719' }))).status).toBe(200);
-    expect(signInWithPassword.mock.calls[0][0].password).toBe('482719');
+    expect(rpcs(db, 'login_attempt_succeed')[0].args).toEqual({ p_id: 101, p_username: 'ali.khan' });
+    expect(directWrites(db)).toHaveLength(0);
   });
 
   it('normalises the username (case, spaces)', async () => {
@@ -152,7 +209,6 @@ describe('staff-login handler', () => {
 
   it('a missing or short PIN_PEPPER is a server error and returns no session', async () => {
     const db = fakeDb({
-      counts: () => 0,
       single: { profiles: () => ({ data: { user_id: 'u', role_template: 'junior', disabled_at: null, expires_at: null }, error: null }) },
     });
     const signIn = vi.fn();
@@ -164,6 +220,7 @@ describe('staff-login handler', () => {
     expect(res.status).toBe(500);
     expect(JSON.stringify(await res.json())).not.toMatch(/token|short/);
     expect(signIn).not.toHaveBeenCalled();
+    expect(rpcs(db, 'login_attempt_reserve')).toHaveLength(0); // a set-up problem must not use up anyone's attempts
   });
 
   it('never caches the answer and never echoes the PIN', async () => {

@@ -78,6 +78,21 @@ describe('sign-out wipe', () => {
 describe('refresh on return', () => {
   const flush = () => new Promise((r) => setTimeout(r, 15));
 
+  it('returns a function that removes the listener at once, even while its screen is still on show', async () => {
+    const { syncFor, refreshOnReturn } = await import('../../js/modules/inventory/data/local.js');
+    const ctx = { user_id: 'u1', permissions: ['inventory.search'] };
+    await syncFor(ctx);
+    const added = vi.spyOn(document, 'addEventListener');
+    const removed = vi.spyOn(document, 'removeEventListener');
+    const stop = refreshOnReturn(ctx, { alive: () => true, onUpdated: () => {} });
+    const handler = added.mock.calls.find((c) => c[0] === 'visibilitychange')[1];
+    expect(typeof stop).toBe('function');
+    stop();
+    expect(removed).toHaveBeenCalledWith('visibilitychange', handler);
+    added.mockRestore();
+    removed.mockRestore();
+  });
+
   it('refreshes a copy older than 15 minutes when the tab comes back, leaves a younger one alone, and stops once its screen is gone', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {

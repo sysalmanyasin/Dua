@@ -9,6 +9,7 @@ import { startStaffSections } from './staff.js';
 import { startMessages } from './messages.js';
 import { startTaskSections } from './tasks.js';
 import { buildAttention, buildKpis, buildStockCards, buildTiles, greeting, hourInPkt } from '../domain/cover.js';
+import { canQuickSearch } from '../domain/quickSearch.js';
 
 const arrow = (value) => (value === null ? '' : `${value >= 0 ? '▲' : '▼'} ${Math.abs(value).toFixed(1)}%`);
 const tone = (value) => (value > 0 ? 'pos' : value < 0 ? 'neg' : '');
@@ -185,6 +186,8 @@ export async function mount(el, { ctx, modules = [] }) {
     : '';
 
   const messages = showMessages ? html`<div id="home-messages"></div>` : '';
+  const showQuickSearch = canQuickSearch(perms); // inventory.search only; the search code is not even loaded for anyone else
+  const quickSearch = showQuickSearch ? html`<div id="home-quick-search"></div>` : '';
 
   const ownerBody = html`${priority}
     <div id="home-closing-summary"></div>
@@ -197,7 +200,7 @@ export async function mount(el, { ctx, modules = [] }) {
 
   render(
     el,
-    html`${head}
+    html`${head}${quickSearch}
     ${failed ? html`<p class="note note-error" role="status">Business figures could not be loaded. Your navigation is still available.</p>` : ''}
     ${showOps ? ownerBody : staffBody}`,
   );
@@ -211,6 +214,12 @@ export async function mount(el, { ctx, modules = [] }) {
       biHost: el.querySelector('#home-ops-bi'),
       activityHost: el.querySelector('#home-ops-activity'),
     });
+  }
+  if (showQuickSearch) {
+    // Loaded on demand and never allowed to break Home: the rest of the page is already drawn.
+    import('./quick-search.js')
+      .then(({ startQuickSearch }) => startQuickSearch({ host: el.querySelector('#home-quick-search'), ctx }))
+      .catch(() => {});
   }
   if (showMessages) startMessages({ host: el.querySelector('#home-messages'), perms });
   if (showMyTasks || showTeam) {
@@ -267,7 +276,7 @@ export async function mount(el, { ctx, modules = [] }) {
   // One Refresh for the whole page: it presses each section's own (hidden) refresh button.
   const refreshAll = () =>
     el
-      .querySelectorAll('[data-ops-refresh], [data-task-refresh], [data-msg-refresh], [data-staff-refresh]')
+      .querySelectorAll('[data-ops-refresh], [data-task-refresh], [data-msg-refresh], [data-staff-refresh], [data-qs-refresh]')
       .forEach((button) => button.click());
 
   el.addEventListener('click', (event) => {

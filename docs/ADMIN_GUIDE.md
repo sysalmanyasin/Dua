@@ -48,6 +48,7 @@ The live permission catalog contained **70 keys** on 21 November 2026 (last expl
 | `closing.review` | Review closings |
 | `closing.settings` | Change closing settings |
 | `closing.view_all` | View all closings |
+| `closing.view_audit_stock` | See the stock of the closing audit codes only (the Closing inventory audit card; opens no other product and no Inventory screen) |
 | `credit.view` | See credit balances |
 | `ebill.discount_override` | Give Emergency Billing discounts above the staff limit |
 | `ebill.export` | Export Emergency Billing reports (CSV, Excel, PDF) |

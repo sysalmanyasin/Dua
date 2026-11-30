@@ -209,6 +209,7 @@ public class DuaDevicePlugin extends Plugin {
         else if (store.hasKey() && store.queueSize() > 0) AttendanceEvents.flushLater(getContext());
         AttendanceGeofence.ensureWatchdog(getContext());
         AttendanceGeofence.register(getContext(), (ok, error) -> call.resolve(autoStatus()));
+        AttendanceKeepAliveService.sync(getContext()); // the quiet anchor follows the switch and the tracking problem
     }
 
     /** Sign-out, or the person lost the right: stop watching and forget everything. */
@@ -216,6 +217,7 @@ public class DuaDevicePlugin extends Plugin {
     public void stopAutoAttendance(PluginCall call) {
         AttendanceGeofence.unregister(getContext());
         AttendanceGeofence.cancelWatchdog(getContext());
+        AttendanceKeepAliveService.stop(getContext());
         AttendanceGeofence.clearProblemNotification(getContext());
         AttendanceEvents.cancelAll(getContext());
         new AttendanceStore(getContext()).clear();
@@ -296,8 +298,7 @@ public class DuaDevicePlugin extends Plugin {
             deviceId != null &&
             secret != null &&
             secret.matches("[0-9a-f]{64}") &&
-            endpoint != null &&
-            endpoint.matches("https://[a-z0-9-]+\\.supabase\\.co/functions/v1/widget-today");
+            AttendanceLogic.validWidgetEndpoint(endpoint);
         if (!valid) {
             call.reject("Invalid widget settings");
             return;

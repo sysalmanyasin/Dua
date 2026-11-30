@@ -71,6 +71,7 @@ describe('alerts', () => {
   });
   it('names kinds, and unknown ones plainly', () => {
     expect(alertLabel('backup.failed')).toBe('The daily backup failed');
+    expect(alertLabel('attendance.checked_in')).toBe('Someone arrived at work');
     expect(alertLabel('x.y')).toBe('Alert: x.y');
   });
 });

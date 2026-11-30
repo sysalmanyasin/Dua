@@ -13,6 +13,7 @@ import {
   plainText,
   sendFcm,
   signJwt,
+  tagFor,
 } from '../../supabase/functions/_shared/fcm.ts';
 import { messageFor } from '../../supabase/functions/_shared/ntfy.ts';
 import { parseWidgetRequest, sha256Hex } from '../../supabase/functions/_shared/widget.ts';
@@ -124,6 +125,7 @@ describe('message', () => {
     expect(hrefFor('attendance.tracking_off')).toBe('#/manager/attendance');
     expect(hrefFor('attendance.checkout_missed')).toBe('#/manager/attendance');
     expect(hrefFor('attendance.key_refused')).toBe('#/manager/attendance');
+    expect(hrefFor('attendance.checked_in')).toBe('#/manager/attendance');
     expect(hrefFor('closing.submitted')).toBe('#/home');
     expect(hrefFor('anything.else')).toBe('#/home');
   });
@@ -466,5 +468,39 @@ describe("attendance health report (the phone's own tracking state)", () => {
     ]) {
       expect(parseAttendanceHealth(bad)).toBeNull();
     }
+  });
+});
+
+describe('arrival alert (attendance.checked_in, migration 1408)', () => {
+  it('names the person and the Pakistan clock time, on the normal channel', () => {
+    const m = messageFor('attendance.checked_in', { name: 'Ayesha Khan', time: '09:02', date: '2026-11-29' });
+    expect(m.title).toBe('Dua: Ayesha Khan arrived 09:02');
+    expect(m.message).toBe('Ayesha Khan arrived at 09:02 (2026-11-29).');
+    expect(m.priority).toBe(3);
+    expect(channelFor(m.priority)).toBe('dua_alerts');
+  });
+  it('still reads well when the time or date is missing or malformed', () => {
+    expect(messageFor('attendance.checked_in', { name: 'Ali' }).message).toBe('Ali arrived.');
+    expect(messageFor('attendance.checked_in', { name: 'Ali', time: '25:99', date: 'soon' }).message).toBe('Ali arrived.');
+    expect(messageFor('attendance.checked_in', {}).title).toBe('Dua: Someone arrived');
+    expect(messageFor('attendance.checked_in', null).title).toBe('Dua: Someone arrived');
+  });
+  it('cleans a staff-typed name: control characters out, length capped, no markup interpreted', () => {
+    const m = messageFor('attendance.checked_in', { name: `Ali\n\u0007Raza ${'x'.repeat(200)}`, time: '09:02' });
+    expect([...m.title].some((c) => c.charCodeAt(0) < 32)).toBe(false);
+    expect(m.title.length).toBeLessThan(90);
+    expect([...m.message].some((c) => c.charCodeAt(0) < 32)).toBe(false);
+    expect(messageFor('attendance.checked_in', { name: '<b>Ali</b>', time: '09:02' }).markdown).toBeUndefined();
+  });
+  it('gives every arrival its own tag on the phone, and leaves other kinds as they were', () => {
+    expect(tagFor('attendance.checked_in', 'abc')).toBe('attendance.checked_in:abc');
+    expect(tagFor('attendance.checked_in')).toBe('attendance.checked_in');
+    expect(tagFor('backup.failed', 'abc')).toBe('backup.failed');
+    const push = messageFor('attendance.checked_in', { name: 'Ali', time: '09:02' });
+    expect(
+      buildFcmMessage('tok', push, 'attendance.checked_in', tagFor('attendance.checked_in', 'row1')).message.android.notification.tag,
+    ).toBe('attendance.checked_in:row1');
+    expect(buildFcmMessage('tok', push, 'attendance.checked_in').message.android.notification.tag).toBe('attendance.checked_in');
+    expect(buildFcmMessage('tok', messageFor('backup.failed', {}), 'backup.failed').message.android.notification.tag).toBe('backup.failed');
   });
 });

@@ -1,24 +1,8 @@
-// Small UI helpers for the Closing pages: toast, dialog, loading and error cards. Closing keeps its own copy so it
-// never imports from another module (MODULES section 3.1).
+// Small UI helpers for the Closing pages: toast (shared), dialog, loading and error cards. The toast lives in js/shared/toast.js
+// (promoted from four identical-in-purpose copies); the rest stays here so Closing never imports from another module (MODULES section 3.1).
 import { html, render } from '../../../shared/html.js';
 
-export function toast(message, kind = 'ok') {
-  let box = document.getElementById('toasts');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'toasts';
-    box.setAttribute('role', 'status');
-    box.setAttribute('aria-live', 'polite');
-    document.body.append(box);
-  }
-  const t = document.createElement('div');
-  t.className = `toast toast-${kind}`;
-  // an error is announced at once (assertive); an ordinary confirmation waits its turn (the box itself is polite)
-  if (kind === 'error') t.setAttribute('role', 'alert');
-  t.textContent = message;
-  box.append(t);
-  setTimeout(() => t.remove(), kind === 'error' ? 6000 : 3500);
-}
+export { toast } from '../../../shared/toast.js';
 
 export function openDialog(content, { label = 'Details' } = {}) {
   const dlg = document.createElement('dialog');

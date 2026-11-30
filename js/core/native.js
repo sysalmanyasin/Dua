@@ -1,9 +1,9 @@
 // The bridge between the web app and the Dua Android app (Capacitor). In an ordinary browser every function here does nothing.
 //
-// The app shell injects window.Capacitor into the live site. We use only two native plugins, and only through that object (the CSP forbids
+// The app shell injects window.Capacitor into the live site. We use only native plugins, and only through that object (the CSP forbids
 // loading anything else): Capacitor's PushNotifications (Firebase push) and our own DuaDevice (android/.../DuaDevicePlugin.java: install id,
 // location with Android's mock flag, the home-screen widget's saved secret, the automatic-attendance geofence). If the shell is an older APK without a plugin, that part is
-// skipped and the rest keeps working.
+// skipped and the rest keeps working. Google's barcode scanner (the ML Kit plugin) is used by the audit scanner through core/googleScan.js.
 import { getConfig } from './config.js';
 import { log } from './logger.js';
 import { db } from './supabase.js';
@@ -12,6 +12,12 @@ export const inApp = (g = globalThis) => Boolean(g.Capacitor?.isNativePlatform?.
 const plugin = (name, g = globalThis) => g.Capacitor?.Plugins?.[name] ?? null;
 const has = (ctx, key) => (ctx?.permissions?.has ? ctx.permissions.has(key) : (ctx?.permissions ?? []).includes(key));
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error('timed out')), ms))]);
+
+// Inside the app, a person who checks in by phone (and is not the owner) has no Sign out button: signing out wipes automatic attendance on
+// that phone, and staff switching it off by accident is what this prevents. The owner keeps it, and so does the web. A forced sign-out
+// (disabled account, expired session, signed-out screens) does not use this button and is not affected. To take a phone away from a
+// person the owner removes it in Manager > Attendance, or signs in on that phone.
+export const signOutHidden = (ctx, g = globalThis) => inApp(g) && has(ctx, 'attendance.check_in') && ctx?.role !== 'admin';
 
 // Only a hash route of this very site, never a link typed by anybody else.
 export const safeRoute = (href) => (typeof href === 'string' && /^#\/[a-z0-9/_-]*$/.test(href) ? href : null);

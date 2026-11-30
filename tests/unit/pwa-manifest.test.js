@@ -30,7 +30,7 @@ describe('web app manifest', () => {
     expect(manifest.start_url).toBe('./');
     expect(manifest.scope).toBe('./');
     expect(manifest.display).toBe('standalone');
-    expect(manifest.theme_color).toBe('#142b4a');
+    expect(manifest.theme_color).toBe('#073b40');
     expect(manifest.background_color).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
@@ -101,5 +101,29 @@ describe('index.html and the service worker', () => {
       expect(listed, icon.src).toContain(icon.src);
     }
     expect(listed).toEqual(computePrecache(ROOT));
+  });
+});
+
+describe('global teal theme', () => {
+  const tokens = read('css/tokens.css');
+
+  it('defines a centralized teal palette and keeps legacy blue tokens as aliases', () => {
+    expect(tokens).toContain('--primary: var(--teal-700)');
+    expect(tokens).toContain('--blue-700: var(--teal-700)');
+    expect(tokens).toContain('--navy-950: var(--teal-950)');
+    expect(tokens).toContain('--primary-soft: var(--teal-50)');
+  });
+
+  it('follows the operating-system colour scheme unless light mode is explicitly selected', () => {
+    expect(tokens).toContain('@media (prefers-color-scheme: dark)');
+    expect(tokens).toContain(":root:not([data-theme='light'])");
+    expect(tokens).toContain(":root[data-theme='dark']");
+  });
+
+  it('provides matching dark-mode semantic surfaces and accessible teal action colours', () => {
+    expect(tokens).toContain('--primary: #55c6c1');
+    expect(tokens).toContain('--primary-text: #062e33');
+    expect(tokens).toContain('--surface: #10272c');
+    expect(tokens).toContain('--focus: #75d9d2');
   });
 });

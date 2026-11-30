@@ -106,9 +106,14 @@ async function drain(): Promise<{ sent: number; failed: number }> {
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(req, 405, { error: 'POST only' });
-  const body = await readJson(req);
-  const action = body?.action;
   const given = req.headers.get('x-ops-secret') ?? '';
+  // Nothing is read from a caller who does not hold one of the two secrets: the body is only parsed after this check. (Which secret
+  // the ACTION needs is checked below, once the action is known.) With neither secret configured this is skipped, so the check
+  // below answers 500 "not configured" as before.
+  const known = ['NOTIFY_DRAIN_SECRET', 'OPS_REPORT_SECRET'].map((k) => Deno.env.get(k) ?? '').filter((v) => v !== '');
+  if (known.length > 0 && !known.some((v) => safeEqual(given, v))) return json(req, 401, { error: 'unauthorized' });
+  const body = await readJson(req, 64 * 1024); // the backup report carries a per-table manifest, so this one gets a larger cap
+  const action = body?.action;
   const need = action === 'drain' ? 'NOTIFY_DRAIN_SECRET' : action === 'enqueue' || action === 'backup_report' ? 'OPS_REPORT_SECRET' : null;
   if (!need) return json(req, 400, { error: 'unknown action' });
   const expected = Deno.env.get(need) ?? '';

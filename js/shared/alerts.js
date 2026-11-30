@@ -5,6 +5,7 @@ const TEXT = {
   'audit.compiled': 'An audit round was compiled',
   'audit.conflict': 'An audit has a conflict to settle',
   'audit.finalized': 'An audit round was made final',
+  'attendance.checked_in': 'Someone arrived at work',
   'attendance.rejected': 'A check-in attempt was refused',
   'attendance.tracking_off': 'A staff phone stopped tracking',
   'attendance.checkout_missed': 'A check-out is missing',

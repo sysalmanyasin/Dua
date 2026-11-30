@@ -229,7 +229,7 @@ textarea:disabled {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: linear-gradient(90deg, #101b2d, #0e3b44);
+  background: linear-gradient(90deg, var(--teal-950), var(--teal-800));
   color: #fff;
   height: 32px;
   display: flex;

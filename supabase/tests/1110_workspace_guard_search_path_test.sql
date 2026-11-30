@@ -6,7 +6,7 @@ begin if cond is not true then raise exception 'FAIL: %', msg; end if; raise not
 
 select pg_temp.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname in ('workspace_documents_guard', 'workspace_members_guard', 'workspace_folders_guard', 'workspace_note_revisions_guard')
-    and 'search_path=public' = any (coalesce(p.proconfig, array[]::text[]))) = 4, 'all four trigger guards pin search_path to public');
+    and coalesce(p.proconfig, array[]::text[]) && array['search_path=public', 'search_path=public, pg_temp']) = 4, 'all four trigger guards pin search_path to public');
 select pg_temp.ok((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname like 'workspace\_%'
     and not exists (select 1 from unnest(coalesce(p.proconfig, array[]::text[])) c where c like 'search_path=%')) = 0, 'every Workspace function pins its search_path, guards included');

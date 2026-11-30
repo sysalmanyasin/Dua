@@ -38,6 +38,7 @@ const api = {
   listMonthlyFull: vi.fn(async () => monthRows()),
   listDailyFull: vi.fn(async () => dayRows()),
   listTargets: vi.fn(async () => [{ month: '2026-11-01', target: '2000' }]),
+  lifetimeSalesMonths: vi.fn(async () => null),
   listClientTotals: vi.fn(async () => [
     { label: 'PSO', total: '500' },
     { label: 'LDA', total: '300' },

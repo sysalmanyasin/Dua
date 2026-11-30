@@ -106,12 +106,8 @@ export function workedText(minutes) {
   return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`;
 }
 
-// A business date (YYYY-MM-DD) moved by whole days. Calendar maths in UTC, so the phone's time zone never shifts the date.
-export function addDays(date, n) {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
+// A business date (YYYY-MM-DD) moved by whole days (calendar maths in UTC, in shared/format.js).
+export { addDays } from '../../../shared/format.js';
 
 // What the "Now" column and the staff list say about a day.
 export const dayState = (day) => (day.open ? 'Still in' : day.last_out ? 'Done' : '—');
@@ -177,6 +173,11 @@ const SHORT_REASON = {
   stale: 'too old to use',
   back_inside: 'you came back',
   bad_event: 'could not be sent',
+  // why the quiet "Dua is active" notice could not start (the geofence still works without it)
+  not_allowed: 'Android did not allow it in the background',
+  security: 'Android refused it',
+  no_type: 'this Android version needs a setting',
+  error: 'unknown problem',
 };
 
 const kindWord = (kind) => (kind === 'out' ? 'Check-out' : 'Check-in');
@@ -197,6 +198,7 @@ export function journalLabel(entry, stableSeconds = 120) {
   if (type === 'no_fix') return 'No GPS position, nothing sent';
   if (type === 'off') return 'Automatic recording is off';
   if (type === 'key_rejected') return 'This phone was not accepted';
+  if (type === 'keepalive_failed') return 'Could not show "Dua is active"';
   if (String(type ?? '').startsWith('error:')) return 'Location service problem';
   return 'Unknown';
 }
@@ -205,13 +207,17 @@ export function journalLabel(entry, stableSeconds = 120) {
 export function journalDetail(entry) {
   if (entry?.type === 'key_rejected') return 'open Dua again to fix it';
   if (entry?.type === 'off') return 'test mode: listed only';
+  if (entry?.type === 'keepalive_failed') return `${SHORT_REASON[entry?.reason] ?? SHORT_REASON.error}; attendance still works`;
   return SHORT_REASON[entry?.reason] ?? '';
 }
 
 // How the journal line is coloured: ok = recorded, warn = something to look at, plain = everything else.
 export function journalTone(entry) {
   if (entry?.type === 'recorded') return 'ok';
-  if (['refused', 'dropped', 'no_fix', 'key_rejected'].includes(entry?.type) || String(entry?.type ?? '').startsWith('error:'))
+  if (
+    ['refused', 'dropped', 'no_fix', 'key_rejected', 'keepalive_failed'].includes(entry?.type) ||
+    String(entry?.type ?? '').startsWith('error:')
+  )
     return 'warn';
   return 'plain';
 }
@@ -260,6 +266,15 @@ export function agoText(iso, nowMs = Date.now()) {
 // One person's phone in the "who is at work" list. tone: ok / warn / bad.
 export function phoneSummary(phone, nowMs = Date.now()) {
   if (!phone) return { tone: 'warn', text: 'No phone set up', note: 'Their phone is set up when they open the new Dua app.' };
+  // An iPhone never reports a tracking state (iOS does not tell Dua), so it is described by its setup and last activity, never as "quiet".
+  if (phone.platform === 'ios_shortcuts') {
+    const word =
+      { working: 'working', confirmed: 'set up, no activity yet', tested: 'tested, not confirmed', set_up: 'set up, not tested' }[
+        phone.setup
+      ] ?? 'set up';
+    const last = phone.last_event_at ? `Last activity ${agoText(phone.last_event_at, nowMs)}` : 'No activity yet';
+    return { tone: phone.setup === 'working' ? 'ok' : 'warn', text: `iPhone · ${word}`, note: last };
+  }
   if (!phone.state)
     return { tone: 'warn', text: 'No report from this phone yet', note: 'It reports after the new Dua app has been installed and opened.' };
   const when = phone.reported_at ? `Last report ${agoText(phone.reported_at, nowMs)}` : '';

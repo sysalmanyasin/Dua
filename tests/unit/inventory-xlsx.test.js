@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { crc32 as nodeCrc32 } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { colName, crc32, sheetName, toXlsx, xmlText, zipStore } from '../../js/modules/inventory/domain/xlsx.js';
+import { colName, crc32, sheetName, toXlsx, xmlText, zipStore } from '../../js/shared/xlsx.js';
 
 // A tiny reader for stored (uncompressed) zips, written separately from the writer so the two check each other.
 function readZip(bytes) {

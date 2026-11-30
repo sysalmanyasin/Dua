@@ -81,6 +81,18 @@ public class AttendanceLogicTest {
         assertFalse(AttendanceLogic.validEndpoint("https://sdsynzsflubdxnelgthh.supabase.co.evil.com/functions/v1/attendance-event"));
         assertFalse(AttendanceLogic.validEndpoint("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/widget-today"));
         assertFalse(AttendanceLogic.validEndpoint("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-event?x=1"));
+        // Another project on supabase.co is NOT ours, even though the shape of the address is right.
+        assertFalse(AttendanceLogic.validEndpoint("https://attackerprojectref.supabase.co/functions/v1/attendance-event"));
+        assertFalse(AttendanceLogic.validEndpoint("https://sdsynzsflubdxnelgthh.supabase.co@attackerprojectref.supabase.co/functions/v1/attendance-event"));
+        assertFalse(AttendanceLogic.validEndpoint("https://xsdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-event"));
+        assertNull(AttendanceLogic.healthEndpoint("https://attackerprojectref.supabase.co/functions/v1/attendance-event"));
+        assertNull(AttendanceLogic.healthEndpoint(null));
+        // The widget address follows the same rule.
+        assertTrue(AttendanceLogic.validWidgetEndpoint("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/widget-today"));
+        assertFalse(AttendanceLogic.validWidgetEndpoint("https://attackerprojectref.supabase.co/functions/v1/widget-today"));
+        assertFalse(AttendanceLogic.validWidgetEndpoint("http://sdsynzsflubdxnelgthh.supabase.co/functions/v1/widget-today"));
+        assertFalse(AttendanceLogic.validWidgetEndpoint("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-event"));
+        assertFalse(AttendanceLogic.validWidgetEndpoint(null));
         assertFalse(AttendanceLogic.validEndpoint(null));
     }
 
@@ -146,12 +158,12 @@ public class AttendanceLogicTest {
 
     @Test
     public void theHealthReportGoesOnlyToOurOwnSiblingFunction() {
-        String events = "https://abcdefghijkl.supabase.co/functions/v1/attendance-event";
-        assertEquals("https://abcdefghijkl.supabase.co/functions/v1/attendance-health", AttendanceLogic.healthEndpoint(events));
+        String events = "https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-event";
+        assertEquals("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-health", AttendanceLogic.healthEndpoint(events));
         assertNull(AttendanceLogic.healthEndpoint(null));
         assertNull(AttendanceLogic.healthEndpoint("https://evil.example.com/functions/v1/attendance-event"));
-        assertNull(AttendanceLogic.healthEndpoint("http://abcdefghijkl.supabase.co/functions/v1/attendance-event"));
-        assertNull(AttendanceLogic.healthEndpoint("https://abcdefghijkl.supabase.co/functions/v1/attendance-health"));
+        assertNull(AttendanceLogic.healthEndpoint("http://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-event"));
+        assertNull(AttendanceLogic.healthEndpoint("https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/attendance-health"));
     }
 
     @Test
@@ -174,5 +186,40 @@ public class AttendanceLogicTest {
             for (String s : server) known |= s.equals(state);
             assertTrue(state, known);
         }
+    }
+
+    @Test
+    public void theQuietAnchorRunsOnlyWhileTrackingIsReallyWorking() {
+        assertTrue(AttendanceLogic.keepAliveWanted(true, true, null));
+        assertFalse(AttendanceLogic.keepAliveWanted(false, true, null));
+        assertFalse(AttendanceLogic.keepAliveWanted(true, false, null));
+        assertFalse(AttendanceLogic.keepAliveWanted(true, true, "location_off"));
+        assertFalse(AttendanceLogic.keepAliveWanted(false, false, "no_background_location"));
+    }
+
+    // Stand-ins named like the Android classes that only exist on newer versions (matched by class name, so the real ones are not needed).
+    private static class ForegroundServiceStartNotAllowedException extends IllegalStateException {}
+
+    private static class InvalidForegroundServiceTypeException extends IllegalArgumentException {}
+
+    private static class MissingForegroundServiceTypeException extends IllegalArgumentException {}
+
+    @Test
+    public void aRefusedStartIsNamedInOneWord() {
+        assertEquals("not_allowed", AttendanceLogic.keepAliveFailure(new ForegroundServiceStartNotAllowedException()));
+        assertEquals("no_type", AttendanceLogic.keepAliveFailure(new MissingForegroundServiceTypeException()));
+        assertEquals("no_type", AttendanceLogic.keepAliveFailure(new InvalidForegroundServiceTypeException()));
+        assertEquals("security", AttendanceLogic.keepAliveFailure(new SecurityException("no permission")));
+        assertEquals("error", AttendanceLogic.keepAliveFailure(new RuntimeException("x")));
+        assertEquals("error", AttendanceLogic.keepAliveFailure(null));
+    }
+
+    @Test
+    public void aRepeatedRefusalIsJournaledOnlyOnceInAWhile() {
+        long now = 1_700_000_000_000L;
+        assertTrue(AttendanceLogic.shouldJournalKeepAliveFailure(0, now));
+        assertFalse(AttendanceLogic.shouldJournalKeepAliveFailure(now - 15 * 60 * 1000, now));
+        assertTrue(AttendanceLogic.shouldJournalKeepAliveFailure(now - AttendanceLogic.KEEPALIVE_JOURNAL_GAP_MS, now));
+        assertTrue(AttendanceLogic.shouldJournalKeepAliveFailure(now + 60_000, now)); // the clock moved back: do not stay silent forever
     }
 }

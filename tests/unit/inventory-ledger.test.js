@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { computeLedger, DEFAULT_WINDOW_DAYS, sumValue } from '../../js/modules/inventory/domain/ledger.js';
 import { joinProducts } from '../../js/modules/inventory/domain/join.js';
-import { notSoldStock } from '../../js/modules/inventory/domain/metrics.js';
-import { filterAndRank, score, SEARCH_FIELDS } from '../../js/modules/inventory/domain/search.js';
+import { computeCover } from '../../js/modules/inventory/domain/cover.js';
+import { filterAndRank, score, SEARCH_FIELDS } from '../../js/shared/search.js';
 import { daysSince, downRound, isPackValid } from '../../js/modules/inventory/domain/stockMath.js';
 
 // inventory-golden.json holds what the OLD app computes for 401 invented products (tests/fixtures/inventory-golden/make-golden.mjs
@@ -143,38 +143,30 @@ describe('"Stock not sold in N days" is one number, whole packs only (decision I
     ...over,
   });
 
-  it('equals the Never Sold list plus the Dead Stock list of the same window, for every window', () => {
-    for (const days of [0, 30, 60, 90, 365]) {
-      const h = notSoldStock(golden.rows, days, today);
-      const l = computeLedger(golden.rows, { today, neverSoldDays: days, deadDays: days });
-      expect(h.count).toBe(l.neverSold.length + l.deadStock.length);
-      expect(h.value).toBe(sumValue([...l.neverSold, ...l.deadStock]));
-      expect(h.neverSold.map((r) => r.code)).toEqual(l.neverSold.map((r) => r.code));
-      expect(h.deadStock.map((r) => r.code)).toEqual(l.deadStock.map((r) => r.code));
-    }
-  });
-
-  it('defaults to a 60-day window', () => {
-    expect(notSoldStock(golden.rows, undefined, today).count).toBe(notSoldStock(golden.rows, 60, today).count);
+  it('equals the Never Sold list plus the Dead Stock list of the same 60-day window (what the Home number is built from)', () => {
+    const c = computeCover(golden.rows, today).notSold;
+    const l = computeLedger(golden.rows, { today, neverSoldDays: 60, deadDays: 60 });
+    expect(c.count).toBe(l.neverSold.length + l.deadStock.length);
+    expect(Math.abs(c.value - sumValue([...l.neverSold, ...l.deadStock]))).toBeLessThan(0.5); // the ledger rounds to whole rupees
   });
 
   it('counts whole packs only: seven loose units of a pack of ten are worth nothing, nineteen are worth one pack', () => {
-    expect(notSoldStock([row({ qty: 7 })], 60, today)).toMatchObject({ count: 0, value: 0 });
-    expect(notSoldStock([row({ qty: 19 })], 60, today)).toMatchObject({ count: 1, value: 100 });
+    expect(computeCover([row({ qty: 7 })], today).notSold).toMatchObject({ count: 0, value: 0 });
+    expect(computeCover([row({ qty: 19 })], today).notSold).toMatchObject({ count: 1, value: 100 });
   });
 
   it('does not count a product received recently, even when its last sale is old', () => {
-    expect(notSoldStock([row({ sold: ago(300), received: ago(30) })], 60, today).count).toBe(0);
+    expect(computeCover([row({ sold: ago(300), received: ago(30) })], today).notSold.count).toBe(0);
   });
 
   it('does not count a product whose pack size cannot be trusted', () => {
-    expect(notSoldStock([row({ pack: 0 })], 60, today).count).toBe(0);
-    expect(notSoldStock([row({ packValid: false })], 60, today).count).toBe(0);
+    expect(computeCover([row({ pack: 0 })], today).notSold.count).toBe(0);
+    expect(computeCover([row({ packValid: false })], today).notSold.count).toBe(0);
   });
 
   it('does not count zero stock, and an empty list gives zero', () => {
-    expect(notSoldStock([row({ qty: 0 })], 60, today).count).toBe(0);
-    expect(notSoldStock([], 60, today)).toMatchObject({ count: 0, value: 0 });
+    expect(computeCover([row({ qty: 0 })], today).notSold.count).toBe(0);
+    expect(computeCover([], today).notSold).toMatchObject({ count: 0, value: 0 });
   });
 });
 

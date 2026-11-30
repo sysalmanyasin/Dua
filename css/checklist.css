@@ -58,7 +58,7 @@
 .cl-fill {
   height: 100%;
   width: 0;
-  background: linear-gradient(90deg, #123d25, var(--primary));
+  background: linear-gradient(90deg, var(--hero-from), var(--teal-800));
   transition: width 0.25s;
 }
 .cl-plabel {
@@ -327,7 +327,7 @@
   margin-top: var(--space-2);
   padding: 10px var(--space-4);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: #123d25;
+  background: var(--hero-from);
   color: #e8f1ea;
   font-size: 0.78rem;
   letter-spacing: 0.06em;
@@ -386,7 +386,7 @@
   max-width: 700px;
 }
 .rpt-banner {
-  background: #123d25;
+  background: var(--hero-from);
   color: #f3f6f2;
   padding: 18px;
   text-align: center;
@@ -430,7 +430,7 @@
   max-width: 100%;
 }
 .rpt-table th {
-  background: #2e7d65;
+  background: var(--teal-800);
   color: #fff;
   text-align: left;
   padding: 7px 8px;

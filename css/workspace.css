@@ -25,7 +25,7 @@
   user-select: text;
 }
 .ProseMirror-selectednode {
-  outline: 2px solid var(--blue-400);
+  outline: 2px solid var(--focus);
 }
 img.ProseMirror-separator {
   display: inline !important;
@@ -477,7 +477,7 @@ input.ws-title:focus {
   background: var(--surface-2);
 }
 .ws-edit-input:focus-visible {
-  outline: 2px solid var(--blue-400);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 /* An element hidden with the hidden attribute must stay hidden even though the classes below set display: flex. */
@@ -512,7 +512,7 @@ input.ws-title:focus {
   --grid-line: #d3dae3;
   --grid-head: #eef2f7;
   --grid-head-text: #52606d;
-  --grid-accent: #1d4ed8;
+  --grid-accent: var(--primary);
 }
 .ws-grid {
   position: relative;
@@ -525,7 +525,7 @@ input.ws-title:focus {
   overflow: hidden;
 }
 .ws-grid:focus-visible {
-  outline: 2px solid var(--blue-400);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 .ws-grid-scroll {
@@ -656,7 +656,7 @@ textarea.ws-incell[hidden] {
   user-select: none;
 }
 .ws-head.is-active {
-  background: #dbe7fb;
+  background: var(--primary-soft);
   color: var(--grid-accent);
 }
 .ws-sheet-tabs {

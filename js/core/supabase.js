@@ -14,24 +14,26 @@ export function db() {
   return client;
 }
 
-// Call a public Edge Function (login, request, claim). Returns {ok, status, body}.
-export async function callFunction(name, payload) {
+// POST JSON to an Edge Function. Returns {ok, status, body}. `offlineMessage` is what the screen shows when there is no connection.
+async function post(name, payload, extraHeaders, offlineMessage) {
   const cfg = getConfig();
   try {
     const res = await fetch(`${cfg.functionsUrl}/${name}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: cfg.publishableKey },
+      headers: { 'Content-Type': 'application/json', apikey: cfg.publishableKey, ...extraHeaders },
       body: JSON.stringify(payload),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok && !body?.message) body.message = adminFailureMessage(res.status) ?? undefined;
     return { ok: res.ok, status: res.status, body };
   } catch {
-    return { ok: false, status: 0, body: { message: 'No connection. Check your internet and try again.' } };
+    return { ok: false, status: 0, body: { message: offlineMessage } };
   }
 }
 
-// Same, for admin actions: sends the signed-in user's token.
+// Call a public Edge Function (login, request, claim). Returns {ok, status, body}.
+export const callFunction = (name, payload) => post(name, payload, {}, 'No connection. Check your internet and try again.');
+
 // The server answers 401/403 with a bare code and no sentence. Without this the screens fall back to a generic
 // "Could not ... Try again", which hides that the owner's sign-in has ended (a retry can never work).
 export function adminFailureMessage(status) {
@@ -40,23 +42,8 @@ export function adminFailureMessage(status) {
   return null;
 }
 
+// Same, for admin actions: sends the signed-in user's token.
 export async function callAdminFunction(name, payload) {
   const { data } = await db().auth.getSession();
-  const cfg = getConfig();
-  try {
-    const res = await fetch(`${cfg.functionsUrl}/${name}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: cfg.publishableKey,
-        Authorization: `Bearer ${data.session?.access_token ?? ''}`,
-      },
-      body: JSON.stringify(payload),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok && !body?.message) body.message = adminFailureMessage(res.status) ?? undefined;
-    return { ok: res.ok, status: res.status, body };
-  } catch {
-    return { ok: false, status: 0, body: { message: 'No connection.' } };
-  }
+  return post(name, payload, { Authorization: `Bearer ${data.session?.access_token ?? ''}` }, 'No connection.');
 }

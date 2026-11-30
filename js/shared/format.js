@@ -33,6 +33,14 @@ export function todayPkt(now = new Date()) {
   return p;
 }
 
+// A calendar date (YYYY-MM-DD) moved by whole days. The arithmetic is done in UTC on the date alone, so the phone's time zone
+// can never shift the result.
+export function addDays(iso, n) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 // Parses what a person types into a number field: "1,234", " 12 500.5", "-300". Returns null for blank, NaN for junk.
 export function parseAmount(text) {
   const t = String(text ?? '')

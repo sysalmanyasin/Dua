@@ -1,9 +1,9 @@
 // Shared screen controller for Task Master pages: loads through the shared refresher (60 s, on return, when back online), keeps
 // what a person is typing when the list refreshes, runs one action at a time, and reports the real outcome in plain words.
-import { html, render } from '../../../shared/html.js';
-import { createRefresher } from '../../../shared/refresh.js';
-import { freshness } from '../../home/domain/ops.js';
-import { friendlyError } from '../domain/tasks.js';
+import { html, render } from './html.js';
+import { createRefresher } from './refresh.js';
+import { freshness } from './ops.js';
+import { friendlyError } from './errors.js';
 
 const REFRESH_MS = 60_000;
 
