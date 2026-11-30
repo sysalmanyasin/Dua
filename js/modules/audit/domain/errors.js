@@ -88,6 +88,12 @@ export const MESSAGES = {
   barcode_decision_invalid: 'Choose keep, give to the other product, or switch off.',
   product_no_code: 'That product has no code in stock, so a barcode cannot be linked to it.',
   same_product: 'That barcode already belongs to this product.',
+  recount_individual_only: 'A recount can only be made from an Individual audit.',
+  assignee_busy: 'That person already has an Individual Audit open. They have to submit it first.',
+  round_has_followups: 'This round has follow-up rounds (such as 1A). Tick “Also delete its follow-up rounds” to remove them together.',
+  round_in_final: 'Another round’s final snapshot uses this round, so it cannot be deleted.',
+  renumber_blocked:
+    'A later round is final, so the round numbers cannot move. Untick “Renumber the rounds after it” to delete without renumbering.',
   version_conflict: 'Someone else changed this. Reload and try again.',
 };
 

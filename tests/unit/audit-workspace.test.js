@@ -6,6 +6,8 @@ vi.mock('../../js/modules/audit/data/api.js', () => ({
   engagementOverview: vi.fn(),
   compileOverview: vi.fn(),
   compiledRows: vi.fn(),
+  compiledRowsAll: vi.fn(async () => []),
+  listPeopleForAudit: vi.fn(async () => []),
   compileRound: vi.fn(async () => ({})),
   forceSubmit: vi.fn(async () => ({})),
   reopenAssignment: vi.fn(async () => ({})),
