@@ -175,6 +175,28 @@ describe('how a style is drawn', () => {
     });
   });
 
+  it('draws italic, underline, strikethrough and the library fonts (1113)', () => {
+    expect(cellCss({ italic: true }).css.fontStyle).toBe('italic');
+    expect(cellCss({ italic: false }).css.fontStyle).toBeUndefined();
+    expect(cellCss({ underline: true }).css.textDecoration).toBe('underline');
+    expect(cellCss({ strike: true }).css.textDecoration).toBe('line-through');
+    expect(cellCss({ underline: true, strike: true }).css.textDecoration).toBe('underline line-through');
+    expect(cellCss({ font: 'carlito' }).css.fontFamily).toBe("'Carlito', Calibri, sans-serif");
+    expect(cellCss({ font: 'naskh' }).css.fontFamily).toContain('Noto Naskh Arabic');
+    expect(cellCss({ font: 'arial' }).css.fontFamily).toBeUndefined(); // a font that is not in the library is not drawn
+  });
+
+  it('reports a wrapped cell, so the grid can let its text break', () => {
+    const sheet = {
+      cells: new Map([['1:1', { r: 1, c: 1, value: 'long text', formula: null, style_id: 1 }]]),
+      styles: new Map([[1, { wrap: true }]]),
+    };
+    expect(describeCell(sheet, 1, 1).wrap).toBe(true);
+    sheet.styles.set(1, { weight: 'bold' });
+    expect(describeCell(sheet, 1, 1).wrap).toBe(false);
+    expect(describeCell(sheet, 5, 5).wrap).toBe(false);
+  });
+
   it('aligns by kind unless the style says otherwise', () => {
     expect(cellCss({}, 'number').css.justifyContent).toBe('flex-end');
     expect(cellCss({}, 'boolean').css.justifyContent).toBe('center');

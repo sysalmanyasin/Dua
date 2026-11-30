@@ -621,6 +621,13 @@ textarea.ws-incell[hidden] {
   font-size: 0.85rem;
   line-height: 1.2;
 }
+/* a wrapped cell: the text breaks over several lines inside the cell (the row height is set by the person, as in a spreadsheet) */
+.ws-cell.is-wrap .ws-cell-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.25;
+}
 .ws-cell-text {
   min-width: 0;
   max-width: 100%;
@@ -631,6 +638,10 @@ textarea.ws-incell[hidden] {
 .ws-cell.is-formula .ws-cell-text {
   font-style: italic;
   color: #52606d;
+}
+/* a range: a tint laid over the cells (an inset shadow, so a fill colour the author chose still shows through) */
+.ws-cell.is-in-range {
+  box-shadow: inset 0 0 0 1000px rgba(29, 78, 216, 0.14);
 }
 .ws-cell.is-selected {
   outline: 2px solid var(--grid-accent);
@@ -725,4 +736,222 @@ textarea.ws-incell[hidden] {
   margin: 0;
   font-size: 0.8rem;
   color: var(--text-muted);
+}
+
+/* ───────── the toolbar above the grid ───────── */
+.ws-toolbar-host {
+  margin-bottom: var(--space-2);
+}
+.ws-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  overflow-x: auto; /* one row; on a phone it scrolls sideways */
+  white-space: nowrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  scrollbar-width: thin;
+}
+.ws-toolbar.is-disabled {
+  opacity: 0.75;
+}
+.ws-tb-group {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  padding-right: var(--space-2);
+  border-right: 1px solid var(--border);
+}
+.ws-tb-group:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+.ws-tb-btn,
+.ws-toolbar select.ws-tb-select {
+  box-sizing: border-box;
+  min-height: 40px;
+  height: 40px;
+  min-width: 40px;
+  margin: 0;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.ws-tb-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.ws-tb-btn:hover:not(:disabled),
+.ws-toolbar select.ws-tb-select:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+.ws-tb-btn:focus-visible,
+.ws-toolbar select.ws-tb-select:focus-visible {
+  outline: 2px solid var(--grid-accent);
+  outline-offset: -2px;
+}
+.ws-tb-btn[aria-pressed='true'] {
+  background: rgba(29, 78, 216, 0.16);
+  border-color: var(--grid-accent);
+}
+.ws-tb-btn:disabled,
+.ws-toolbar select.ws-tb-select:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.ws-tb-bold {
+  font-weight: 800;
+}
+.ws-tb-wide {
+  min-width: 52px;
+  font-size: 0.8rem;
+}
+/* the page-wide select rule gives a 100% width and a 44px minimum: the toolbar's lists are as wide as their words */
+.ws-toolbar select.ws-tb-select {
+  width: auto;
+  padding-right: 4px;
+}
+.ws-toolbar select.ws-tb-size {
+  width: 4.6rem;
+}
+.ws-toolbar select.ws-tb-format {
+  width: 11rem;
+}
+.ws-tb-glyph {
+  font-weight: 700;
+  line-height: 1;
+}
+.ws-tb-swatch {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 5px;
+  height: 4px;
+  border-radius: 1px;
+  background: currentColor;
+  outline: 1px solid var(--border);
+}
+
+/* popup menus (fixed, so the scrolling toolbar cannot clip them) */
+.ws-menu {
+  position: fixed;
+  z-index: 80;
+  min-width: 12rem;
+  max-width: calc(100vw - 8px);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--space-1);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.ws-menu-wide {
+  min-width: 15rem;
+}
+.ws-menu-item {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 var(--space-3);
+  text-align: left;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ws-menu-item:hover:not(:disabled),
+.ws-menu-item:focus-visible {
+  background: var(--surface-2);
+  outline: none;
+}
+.ws-menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ws-menu-heading {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+.ws-menu-custom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ws-menu-custom input[type='color'] {
+  width: 44px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0;
+}
+.ws-palette {
+  display: grid;
+  grid-template-columns: repeat(8, 28px);
+  gap: 4px;
+  padding: var(--space-2);
+}
+.ws-swatch {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.ws-swatch:hover,
+.ws-swatch:focus-visible {
+  outline: 2px solid var(--grid-accent);
+  outline-offset: 1px;
+}
+.ws-tb-italic .ws-tb-text {
+  font-style: italic;
+  font-weight: 600;
+}
+.ws-tb-underline .ws-tb-text {
+  text-decoration: underline;
+  font-weight: 600;
+}
+.ws-tb-strike .ws-tb-text {
+  text-decoration: line-through;
+  font-weight: 600;
+}
+.ws-toolbar select.ws-tb-family {
+  width: 9.5rem;
+}
+/* on a wide screen the toolbar wraps onto a second row instead of scrolling sideways */
+@media (min-width: 900px) {
+  .ws-toolbar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: var(--space-1);
+  }
+  .ws-tb-group:last-child {
+    border-right: 0;
+  }
+}
+.ws-tb-wide .ws-tb-text {
+  white-space: nowrap;
 }

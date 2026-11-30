@@ -1,0 +1,51 @@
+// The 1113 controls in a real Chromium: fonts from the library, italic/underline/strike, wrap, freeze panes while scrolling.
+const { chromium } = require('playwright'); const { spawn } = require('node:child_process');
+(async () => {
+  const srv = spawn('node', [__dirname + '/server.mjs'], { stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
+  const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-gpu'] });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await ctx.newPage(); await page.goto('http://localhost:8765/'); await page.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
+  const out = {};
+  const cell = (r, c) => page.locator(`.ws-cell[data-row="${r}"][data-col="${c}"]`);
+  const css = (r, c, p) => cell(r, c).evaluate((n, k) => getComputedStyle(n)[k], p);
+  const tb = (n) => page.locator(`.ws-toolbar [aria-label="${n}"]`);
+  const box = (sel) => page.evaluate((s) => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }, sel);
+  const wait = (ms = 800) => page.waitForTimeout(ms);
+  out.toolbar = { box: await box('.ws-toolbar'), scrolls: await page.evaluate(() => { const n = document.querySelector('.ws-toolbar'); return { sw: n.scrollWidth, cw: n.clientWidth }; }), count: await page.locator('.ws-toolbar button, .ws-toolbar select').count() };
+  await page.screenshot({ path: '/tmp/shots/50-toolbar-full.png' });
+  // fonts: every library font is applied and really loaded
+  const fonts = { inter: 'Inter', carlito: 'Carlito', caladea: 'Caladea', cousine: 'Cousine', 'plex-mono': 'IBM Plex Mono', 'comic-neue': 'Comic Neue', naskh: 'Noto Naskh Arabic' };
+  out.fonts = {};
+  let row = 1;
+  for (const [key, fam] of Object.entries(fonts)) {
+    await cell(row, 0).click(); await tb('Font').selectOption(key); await wait(500);
+    const used = await css(row, 0, 'fontFamily');
+    const loaded = await page.evaluate(async (f) => { await document.fonts.load(`16px "${f}"`); return document.fonts.check(`16px "${f}"`) && [...document.fonts].some((x) => x.family.replace(/['"]/g, '') === f && x.status === 'loaded'); }, fam);
+    out.fonts[key] = { used: used.slice(0, 40), loaded };
+    row += 1;
+  }
+  await page.screenshot({ path: '/tmp/shots/51-fonts.png' });
+  // italic, underline, strike on one cell
+  await cell(10, 0).click(); for (const n of ['Italic', 'Underline', 'Strikethrough']) { await tb(n).click(); await wait(500); }
+  out.decor = { style: await css(10, 0, 'fontStyle'), deco: await css(10, 0, 'textDecorationLine') };
+  // wrap: long text in a tall row
+  await cell(12, 1).click(); await page.keyboard.type('This is a long note that needs several lines to be read in full inside one cell'); await page.keyboard.press('Enter'); await wait(600);
+  await cell(12, 1).click(); await tb('Wrap text').click(); await wait(500);
+  await tb('Row height and column width').click(); await page.locator('.ws-menu-item', { hasText: 'Row height' }).click(); await page.locator('.ws-backdrop .ws-panel input').fill('90'); await page.keyboard.press('Enter'); await wait(900);
+  out.wrap = { whiteSpace: await cell(12, 1).locator('.ws-cell-text').evaluate((n) => getComputedStyle(n).whiteSpace), height: (await box('.ws-cell[data-row="12"][data-col="1"]')).h, textHeight: (await box('.ws-cell[data-row="12"][data-col="1"] .ws-cell-text')).h };
+  await page.screenshot({ path: '/tmp/shots/52-wrap.png' });
+  // freeze: top row and first column, then scroll both ways: the frozen ones must not move
+  await cell(5, 3).click(); await tb('Freeze panes').click(); await page.locator('.ws-menu-item', { hasText: 'top row' }).click(); await wait(700);
+  await tb('Freeze panes').click(); await page.locator('.ws-menu-item', { hasText: 'first column' }).click(); await wait(900);
+  out.freeze = { menuHeading: null };
+  const before = { head: await box('.ws-head-col[data-col="0"]'), a1: await box('.ws-cell[data-row="0"][data-col="2"]'), a: await box('.ws-cell[data-row="3"][data-col="0"]') };
+  await page.locator('.ws-grid-scroll').evaluate((n) => { n.scrollTop = 600; n.scrollLeft = 400; }); await wait(500);
+  const after = { head: await box('.ws-head-col[data-col="0"]'), topRowCell: await box('.ws-cell[data-row="0"][data-col="2"]'), firstColCell: await page.evaluate(() => { const c = [...document.querySelectorAll('.ws-cell[data-col="0"]')].map((n) => n.getBoundingClientRect()).filter((r) => r.y > 150)[0]; return c ? { x: Math.round(c.x), w: Math.round(c.width) } : null; }) };
+  out.freeze.frozenTopRowStaysY = before.a1 && after.topRowCell ? before.a1.y === after.topRowCell.y : 'cell not drawn after scroll';
+  out.freeze.firstColStaysX = before.a.x === (after.firstColCell && after.firstColCell.x);
+  out.freeze.scrolled = await page.evaluate(() => ({ top: document.querySelector('.ws-grid-scroll').scrollTop, left: document.querySelector('.ws-grid-scroll').scrollLeft }));
+  await page.screenshot({ path: '/tmp/shots/53-frozen.png' });
+  out.errors = await page.evaluate(() => window.__errors);
+  console.log(JSON.stringify(out, null, 1));
+  await browser.close(); srv.kill();
+})().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

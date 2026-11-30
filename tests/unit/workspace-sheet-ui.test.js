@@ -366,7 +366,8 @@ describe('the grid view', () => {
   it('sets the ARIA grid size and stops drawing after destroy', () => {
     const { grid } = gridFor(findSheet(makeWorkbook(), S1));
     expect(host.getAttribute('role')).toBe('grid');
-    expect(host.getAttribute('aria-readonly')).toBe('true');
+    expect(host.getAttribute('aria-readonly')).toBeNull(); // cells can be edited now
+    expect(host.getAttribute('aria-multiselectable')).toBe('true');
     expect(host.getAttribute('aria-rowcount')).toBe('101');
     expect(host.getAttribute('aria-colcount')).toBe('27');
     expect(at(host, 0, 0).getAttribute('role')).toBe('gridcell');

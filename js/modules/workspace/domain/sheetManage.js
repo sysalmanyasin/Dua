@@ -75,6 +75,17 @@ export function sheetReason(reason) {
   return hit ? hit[1] : 'The change was not accepted.';
 }
 
+// What a conflict answer means, in words. `conflicts` is the list the database returns.
+export function conflictReason(conflicts) {
+  const kind = Array.isArray(conflicts) ? conflicts[0]?.kind : undefined;
+  if (kind === 'structure')
+    return 'Rows or columns of this sheet were changed by someone else while you were working. The sheet was refreshed: please try again.';
+  if (kind === 'target_deleted') return 'Some of those rows or columns were deleted by someone else.';
+  if (kind === 'cell')
+    return 'Someone else changed some of these cells at the same moment. The sheet was refreshed: check it and try again.';
+  return 'The change was not accepted.';
+}
+
 // Reads what a sender.flush() returned for ONE operation. kind is:
 //  'applied'  the change is in; refresh to see it
 //  'failed'   the database said no (message says why); refresh anyway, the workbook may have changed
@@ -94,5 +105,35 @@ export function readAnswer(flushed, operationId) {
   const res = mine.result;
   const outcome = res.status === 'duplicate' ? (res.original_status ?? 'applied') : res.status;
   if (outcome === 'applied') return { kind: 'applied', message: '' };
+  if (outcome === 'conflict') return { kind: 'failed', message: conflictReason(res.conflicts) };
   return { kind: 'failed', message: sheetReason(res.reason) };
+}
+
+// Reads what a sender.flush() returned for a BATCH of operations (one action of the toolbar: an insert and the formulas it
+// rewrites, a format and the styles it needs). kind is applied, failed (nothing was done), partial (the first operation was
+// done but a later one was not: the message says so), offline, refused or other, as for readAnswer.
+export function readBatch(flushed, ops) {
+  if (ops.length === 1) return readAnswer(flushed, ops[0].operation_id);
+  if (!flushed || flushed.status === 'idle') return { kind: 'other', message: '' };
+  if (flushed.status === 'offline' || flushed.status === 'refused') return readAnswer(flushed, ops[0].operation_id);
+  const answers = ops.map((op) => (flushed.results ?? []).find((r) => r.operation.operation_id === op.operation_id)?.result);
+  if (answers.some((a) => !a)) return { kind: 'other', message: '' };
+  let firstFailure = -1;
+  let message = '';
+  let partialCells = false;
+  answers.forEach((res, i) => {
+    const outcome = res.status === 'duplicate' ? (res.original_status ?? 'applied') : res.status;
+    if (outcome === 'applied') return;
+    if (firstFailure < 0) {
+      firstFailure = i;
+      message = outcome === 'conflict' ? conflictReason(res.conflicts) : sheetReason(res.reason);
+      partialCells = outcome === 'conflict' && (res.applied_cells ?? 0) > 0;
+    }
+  });
+  if (firstFailure < 0) return { kind: 'applied', message: '' };
+  if (firstFailure === 0 && !partialCells) return { kind: 'failed', message };
+  return {
+    kind: 'partial',
+    message: `Part of the change was made, but not all of it. ${message} Check the cells and formulas that were affected.`,
+  };
 }

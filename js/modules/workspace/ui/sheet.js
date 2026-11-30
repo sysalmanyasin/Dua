@@ -6,13 +6,16 @@ import { html, render } from '../../../shared/html.js';
 import { OPEN_KEY, relativeWhen } from '../domain/documents.js';
 import { can, roleLabel } from '../domain/permissions.js';
 import { findLiveSheet, liveSheets } from '../domain/spreadsheet.js';
-import { addSheetOp, readAnswer } from '../domain/sheetManage.js';
+import { addSheetOp, readBatch } from '../domain/sheetManage.js';
 import { createOperationSender, openWorkbookFull, pullAndApply } from '../data/workbooks.js';
 import { createCellEditor } from './cellEditor.js';
 import { createSheetCalc } from '../domain/formulas/sheetCalc.js';
 import { createGridView } from './gridView.js';
-import { confirmAction } from './panel.js';
+import { askText, confirmAction } from './panel.js';
 import { createSheetManager } from './sheetManager.js';
+import { createToolbar } from './toolbar.js';
+import { clearContents, formatPatch } from '../domain/toolbarOps.js';
+import { toolbarState } from '../domain/toolbarState.js';
 
 const STALE_MS = 60000; // coming back to the page after this long refreshes it quietly
 
@@ -65,6 +68,7 @@ export async function mount(el, { measure = null } = {}) {
         <button class="btn btn-sm" type="button" data-act="refresh">Refresh</button>
       </div>
       <div id="ws-banner" role="status" aria-live="polite"></div>
+      <div class="ws-toolbar-host" id="ws-toolbar"></div>
       <div class="ws-formula" id="ws-formula"></div>
       <div class="ws-grid-host" id="ws-grid"></div>
       <div class="ws-tabs-row">
@@ -96,6 +100,7 @@ export async function mount(el, { measure = null } = {}) {
   }
 
   const sender = createOperationSender({ docId: id });
+  let toolbar = null; // created after the grid (it needs the grid's selection)
   let inCellBox = null; // the text box over the selected cell; set once the grid exists
   const editor = createCellEditor($('#ws-formula'), {
     getSheet: activeSheet,
@@ -142,12 +147,90 @@ export async function mount(el, { measure = null } = {}) {
     onActivate(typed) {
       editor.startInCell(typed);
     },
-    onClear() {
-      editor.clear();
+    onClear(range) {
+      if (range && range.count > 1) toolbarAct((ctx) => clearContents(ctx.sheet, ctx.range, ctx.baseSeq));
+      else editor.clear();
     },
+    onRange(range) {
+      refreshToolbar(range);
+    },
+    canExtend: () => !editor.hasUnsaved(),
   });
 
   inCellBox = grid.inCell;
+
+  // ── the toolbar ──
+  const styleAtActive = (sheet, range) => {
+    if (!sheet || !range) return {};
+    const cell = sheet.cells.get(`${range.active.row}:${range.active.col}`);
+    return cell && cell.style_id !== null ? (sheet.styles.get(cell.style_id) ?? {}) : {};
+  };
+  const makeContext = () => {
+    const sheet = activeSheet();
+    const range = grid.getRange();
+    if (!sheet || !range) return null;
+    const activeStyle = styleAtActive(sheet, range);
+    return {
+      sheet,
+      range,
+      baseSeq: s.wb.head_seq,
+      // ids are never reused and deleted ones are invisible here, so new ones start above the time in seconds (plus a little jitter)
+      idSeed: Math.floor(Date.now() / 1000) + Math.floor(Math.random() * 5000),
+      activeStyle,
+      state: toolbarState(activeStyle),
+    };
+  };
+
+  // What every toolbar action goes through: commit what is being typed, read the sheet as it is NOW, ask (if the action needs to),
+  // build the plan and send it as one batch.
+  async function toolbarAct(build, { confirm = null, prepare = null } = {}) {
+    if (!canEdit()) return { kind: 'blocked', message: 'You can view this workbook but not change it.' };
+    // A second press while the sheet is still refreshing from the first waits for it (up to a few seconds) instead of being refused.
+    for (let waited = 0; s.busy && waited < 6000; waited += 25) await new Promise((r) => setTimeout(r, 25));
+    if (editor.hasUnsaved() && !(await editor.commit())) {
+      return { kind: 'blocked', message: 'Save or cancel the change you are typing first.' };
+    }
+    let ctx = makeContext();
+    if (!ctx) return { kind: 'blocked', message: 'Select a cell first.' };
+    if (confirm && !(await confirm(ctx))) return { kind: 'cancelled', message: '' };
+    let extra;
+    if (prepare) {
+      extra = await prepare(ctx);
+      if (extra === null || extra === undefined) return { kind: 'cancelled', message: '' };
+      ctx = makeContext(); // the sheet may have been refreshed while the person was answering
+      if (!ctx) return { kind: 'blocked', message: 'Select a cell first.' };
+    }
+    const plan = build(ctx, extra);
+    if (!plan.ok) return { kind: 'failed', message: plan.error };
+    if (plan.ops.length === 0) return { kind: 'applied', message: '' };
+    return runBatch(plan.ops);
+  }
+  toolbar = createToolbar($('#ws-toolbar'), {
+    act: toolbarAct,
+    ask: askText,
+    confirm: confirmAction,
+    focusGrid: () => grid.focus(),
+    peekSheet: () => activeSheet(),
+    setExtendMode: (on) => grid.setExtendMode(on),
+    notify(text) {
+      s.notice = text;
+      drawBanner();
+    },
+  });
+  function refreshToolbar(range = grid.getRange()) {
+    toolbar?.update({ editable: canEdit(), range, style: styleAtActive(activeSheet(), range) });
+  }
+  // Ctrl+B, Ctrl+I, Ctrl+U (Cmd on a Mac): bold, italic, underline, as in a spreadsheet (from the grid; while typing in a cell the browser's own shortcut is left alone)
+  $('#ws-grid').addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'TEXTAREA' || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (key === 'b') toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { weight: ctx.state.bold ? null : 'bold' }, ctx.baseSeq));
+    else if (key === 'i') toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { italic: ctx.state.italic ? null : true }, ctx.baseSeq));
+    else if (key === 'u')
+      toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { underline: ctx.state.underline ? null : true }, ctx.baseSeq));
+    else return;
+    e.preventDefault();
+  });
 
   function drawHead() {
     $('#ws-sheet-title').textContent = s.info.title;
@@ -156,7 +239,7 @@ export async function mount(el, { measure = null } = {}) {
     $('#ws-foot').textContent = s.info.archived
       ? `Archived, so it cannot be changed. ${when}`
       : canEdit()
-        ? `Select a cell and type, then press Enter (Tab moves right, Esc cancels). Start with = for a formula. Formatting arrives in a later update. ${when}`
+        ? `Select a cell and type, then press Enter (Tab moves right, Esc cancels). Start with = for a formula. ${when}`
         : `You can view this workbook but not change it. ${when}`;
     $('#ws-add-sheet').hidden = !canEdit();
     const refresh = $('[data-act="refresh"]');
@@ -256,20 +339,24 @@ export async function mount(el, { measure = null } = {}) {
 
   // Sends ONE sheet change through the same sender as cell edits. Never while another change is unanswered, because an
   // answer to a resent batch would otherwise be read as the answer to this one.
-  async function runSheetOp(op) {
+  // Sends the operations of ONE change as one batch through the same sender as cell edits (an insert and the formulas it rewrites
+  // must reach the database together).
+  async function runBatch(ops) {
     if (!canEdit()) return { kind: 'blocked', message: 'You can view this workbook but not change it.' };
     if (s.busy) return { kind: 'blocked', message: 'Wait for the refresh to finish, then try again.' };
     if (s.pendingSheet) return { kind: 'blocked', message: 'A sheet change is waiting to be sent. Try it again or discard it first.' };
     if (sender.pendingCount() > 0) return { kind: 'blocked', message: 'Save or cancel your cell change first.' };
     try {
-      sender.enqueue(op);
+      for (const op of ops) sender.enqueue(op);
     } catch (e) {
+      sender.discardAll();
       return { kind: 'failed', message: e.message };
     }
-    return sendSheetOp(op);
+    return sendBatch(ops);
   }
+  const runSheetOp = (op) => runBatch([op]);
 
-  async function sendSheetOp(op) {
+  async function sendBatch(ops) {
     s.busy = true;
     s.error = '';
     s.notice = '';
@@ -281,10 +368,10 @@ export async function mount(el, { measure = null } = {}) {
     } catch (e) {
       flushed = { status: 'refused', error: e };
     }
-    let out = readAnswer(flushed, op.operation_id);
+    let out = readBatch(flushed, ops);
     s.busy = false;
     if (out.kind === 'offline') {
-      s.pendingSheet = { op }; // kept in the sender and resent with the same id
+      s.pendingSheet = { ops }; // kept in the sender and resent with the same ids
       drawAll();
       return out;
     }
@@ -298,7 +385,7 @@ export async function mount(el, { measure = null } = {}) {
 
   async function retrySheetOp() {
     if (!s.pendingSheet || s.busy) return;
-    const out = await sendSheetOp(s.pendingSheet.op);
+    const out = await sendBatch(s.pendingSheet.ops);
     if (out.kind === 'applied') s.notice = 'The sheet change was sent.';
     else if (out.kind !== 'offline') s.error = out.message;
     drawBanner();

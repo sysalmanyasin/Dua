@@ -150,10 +150,26 @@ const DEFAULT_ALIGN = { number: 'right', boolean: 'center', text: 'left', error:
 
 // CSS properties (camelCase, for element.style) for one cell. Always goes through sanitizeStyle, because the database can
 // hold older styles that are not exactly valid. Only values that passed the whitelist ever reach CSS.
+// CSS font stacks of the fonts in the font library (vendor/fonts, css/fonts.css). The names after the library font are what a
+// device without it would draw instead.
+export const FONT_STACKS = Object.freeze({
+  inter: "'Inter', system-ui, sans-serif",
+  carlito: "'Carlito', Calibri, sans-serif",
+  caladea: "'Caladea', Cambria, serif",
+  cousine: "'Cousine', 'Courier New', monospace",
+  'plex-mono': "'IBM Plex Mono', ui-monospace, monospace",
+  'comic-neue': "'Comic Neue', 'Comic Sans MS', cursive",
+  naskh: "'Noto Naskh Arabic', 'Traditional Arabic', serif",
+});
+
 export function cellCss(rawStyle, kind = 'text') {
   const s = sanitizeStyle(rawStyle);
   const css = {};
   if (s.weight === 'bold') css.fontWeight = '700';
+  if (s.italic) css.fontStyle = 'italic';
+  if (s.underline || s.strike)
+    css.textDecoration = [s.underline ? 'underline' : '', s.strike ? 'line-through' : ''].filter(Boolean).join(' ');
+  if (s.font) css.fontFamily = FONT_STACKS[s.font];
   if (s.size) css.fontSize = `${s.size}px`;
   if (s.color) css.color = s.color;
   if (s.bg) css.backgroundColor = s.bg;
@@ -170,9 +186,15 @@ export function cellCss(rawStyle, kind = 'text') {
 export function describeCell(sheet, rowId, colId, calc = null) {
   const cell = sheet.cells.get(`${rowId}:${colId}`) ?? null;
   const filled = cell && (cell.value !== null || cell.formula !== null || cell.style_id !== null);
-  if (!filled) return { text: '', kind: 'empty', css: {}, formula: null, value: null };
+  if (!filled) return { text: '', kind: 'empty', css: {}, wrap: false, formula: null, value: null };
   const style = cell.style_id === null ? {} : (sheet.styles.get(cell.style_id) ?? {});
   const computed = cell.formula !== null && cell.formula !== undefined && calc ? calc.get(rowId, colId) : undefined;
   const shown = displayCell(cell, sanitizeStyle(style), computed);
-  return { ...shown, css: cellCss(style, shown.kind).css, formula: cell.formula, value: cell.value };
+  return {
+    ...shown,
+    css: cellCss(style, shown.kind).css,
+    wrap: sanitizeStyle(style).wrap === true,
+    formula: cell.formula,
+    value: cell.value,
+  };
 }

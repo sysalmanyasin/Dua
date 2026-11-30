@@ -1,0 +1,99 @@
+// The toolbar in a real Chromium: desktop (real mouse + keyboard) and a 390 px phone (touch). Screenshots in /tmp/shots.
+const { chromium } = require('playwright'); const { spawn } = require('node:child_process');
+(async () => {
+  const srv = spawn('node', [__dirname + '/server.mjs'], { stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 800));
+  const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-gpu'] });
+  const out = {};
+  const boot = async (opts) => { const ctx = await browser.newContext(opts); const page = await ctx.newPage(); await page.goto('http://localhost:8765/'); await page.waitForFunction(() => window.__ready === true, null, { timeout: 60000 }); return { ctx, page }; };
+  const cell = (page, r, c) => page.locator(`.ws-cell[data-row="${r}"][data-col="${c}"]`);
+  const css = (page, r, c, prop) => cell(page, r, c).evaluate((n, p) => getComputedStyle(n)[p], prop);
+  const label = (page) => page.locator('.ws-formula-label').textContent();
+  const tb = (page, name) => page.locator(`.ws-toolbar [aria-label="${name}"]`);
+  const box = (page, sel) => page.evaluate((s) => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }, sel);
+  const active = (page) => page.evaluate(() => (document.activeElement.className || document.activeElement.tagName) + '');
+  const wait = (page, ms = 700) => page.waitForTimeout(ms);
+  const server = (page) => page.evaluate(() => { const sh = window.__stub.server.sheets.find((s) => !s.deleted); return { rows: sh.row_order.length, cols: sh.col_order.length, colSizes: sh.col_sizes, rowSizes: sh.row_sizes, styles: sh.styles.size }; });
+
+  // ───── desktop ─────
+  {
+    const { ctx, page } = await boot({ viewport: { width: 1280, height: 800 } });
+    const d = {};
+    await page.screenshot({ path: '/tmp/shots/40-toolbar-initial.png' });
+    d.toolbarBox = await box(page, '.ws-toolbar');
+    d.controls = await page.evaluate(() => [...document.querySelectorAll('.ws-toolbar button, .ws-toolbar select')].map((n) => { const r = n.getBoundingClientRect(); return { l: n.getAttribute('aria-label'), w: Math.round(r.width), h: Math.round(r.height), dis: n.disabled }; }));
+    d.pageOverflowX = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    d.toolbarScrolls = await page.evaluate(() => { const n = document.querySelector('.ws-toolbar'); return { sw: n.scrollWidth, cw: n.clientWidth }; });
+    // bold with a real click: the cell becomes bold and the grid keeps the focus
+    await cell(page, 5, 0).click(); await tb(page, 'Bold').click(); await wait(page);
+    d.bold = { weight: await css(page, 5, 0, 'fontWeight'), pressed: await tb(page, 'Bold').getAttribute('aria-pressed'), focus: await active(page) };
+    // drag a range with the mouse
+    const a = await box(page, '.ws-cell[data-row="2"][data-col="1"]'); const z = await box(page, '.ws-cell[data-row="4"][data-col="3"]');
+    await page.mouse.move(a.x + 10, a.y + 10); await page.mouse.down(); await page.mouse.move(z.x + 10, z.y + 10, { steps: 6 }); await page.mouse.up();
+    d.drag = { label: await label(page), inRange: await page.locator('.ws-cell.is-in-range').count() };
+    await page.screenshot({ path: '/tmp/shots/41-range.png' });
+    // fill colour: palette opens inside the window; pick yellow
+    await tb(page, 'Fill colour').click();
+    d.palette = await box(page, '.ws-menu'); d.window = { w: 1280, h: 800 };
+    await page.screenshot({ path: '/tmp/shots/42-palette.png' });
+    await page.locator('.ws-swatch[aria-label="#ffff00"]').click(); await wait(page);
+    d.fill = { b3: await css(page, 2, 1, 'backgroundColor'), d5: await css(page, 4, 3, 'backgroundColor'), e5: await css(page, 4, 4, 'backgroundColor'), menuClosed: (await box(page, '.ws-menu')) === null };
+    // borders: outer
+    await tb(page, 'Borders').click(); await page.locator('.ws-menu-item', { hasText: 'Outer border' }).click(); await wait(page);
+    d.borders = { topLeft: await css(page, 2, 1, 'borderTopWidth') + '/' + await css(page, 2, 1, 'borderLeftWidth'), middle: await css(page, 3, 2, 'borderTopWidth'), bottomRight: await css(page, 4, 3, 'borderBottomWidth') + '/' + await css(page, 4, 3, 'borderRightWidth') };
+    // number format + size with the real selects
+    await cell(page, 1, 2).click(); await tb(page, 'Number format').selectOption('currency'); await wait(page);
+    d.currency = await cell(page, 1, 2).textContent();
+    await tb(page, 'More decimals').click(); await wait(page); d.moreDecimals = await cell(page, 1, 2).textContent();
+    await tb(page, 'Text size').selectOption('20'); await wait(page); d.size = await css(page, 1, 2, 'fontSize');
+    // align
+    await tb(page, 'Align centre').click(); await wait(page); d.align = await css(page, 1, 2, 'justifyContent');
+    // insert a row: with the keyboard on the menu
+    await cell(page, 8, 0).click(); await tb(page, 'Insert').click(); d.menuFocus = await page.evaluate(() => document.activeElement.textContent);
+    await page.keyboard.press('Enter'); await wait(page, 900);
+    d.insertRow = { rows: (await server(page)).rows, a9: await cell(page, 8, 0).textContent(), a10: await cell(page, 9, 0).textContent() };
+    // delete that row, with the dialog
+    await cell(page, 8, 0).click(); await tb(page, 'Delete').click(); await page.locator('.ws-menu-item', { hasText: 'Delete row' }).click();
+    d.confirm = await page.locator('.ws-backdrop .ws-panel').innerText();
+    await page.locator('.ws-backdrop .ws-panel button', { hasText: 'Delete row' }).click(); await wait(page, 900);
+    d.afterDelete = { rows: (await server(page)).rows };
+    // column width with the dialog
+    await cell(page, 2, 1).click(); await tb(page, 'Row height and column width').click(); await page.locator('.ws-menu-item', { hasText: 'Column width' }).click();
+    await page.locator('.ws-backdrop .ws-panel input').fill('180'); await page.keyboard.press('Enter'); await wait(page, 900);
+    d.width = { sizes: (await server(page)).colSizes, headerB: await box(page, '.ws-head-col[data-col="1"]') };
+    await page.screenshot({ path: '/tmp/shots/43-after.png' });
+    // keyboard ranges: Shift+arrows, Ctrl+A, Delete on a range
+    await cell(page, 12, 5).click(); await page.keyboard.type('x'); await page.keyboard.press('Enter'); await wait(page);
+    await cell(page, 12, 5).click(); await page.keyboard.press('Shift+ArrowDown'); await page.keyboard.press('Shift+ArrowRight');
+    d.shiftArrows = await page.locator('.ws-cell.is-in-range').count(); await page.keyboard.press('Delete'); await wait(page); d.afterDelKey = await cell(page, 12, 5).textContent();
+    await page.keyboard.press('Control+a'); d.selectAll = await page.locator('.ws-head-col.is-active').count() > 20;
+    // menus close with Escape and return the focus
+    await tb(page, 'Borders').click(); await page.keyboard.press('Escape'); d.escape = { menu: (await box(page, '.ws-menu')) === null, focus: await page.evaluate(() => document.activeElement.getAttribute('aria-label')) };
+    // dark mode
+    await page.emulateMedia({ colorScheme: 'dark' }); await cell(page, 1, 1).click(); await tb(page, 'Fill colour').click(); await page.screenshot({ path: '/tmp/shots/44-dark.png' });
+    d.dark = await page.evaluate(() => { const t = document.querySelector('.ws-toolbar'); const m = document.querySelector('.ws-menu'); return { toolbarBg: getComputedStyle(t).backgroundColor, toolbarText: getComputedStyle(t.querySelector('.ws-tb-btn')).color, menuBg: getComputedStyle(m).backgroundColor }; });
+    d.errors = await page.evaluate(() => window.__errors);
+    out.desktop = d; await ctx.close();
+  }
+  // ───── phone ─────
+  {
+    const { ctx, page } = await boot({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const p = {};
+    await page.screenshot({ path: '/tmp/shots/45-phone.png' });
+    p.pageOverflowX = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    p.toolbar = await page.evaluate(() => { const n = document.querySelector('.ws-toolbar'); return { sw: n.scrollWidth, cw: n.clientWidth, h: Math.round(n.getBoundingClientRect().height) }; });
+    p.smallest = await page.evaluate(() => Math.min(...[...document.querySelectorAll('.ws-toolbar button, .ws-toolbar select')].map((n) => Math.min(n.getBoundingClientRect().width, n.getBoundingClientRect().height))));
+    await cell(page, 5, 0).tap(); await tb(page, 'Bold').tap(); await wait(page); p.bold = await css(page, 5, 0, 'fontWeight');
+    await tb(page, 'Select a range').tap(); await cell(page, 7, 2).tap(); p.range = { label: await label(page), n: await page.locator('.ws-cell.is-in-range').count() };
+    await tb(page, 'Select a range').tap();
+    await tb(page, 'Fill colour').tap(); p.palette = await box(page, '.ws-menu'); await page.screenshot({ path: '/tmp/shots/46-phone-palette.png' });
+    await page.locator('.ws-swatch[aria-label="#00ff00"]').tap(); await wait(page); p.fill = await css(page, 6, 1, 'backgroundColor');
+    await tb(page, 'Insert').tap(); p.insertMenu = await box(page, '.ws-menu'); await page.screenshot({ path: '/tmp/shots/47-phone-insert.png' });
+    await page.locator('.ws-menu-item').first().tap(); await wait(page, 900); p.rows = (await server(page)).rows;
+    // scroll the toolbar sideways and use a far control
+    await page.locator('.ws-toolbar').evaluate((n) => { n.scrollLeft = 9999; }); await page.screenshot({ path: '/tmp/shots/48-phone-scrolled.png' });
+    p.errors = await page.evaluate(() => window.__errors);
+    out.phone = p; await ctx.close();
+  }
+  console.log(JSON.stringify(out, null, 1));
+  await browser.close(); srv.kill();
+})().catch((e) => { console.error('FAIL', e.message); process.exit(1); });

@@ -59,6 +59,7 @@ export const OPERATION_TYPES = Object.freeze([
   'reorder_sheets',
   'duplicate_sheet',
   'sort_range',
+  'set_freeze',
 ]);
 // Accepted by the database today; the others answer "rejected" (not available yet).
 export const IMPLEMENTED_TYPES = Object.freeze([
@@ -73,6 +74,7 @@ export const IMPLEMENTED_TYPES = Object.freeze([
   'rename_sheet',
   'delete_sheet',
   'reorder_sheets',
+  'set_freeze',
 ]);
 
 // ───────── errors ─────────
@@ -135,13 +137,18 @@ const between = (n, lo, hi) => n !== null && n >= lo && n <= hi;
 // workspace_style_valid (migration 1111). If a key is present its value must be exactly valid; null is not valid. (1102 let a
 // JSON null or a value of the wrong kind through for weight, size, alignments, border sides and several number format keys;
 // 1111 closed that. Styles already stored under 1102 can still hold such values, so drawing still goes through sanitizeStyle.)
+// The fonts of the font library (vendor/fonts) a cell may use (1113). domain/grid.js maps each to a CSS font stack.
+export const FONT_KEYS = Object.freeze(['inter', 'carlito', 'caladea', 'cousine', 'plex-mono', 'comic-neue', 'naskh']);
+
 export function styleValid(p) {
   if (!isObj(p) || textBytes(p) > 500) return false;
-  const keys = ['weight', 'size', 'color', 'bg', 'borders', 'halign', 'valign', 'numfmt'];
+  const keys = ['weight', 'size', 'color', 'bg', 'borders', 'halign', 'valign', 'numfmt', 'italic', 'underline', 'strike', 'wrap', 'font'];
   if (Object.keys(p).some((k) => !keys.includes(k))) return false;
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const oneOf = (v, set) => typeof v === 'string' && set.includes(v);
   if (has(p, 'weight') && !oneOf(p.weight, ['normal', 'bold'])) return false;
+  for (const k of ['italic', 'underline', 'strike', 'wrap']) if (has(p, k) && typeof p[k] !== 'boolean') return false;
+  if (has(p, 'font') && !oneOf(p.font, FONT_KEYS)) return false;
   if (has(p, 'size') && !(jsonInt(p.size) !== null && between(p.size, 8, 72))) return false;
   for (const k of ['color', 'bg']) {
     if (has(p, k) && (typeof p[k] !== 'string' || !HEX.test(p[k]))) return false;
@@ -172,6 +179,8 @@ export function sanitizeStyle(p) {
   const out = {};
   if (!isObj(p)) return out;
   if (p.weight === 'bold' || p.weight === 'normal') out.weight = p.weight;
+  for (const k of ['italic', 'underline', 'strike', 'wrap']) if (typeof p[k] === 'boolean') out[k] = p[k];
+  if (FONT_KEYS.includes(p.font)) out.font = p.font;
   if (jsonInt(p.size) !== null && between(p.size, 8, 72)) out.size = p.size;
   for (const k of ['color', 'bg']) if (typeof p[k] === 'string' && HEX.test(p[k])) out[k] = p[k];
   if (['left', 'center', 'right'].includes(p.halign)) out.halign = p.halign;
@@ -392,6 +401,7 @@ function applyOne(wb, seq, type, payload, trusted) {
   if (['insert_rows', 'delete_rows', 'insert_cols', 'delete_cols'].includes(type))
     return structure(wb, sh, sid, seq, type, payload, trusted);
   if (type === 'resize') return resize(sh, payload);
+  if (type === 'set_freeze') return setFreeze(sh, payload);
   reject(`the operation ${type} is not available yet`);
   return null;
 }
@@ -601,6 +611,18 @@ function structure(wb, sh, sid, seq, type, payload, trusted) {
   else sh.row_order = nextOrder;
   sh.structure_seq = seq;
   return { status: 'applied', effective: payload };
+}
+
+// Frozen panes (1113): how many rows and columns stay in view while the rest scrolls. Last writer wins, like resize.
+function setFreeze(sh, payload) {
+  const fr = jsonInt(payload.frozen_rows);
+  const fc = jsonInt(payload.frozen_cols);
+  if (fr === null || fc === null || !between(fr, 0, 20) || !between(fc, 0, 10))
+    reject('frozen rows are 0 to 20 and frozen columns 0 to 10');
+  if (fr >= sh.row_order.length || fc >= sh.col_order.length) reject('at least one row and one column must stay unfrozen');
+  sh.frozen_rows = fr;
+  sh.frozen_cols = fc;
+  return { status: 'applied', effective: { sheet_id: sh.id, frozen_rows: fr, frozen_cols: fc } };
 }
 
 function resize(sh, payload) {
