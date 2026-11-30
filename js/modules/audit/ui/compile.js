@@ -22,8 +22,9 @@ const money = (v) => rupees(toPaisa(v));
 const PARTS = {
   review: ['progress', 'compile', 'differences', 'conflicts'],
   corrections: ['corrections', 'next'],
-  // an Individual round compiles itself on submit: no progress, no compile button, no cross-round conflicts, no final snapshot, no next round
-  individual: ['differences', 'corrections'],
+  // an Individual round compiles itself on submit: no progress, no compile button, no cross-round conflicts, no final snapshot, no next round.
+  // It can instead be recounted with someone (chosen items, a named person) or, by the owner, deleted (0421).
+  individual: ['differences', 'recount', 'corrections', 'delete'],
 };
 
 export async function mount(el, { ctx, screen = null } = {}) {
@@ -36,6 +37,8 @@ export async function mount(el, { ctx, screen = null } = {}) {
   const canSuggest = can('audit.suggest');
   const canReopen = can('audit.reopen');
   const canPeek = can('audit.assign') || can('audit.compile') || can('audit.view');
+  const canRecount = individual && can('audit.assign') && can('audit.compile');
+  const canDelete = individual && can('audit.manage'); // the database lets only the owner through
   const view = getView();
   if (!view?.round) {
     return render(
@@ -60,6 +63,11 @@ export async function mount(el, { ctx, screen = null } = {}) {
     nextMode: 'differences',
     sample: 20,
     nextKey: newKey(),
+    pick: new Set(), // Individual round: the items chosen for a recount (round_item_id)
+    people: null, // who a recount can be given to, read once
+    assignee: '',
+    recountKey: newKey(),
+    del: { open: false, reason: '', renumber: true, followups: false, sure: false },
     live: {}, // product code -> { qty, active, found }: today's stock, for the correction views (view only)
     liveFailed: false,
     busy: false,
@@ -87,6 +95,7 @@ export async function mount(el, { ctx, screen = null } = {}) {
     s.o = await api.compileOverview(view.round);
     await loadRows();
     await loadLive(s.o.corrections.filter((x) => x.status === 'proposed').map((x) => x.code));
+    if (canRecount && s.people === null) s.people = await api.listPeopleForAudit().catch(() => []);
   }
 
   // today's quantity for some codes, kept in s.live. Best effort and read only: the page works without it.
@@ -256,8 +265,21 @@ export async function mount(el, { ctx, screen = null } = {}) {
     if (!c) return '';
     const from = s.total === 0 ? 0 : s.page * PAGE + 1;
     const to = Math.min(s.total, s.page * PAGE + s.rows.length);
+    const pickable = canRecount && round.state === 'compiled';
     return html`<section class="card aud-card" aria-label="Items" data-sec="differences" tabindex="-1">
       <h2>Items</h2>
+      ${
+        pickable
+          ? html`<div class="aud-actions">
+              <button type="button" class="btn btn-sm btn-ghost" data-act="pick-all" ${s.busy || c.variance_count === 0 ? 'disabled' : ''}>
+                Choose all differences (${c.variance_count})
+              </button>
+              <button type="button" class="btn btn-sm btn-ghost" data-act="pick-clear" ${s.pick.size === 0 ? 'disabled' : ''}>
+                Clear choice
+              </button>
+            </div>`
+          : ''
+      }
       <div class="aud-filters">
         <select data-f="mode" aria-label="Show">
           ${[
@@ -272,6 +294,14 @@ export async function mount(el, { ctx, screen = null } = {}) {
       ${s.rows.map((r) => {
         const open = s.form && s.form.type === 'suggest' && s.form.id === r.round_item_id;
         return html`<div class="aud-row">
+          ${
+            pickable
+              ? html`<label class="aud-check"
+                  ><input type="checkbox" data-pick="${r.round_item_id}" ${s.pick.has(r.round_item_id) ? 'checked' : ''} />
+                  <span>Choose for a recount</span></label
+                >`
+              : ''
+          }
           <div class="aud-row-main">
             <strong>${r.name || r.code}</strong>
             <span class="muted small">${r.code ? `${r.code} · ` : ''}${r.company}${r.auditor_id ? ` · ${nameOf(r.auditor_id)}` : ''}</span>
@@ -460,6 +490,90 @@ export async function mount(el, { ctx, screen = null } = {}) {
     </section>`;
   }
 
+  // Individual round: give the chosen items to one person to count again (0421). The result is the next lettered round, 25A.
+  function recountCard() {
+    const { round, compilation: c } = s.o;
+    if (!canRecount || round.state !== 'compiled' || !c) return '';
+    const n = s.pick.size;
+    const people = (s.people ?? []).filter((p) => p.can_count);
+    return html`<section class="card aud-card" aria-label="Recount" data-sec="recount" tabindex="-1">
+      <h2>Recount with someone</h2>
+      <p class="muted small">
+        Tick items in the list above, or choose all differences. They become the next lettered round of this one (for example
+        ${roundLabel(round)}A), on today's stock, and go to the person you pick. That person must have no other Individual Audit open.
+      </p>
+      <p data-pick-count>${n} ${n === 1 ? 'item' : 'items'} chosen</p>
+      <label class="field"
+        ><span>Give it to</span>
+        <select data-f="assignee">
+          <option value="">Choose a person</option>
+          ${people.map((p) => html`<option value="${p.user_id}" ${s.assignee === p.user_id ? 'selected' : ''}>${p.full_name}</option>`)}
+        </select></label
+      >
+      <button
+        type="button"
+        class="btn btn-primary"
+        data-act="recount"
+        data-recount-btn
+        ${n === 0 || !s.assignee || s.busy ? 'disabled' : ''}
+      >
+        ${s.busy ? 'Working…' : 'Give for recount'}
+      </button>
+    </section>`;
+  }
+  const refreshRecount = () => {
+    const n = s.pick.size;
+    const c = el.querySelector('[data-pick-count]');
+    if (c) c.textContent = `${n} ${n === 1 ? 'item' : 'items'} chosen`;
+    const b = el.querySelector('[data-recount-btn]');
+    if (b) b.disabled = n === 0 || !s.assignee || s.busy;
+    const clear = el.querySelector('[data-act="pick-clear"]');
+    if (clear) clear.disabled = n === 0;
+  };
+
+  // Owner only (the database refuses anyone else): delete the round completely and close the gap in the numbers (0421).
+  const deleteReady = () => s.del.reason.trim().length >= 3 && s.del.sure && !s.busy;
+  function deleteCard() {
+    const { round } = s.o;
+    if (!canDelete) return '';
+    const d = s.del;
+    return html`<section class="card aud-card" aria-label="Delete round" data-sec="delete" tabindex="-1">
+      <h2>Delete this round</h2>
+      <p class="muted small">
+        Removes round ${roundLabel(round)} completely: its counts, result and corrections. Only a short record stays in the history. This
+        cannot be undone. Only the owner can do it.
+      </p>
+      ${
+        !d.open
+          ? html`<button type="button" class="btn btn-sm" data-act="del-open">Delete this round…</button>`
+          : html`<label class="field"
+                ><span>Why? (kept in the history)</span><input type="text" data-del="reason" maxlength="500" value="${d.reason}"
+              /></label>
+              <label class="aud-check"
+                ><input type="checkbox" data-del="renumber" ${d.renumber ? 'checked' : ''} />
+                <span>Renumber the rounds after it (each moves down by one)</span></label
+              >
+              <label class="aud-check"
+                ><input type="checkbox" data-del="followups" ${d.followups ? 'checked' : ''} />
+                <span>Also delete its follow-up rounds (such as ${roundLabel(round)}A)</span></label
+              >
+              <label class="aud-check"
+                ><input type="checkbox" data-del="sure" ${d.sure ? 'checked' : ''} /> <span>I understand this cannot be undone</span></label
+              >
+              <div class="aud-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-act="del-yes" data-del-btn ${deleteReady() ? '' : 'disabled'}>
+                  Delete round
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" data-act="del-cancel">Cancel</button>
+              </div>`
+      }
+    </section>`;
+  }
+  const refreshDelete = () => {
+    const b = el.querySelector('[data-del-btn]');
+    if (b) b.disabled = !deleteReady();
+  };
+
   // on the Compile & Review screen: corrections waiting for a decision live on their own screen
   function correctionsHint() {
     if (screen !== 'review') return '';
@@ -497,6 +611,7 @@ export async function mount(el, { ctx, screen = null } = {}) {
       ['progress', 'Progress', `${submitted}/${assignments.length}`],
       canCompile && ['counting', 'compiled'].includes(s.o.round.state) && ['compile', 'Compile', ''],
       c && ['differences', 'Differences', String(c.variance_count)],
+      canRecount && s.o.round.state === 'compiled' && c && ['recount', 'Recount', ''],
       corrections.length > 0 && ['corrections', 'Corrections', waiting ? String(waiting) : ''],
       conflicts.length > 0 && ['conflicts', 'Conflicts', open ? String(open) : ''],
       canCompile && s.o.round.state === 'compiled' && c && ['next', 'Next round', ''],
@@ -542,8 +657,9 @@ export async function mount(el, { ctx, screen = null } = {}) {
         ${screen === 'corrections' || individual ? '' : pipelineStrip(s.o, perms, 'compile')} ${stepBar()}
         ${s.error ? html`<p class="note note-error" role="alert">${s.error}</p>` : ''} ${correctionsHint()} ${recompileBanner()}
         ${shows('progress') ? progress() : ''} ${shows('compile') ? compileCard() : ''}
-        ${shows('differences') ? html`${results()} ${rowsCard()}` : ''} ${shows('corrections') ? correctionsCard() : ''}
-        ${shows('conflicts') ? conflictsCard() : ''} ${shows('next') ? nextCard() : ''}
+        ${shows('differences') ? html`${results()} ${rowsCard()}` : ''} ${shows('recount') ? recountCard() : ''}
+        ${shows('corrections') ? correctionsCard() : ''} ${shows('conflicts') ? conflictsCard() : ''} ${shows('next') ? nextCard() : ''}
+        ${shows('delete') ? deleteCard() : ''}
       </div>`,
     );
   }
@@ -570,6 +686,10 @@ export async function mount(el, { ctx, screen = null } = {}) {
   el.oninput = (e) => {
     const t = e.target;
     if (t.dataset?.field && s.form) s.form[t.dataset.field] = t.value; // typing never redraws, so focus stays
+    if (t.dataset?.del === 'reason') {
+      s.del.reason = t.value;
+      refreshDelete();
+    }
     if (t.dataset?.f === 'text') {
       clearTimeout(s.searchTimer);
       s.text = t.value;
@@ -601,6 +721,19 @@ export async function mount(el, { ctx, screen = null } = {}) {
         s.error = friendlyError(err).message;
       }
       return draw();
+    }
+    if (t.dataset?.pick) {
+      if (t.checked) s.pick.add(t.dataset.pick);
+      else s.pick.delete(t.dataset.pick);
+      return refreshRecount();
+    }
+    if (t.dataset?.f === 'assignee') {
+      s.assignee = t.value;
+      return refreshRecount();
+    }
+    if (t.dataset?.del && t.dataset.del !== 'reason') {
+      s.del[t.dataset.del] = t.checked;
+      return refreshDelete();
     }
     if (t.dataset?.f === 'nextMode') {
       s.nextMode = t.value;
@@ -675,6 +808,67 @@ export async function mount(el, { ctx, screen = null } = {}) {
         return run(() => api.decideCorrection({ id: s.form.id, approve: false, note: reason }), 'Rejected.');
       case 'resolve-yes':
         return run(() => api.resolveConflict({ id: s.form.id, side: s.form.side, reason }), 'Choice saved.');
+      case 'pick-clear':
+        s.pick.clear();
+        return draw();
+      case 'pick-all': {
+        s.busy = true;
+        s.error = null;
+        draw();
+        try {
+          for (const r of await api.compiledRowsAll(s.o.compilation.id, 'diff')) s.pick.add(r.round_item_id);
+        } catch (err) {
+          s.error = friendlyError(err).message;
+        }
+        s.busy = false;
+        return draw();
+      }
+      case 'recount': {
+        s.busy = true;
+        s.error = null;
+        draw();
+        try {
+          const r = await api.recountRound({ key: s.recountKey, baseRoundId: view.round, itemIds: [...s.pick], assigneeId: s.assignee });
+          s.recountKey = newKey();
+          toast(`Round ${r.round_number}${r.round_suffix} given for recount: ${r.items} ${r.items === 1 ? 'item' : 'items'}.`);
+          location.hash = '#/audit/individual-rounds';
+        } catch (err) {
+          const f = friendlyError(err);
+          if (f.kind === 'refused') s.recountKey = newKey(); // a refusal is final; a lost connection keeps the key for the retry
+          s.error = f.message;
+          s.busy = false;
+          draw();
+        }
+        return;
+      }
+      case 'del-open':
+        s.del = { open: true, reason: '', renumber: true, followups: false, sure: false };
+        return draw();
+      case 'del-cancel':
+        s.del = { open: false, reason: '', renumber: true, followups: false, sure: false };
+        return draw();
+      case 'del-yes': {
+        if (!deleteReady()) return;
+        s.busy = true;
+        s.error = null;
+        draw();
+        try {
+          const r = await api.deleteRound({
+            roundId: view.round,
+            reason: s.del.reason.trim(),
+            withFollowups: s.del.followups,
+            renumber: s.del.renumber,
+          });
+          toast(`Round ${r.deleted.join(', ')} deleted${r.renumbered.length ? '; the later rounds moved down by one' : ''}.`);
+          setView({ ...(getView() ?? {}), round: null });
+          location.hash = '#/audit/individual-rounds';
+        } catch (err) {
+          s.error = friendlyError(err).message;
+          s.busy = false;
+          draw();
+        }
+        return;
+      }
       case 'next-round': {
         s.busy = true;
         s.error = null;
