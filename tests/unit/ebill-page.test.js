@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { webcrypto } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import manifest from '../../js/modules/ebill/manifest.js';
@@ -109,6 +110,7 @@ afterEach(async () => {
   await tick();
 });
 beforeEach(async () => {
+  globalThis.indexedDB = new IDBFactory(); // a fresh local database per test: a late write from the previous page cannot change this one
   document.body.replaceChildren();
   el = document.createElement('div');
   document.body.append(el);
