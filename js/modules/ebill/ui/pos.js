@@ -58,6 +58,7 @@ export async function mount(el, { ctx }) {
   let saved = null; // { no, local } for the last saved invoice, shown above the grid until the next bill
   let cashEntryEnabled = true; // cashier can disable cash tender entry without disabling invoice saving
   const stops = []; // things to switch off when this page is left
+  let gone = false; // set when this page is left, so a draw that was still waiting for data does not touch the page afterwards
   let closeHelp = null;
   const helpHolder = { state: emptyState() }; // survives closing and reopening Product Help
   const byCode = new Map();
@@ -628,6 +629,7 @@ export async function mount(el, { ctx }) {
   async function drawSync() {
     if (!q('#eb-sync')) return;
     const [s, ready, shell] = await Promise.all([sync.snapshot(), kit.readiness(), shellReady()]);
+    if (gone) return;
     if (s.items.some((i) => i.last_error?.code === 'device_inactive') && device.status !== 'deactivated') {
       device = { status: 'deactivated' };
       drawStatus();
@@ -1271,6 +1273,7 @@ export async function mount(el, { ctx }) {
   return () => {
     if (ended) return;
     ended = true;
+    gone = true;
     clearInterval(clockTimer);
     stops.forEach((f) => f());
   };
