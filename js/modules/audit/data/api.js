@@ -166,6 +166,14 @@ export const resolveConflict = ({ id, side, reason }) =>
   one(db().rpc('audit_conflict_resolve', { p_conflict: id, p_side: side, p_reason: reason }));
 export const nextRound = ({ key, baseRoundId, mode, sample = null, seed = null }) =>
   one(db().rpc('audit_round_next', { p_key: key, p_base_round: baseRoundId, p_mode: mode, p_sample: sample, p_seed: seed }));
+/** From a compiled Individual round, makes the next lettered round (25 -> 25A) out of the chosen items and gives it to one person (0421).
+ * Returns { round_id, assignment_id, round_number, round_suffix, items }. Safe to repeat with the same key. */
+export const recountRound = ({ key, baseRoundId, itemIds, assigneeId }) =>
+  one(db().rpc('audit_round_recount', { p_key: key, p_base_round: baseRoundId, p_items: itemIds, p_assignee: assigneeId }));
+/** Owner only: deletes a round and everything under it, and closes the gap in the numbering. Logged with the reason (0421).
+ * Returns { deleted, rounds_deleted, renumbered }. */
+export const deleteRound = ({ roundId, reason, withFollowups = false, renumber = true }) =>
+  one(db().rpc('audit_round_delete', { p_round: roundId, p_reason: reason, p_with_followups: withFollowups, p_renumber: renumber }));
 
 // ── final snapshot, reports and audit trail (migration 0409) ──
 /** Creates the Final Snapshot of a compiled round (owner only). The round can never change afterwards. */
