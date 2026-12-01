@@ -192,34 +192,6 @@ export function buildAttention(summary, perms, hourPkt, alerts = null) {
   return items;
 }
 
-// Daily progress is intentionally limited to facts returned by cover_summary().
-export function buildDailyProgress(summary, perms) {
-  const items = [];
-
-  if (summary?.checklist && (perms.includes('checklist.view') || perms.includes('checklist.fill'))) {
-    const started = summary.checklist.today_exists === true;
-    items.push({
-      id: 'checklist',
-      label: 'Daily check list',
-      status: started ? 'Started' : 'Not started',
-      started,
-      href: '#/sales/checklist',
-    });
-  }
-
-  const missing = summary?.sales?.missing_days ?? [];
-  if (perms.includes('sales.view_history') && missing.length) {
-    items.push({
-      id: 'sales',
-      label: 'Sales entries',
-      status: `${missing.length} day${missing.length === 1 ? '' : 's'} to review`,
-      href: perms.includes('sales.enter') || perms.includes('sales.edit') ? '#/sales/entry' : null,
-    });
-  }
-
-  return items;
-}
-
 export function buildTiles(modules) {
   return modules
     .filter((module) => module.id !== 'home')
@@ -237,25 +209,4 @@ export function buildTiles(modules) {
         })),
     }))
     .filter((group) => group.pages.length);
-}
-
-export function buildQuickActions(modules, limit = 4) {
-  const pages = buildTiles(modules).flatMap((group) => group.pages.map((page) => ({ ...page, module: group.title })));
-  const preferred = pages.filter((page) =>
-    /add|new|create|entry|invoice|closing|point of sale|pos/i.test(`${page.title} ${page.desc} ${page.href}`),
-  );
-
-  return (preferred.length ? preferred : pages).slice(0, limit);
-}
-
-export function searchPages(modules, query) {
-  const q = String(query ?? '')
-    .trim()
-    .toLocaleLowerCase();
-  if (!q) return [];
-
-  return buildTiles(modules)
-    .flatMap((group) => group.pages.map((page) => ({ ...page, module: group.title })))
-    .filter((page) => `${page.title} ${page.module} ${page.desc}`.toLocaleLowerCase().includes(q))
-    .slice(0, 12);
 }
