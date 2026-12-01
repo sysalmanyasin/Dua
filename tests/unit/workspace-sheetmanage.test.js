@@ -9,7 +9,9 @@ import {
   MAX_NAME,
   MAX_SHEETS,
   moveSheet,
+  conflictReason,
   readAnswer,
+  readBatch,
   renameSheetOp,
   reorderSheetsOp,
   sheetReason,
@@ -204,5 +206,55 @@ describe('reading an answer', () => {
     }
     expect(sheetReason('something new')).toBe('The change was not accepted.');
     expect(sheetReason(undefined)).toBe('The change was not accepted.');
+  });
+});
+
+describe('reading the answer to a batch of operations', () => {
+  const ops = [{ operation_id: id(60) }, { operation_id: id(61) }, { operation_id: id(62) }];
+  const answer = (...results) => ({ status: 'answered', results: results.map((result, i) => ({ operation: ops[i], result })) });
+  const ok = { status: 'applied' };
+
+  it('one operation reads as before', () => {
+    expect(readBatch(answer(ok), [ops[0]]).kind).toBe('applied');
+  });
+  it('all applied is applied, and a duplicate of an applied one counts', () => {
+    expect(readBatch(answer(ok, ok, ok), ops).kind).toBe('applied');
+    expect(readBatch(answer(ok, { status: 'duplicate', original_status: 'applied' }, ok), ops).kind).toBe('applied');
+  });
+  it('a first operation that fails means nothing was done', () => {
+    const r = readBatch(
+      answer({ status: 'conflict', conflicts: [{ kind: 'structure' }] }, { status: 'conflict', conflicts: [{ kind: 'structure' }] }, ok),
+      ops,
+    );
+    expect(r.kind).toBe('failed');
+    expect(r.message).toMatch(/Rows or columns .* changed by someone else/);
+  });
+  it('a later operation that fails after the first was done is a partial result, said plainly', () => {
+    const r = readBatch(answer(ok, { status: 'conflict', conflicts: [{ kind: 'cell' }], applied_cells: 3 }, ok), ops);
+    expect(r.kind).toBe('partial');
+    expect(r.message).toMatch(/Part of the change was made/);
+    expect(r.message).toMatch(/Someone else changed some of these cells/);
+  });
+  it('a write of cells where some were refused is partial even when it was the first', () => {
+    const r = readBatch(answer({ status: 'conflict', conflicts: [{ kind: 'cell' }], applied_cells: 5 }, ok, ok), ops);
+    expect(r.kind).toBe('partial');
+  });
+  it('a rejected operation gives the database reason in words', () => {
+    const r = readBatch(answer({ status: 'rejected', reason: 'a workbook can have at most 20 sheets' }, ok, ok), ops);
+    expect(r).toEqual({ kind: 'failed', message: 'A workbook can have at most 20 sheets.' });
+  });
+  it('offline and refused are reported, and an answer that misses an operation is "other"', () => {
+    expect(readBatch({ status: 'offline', error: new Error('x') }, ops).kind).toBe('offline');
+    expect(readBatch({ status: 'refused', error: new Error('No access') }, ops)).toEqual({ kind: 'refused', message: 'No access' });
+    expect(readBatch(answer(ok, ok), ops).kind).toBe('other');
+    expect(readBatch({ status: 'idle' }, ops).kind).toBe('other');
+    expect(readBatch(null, ops).kind).toBe('other');
+  });
+  it('says what each kind of conflict means', () => {
+    expect(conflictReason([{ kind: 'structure' }])).toMatch(/Rows or columns/);
+    expect(conflictReason([{ kind: 'target_deleted' }])).toMatch(/deleted by someone else/);
+    expect(conflictReason([{ kind: 'cell' }])).toMatch(/same moment/);
+    expect(conflictReason([])).toBe('The change was not accepted.');
+    expect(conflictReason(undefined)).toBe('The change was not accepted.');
   });
 });

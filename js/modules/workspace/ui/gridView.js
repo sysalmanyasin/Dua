@@ -11,6 +11,7 @@
 // is always set with textContent.
 import { colLabel } from '../domain/spreadsheet.js';
 import { axisLayout, describeCell, GRID, indexAt, scrollToShow, visibleRange } from '../domain/grid.js';
+import { rectContains, rectKind, rectLabel, rectOf, step } from '../domain/selection.js';
 
 const el = (tag, className, parent) => {
   const node = document.createElement(tag);
@@ -32,10 +33,15 @@ const schedule = (fn) => (globalThis.requestAnimationFrame ? globalThis.requestA
 
 // onSelect receives { label, rowIndex, colIndex, rowId, colId, text, value, formula } or null.
 // measure() may be passed to override the size of the viewport (tests; a hidden tab reports 0).
-export function createGridView(host, { onSelect = () => {}, onActivate = () => {}, onClear = () => {}, measure = null } = {}) {
+// onRange(info | null) tells the toolbar what is selected: { r1, c1, r2, c2, rowIds, colIds, count, label, kind } (indexes are 0-based).
+// canExtend() -> false while the editor holds unsaved text (a range cannot grow then).
+export function createGridView(
+  host,
+  { onSelect = () => {}, onActivate = () => {}, onClear = () => {}, onRange = () => {}, canExtend = () => true, measure = null } = {},
+) {
   host.classList.add('ws-grid');
   host.setAttribute('role', 'grid');
-  host.setAttribute('aria-readonly', 'true');
+  host.setAttribute('aria-multiselectable', 'true');
   host.tabIndex = 0;
   const scroller = el('div', 'ws-grid-scroll');
   const sizer = el('div', 'ws-grid-sizer', scroller);
@@ -60,7 +66,9 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
   let calc = null; // calculated results for formula cells (domain/formulas/sheetCalc.js), or null
   let rows = axisLayout([], null, GRID.rowHeight);
   let cols = axisLayout([], null, GRID.colWidth);
-  let sel = null; // { row: rowId, col: colId }
+  let sel = null; // the active cell { row: rowId, col: colId }: where typing goes
+  let extendMode = false; // a tap extends the range (for a finger: there is no Shift key)
+  let ext = null; // the far corner of a range { row, col }, or null for a single cell
   let queued = false;
   let alive = true;
 
@@ -89,6 +97,29 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
     };
   }
 
+  // The selected rectangle in indexes, or null.
+  function rangeIdx() {
+    if (!sel) return null;
+    const a = { row: rows.ids.indexOf(sel.row), col: cols.ids.indexOf(sel.col) };
+    if (a.row < 0 || a.col < 0) return null;
+    const b = ext ? { row: rows.ids.indexOf(ext.row), col: cols.ids.indexOf(ext.col) } : a;
+    return b.row < 0 || b.col < 0 ? rectOf(a, a) : rectOf(a, b);
+  }
+
+  function rangeInfo() {
+    const r = rangeIdx();
+    if (!r) return null;
+    return {
+      ...r,
+      rowIds: rows.ids.slice(r.r1, r.r2 + 1),
+      colIds: cols.ids.slice(r.c1, r.c2 + 1),
+      count: (r.r2 - r.r1 + 1) * (r.c2 - r.c1 + 1),
+      label: rectLabel(r, rows.ids.length, cols.ids.length),
+      kind: rectKind(r, rows.ids.length, cols.ids.length),
+      active: { row: sel.row, col: sel.col },
+    };
+  }
+
   function draw() {
     queued = false;
     if (!alive) return;
@@ -114,6 +145,8 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
     const W = (i) => cols.starts[i + 1] - cols.starts[i];
     const H = (j) => rows.starts[j + 1] - rows.starts[j];
 
+    const rect = rangeIdx();
+    const multi = rect !== null && (rect.r1 !== rect.r2 || rect.c1 !== rect.c2);
     const layers = {
       body: el('div', 'ws-layer ws-layer-body'),
       rows: el('div', 'ws-layer ws-layer-frozen'),
@@ -135,6 +168,8 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
         if (d.kind === 'formula') cell.classList.add('is-formula');
         if (d.kind === 'error') cell.classList.add('is-error');
         if (d.kind === 'number') cell.classList.add('is-number');
+        if (d.wrap) cell.classList.add('is-wrap');
+        if (multi && rectContains(rect, j, i)) cell.classList.add('is-in-range');
         if (sel && sel.row === rows.ids[j] && sel.col === cols.ids[i]) {
           cell.classList.add('is-selected');
           cell.setAttribute('aria-selected', 'true');
@@ -152,7 +187,8 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
       h.setAttribute('role', 'columnheader');
       h.setAttribute('aria-colindex', String(i + 2));
       h.textContent = colLabel(i);
-      if (sel && sel.col === cols.ids[i]) h.classList.add('is-active');
+      h.dataset.col = String(i);
+      if (rect && i >= rect.c1 && i <= rect.c2) h.classList.add('is-active');
     }
     for (const j of scrolledFirst(rowIdx, fr)) {
       const h = el('div', 'ws-head ws-head-row', layers.head);
@@ -160,9 +196,13 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
       h.setAttribute('role', 'rowheader');
       h.setAttribute('aria-rowindex', String(j + 2));
       h.textContent = String(j + 1);
-      if (sel && sel.row === rows.ids[j]) h.classList.add('is-active');
+      h.dataset.row = String(j);
+      if (rect && j >= rect.r1 && j <= rect.r2) h.classList.add('is-active');
     }
-    place(el('div', 'ws-head ws-head-corner', layers.head), 0, 0, HW, HH);
+    const corner = el('div', 'ws-head ws-head-corner', layers.head);
+    corner.dataset.corner = '1';
+    corner.setAttribute('aria-label', 'Select all');
+    place(corner, 0, 0, HW, HH);
     stage.replaceChildren(layers.body, layers.rows, layers.cols, layers.corner, layers.head);
     placeEditor();
     // A number that does not fit its column is shown as #### (as spreadsheets do), never cut short: "170,0..." would look like
@@ -228,27 +268,143 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
     host.setAttribute('aria-colcount', String(cols.ids.length + 1));
   }
 
-  function select(rowId, colId, { reveal = true } = {}) {
-    sel = rowId === null ? null : { row: rowId, col: colId };
-    if (sel && reveal) {
-      const { height, width } = viewport();
-      const j = rows.ids.indexOf(rowId);
-      const i = cols.ids.indexOf(colId);
-      scroller.scrollTop = scrollToShow(rows, j, scroller.scrollTop, Math.max(height - GRID.headerHeight, 0), frozenRows());
-      scroller.scrollLeft = scrollToShow(cols, i, scroller.scrollLeft, Math.max(width - GRID.headerWidth, 0), frozenCols());
+  function reveal(rowId, colId) {
+    const { height, width } = viewport();
+    const j = rows.ids.indexOf(rowId);
+    const i = cols.ids.indexOf(colId);
+    if (j < 0 || i < 0) return;
+    scroller.scrollTop = scrollToShow(rows, j, scroller.scrollTop, Math.max(height - GRID.headerHeight, 0), frozenRows());
+    scroller.scrollLeft = scrollToShow(cols, i, scroller.scrollLeft, Math.max(width - GRID.headerWidth, 0), frozenCols());
+  }
+
+  // Selects one cell (and clears any range). With `extend` the active cell stays and the range grows to this cell.
+  function select(rowId, colId, { reveal: show = true, extend = false } = {}) {
+    if (extend && sel && rowId !== null) {
+      if (!canExtend()) return;
+      ext = { row: rowId, col: colId };
+    } else {
+      sel = rowId === null ? null : { row: rowId, col: colId };
+      ext = null;
     }
+    if (sel && show) reveal(rowId, colId);
     draw();
-    onSelect(selectionInfo());
+    if (!extend) onSelect(selectionInfo());
+    onRange(rangeInfo());
+  }
+
+  // Selects a block of cells from `a` (the active cell) to `b`, given as { row, col } ids: whole rows, whole columns, everything.
+  function selectBlock(a, b) {
+    if (!sheet || rows.ids.length === 0 || cols.ids.length === 0) return;
+    if (!canExtend()) return;
+    const changed = !sel || sel.row !== a.row || sel.col !== a.col;
+    sel = { row: a.row, col: a.col };
+    ext = a.row === b.row && a.col === b.col ? null : { row: b.row, col: b.col };
+    draw();
+    if (changed) onSelect(selectionInfo());
+    onRange(rangeInfo());
+  }
+  const firstRow = () => rows.ids[0];
+  const lastRow = () => rows.ids[rows.ids.length - 1];
+  const firstCol = () => cols.ids[0];
+  const lastCol = () => cols.ids[cols.ids.length - 1];
+  const selectAll = () => selectBlock({ row: firstRow(), col: firstCol() }, { row: lastRow(), col: lastCol() });
+  const selectColumns = (fromCol, toCol) => selectBlock({ row: firstRow(), col: fromCol }, { row: lastRow(), col: toCol });
+  const selectRows = (fromRow, toRow) => selectBlock({ row: fromRow, col: firstCol() }, { row: toRow, col: lastCol() });
+
+  // The cell under a point on the screen (for dragging a range), or null.
+  function cellAt(clientX, clientY) {
+    if (!sheet || rows.ids.length === 0 || cols.ids.length === 0) return null;
+    const box = scroller.getBoundingClientRect();
+    const fx = clientX - box.left - GRID.headerWidth;
+    const fy = clientY - box.top - GRID.headerHeight;
+    const fc = frozenCols();
+    const fr = frozenRows();
+    const ox = fc > 0 && fx < cols.starts[fc] ? fx : fx + scroller.scrollLeft;
+    const oy = fr > 0 && fy < rows.starts[fr] ? fy : fy + scroller.scrollTop;
+    const i = indexAt(cols, ox);
+    const j = indexAt(rows, oy);
+    return i < 0 || j < 0 ? null : { row: rows.ids[j], col: cols.ids[i] };
   }
 
   scroller.addEventListener('scroll', queue, { passive: true });
+
+  // The mouse is handled on pointerdown so a drag can grow a range. A touch or pen (and a plain click event, as in the tests)
+  // takes the click handler below: a finger that moves is scrolling, not selecting.
+  let drag = null; // { start: {row, col}, moved, again }
+  let mouseHandled = false;
+  stage.addEventListener('pointerdown', (e) => {
+    mouseHandled = e.pointerType === 'mouse' && e.button === 0;
+    if (!mouseHandled || !sheet) return;
+    const target = e.target.closest?.('.ws-cell, .ws-head');
+    if (!target) return;
+    e.preventDefault(); // no text selection while dragging
+    host.focus({ preventScroll: true });
+    if (target.dataset.corner) return selectAll();
+    if (target.classList.contains('ws-head-col')) {
+      const col = cols.ids[Number(target.dataset.col)];
+      return selectColumns(e.shiftKey && sel ? sel.col : col, col);
+    }
+    if (target.classList.contains('ws-head-row')) {
+      const row = rows.ids[Number(target.dataset.row)];
+      return selectRows(e.shiftKey && sel ? sel.row : row, row);
+    }
+    const row = rows.ids[Number(target.dataset.row)];
+    const col = cols.ids[Number(target.dataset.col)];
+    if ((e.shiftKey || extendMode) && sel) {
+      select(row, col, { reveal: false, extend: true });
+      drag = { start: { row: sel.row, col: sel.col }, moved: true, again: false };
+    } else {
+      const again = ext === null && sel !== null && sel.row === row && sel.col === col;
+      select(row, col, { reveal: false });
+      drag = { start: { row, col }, moved: false, again };
+    }
+    stage.setPointerCapture?.(e.pointerId);
+    return undefined;
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!drag || (e.buttons & 1) === 0) return;
+    const at = cellAt(e.clientX, e.clientY);
+    if (at && (at.row !== drag.start.row || at.col !== drag.start.col)) drag.moved = true;
+    if (at && drag.moved) select(at.row, at.col, { reveal: false, extend: true });
+    // near an edge: keep scrolling
+    const box = scroller.getBoundingClientRect();
+    if (e.clientY > box.bottom - 24) scroller.scrollTop += 24;
+    else if (e.clientY < box.top + GRID.headerHeight + 24) scroller.scrollTop -= 24;
+    if (e.clientX > box.right - 24) scroller.scrollLeft += 24;
+    else if (e.clientX < box.left + GRID.headerWidth + 24) scroller.scrollLeft -= 24;
+  });
+  const endDrag = () => {
+    const d = drag;
+    drag = null;
+    if (d && !d.moved && d.again) onActivate(); // clicking the selected cell again starts editing it
+  };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', () => {
+    drag = null;
+  });
   stage.addEventListener('click', (e) => {
+    if (mouseHandled) {
+      mouseHandled = false;
+      return;
+    }
+    if (!sheet) return;
+    const head = e.target.closest?.('.ws-head');
+    if (head) {
+      // a tap on a header selects the whole row or column (the corner: everything)
+      if (head.dataset.corner) selectAll();
+      else if (head.classList.contains('ws-head-col'))
+        selectColumns(cols.ids[Number(head.dataset.col)], cols.ids[Number(head.dataset.col)]);
+      else if (head.classList.contains('ws-head-row')) selectRows(rows.ids[Number(head.dataset.row)], rows.ids[Number(head.dataset.row)]);
+      host.focus({ preventScroll: true });
+      return;
+    }
     const cell = e.target.closest?.('.ws-cell');
-    if (!cell || !sheet) return;
+    if (!cell) return;
     const j = Number(cell.dataset.row);
     const i = Number(cell.dataset.col);
-    const again = sel !== null && sel.row === rows.ids[j] && sel.col === cols.ids[i];
-    select(rows.ids[j], cols.ids[i], { reveal: false });
+    const growing = (e.shiftKey || extendMode) && sel !== null;
+    const again = !growing && ext === null && sel !== null && sel.row === rows.ids[j] && sel.col === cols.ids[i];
+    select(rows.ids[j], cols.ids[i], { reveal: false, extend: growing });
     host.focus({ preventScroll: true });
     if (again) onActivate(); // tapping the selected cell again starts editing it, as in a spreadsheet
   });
@@ -256,6 +412,18 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
     if (e.target === inCell) return; // the editor handles its own keys
     if (!sheet || rows.ids.length === 0 || cols.ids.length === 0) return;
     const cur = selectionInfo();
+    const command = e.ctrlKey || e.metaKey;
+    if (command && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      selectAll();
+      return;
+    }
+    if (cur && e.key === ' ' && (command || e.shiftKey) && !e.altKey) {
+      e.preventDefault(); // Ctrl+Space: the whole column; Shift+Space: the whole row
+      if (command) selectColumns(sel.col, sel.col);
+      else selectRows(sel.row, sel.row);
+      return;
+    }
     if (cur && (e.key === 'Enter' || e.key === 'F2')) {
       e.preventDefault();
       onActivate();
@@ -263,7 +431,7 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
     }
     if (cur && e.key === 'Delete') {
       e.preventDefault();
-      onClear(); // empties the selected cell
+      onClear(rangeInfo()); // empties the selected cells
       return;
     }
     if (cur && e.key === 'Backspace') {
@@ -291,6 +459,22 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
     };
     if (!moves[e.key]) return;
     e.preventDefault();
+    if (e.shiftKey && cur) {
+      // grow or shrink the range from its far corner
+      const far = { row: ext ? rows.ids.indexOf(ext.row) : cur.rowIndex, col: ext ? cols.ids.indexOf(ext.col) : cur.colIndex };
+      j = far.row;
+      i = far.col;
+      moves[e.key]();
+      const to = step(
+        { row: clamp(j, 0, rows.ids.length - 1), col: clamp(i, 0, cols.ids.length - 1) },
+        0,
+        0,
+        rows.ids.length,
+        cols.ids.length,
+      );
+      select(rows.ids[to.row], cols.ids[to.col], { extend: true });
+      return;
+    }
     if (cur) moves[e.key]();
     select(rows.ids[clamp(j, 0, rows.ids.length - 1)], cols.ids[clamp(i, 0, cols.ids.length - 1)]);
   });
@@ -312,6 +496,7 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
       }
       draw();
       onSelect(selectionInfo());
+      onRange(rangeInfo());
     },
     select,
     // Select the cell `dRow` rows and `dCol` columns away (stays put at the edge).
@@ -321,6 +506,14 @@ export function createGridView(host, { onSelect = () => {}, onActivate = () => {
       select(rows.ids[clamp(cur.rowIndex + dRow, 0, rows.ids.length - 1)], cols.ids[clamp(cur.colIndex + dCol, 0, cols.ids.length - 1)]);
     },
     getSelection: selectionInfo,
+    getRange: rangeInfo,
+    setExtendMode(on) {
+      extendMode = !!on;
+    },
+    selectBlock,
+    selectAll,
+    selectColumns,
+    selectRows,
     focus: () => host.focus({ preventScroll: true }),
     // The text box over the selected cell. open() shows it with `text` and puts the cursor at the end; close() hides it.
     inCell: {

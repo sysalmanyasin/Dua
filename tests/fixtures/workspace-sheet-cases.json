@@ -5443,5 +5443,553 @@
         }
       ]
     }
+  },
+  {
+    "name": "styles: the formatting keys added in 1113 (italic, underline, strike, wrap, font)",
+    "steps": [
+      {
+        "ops": [{ "operation_id": "$O201", "operation_type": "add_sheet", "payload": { "sheet_id": "$S1", "name": "Stock" } }],
+        "expect": { "results": [{ "operation_id": "$O201", "seq": 1, "status": "applied" }], "head_seq": 1 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O202",
+            "operation_type": "set_styles",
+            "payload": {
+              "sheet_id": "$S1",
+              "styles": [
+                { "style_id": 1, "style": { "italic": true } },
+                { "style_id": 2, "style": { "underline": true, "strike": true } },
+                { "style_id": 3, "style": { "wrap": true } },
+                { "style_id": 4, "style": { "font": "carlito" } },
+                { "style_id": 5, "style": { "font": "naskh", "italic": true, "size": 12, "weight": "bold" } },
+                { "style_id": 6, "style": { "italic": false, "wrap": false } }
+              ]
+            }
+          }
+        ],
+        "expect": { "results": [{ "operation_id": "$O202", "seq": 2, "status": "applied" }], "head_seq": 2 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O203",
+            "operation_type": "set_styles",
+            "payload": { "sheet_id": "$S1", "styles": [{ "style_id": 7, "style": { "font": "arial" } }] }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O203", "seq": 3, "status": "rejected", "reason": "a style is not valid" }],
+          "head_seq": 3
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O204",
+            "operation_type": "set_styles",
+            "payload": { "sheet_id": "$S1", "styles": [{ "style_id": 7, "style": { "italic": "yes" } }] }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O204", "seq": 4, "status": "rejected", "reason": "a style is not valid" }],
+          "head_seq": 4
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O205",
+            "operation_type": "set_styles",
+            "payload": { "sheet_id": "$S1", "styles": [{ "style_id": 7, "style": { "wrap": null } }] }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O205", "seq": 5, "status": "rejected", "reason": "a style is not valid" }],
+          "head_seq": 5
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O206",
+            "operation_type": "set_styles",
+            "payload": { "sheet_id": "$S1", "styles": [{ "style_id": 7, "style": { "font": "Carlito" } }] }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O206", "seq": 6, "status": "rejected", "reason": "a style is not valid" }],
+          "head_seq": 6
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O207",
+            "operation_type": "set_styles",
+            "payload": { "sheet_id": "$S1", "styles": [{ "style_id": 7, "style": { "underline": 1 } }] }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O207", "seq": 7, "status": "rejected", "reason": "a style is not valid" }],
+          "head_seq": 7
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O208",
+            "operation_type": "set_styles",
+            "payload": { "sheet_id": "$S1", "styles": [{ "style_id": 7, "style": { "font": 5 } }] }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O208", "seq": 8, "status": "rejected", "reason": "a style is not valid" }],
+          "head_seq": 8
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O209",
+            "operation_type": "set_styles",
+            "payload": { "sheet_id": "$S1", "styles": [{ "style_id": 7, "style": { "shadow": true } }] }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O209", "seq": 9, "status": "rejected", "reason": "a style is not valid" }],
+          "head_seq": 9
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O210",
+            "operation_type": "set_styles",
+            "payload": { "sheet_id": "$S1", "styles": [{ "style_id": 7, "style": { "font": null } }] }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O210", "seq": 10, "status": "rejected", "reason": "a style is not valid" }],
+          "head_seq": 10
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O211",
+            "operation_type": "set_styles",
+            "payload": { "sheet_id": "$S1", "styles": [{ "style_id": 7, "style": { "strike": [] } }] }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O211", "seq": 11, "status": "rejected", "reason": "a style is not valid" }],
+          "head_seq": 11
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O212",
+            "operation_type": "set_styles",
+            "payload": {
+              "sheet_id": "$S1",
+              "styles": [
+                { "style_id": 8, "style": { "font": "inter" } },
+                { "style_id": 9, "style": { "font": "cousine" } },
+                { "style_id": 10, "style": { "font": "plex-mono" } },
+                { "style_id": 11, "style": { "font": "comic-neue" } },
+                { "style_id": 12, "style": { "font": "caladea" } }
+              ]
+            }
+          }
+        ],
+        "expect": { "results": [{ "operation_id": "$O212", "seq": 12, "status": "applied" }], "head_seq": 12 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O213",
+            "operation_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "base_seq": 0,
+              "cells": [
+                { "r": 1, "c": 1, "value": "Item", "style_id": 5 },
+                { "r": 2, "c": 1, "value": "x", "style_id": 3 },
+                { "r": 3, "c": 1, "value": "y", "style_id": 7 }
+              ]
+            }
+          }
+        ],
+        "expect": { "results": [{ "operation_id": "$O213", "seq": 13, "status": "rejected", "reason": "unknown style" }], "head_seq": 13 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O299",
+            "operation_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "base_seq": 0,
+              "cells": [
+                { "r": 1, "c": 1, "value": "Item", "style_id": 5 },
+                { "r": 2, "c": 1, "value": "x", "style_id": 3 },
+                { "r": 3, "c": 1, "formula": "=A1", "style_id": 4 }
+              ]
+            }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O299", "seq": 14, "status": "applied", "applied_cells": 3, "conflicts": [] }],
+          "head_seq": 14
+        }
+      }
+    ],
+    "final": {
+      "state": {
+        "head_seq": 14,
+        "sheets": [
+          {
+            "id": "$S1",
+            "name": "Stock",
+            "position": 0,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [
+              [1, { "italic": true }],
+              [2, { "underline": true, "strike": true }],
+              [3, { "wrap": true }],
+              [4, { "font": "carlito" }],
+              [5, { "font": "naskh", "italic": true, "size": 12, "weight": "bold" }],
+              [6, { "italic": false, "wrap": false }],
+              [8, { "font": "inter" }],
+              [9, { "font": "cousine" }],
+              [10, { "font": "plex-mono" }],
+              [11, { "font": "comic-neue" }],
+              [12, { "font": "caladea" }]
+            ],
+            "cells": [
+              [1, 1, "Item", null, 5, 14],
+              [2, 1, "x", null, 3, 14],
+              [3, 1, null, "=A1", 4, 14]
+            ]
+          }
+        ],
+        "pull": [
+          { "seq": 1, "op_type": "add_sheet", "payload": { "sheet_id": "$S1", "name": "Stock", "position": 0 } },
+          {
+            "seq": 2,
+            "op_type": "set_styles",
+            "payload": {
+              "sheet_id": "$S1",
+              "styles": [
+                { "style_id": 1, "style": { "italic": true } },
+                { "style_id": 2, "style": { "underline": true, "strike": true } },
+                { "style_id": 3, "style": { "wrap": true } },
+                { "style_id": 4, "style": { "font": "carlito" } },
+                { "style_id": 5, "style": { "font": "naskh", "italic": true, "size": 12, "weight": "bold" } },
+                { "style_id": 6, "style": { "italic": false, "wrap": false } }
+              ]
+            }
+          },
+          {
+            "seq": 12,
+            "op_type": "set_styles",
+            "payload": {
+              "sheet_id": "$S1",
+              "styles": [
+                { "style_id": 8, "style": { "font": "inter" } },
+                { "style_id": 9, "style": { "font": "cousine" } },
+                { "style_id": 10, "style": { "font": "plex-mono" } },
+                { "style_id": 11, "style": { "font": "comic-neue" } },
+                { "style_id": 12, "style": { "font": "caladea" } }
+              ]
+            }
+          },
+          {
+            "seq": 14,
+            "op_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "cells": [
+                { "r": 1, "c": 1, "value": "Item", "formula": null, "style_id": 5 },
+                { "r": 2, "c": 1, "value": "x", "formula": null, "style_id": 3 },
+                { "r": 3, "c": 1, "value": null, "formula": "=A1", "style_id": 4 }
+              ]
+            }
+          }
+        ]
+      },
+      "conflicts": []
+    }
+  },
+  {
+    "name": "frozen panes (set_freeze, 1113)",
+    "steps": [
+      {
+        "ops": [
+          { "operation_id": "$O214", "operation_type": "add_sheet", "payload": { "sheet_id": "$S1", "name": "Stock" } },
+          { "operation_id": "$O215", "operation_type": "add_sheet", "payload": { "sheet_id": "$S2", "name": "Other" } }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O214", "seq": 1, "status": "applied" },
+            { "operation_id": "$O215", "seq": 2, "status": "applied" }
+          ],
+          "head_seq": 2
+        }
+      },
+      {
+        "ops": [
+          { "operation_id": "$O216", "operation_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": 2, "frozen_cols": 1 } }
+        ],
+        "expect": { "results": [{ "operation_id": "$O216", "seq": 3, "status": "applied" }], "head_seq": 3 }
+      },
+      {
+        "ops": [
+          { "operation_id": "$O217", "operation_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": 0, "frozen_cols": 0 } }
+        ],
+        "expect": { "results": [{ "operation_id": "$O217", "seq": 4, "status": "applied" }], "head_seq": 4 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O218",
+            "operation_type": "set_freeze",
+            "payload": { "sheet_id": "$S1", "frozen_rows": 20, "frozen_cols": 10 }
+          }
+        ],
+        "expect": { "results": [{ "operation_id": "$O218", "seq": 5, "status": "applied" }], "head_seq": 5 }
+      },
+      {
+        "ops": [
+          { "operation_id": "$O219", "operation_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": 21, "frozen_cols": 0 } }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O219", "seq": 6, "status": "rejected", "reason": "frozen rows are 0 to 20 and frozen columns 0 to 10" }
+          ],
+          "head_seq": 6
+        }
+      },
+      {
+        "ops": [
+          { "operation_id": "$O220", "operation_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": 0, "frozen_cols": 11 } }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O220", "seq": 7, "status": "rejected", "reason": "frozen rows are 0 to 20 and frozen columns 0 to 10" }
+          ],
+          "head_seq": 7
+        }
+      },
+      {
+        "ops": [
+          { "operation_id": "$O221", "operation_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": -1, "frozen_cols": 0 } }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O221", "seq": 8, "status": "rejected", "reason": "frozen rows are 0 to 20 and frozen columns 0 to 10" }
+          ],
+          "head_seq": 8
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O222",
+            "operation_type": "set_freeze",
+            "payload": { "sheet_id": "$S1", "frozen_rows": 1.5, "frozen_cols": 0 }
+          }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O222", "seq": 9, "status": "rejected", "reason": "frozen rows are 0 to 20 and frozen columns 0 to 10" }
+          ],
+          "head_seq": 9
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O223",
+            "operation_type": "set_freeze",
+            "payload": { "sheet_id": "$S1", "frozen_rows": "2", "frozen_cols": 0 }
+          }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O223", "seq": 10, "status": "rejected", "reason": "frozen rows are 0 to 20 and frozen columns 0 to 10" }
+          ],
+          "head_seq": 10
+        }
+      },
+      {
+        "ops": [{ "operation_id": "$O224", "operation_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_cols": 0 } }],
+        "expect": {
+          "results": [
+            { "operation_id": "$O224", "seq": 11, "status": "rejected", "reason": "frozen rows are 0 to 20 and frozen columns 0 to 10" }
+          ],
+          "head_seq": 11
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O225",
+            "operation_type": "set_freeze",
+            "payload": { "sheet_id": "$S1", "frozen_rows": null, "frozen_cols": 0 }
+          }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O225", "seq": 12, "status": "rejected", "reason": "frozen rows are 0 to 20 and frozen columns 0 to 10" }
+          ],
+          "head_seq": 12
+        }
+      },
+      {
+        "ops": [
+          { "operation_id": "$O226", "operation_type": "set_freeze", "payload": { "sheet_id": "$S9", "frozen_rows": 1, "frozen_cols": 1 } }
+        ],
+        "expect": { "results": [{ "operation_id": "$O226", "seq": 13, "status": "rejected", "reason": "sheet not found" }], "head_seq": 13 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O227",
+            "operation_type": "delete_rows",
+            "payload": {
+              "sheet_id": "$S2",
+              "ids": [
+                4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+                36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
+                67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97,
+                98, 99, 100
+              ]
+            }
+          },
+          { "operation_id": "$O228", "operation_type": "set_freeze", "payload": { "sheet_id": "$S2", "frozen_rows": 3, "frozen_cols": 0 } },
+          { "operation_id": "$O229", "operation_type": "set_freeze", "payload": { "sheet_id": "$S2", "frozen_rows": 2, "frozen_cols": 0 } }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O227", "seq": 14, "status": "applied" },
+            { "operation_id": "$O228", "seq": 15, "status": "rejected", "reason": "at least one row and one column must stay unfrozen" },
+            { "operation_id": "$O229", "seq": 16, "status": "applied" }
+          ],
+          "head_seq": 16
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O230",
+            "operation_type": "delete_cols",
+            "payload": {
+              "sheet_id": "$S2",
+              "ids": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
+            }
+          },
+          { "operation_id": "$O231", "operation_type": "set_freeze", "payload": { "sheet_id": "$S2", "frozen_rows": 0, "frozen_cols": 1 } },
+          { "operation_id": "$O232", "operation_type": "set_freeze", "payload": { "sheet_id": "$S2", "frozen_rows": 0, "frozen_cols": 0 } }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O230", "seq": 17, "status": "applied" },
+            { "operation_id": "$O231", "seq": 18, "status": "rejected", "reason": "at least one row and one column must stay unfrozen" },
+            { "operation_id": "$O232", "seq": 19, "status": "applied" }
+          ],
+          "head_seq": 19
+        }
+      },
+      {
+        "ops": [
+          { "operation_id": "$O233", "operation_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": 3, "frozen_cols": 2 } }
+        ],
+        "expect": { "results": [{ "operation_id": "$O233", "seq": 20, "status": "applied" }], "head_seq": 20 }
+      }
+    ],
+    "final": {
+      "state": {
+        "head_seq": 20,
+        "sheets": [
+          {
+            "id": "$S1",
+            "name": "Stock",
+            "position": 0,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 3,
+            "frozen_cols": 2,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S2",
+            "name": "Other",
+            "position": 1,
+            "row_order": [1, 2, 3],
+            "col_order": [1],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          }
+        ],
+        "pull": [
+          { "seq": 1, "op_type": "add_sheet", "payload": { "sheet_id": "$S1", "name": "Stock", "position": 0 } },
+          { "seq": 2, "op_type": "add_sheet", "payload": { "sheet_id": "$S2", "name": "Other", "position": 1 } },
+          { "seq": 3, "op_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": 2, "frozen_cols": 1 } },
+          { "seq": 4, "op_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": 0, "frozen_cols": 0 } },
+          { "seq": 5, "op_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": 20, "frozen_cols": 10 } },
+          {
+            "seq": 14,
+            "op_type": "delete_rows",
+            "payload": {
+              "sheet_id": "$S2",
+              "ids": [
+                4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+                36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66,
+                67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97,
+                98, 99, 100
+              ]
+            }
+          },
+          { "seq": 16, "op_type": "set_freeze", "payload": { "sheet_id": "$S2", "frozen_rows": 2, "frozen_cols": 0 } },
+          {
+            "seq": 17,
+            "op_type": "delete_cols",
+            "payload": {
+              "sheet_id": "$S2",
+              "ids": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
+            }
+          },
+          { "seq": 19, "op_type": "set_freeze", "payload": { "sheet_id": "$S2", "frozen_rows": 0, "frozen_cols": 0 } },
+          { "seq": 20, "op_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": 3, "frozen_cols": 2 } }
+        ]
+      },
+      "conflicts": []
+    }
   }
 ]
