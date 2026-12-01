@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { webcrypto } from 'node:crypto';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import manifest from '../../js/modules/ebill/manifest.js';
 
 const products = [
@@ -102,12 +102,18 @@ const key = (el, k, init = {}) => el.dispatchEvent(new KeyboardEvent('keydown', 
 
 Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
 let el;
+const leavers = []; // the function each mount returns; calling it is how the shell leaves the page
+afterEach(async () => {
+  // Leave the page after every test, so a draw that is still waiting for data cannot run after the test environment is closed.
+  leavers.splice(0).forEach((leave) => typeof leave === 'function' && leave());
+  await tick();
+});
 beforeEach(async () => {
   document.body.replaceChildren();
   el = document.createElement('div');
   document.body.append(el);
   const { mount } = await import('../../js/modules/ebill/ui/pos.js');
-  await mount(el, { ctx });
+  leavers.push(await mount(el, { ctx }));
   await tick();
 });
 
@@ -399,7 +405,7 @@ describe('saving', () => {
     el = document.createElement('div');
     document.body.append(el);
     const { mount } = await import('../../js/modules/ebill/ui/pos.js');
-    await mount(el, { ctx });
+    leavers.push(await mount(el, { ctx }));
     await tick();
     addOne();
     expect(el.querySelector('#eb-save').disabled).toBe(true);
