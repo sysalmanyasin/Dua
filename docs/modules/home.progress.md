@@ -2,6 +2,8 @@
 
 > **Current status (21 Nov 2026):** Home 2.0 is integrated on `main`; latest verified CI run #444 and Pages deployment #244 succeeded on commit `18283f1`. It uses existing permission-filtered summaries and adds no migration. Real-device owner acceptance remains.
 
+> **30 Nov 2026 note:** the Home 2.0 helpers `buildDailyProgress`, `buildQuickActions` and `searchPages` were unused since Home 3.0 and were removed from `js/modules/home/domain/cover.js` together with `tests/unit/home-command-centre.test.js`. The "Needs attention" list (`buildAttention`) covers daily progress. This file stays as history.
+
 **Branch:** `main`  
 **Scope:** Replace the existing Home page in place. No new module, database migration, business table, or dependency.
 
