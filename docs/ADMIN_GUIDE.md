@@ -37,7 +37,6 @@ The live permission catalog contained **70 keys** on 21 November 2026 (last expl
 | `audit.suggest` | Propose a corrected audit count with a reason |
 | `audit.templates` | Create and edit audit templates |
 | `audit.view` | See audit engagements, rounds, progress and compiled results |
-| `backup.run` | Run backups |
 | `candela.today_total` | See today's Candela sales total only (one number) |
 | `candela.view` | See Candela sales history, payment breakdowns and customer credit summaries (owner) |
 | `checklist.fill` | Fill in, edit and send the daily check list |
@@ -76,7 +75,6 @@ The live permission catalog contained **70 keys** on 21 November 2026 (last expl
 | `mgmt.staff_private` | See and edit private staff details (father name, address, blood group) |
 | `mgmt.staff_view` | See the staff registry: names, codes, designations, phone |
 | `notifications.view` | See and acknowledge owner alerts (owner only; admins hold every permission, nobody else is granted it) |
-| `reports.view` | View reports |
 | `sales.edit` | Correct daily sales |
 | `sales.enter` | Enter daily sales |
 | `sales.view_history` | See sales history |

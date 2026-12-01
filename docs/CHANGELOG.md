@@ -1,6 +1,10 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 1 Dec — Remove two unused permissions (branch `chore/remove-unused-permissions`; migration `1411`)
+- **Removed `reports.view` and `backup.run`:** seeded in `0001` but never checked by any page, function, policy or Edge Function, so they were switches that did nothing. No role or person had them set. The permission list on Users & Access is now 79.
+- **Access module review:** no blockers; database rules checked live (`has_perm`, row-level security, owner-only functions).
+
 ## 29 Nov — Closing audit stock permission (branch `feature/closing-audit-stock-permission`; migration `0228`)
 - **New permission `closing.view_audit_stock`:** lets a closer see the stock of the closing audit codes without `inventory.search` (which opens all inventory). Not given to any role by default. `closing_audit_preview()` accepts either key and reads only the active audit codes (name and quantity). Search, feed, prices, sales and the Inventory and Home screens are unchanged. See D-73.
 - **Tests:** `supabase/tests/0228_closing_audit_stock_permission_test.sql`.
