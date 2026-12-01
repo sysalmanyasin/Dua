@@ -88,6 +88,8 @@ export const MESSAGES = {
   barcode_decision_invalid: 'Choose keep, give to the other product, or switch off.',
   product_no_code: 'That product has no code in stock, so a barcode cannot be linked to it.',
   same_product: 'That barcode already belongs to this product.',
+  invalid_rounds: 'Choose between 1 and 50 rounds.',
+  rounds_mixed: 'Those rounds belong to different audits. Choose rounds of the same month.',
   recount_individual_only: 'A recount can only be made from an Individual audit.',
   assignee_busy: 'That person already has an Individual Audit open. They have to submit it first.',
   round_has_followups: 'This round has follow-up rounds (such as 1A). Tick “Also delete its follow-up rounds” to remove them together.',
