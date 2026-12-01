@@ -171,7 +171,7 @@ begin
   select * into ce from public.mgmt_credit_entries where id = (r ->> 'entry_id')::uuid;
   perform pg_temp.ok(ce.amount = -300 and ce.description = 'Edited note for adjustment', 'a negative line keeps its sign and the description can be edited');
   perform pg_temp.as_user(a, 'aal2');
-  perform public.mgmt_credit_set_opening(p1, date_trunc('month', today)::date, 100, 'opening for test', gen_random_uuid());
+  perform public.mgmt_credit_set_opening(p1, date_trunc('month', d1)::date, 100, 'opening for test', gen_random_uuid());
   reset role;
   insert into public.fake_feed values ('20000000-0000-0000-0000-000000000009', today - 40, 'day', 1, 'free', 'Old line', 55, gen_random_uuid(), 0, now(), false, false, null);
   perform pg_temp.as_user(d);
