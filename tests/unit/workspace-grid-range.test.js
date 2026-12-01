@@ -193,6 +193,32 @@ describe('the mouse', () => {
     expect(activates).toHaveLength(1);
   });
 
+  it('a drag that starts on the already-selected cell selects a range and does not start an edit', () => {
+    mount();
+    pointer('pointerdown', cell(2, 2), at(2, 2));
+    pointer('pointerup', cell(2, 2), at(2, 2));
+    cell(2, 2).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    pointer('pointerdown', cell(2, 2), at(2, 2)); // the cell is already selected: a plain press-and-release here would start an edit
+    pointer('pointermove', cell(2, 2), at(4, 4));
+    pointer('pointerup', cell(4, 4), at(4, 4));
+    expect(last()).toMatchObject({ r1: 2, c1: 2, r2: 4, c2: 4 });
+    expect(activates).toHaveLength(0);
+  });
+
+  it('with the range button on, a mouse press grows the range instead of moving it', () => {
+    const grid = mount();
+    pointer('pointerdown', cell(1, 1), at(1, 1));
+    pointer('pointerup', cell(1, 1), at(1, 1));
+    grid.setExtendMode(true);
+    pointer('pointerdown', cell(3, 3), at(3, 3));
+    pointer('pointerup', cell(3, 3), at(3, 3));
+    expect(last()).toMatchObject({ r1: 1, c1: 1, r2: 3, c2: 3 });
+    grid.setExtendMode(false);
+    pointer('pointerdown', cell(6, 6), at(6, 6));
+    pointer('pointerup', cell(6, 6), at(6, 6));
+    expect(last()).toMatchObject({ r1: 6, c1: 6, r2: 6, c2: 6 });
+  });
+
   it('shift+mouse-down extends from the active cell', () => {
     mount();
     pointer('pointerdown', cell(1, 1), at(1, 1));

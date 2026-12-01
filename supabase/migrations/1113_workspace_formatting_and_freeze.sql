@@ -5,7 +5,9 @@
 -- Existing styles stay valid (the rules only grew). A new operation, set_freeze, sets how many rows and columns stay in view while
 -- the rest scrolls (0 to 20 rows, 0 to 10 columns; at least one row and one column stay unfrozen). Last writer wins, as for resize.
 -- Fix-forward: 1102, 1111 and 1112 are not edited. Three functions are replaced with their earlier text plus the change
--- (create or replace keeps their privileges), and the operation-type check of workspace_operations is widened.
+-- (create or replace keeps their privileges), and the operation-type check of workspace_operations is widened. The two SECURITY DEFINER
+-- functions are written with search_path = public, pg_temp, as migration 1410 set them (a replace must not undo that); the style
+-- validator is not a definer and keeps search_path = public.
 alter table public.workspace_operations drop constraint workspace_operations_op_type_check;
 alter table public.workspace_operations add constraint workspace_operations_op_type_check check (op_type in ('set_cells', 'set_styles',
   'insert_rows', 'delete_rows', 'move_rows', 'insert_cols', 'delete_cols', 'move_cols', 'resize', 'add_sheet', 'rename_sheet', 'delete_sheet',
@@ -54,7 +56,7 @@ begin
 end $$;
 
 create or replace function public.workspace_apply_ops(p_doc uuid, p_ops jsonb, p_device uuid default null) returns jsonb
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   r text; d public.workspace_documents; staff uuid; o jsonb; opid uuid; typ text; pl jsonb; head bigint; start_head bigint;
   ex public.workspace_operations; res jsonb; results jsonb := '[]'::jsonb; st text; eff jsonb; stored jsonb; n int;
@@ -122,7 +124,7 @@ begin
 end $$;
 
 create or replace function public.workspace_apply_one(p_doc uuid, p_seq bigint, p_user uuid, p_staff uuid, p_type text, p_payload jsonb) returns jsonb
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   sid uuid; sh public.workspace_sheets; cell jsonb; cr int; cc int; base bigint; base_default bigint; ex public.workspace_cells;
   nv jsonb; nf text; ns int; eff jsonb := '[]'::jsonb; confs jsonb := '[]'::jsonb; n_applied int := 0; cid uuid; total int;
