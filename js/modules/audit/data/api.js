@@ -170,6 +170,10 @@ export const nextRound = ({ key, baseRoundId, mode, sample = null, seed = null }
  * Returns { round_id, assignment_id, round_number, round_suffix, items }. Safe to repeat with the same key. */
 export const recountRound = ({ key, baseRoundId, itemIds, assigneeId }) =>
   one(db().rpc('audit_round_recount', { p_key: key, p_base_round: baseRoundId, p_items: itemIds, p_assignee: assigneeId }));
+/** The differences of several compiled Individual rounds of one month, recounted together in ONE new numbered round given to one
+ * person (0422). The same product that differs in more than one round appears once. Returns { round_id, round_number, items, merged }. */
+export const recountMany = ({ key, roundIds, assigneeId }) =>
+  one(db().rpc('audit_round_recount_many', { p_key: key, p_rounds: roundIds, p_assignee: assigneeId }));
 /** Owner only: deletes a round and everything under it, and closes the gap in the numbering. Logged with the reason (0421).
  * Returns { deleted, rounds_deleted, renumbered }. */
 export const deleteRound = ({ roundId, reason, withFollowups = false, renumber = true }) =>

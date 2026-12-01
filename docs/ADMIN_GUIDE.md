@@ -37,7 +37,6 @@ The live permission catalog contained **70 keys** on 21 November 2026 (last expl
 | `audit.suggest` | Propose a corrected audit count with a reason |
 | `audit.templates` | Create and edit audit templates |
 | `audit.view` | See audit engagements, rounds, progress and compiled results |
-| `backup.run` | Run backups |
 | `candela.today_total` | See today's Candela sales total only (one number) |
 | `candela.view` | See Candela sales history, payment breakdowns and customer credit summaries (owner) |
 | `checklist.fill` | Fill in, edit and send the daily check list |
@@ -76,7 +75,6 @@ The live permission catalog contained **70 keys** on 21 November 2026 (last expl
 | `mgmt.staff_private` | See and edit private staff details (father name, address, blood group) |
 | `mgmt.staff_view` | See the staff registry: names, codes, designations, phone |
 | `notifications.view` | See and acknowledge owner alerts (owner only; admins hold every permission, nobody else is granted it) |
-| `reports.view` | View reports |
 | `sales.edit` | Correct daily sales |
 | `sales.enter` | Enter daily sales |
 | `sales.view_history` | See sales history |
@@ -95,7 +93,7 @@ The live permission catalog contained **70 keys** on 21 November 2026 (last expl
 
 All 13 modules are integrated and registered in the application. Automated CI passed on main commit `9669497`; real-device and owner acceptance are still separate gates.
 
-- **Home:** Home 2.0 is integrated with permission-filtered business/stock summaries, daily progress, attention links and device-local favourites. Owner phone acceptance remains.
+- **Home:** Home is integrated with permission-filtered business/stock summaries, a Needs attention list and device-local favourites. Owner phone acceptance remains.
 - **Sales:** dashboard, daily entry/correction, monthly history, reports, checklist, targets/fields, deposit and Gmail-send flow are integrated. Owner phone acceptance and one real Gmail send from the deployed origin remain.
 - **Manager:** Staff Registry, Staff Credit, Salary, Generic, Incentive, Petty Cash, Expenses, Jazz Cash, Misc, Balance Tally, Credit Inbox and reports are integrated. Staff Credit, Salary and Generic use gridded numbered tables. Migrations 0101–0108 are live. Owner phone try-outs #2–#4 and a real Closing Credit Inbox check remain. Attendance is deferred.
 - **Users & Access:** owner-managed staff login creation, PIN reset, lock/unlock, enable/disable, roles and per-person Allow/Deny permissions are integrated. No self-sign-up. Keep owner/staff sign-in acceptance and access-security review on the checklist.
