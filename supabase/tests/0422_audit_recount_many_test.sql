@@ -89,6 +89,11 @@ insert into ids select 'r4', (public.audit_individual_start('83000000-0000-0000-
 reset role;
 select pg_temp.ok((select array_agg(round_number order by round_number) from public.audit_rounds) = array[1, 2, 3, 4], 'set-up: rounds 1 to 4');
 select pg_temp.ok((select variance_count from public.audit_compilations where round_id = (select v from ids where k = 'r3')) = 0, 'set-up: round 3 has no difference');
+-- The whole file runs in ONE transaction, so every compile got the same now(). In real use the rounds are compiled in different
+-- transactions, hours apart. Give round 1 an earlier compile time so "compiled most recently" is decided by time, not by a random id.
+alter table public.audit_compilations disable trigger audit_compilations_append_only;
+update public.audit_compilations set compiled_at = compiled_at - interval '1 hour' where round_id = (select v from ids where k = 'r1');
+alter table public.audit_compilations enable trigger audit_compilations_append_only;
 
 -- ───────── refusals ─────────
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
