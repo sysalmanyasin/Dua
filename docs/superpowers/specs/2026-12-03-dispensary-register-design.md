@@ -1,6 +1,6 @@
 # Dispensary Register: frontend redesign
 
-Status: draft for owner approval. Owner: Kanwal. Branches: `foundation/design-system`, then one `module/<id>` branch per module.
+Status: draft for owner approval. Owner: Kanwal. Branches: an integration branch `redesign/dispensary-register`, with `foundation/design-system` and then one `module/<id>` branch per module merging into it.
 
 ## Intent
 
@@ -13,11 +13,11 @@ Dua is used at a pharmacy counter on Android phones (shift closing, sales entry,
 - Money and quantities read like a ledger: right-aligned mono figures, horizontal rules, negatives as `(1,200) ▼` in red.
 - Phone first: a bottom navigation bar on Android, one-handed counting and entry, 44px touch targets, no horizontal page scroll.
 - Light, dark and system themes, chosen with a setting that is saved in the user's preferences. Dark is designed, not inverted.
-- Grouped navigation that the owner approves, with sub-tabs grouped for the long modules (Sales 11 tabs, Closing 12, Manager 12, Audit 12).
+- Grouped navigation that the owner can rename, add to and reorder from the Tools page, with sub-tabs grouped for the long modules (Sales 11 tabs, Closing 12, Manager 12, Audit 12).
 
 ## Non-goals
 
-- No change to business logic, Supabase calls, RPCs, permissions, routes, route paths or stored data.
+- No change to business logic, existing Supabase calls, RPCs, permissions, routes, route paths or stored data. The one database addition is the `nav_layout` settings row for the customisable menu.
 - No framework, no build step, no new third-party dependency, no new CDN (CSP stays `'self'`).
 - No new features. Where an item looks like a feature (a nav group, a dark toggle) it is requested by the owner and listed here.
 
@@ -111,6 +111,17 @@ Proposed sub-tab grouping (labels only; routes and permissions unchanged):
 
 Implementation: an optional `group` label on a route in the manifest, read by `js/core/shell.js`. A route without it behaves as today.
 
+### Customisable menu layout (Tools page)
+
+The groups, group names, sub-tab groups and bottom-bar slots above are only the defaults, kept in code (`js/shared/navLayout.js`). The owner changes them in a new "Menu layout" section on the Tools page.
+
+- Can change: rename a group; add a group (up to 8); move a module to another group and reorder; add, rename and reorder sub-tab groups inside a module and move tabs between them; choose the four bottom-bar slots; reset everything to the defaults. One layout applies to everyone; per-role layouts are not included.
+- Cannot change: what a person may open. Permissions are applied after the layout, so a tab without permission stays hidden whatever the layout says, and a layout cannot create a route. Module and tab titles are not renamed here.
+- Storage: one new row, `nav_layout`, in the existing `settings` table. It is versioned JSON, readable by all signed-in staff (`staff_visible`), and changed only by people with `settings.manage` through the existing `settings_set` function, which already records who, when, old value, new value and a reason. This needs one new migration that only inserts the row. No table, function or policy changes. The live site currently uses the staging database, so the migration is written and tested here and applied by the owner when ready. Until it is applied the app uses the defaults.
+- Loading: the shell reads the setting once after sign-in and keeps a copy on the device, so the menu draws at once and still works offline (Emergency Billing). A saved layout that fails validation is ignored in favour of the defaults.
+- Safety: names are trimmed plain text, at most 24 characters. Unknown module ids and tab paths are dropped. Anything the layout leaves out (for example a module added in a later release) appears in a "More" group, or at the end of its module, so nothing can disappear.
+- Editor: works on a phone, with up, down and "Move to" buttons as well as drag, and a live preview of the sidebar and the bottom bar. Saving asks for a short reason (pre-filled with "Menu layout changed"), because `settings_set` requires one.
+
 ## Order of work
 
 1. Screenshot harness and baselines (kept outside the repo): every route, phone and desktop, light and dark, with stubbed network and a fake signed-in owner.
@@ -150,7 +161,14 @@ File-level decomposition of the stylesheets, exact class names (checked by the c
 
 ## Open questions for the owner
 
-1. **Release.** `dua.duapharma.com` is live and `MODULES.md` §12 merges one slice at a time to `main`. Because the new shell and bottom bar change every screen, I recommend a long-lived branch `redesign/dispensary-register` that every foundation and module branch merges into. It goes to `main` in two steps: first the counter modules (Home, Sales, Closing, Emergency Billing, Invoice Desk) together with the shell, then the rest. Staff then never see half old and half new for long. The alternative is to merge each slice to `main` as it is done, with the foundation made safe for unmigrated modules. That ships sooner but staff see mixed looks for weeks. Which do you want?
-2. Are the groups above right? Which modules belong elsewhere, and what should each group be called?
-3. Are the four bottom-bar slots (Home, Sales, Closing, Inventory) right for the people who use phones?
-4. Are the sub-tab groupings right, or should any long module keep a flat list? (Tasks, STR, Candela Sales, Emergency Billing and Invoice Desk are left flat.)
+Decided by the owner on 2026-12-03:
+
+- **Release:** a long-lived branch `redesign/dispensary-register`. Every foundation and module branch merges into it. It goes to `main` in two steps: first the shell with the counter modules (Home, Sales, Closing, Emergency Billing, Invoice Desk), then the rest.
+- **Menu layout** is customisable from the Tools page, as described above.
+
+Still open:
+
+1. Are the default groups right? Because the owner can change them later, they only need to be a good start. Which modules belong elsewhere?
+2. Are the four default bottom-bar slots (Home, Sales, Closing, Inventory) right for the people who use phones?
+3. Should the editor also let the owner hide a module or tab from the menu for everyone, or only arrange and rename? (Hiding is the existing `modules_disabled` setting; the proposal is arrange and rename only.)
+4. May I add the `nav_layout` migration file to the repo now, without applying it to the live database?
