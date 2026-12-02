@@ -80,3 +80,7 @@ The Sheets database migration `1102` is already merged and applied live. The rem
 - Applying a migration by hand: read the live registry first, run the file as one batch, insert the registry row with the repo number in the same batch, then compare function bodies with comments stripped.
 - Workspace pages are tested by mocking the data layer (`tests/unit/workspace-pages.test.js`); the editor by running the real vendored ProseMirror in jsdom. Any change to the schema must keep `tests/unit/workspace-editor-model.test.js` passing: it proves the editor and the validators agree.
 - Block ids: turning a paragraph into a heading keeps its id; splitting a block copies it and `docToNote` gives the copy a fresh id.
+
+## 2 Dec 2026 — migration 1113 applied live
+
+The Sheets toolbar (PR #152: italic, underline, strike, wrap, fonts, freeze panes) needs migration `1113`. It was merged to `main` on 1 Dec without being applied; it was applied to the live project on 2 Dec with the owner's approval and checked (constraint, `set_freeze` handling, style validator, `search_path`, `anon` privilege). The registry row carries the repo number `1113`. No browser or device test of the toolbar against the live database was run here.

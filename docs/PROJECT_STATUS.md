@@ -4,6 +4,8 @@
 
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
+**Update, 2 Dec 2026:** `main` is at `5898da8` (PR #152, Workspace Sheets toolbar). The live Supabase project was re-read and migration `1113` was applied to it on 2 Dec (owner approved); the migration registry now has 153 rows, the same versions as the 153 files. Unit tests were re-run at `5898da8`: 235 files, 4,203 tests, plus lint, format, secret and vendor checks, all passing. The database suite, Deno checks, Gradle and the GitHub Pages deploy status were **not** re-run or read for this update. See "Live re-check (2 Dec 2026)" below.
+
 <!-- repo-facts -->
 - Migration files: 153
 - Database test files: 142
@@ -21,7 +23,7 @@ The block above is checked by `tests/unit/docs-consistency.test.js`. Update it w
 
 ## 1. Implemented and verified (automated only)
 
-Fifteen modules are registered in `js/modules/index.js` and their automated tests pass: **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 146 migrations (143 of them were applied cleanly to an empty PostgreSQL 16 in the last recorded run, see Evidence), 9 Edge Function folders that type-check and have handler tests (8 deployed), a service worker whose precache list is current, and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
+Fifteen modules are registered in `js/modules/index.js` and their automated tests pass: **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 153 migrations (143 of them were applied cleanly to an empty PostgreSQL 16 in the last recorded run, see Evidence), 9 Edge Function folders that type-check and have handler tests (8 deployed), a service worker whose precache list is current, and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
 
 ## 2. Implemented but not fully tested
 
@@ -49,7 +51,22 @@ See `docs/KNOWN_ISSUES.md`. Closed on 29 Nov 2026: KI-2 (invoice amounts are who
 
 `docs/ROADMAP.md` is the ordered list of remaining work. Audit 0 adds the items at the end of `docs/KNOWN_ISSUES.md`.
 
-## Live verification (29 Nov 2026, read-only)
+## Live re-check (2 Dec 2026)
+
+Same project, `DuaPharmaPlus` (`sdsynzsflubdxnelgthh`, PostgreSQL 17, ap-south-1, ACTIVE_HEALTHY). Counts and names only; no business data and no secret value was read.
+
+| Check | Result |
+|---|---|
+| Change made | Migration `1113_workspace_formatting_and_freeze` applied (owner approved, 2 Dec). It was merged to `main` on 1 Dec in PR #152 but was missing live, so the new Workspace toolbar (freeze panes, italic, underline, strike, wrap, font) would have been refused by the database. Checked after applying: the `workspace_operations` check allows `set_freeze`; `workspace_apply_ops` and `workspace_apply_one` handle it; `workspace_style_valid` accepts the new keys and rejects an unknown font; both definer functions keep `search_path = public, pg_temp`; `anon` cannot run `workspace_apply_ops` |
+| Migration registry | 153 rows, versions the same as the 153 files on `main`. `1411`, `0422` and `1113` had been registered under timestamp versions (`20261201…`, `20261202…`); on 2 Dec the version column of those three rows was changed to `1411`, `0422` and `1113`. Names were not changed |
+| `public` schema | 142 tables, 0 without RLS; 390 SECURITY DEFINER functions, 0 without a pinned `search_path`; 0 functions executable by `anon`; 8 views |
+| Edge Functions deployed | 8, the same list as 29 Nov (`admin-users`, `attendance-enrol`, `attendance-event`, `attendance-health`, `notify-push`, `staff-login`, `sync-inventory-from-dropbox`, `widget-today`); `notify-push` is v27. Function bodies were not compared with the repository (KI-10 stands) |
+| Cron jobs | 10, count only |
+| Security advisor | 32 INFO (RLS enabled, no policy); 292 WARN (SECURITY DEFINER functions callable by signed-in users, up from 289 as the three functions added since 29 Nov are RPC entry points); 1 WARN (leaked-password protection disabled, KI-13, a dashboard setting) |
+
+Not checked on 2 Dec: backups (`backup_log`), Vault, the performance advisor, Auth settings, real devices, Gmail, Drive. The 29 Nov table below is history for those rows.
+
+## Live verification (29 Nov 2026, read-only; history)
 
 Project `DuaPharmaPlus` (PostgreSQL 17, ap-south-1), the same project `js/core/config.js` points at. Nothing was changed on the project. Counts and names only; no business data and no secret value was read.
 

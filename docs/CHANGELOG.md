@@ -1,6 +1,12 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 2 Dec — Live project brought in line with `main` (migration `1113` applied; docs only in the repository)
+- **Migration `1113` applied live** (owner approved): Workspace Sheets formatting and frozen panes (PR #152). It had been merged without being applied, so the live database would have refused the new toolbar's operations. Verified after applying: constraint, functions, `search_path`, privileges.
+- **Registry:** `1411`, `0422` and `1113` were registered under timestamp versions; the version column of those three rows was set to the repo numbers. Registry and files now agree (153 and 153).
+- **Docs:** `docs/PROJECT_STATUS.md` gains "Live re-check (2 Dec 2026)"; README counts updated; `docs/modules/workspace.progress.md` records the apply.
+- **Not done:** function-body comparison (KI-10), the restore drill (KI-5), a separate production project (KI-3), leaked-password protection (KI-13).
+
 ## 1 Dec — Remove two unused permissions (branch `chore/remove-unused-permissions`; migration `1411`)
 - **Removed `reports.view` and `backup.run`:** seeded in `0001` but never checked by any page, function, policy or Edge Function, so they were switches that did nothing. No role or person had them set. The permission list on Users & Access is now 79.
 - **Access module review:** no blockers; database rules checked live (`has_perm`, row-level security, owner-only functions).
