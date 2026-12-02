@@ -102,12 +102,16 @@ export async function mount(el, { measure = null } = {}) {
   const sender = createOperationSender({ docId: id });
   let toolbar = null; // created after the grid (it needs the grid's selection)
   let inCellBox = null; // the text box over the selected cell; set once the grid exists
+  let gridRef = null; // the grid, for the editor's point mode (the editor is created first)
   const editor = createCellEditor($('#ws-formula'), {
     getSheet: activeSheet,
     getHeadSeq: () => s.wb.head_seq,
     sender,
     canEdit,
     getInCell: () => inCellBox,
+    gridSize: () => gridRef?.size() ?? { rows: 0, cols: 0 },
+    revealCell: (row, col) => gridRef?.revealAt(row, col),
+    showRefs: (list) => gridRef?.setPointRefs(list),
     afterMove(dir) {
       const [dRow, dCol] = { down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[dir];
       grid.move(dRow, dCol);
@@ -155,9 +159,13 @@ export async function mount(el, { measure = null } = {}) {
       refreshToolbar(range);
     },
     canExtend: () => !editor.hasUnsaved(),
+    // typing a formula: a click or tap on a cell puts its reference in, instead of moving (see domain/pointMode.js)
+    isPointing: () => editor.pointing(),
+    onPoint: ({ at, extend }) => editor.pointTo(at, extend),
   });
 
   inCellBox = grid.inCell;
+  gridRef = grid;
 
   // ── the toolbar ──
   const styleAtActive = (sheet, range) => {

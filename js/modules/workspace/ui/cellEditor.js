@@ -11,6 +11,7 @@
 //    keep theirs.
 // All text is set with textContent / .value, never as markup.
 import { buildCellEdit, editState, parseCellInput } from '../domain/cellInput.js';
+import { cycleAbsolute, formulaRefs, pointRef, pointSlot, pointStep, REF_COLOURS } from '../domain/pointMode.js';
 
 const make = (tag, className, parent, text) => {
   const node = document.createElement(tag);
@@ -29,9 +30,24 @@ const shorten = (t) => ([...t].length > 80 ? `${[...t].slice(0, 80).join('')}…
 // blocked() -> a reason a NEW save cannot start now (a sheet change is still waiting in the shared sender), or '';
 // getInCell() -> the text box laid over the selected cell (gridView's inCell), or null;
 // afterMove(dir) -> called after Enter, Tab or an arrow saved the cell: the screen moves the selection ('down', 'up', 'right', 'left').
+// Point mode (clicking cells while typing a formula puts their references in): gridSize() -> { rows, cols }; revealCell(row, col) scrolls
+// a cell (indexes) into view; showRefs(list) draws the formula's references on the grid ([] clears).
 export function createCellEditor(
   bar,
-  { getSheet, getHeadSeq, sender, canEdit, refresh, notify = () => {}, blocked = () => '', afterMove = () => {}, getInCell = () => null },
+  {
+    getSheet,
+    getHeadSeq,
+    sender,
+    canEdit,
+    refresh,
+    notify = () => {},
+    blocked = () => '',
+    afterMove = () => {},
+    getInCell = () => null,
+    gridSize = () => ({ rows: 0, cols: 0 }),
+    revealCell = () => {},
+    showRefs = () => {},
+  },
 ) {
   bar.classList.add('ws-formula');
   const label = make('span', 'ws-formula-label', bar, '—');
@@ -49,6 +65,14 @@ export function createCellEditor(
   cancel.type = 'button';
   cancel.dataset.edit = 'cancel';
   const result = make('p', 'ws-edit-result', bar); // what a formula cell currently shows
+  const refsLine = make('p', 'ws-edit-refs', bar); // the formula with each reference in its own colour
+  refsLine.hidden = true;
+  const pointBar = make('div', 'ws-edit-point', bar); // shown while a click on a cell would add its reference
+  pointBar.hidden = true;
+  make('span', 'ws-edit-point-text', pointBar, 'Tap a cell to add it to the formula.');
+  const stopPoint = make('button', 'btn btn-sm', pointBar, 'Stop pointing');
+  stopPoint.type = 'button';
+  stopPoint.dataset.edit = 'stop-point';
   const msg = make('p', 'ws-edit-msg', bar);
   msg.setAttribute('role', 'status');
   const choice = make('div', 'ws-edit-choice', bar);
@@ -60,7 +84,9 @@ export function createCellEditor(
   theirs.dataset.edit = 'keep-theirs';
 
   let cell = null; // { rowId, colId, label }
-  let ed = null; // { original, draft, editable, reason, baseSeq, locked, conflict, busy, message }
+  let ed = null; // { original, draft, editable, reason, baseSeq, locked, conflict, busy, message, pointOff }
+  let lastFocus = null; // 'cell' (the box over the grid) or 'bar': where the person is typing; reset when the cell changes
+  let point = null; // the reference the last click put in: { start, end, text, anchor, to } (indexes); null after any typing
 
   const key = () => `${cell.rowId}:${cell.colId}`;
   const stored = () => getSheet()?.cells.get(key()) ?? null;
@@ -79,7 +105,9 @@ export function createCellEditor(
       conflict: null,
       busy: false,
       message: '',
+      pointOff: false,
     };
+    point = null;
     box.value = ed.draft;
   }
 
@@ -97,6 +125,7 @@ export function createCellEditor(
       choice.hidden = true;
       box.rows = 1;
       syncInCell();
+      pointUi();
       return;
     }
     label.textContent = cell.label;
@@ -121,6 +150,96 @@ export function createCellEditor(
     mine.disabled = ed.busy;
     theirs.disabled = ed.busy;
     syncInCell();
+    pointUi();
+  }
+
+  // ── point mode ──
+  // The element the person is typing in, or null when no edit is open.
+  function surfaceEl() {
+    const ic = getInCell();
+    if (lastFocus === 'cell' && ic?.isOpen()) return ic.el;
+    if (lastFocus === 'bar') return box;
+    return null;
+  }
+  // Where a click would put a reference now ({ start, end }), or null when a click must move the selection as usual.
+  function slotNow() {
+    if (!ed || !cell || !ed.editable || ed.locked || ed.busy || ed.conflict !== null || ed.pointOff) return null;
+    const el = surfaceEl();
+    if (!el) return null;
+    const from = el.selectionStart ?? ed.draft.length;
+    const to = el.selectionEnd ?? from;
+    return pointSlot(ed.draft, from, to, point);
+  }
+  // The formula in colours under the bar, the borders on the grid, and the "tap a cell" hint with its way out.
+  function pointUi() {
+    const formula = ed !== null && cell !== null && ed.draft.startsWith('=') && (surfaceEl() !== null || dirty());
+    const refs = formula ? formulaRefs(ed.draft) : [];
+    showRefs(refs.map(({ r1, c1, r2, c2, colour }) => ({ r1, c1, r2, c2, colour })));
+    refsLine.hidden = !formula || refs.length === 0;
+    if (!refsLine.hidden) {
+      const nodes = [];
+      let at = 0;
+      for (const r of refs) {
+        if (r.start > at) nodes.push(ed.draft.slice(at, r.start));
+        const span = make('span', 'ws-ref');
+        span.style.color = REF_COLOURS[r.colour % REF_COLOURS.length];
+        span.textContent = ed.draft.slice(r.start, r.end);
+        nodes.push(span);
+        at = r.end;
+      }
+      nodes.push(ed.draft.slice(at));
+      refsLine.replaceChildren(...nodes);
+    }
+    pointBar.hidden = slotNow() === null;
+  }
+
+  // Puts the reference for the cell (or the range from the anchor) at the caret, replacing the one the last click put in.
+  // at = { row, col } indexes; extend = keep the anchor of the last click and grow the range to `at` (Shift, or the extend button).
+  function pointTo(at, extend = false) {
+    const slot = slotNow();
+    if (!slot) return false;
+    const anchor = extend && point ? point.anchor : at;
+    const text = pointRef(anchor, at);
+    const el = surfaceEl();
+    ed.draft = ed.draft.slice(0, slot.start) + text + ed.draft.slice(slot.end);
+    ed.message = '';
+    point = { start: slot.start, end: slot.start + text.length, text, anchor, to: at };
+    paint();
+    if (el) {
+      if (el.value !== ed.draft) el.value = ed.draft;
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(point.end, point.end);
+    }
+    getInCell()?.fit();
+    pointUi();
+    return true;
+  }
+
+  // An arrow key while pointing moves the pointed cell (Shift grows the range). Returns true when it did.
+  function pointArrow(dRow, dCol, grow) {
+    if (!slotNow()) return false;
+    const from = point?.to ?? { row: cell.rowIndex, col: cell.colIndex };
+    const size = gridSize();
+    const at = pointStep(from, dRow, dCol, size.rows, size.cols);
+    pointTo(at, grow && point !== null);
+    revealCell(at.row, at.col);
+    return true;
+  }
+
+  // F4 on a reference cycles A1, $A$1, A$1, $A1. Returns true when it changed something.
+  function cycleRef() {
+    const el = surfaceEl();
+    if (!ed || !ed.editable || !el || !ed.draft.startsWith('=')) return false;
+    const r = cycleAbsolute(ed.draft, el.selectionStart ?? ed.draft.length);
+    if (!r) return false;
+    ed.draft = r.text;
+    ed.message = '';
+    point = null;
+    paint();
+    if (el.value !== ed.draft) el.value = ed.draft;
+    el.setSelectionRange(r.end, r.end);
+    pointUi();
+    return true;
   }
 
   // The box over the cell and the bar show ONE draft. Whichever is not being typed in follows the other.
@@ -154,10 +273,20 @@ export function createCellEditor(
       cell = null;
       ed = null;
     } else if (!same) {
-      cell = { rowId: info.rowId, colId: info.colId, label: info.label, shown: shownOf(info) };
+      cell = {
+        rowId: info.rowId,
+        colId: info.colId,
+        label: info.label,
+        shown: shownOf(info),
+        rowIndex: info.rowIndex,
+        colIndex: info.colIndex,
+      };
+      lastFocus = null;
       begin();
     } else {
       cell.label = info.label;
+      cell.rowIndex = info.rowIndex;
+      cell.colIndex = info.colIndex;
       cell.shown = shownOf(info);
       if (ed) refreshContent();
       else begin(); // the same cell again after its change was saved: show what it holds now
@@ -278,6 +407,7 @@ export function createCellEditor(
   function focusBox() {
     if (!cell || !ed) return;
     paint();
+    lastFocus = 'bar';
     box.focus();
     if (!box.readOnly) box.setSelectionRange(box.value.length, box.value.length);
   }
@@ -294,6 +424,8 @@ export function createCellEditor(
       ed.message = '';
     }
     ic.open(ed.draft);
+    lastFocus = 'cell';
+    ed.pointOff = false;
     paint(); // after opening: the box takes over the editor's state (read-only or not)
     return undefined;
   }
@@ -345,8 +477,16 @@ export function createCellEditor(
     if (!ed) return;
     ed.draft = norm(box.value);
     ed.message = '';
+    ed.pointOff = false;
+    point = null;
     paint();
   });
+  box.addEventListener('focus', () => {
+    lastFocus = 'bar';
+    pointUi();
+  });
+  // moving the caret changes whether a click would point
+  for (const type of ['keyup', 'click', 'select']) box.addEventListener(type, () => pointUi());
   // The box over the cell: wired once, when the screen has created it.
   let wired = false;
   function wireInCell() {
@@ -357,13 +497,25 @@ export function createCellEditor(
       if (!ed) return;
       ed.draft = norm(ic.el.value);
       ed.message = '';
+      ed.pointOff = false;
+      point = null;
       paint();
     });
+    ic.el.addEventListener('focus', () => {
+      lastFocus = 'cell';
+      pointUi();
+    });
+    for (const type of ['keyup', 'click', 'select']) ic.el.addEventListener(type, () => pointUi());
     ic.el.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.isComposing) return;
       const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
-      if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
+      const arrow = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+      if (e.key === 'F4' && plain) {
+        if (cycleRef()) e.preventDefault();
+      } else if (arrow && plain && pointArrow(arrow[0], arrow[1], e.shiftKey)) {
+        e.preventDefault(); // pointing: the arrow moves the reference, not the caret or the selection
+      } else if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         commitAndMove('down');
       } else if (e.key === 'Tab' && plain) {
@@ -379,7 +531,12 @@ export function createCellEditor(
     });
   }
   box.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    const arrow = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (e.key === 'F4' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (cycleRef()) e.preventDefault();
+    } else if (arrow && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && pointArrow(arrow[0], arrow[1], e.shiftKey)) {
+      e.preventDefault();
+    } else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       commitAndMove('down');
     } else if (e.key === 'Escape' && ed && ed.editable) {
@@ -395,6 +552,12 @@ export function createCellEditor(
     else if (b.dataset.edit === 'cancel') doCancel();
     else if (b.dataset.edit === 'use-mine') useMine();
     else if (b.dataset.edit === 'keep-theirs') doCancel();
+    else if (b.dataset.edit === 'stop-point') {
+      // a way out on a phone: taps move the selection again (and save what was typed) until the person types something
+      if (ed) ed.pointOff = true;
+      pointUi();
+      surfaceEl()?.focus({ preventScroll: true });
+    }
   });
 
   paint();
@@ -410,6 +573,9 @@ export function createCellEditor(
     },
     clear: clearCell,
     focus: focusBox,
+    // point mode: pointing() -> would a click on a cell put its reference in the formula now? pointTo({ row, col }, extend) does it.
+    pointing: () => slotNow() !== null,
+    pointTo,
     where: () => cell?.label ?? '',
     cell: () => (cell ? { ...cell } : null),
   };

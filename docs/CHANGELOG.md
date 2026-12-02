@@ -1,6 +1,10 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 3 Dec — Workspace Sheets: click a cell to build a formula (branch `workspace/point-mode`; web only, no database change)
+- **Point mode:** while a formula is typed, a click or tap on a cell puts its reference in (A1, or a range with Shift or the extend button); arrows do it from the keyboard; F4 cycles `$` marks; references are coloured under the bar and bordered on the grid. Rule written in `workspace.formulas.md`. Works from the cell and from the formula bar, which share one draft.
+- **Not yet:** other sheets (needs cross-sheet references), row and column headers (needs whole-row/column references), checked on a real phone.
+
 ## 2 Dec — Live project brought in line with `main` (migration `1113` applied; docs only in the repository)
 - **Migration `1113` applied live** (owner approved): Workspace Sheets formatting and frozen panes (PR #152). It had been merged without being applied, so the live database would have refused the new toolbar's operations. Verified after applying: constraint, functions, `search_path`, privileges.
 - **Registry:** `1411`, `0422` and `1113` were registered under timestamp versions; the version column of those three rows was set to the repo numbers. Registry and files now agree (153 and 153).

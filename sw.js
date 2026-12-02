@@ -369,6 +369,7 @@ const PRECACHE = [
   "js/modules/workspace/domain/formulas/values.js",
   "js/modules/workspace/domain/grid.js",
   "js/modules/workspace/domain/permissions.js",
+  "js/modules/workspace/domain/pointMode.js",
   "js/modules/workspace/domain/revisions.js",
   "js/modules/workspace/domain/selection.js",
   "js/modules/workspace/domain/sheetManage.js",

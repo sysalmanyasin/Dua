@@ -84,3 +84,9 @@ The Sheets database migration `1102` is already merged and applied live. The rem
 ## 2 Dec 2026 — migration 1113 applied live
 
 The Sheets toolbar (PR #152: italic, underline, strike, wrap, fonts, freeze panes) needs migration `1113`. It was merged to `main` on 1 Dec without being applied; it was applied to the live project on 2 Dec with the owner's approval and checked (constraint, `set_freeze` handling, style validator, `search_path`, `anon` privilege). The registry row carries the repo number `1113`. No browser or device test of the toolbar against the live database was run here.
+
+## 3 Dec 2026 — owner's go, re-audit started, bug 1a (point mode)
+
+- **Owner's go (3 Dec 2026):** "implement all these features" for the Sheets list in the session brief (bugs 1a and 1b, then the nine feature phases in order). Recorded here as the separate go for every phase (rule N-17). It does not cover anything outside that list. The owner also authorised applying migrations to the live project with the registry row; each migration is still shown (number, what it changes, PostgreSQL 16 result) in the session report before it is applied.
+- **Bug 1a, clicking a cell while typing a formula:** built (branch `workspace/point-mode`). Rules in `workspace.formulas.md`, "Point mode". 28 new unit tests. Mutation check on a copy: 13 changes, 10 caught; 3 survived and are explained in the PR (two are redundant guards, one defensive reset without a test). Not yet checked in a real browser or on a phone.
+- **Bug 1b, rename and delete from the tab:** not started. Reading the code: tabs have no double-click, right-click or long-press handling (grep of `ui/*.js`); not yet reproduced in a browser.

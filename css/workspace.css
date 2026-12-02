@@ -955,3 +955,32 @@ textarea.ws-incell[hidden] {
 .ws-tb-wide .ws-tb-text {
   white-space: nowrap;
 }
+
+/* ── point mode: clicking cells while typing a formula ── */
+.ws-edit-refs {
+  margin: 0;
+  padding: 2px 6px;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.ws-ref {
+  font-weight: 600;
+}
+.ws-edit-point {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  flex-wrap: wrap;
+}
+.ws-edit-point[hidden],
+.ws-edit-refs[hidden] {
+  display: none;
+}
+.ws-edit-point .btn {
+  min-height: 40px;
+}
+.ws-edit-point-text {
+  font-size: 0.85rem;
+}
