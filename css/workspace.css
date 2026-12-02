@@ -984,3 +984,58 @@ textarea.ws-incell[hidden] {
 .ws-edit-point-text {
   font-size: 0.85rem;
 }
+
+/* ── sheet tab: rename in place and the tab menu ── */
+.ws-tab {
+  min-height: 40px;
+}
+.ws-tab-input {
+  flex: none;
+  min-height: 40px;
+  min-width: 6ch;
+  max-width: 60vw;
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid var(--grid-accent, var(--border));
+  border-radius: 8px 8px 0 0;
+  font: inherit;
+  background: var(--surface);
+  color: var(--text);
+}
+.ws-tab-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 180px;
+  max-width: calc(100vw - 16px);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+.ws-tab-menu-item {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ws-tab-menu-item:hover:not(:disabled),
+.ws-tab-menu-item:focus-visible {
+  background: var(--surface-2);
+}
+.ws-tab-menu-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ws-tab-menu-why {
+  margin: 0 var(--space-3) var(--space-1);
+  font-size: 0.8rem;
+  color: var(--muted, inherit);
+}

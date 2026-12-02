@@ -13,6 +13,7 @@ import { createSheetCalc } from '../domain/formulas/sheetCalc.js';
 import { createGridView } from './gridView.js';
 import { askText, confirmAction } from './panel.js';
 import { createSheetManager } from './sheetManager.js';
+import { createSheetTabs } from './sheetTabs.js';
 import { createToolbar } from './toolbar.js';
 import { clearContents, formatPatch } from '../domain/toolbarOps.js';
 import { toolbarState } from '../domain/toolbarState.js';
@@ -286,22 +287,7 @@ export async function mount(el, { measure = null } = {}) {
   }
 
   function drawTabs() {
-    const live = liveSheets(s.wb);
-    const current = activeSheet();
-    const bar = $('#ws-tabs');
-    bar.hidden = live.length === 0;
-    bar.replaceChildren(
-      ...live.map((sh) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = sh.id === current?.id ? 'ws-tab is-active' : 'ws-tab';
-        b.setAttribute('role', 'tab');
-        b.setAttribute('aria-selected', sh.id === current?.id ? 'true' : 'false');
-        b.dataset.sheet = sh.id;
-        b.textContent = sh.name;
-        return b;
-      }),
-    );
+    tabs.draw();
   }
 
   function drawAll() {
@@ -428,6 +414,17 @@ export async function mount(el, { measure = null } = {}) {
     },
   });
 
+  const tabs = createSheetTabs($('#ws-tabs'), {
+    getSheets: () => liveSheets(s.wb),
+    getActiveId: () => activeSheet()?.id ?? null,
+    canEdit,
+    manager,
+    notify(text) {
+      s.notice = text;
+      drawBanner();
+    },
+  });
+
   el.addEventListener('click', async (e) => {
     const link = e.target.closest('a[href="#/workspace"]');
     if (link && editor.hasUnsaved()) {
@@ -471,6 +468,7 @@ export async function mount(el, { measure = null } = {}) {
     removeEventListener('hashchange', onHash);
     document.removeEventListener('visibilitychange', onVisible);
     removeEventListener('beforeunload', guard);
+    tabs.destroy();
     grid.destroy();
   };
   addEventListener('hashchange', onHash);

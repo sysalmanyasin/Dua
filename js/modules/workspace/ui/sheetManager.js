@@ -91,6 +91,18 @@ export function createSheetManager({ getSheets, getActiveId, canEdit, run, guard
     await perform(renameSheetOp(id, name), `Renamed the sheet to ${name}.`);
   }
 
+  // Renames from a name that was already typed (the tab's own box). Returns { ok, reason }: the screen keeps the box open on a bad name.
+  async function renameTo(id, raw) {
+    const sheet = getSheets().find((s) => s.id === id);
+    if (!sheet || !canEdit() || busy)
+      return { ok: false, reason: busy ? 'Wait a moment, a change is still being sent.' : 'That sheet is not available.' };
+    const checked = checkSheetName(raw, getSheets(), id);
+    if (!checked.ok) return { ok: false, reason: checked.reason };
+    if (checked.name === sheet.name) return { ok: true, reason: '' };
+    const r = await perform(renameSheetOp(id, checked.name), `Renamed the sheet to ${checked.name}.`);
+    return { ok: r.kind === 'applied' || r.kind === 'offline', reason: r.kind === 'applied' ? '' : r.message };
+  }
+
   async function moveOne(id, direction) {
     if (!canEdit() || busy) return;
     const order = moveSheet(getSheets(), id, direction);
@@ -107,9 +119,11 @@ export function createSheetManager({ getSheets, getActiveId, canEdit, run, guard
     if (!can.ok) return say(can.reason);
     const blocked = guardDelete(sheet);
     if (blocked) return say(blocked);
+    const filled = sheet.cells?.size ?? 0;
+    const what = filled > 0 ? ` (${filled.toLocaleString('en-US')} cell${filled === 1 ? '' : 's'} with content or formatting)` : '';
     const yes = await confirmAction({
       title: `Delete ${sheet.name}?`,
-      message: `This removes the sheet ${sheet.name} and everything on it, for everyone who has this workbook. It cannot be undone from here.`,
+      message: `This removes the sheet ${sheet.name} and everything on it${what}, for everyone who has this workbook. It cannot be undone from here.`,
       confirmLabel: 'Delete sheet',
       danger: true,
     });
@@ -198,5 +212,15 @@ export function createSheetManager({ getSheets, getActiveId, canEdit, run, guard
     panel.focusFirst();
   }
 
-  return { open, addSheet, redraw: draw, isOpen: () => panel?.isOpen() ?? false };
+  return {
+    open,
+    addSheet,
+    renameSheet,
+    renameTo,
+    deleteSheet: deleteOne,
+    moveSheet: moveOne,
+    guardDelete,
+    redraw: draw,
+    isOpen: () => panel?.isOpen() ?? false,
+  };
 }

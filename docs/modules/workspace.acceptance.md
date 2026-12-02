@@ -11,4 +11,13 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 6. Select A5, type `=A1`, then click A3: the cell is saved as `=A1` and the selection moves to A3 (a complete reference means the click moves).
 7. On a phone, while a formula ends in `+`: tap "Stop pointing". Taps now move the selection again.
 
-(Not yet in this script: renaming and deleting sheets from the tab, and everything after.)
+## Rename and delete a sheet from its tab (bug 1b)
+1. Make a workbook with three sheets (the + button next to the tabs). Double-click a tab (phone: hold your finger on it for half a second, then choose Rename). Type a new name, press Enter. The tab shows the new name.
+2. Try a name another sheet already has: it is refused, the box stays open with what you typed.
+3. Right-click a tab (phone: hold it). Choose Move left, then Move right: the tab moves.
+4. Right-click the MIDDLE tab, choose Delete. It asks, and says how many cells it holds. Say Delete: the tab goes.
+5. Do 4 again on the FIRST tab and on the LAST tab, and on the tab that is open.
+6. With one sheet left, hold or right-click its tab: Delete is greyed out and says a workbook needs at least one sheet.
+7. Type something in a cell but do not press Enter, then try Delete on that same sheet's tab: it is refused and says to save or cancel first.
+
+(Not yet in this script: everything after these two bugs.)
