@@ -12,6 +12,9 @@
 import { colLabel } from '../domain/spreadsheet.js';
 import { axisLayout, describeCell, GRID, indexAt, scrollToShow, visibleRange } from '../domain/grid.js';
 import { rectContains, rectKind, rectLabel, rectOf, step } from '../domain/selection.js';
+import { REF_COLOURS } from '../domain/pointMode.js';
+
+const COPY_COLOUR = '#0f766e'; // the frame around copied cells
 
 const el = (tag, className, parent) => {
   const node = document.createElement(tag);
@@ -35,9 +38,20 @@ const schedule = (fn) => (globalThis.requestAnimationFrame ? globalThis.requestA
 // measure() may be passed to override the size of the viewport (tests; a hidden tab reports 0).
 // onRange(info | null) tells the toolbar what is selected: { r1, c1, r2, c2, rowIds, colIds, count, label, kind } (indexes are 0-based).
 // canExtend() -> false while the editor holds unsaved text (a range cannot grow then).
+// isPointing() -> true while a formula is being typed where a reference is allowed: a click then calls onPoint({ at: { row, col }, extend })
+// (indexes) instead of selecting. Headers are ignored then.
 export function createGridView(
   host,
-  { onSelect = () => {}, onActivate = () => {}, onClear = () => {}, onRange = () => {}, canExtend = () => true, measure = null } = {},
+  {
+    onSelect = () => {},
+    onActivate = () => {},
+    onClear = () => {},
+    onRange = () => {},
+    canExtend = () => true,
+    isPointing = () => false,
+    onPoint = () => {},
+    measure = null,
+  } = {},
 ) {
   host.classList.add('ws-grid');
   host.setAttribute('role', 'grid');
@@ -71,6 +85,9 @@ export function createGridView(
   let ext = null; // the far corner of a range { row, col }, or null for a single cell
   let queued = false;
   let alive = true;
+  let pointRefs = []; // references of the formula being edited, drawn as coloured borders: [{ r1, c1, r2, c2, colour }]
+  let pointKey = '';
+  let copyRect = null; // the frame around what was copied: { rowIds, colIds } or null
 
   const viewport = () => {
     const m = measure ? measure() : { width: scroller.clientWidth, height: scroller.clientHeight };
@@ -120,12 +137,22 @@ export function createGridView(
     };
   }
 
+  let copyIdx = null; // copyRect as positions on the sheet shown now
+
   function draw() {
     queued = false;
     if (!alive) return;
     if (!sheet) {
       stage.replaceChildren();
       return;
+    }
+    copyIdx = null;
+    if (copyRect) {
+      const r1 = rows.ids.indexOf(copyRect.rowIds[0]);
+      const r2 = rows.ids.indexOf(copyRect.rowIds[copyRect.rowIds.length - 1]);
+      const c1 = cols.ids.indexOf(copyRect.colIds[0]);
+      const c2 = cols.ids.indexOf(copyRect.colIds[copyRect.colIds.length - 1]);
+      if (r1 >= 0 && r2 >= r1 && c1 >= 0 && c2 >= c1) copyIdx = { r1, r2, c1, c2 };
     }
     const { width, height } = viewport();
     const HW = GRID.headerWidth;
@@ -175,6 +202,11 @@ export function createGridView(
           cell.setAttribute('aria-selected', 'true');
         }
         for (const [prop, value] of Object.entries(d.css)) cell.style[prop] = value;
+        const edges = pointEdges(j, i);
+        if (edges) {
+          cell.classList.add('is-framed');
+          cell.style.boxShadow = edges;
+        }
         if (d.text !== '') el('span', 'ws-cell-text', cell).textContent = d.text;
       }
     }
@@ -211,6 +243,29 @@ export function createGridView(
     for (const span of stage.querySelectorAll('.ws-cell.is-number .ws-cell-text')) {
       if (span.scrollWidth > span.clientWidth) span.textContent = '####';
     }
+  }
+
+  // The coloured border of the cell at row index j, column index i, for every formula reference that covers it (as box-shadow text).
+  function pointEdges(j, i) {
+    if (pointRefs.length === 0 && !copyIdx) return '';
+    const shadows = [];
+    if (copyIdx && j >= copyIdx.r1 && j <= copyIdx.r2 && i >= copyIdx.c1 && i <= copyIdx.c2) {
+      const c = COPY_COLOUR;
+      if (j === copyIdx.r1) shadows.push(`inset 0 2px 0 0 ${c}`);
+      if (j === copyIdx.r2) shadows.push(`inset 0 -2px 0 0 ${c}`);
+      if (i === copyIdx.c1) shadows.push(`inset 2px 0 0 0 ${c}`);
+      if (i === copyIdx.c2) shadows.push(`inset -2px 0 0 0 ${c}`);
+    }
+    for (const r of pointRefs) {
+      if (j < r.r1 || j > r.r2 || i < r.c1 || i > r.c2) continue;
+      const c = REF_COLOURS[r.colour % REF_COLOURS.length];
+      if (j === r.r1) shadows.push(`inset 0 2px 0 0 ${c}`);
+      if (j === r.r2) shadows.push(`inset 0 -2px 0 0 ${c}`);
+      if (i === r.c1) shadows.push(`inset 2px 0 0 0 ${c}`);
+      if (i === r.c2) shadows.push(`inset -2px 0 0 0 ${c}`);
+      if (shadows.length === 0) shadows.push(`inset 0 0 0 0 ${c}`);
+    }
+    return shadows.join(', ');
   }
 
   // Puts the in-cell editor on the selected cell, from the same numbers draw() uses. It is hidden while the cell is scrolled out
@@ -312,7 +367,7 @@ export function createGridView(
   const selectRows = (fromRow, toRow) => selectBlock({ row: fromRow, col: firstCol() }, { row: toRow, col: lastCol() });
 
   // The cell under a point on the screen (for dragging a range), or null.
-  function cellAt(clientX, clientY) {
+  function cellIdxAt(clientX, clientY) {
     if (!sheet || rows.ids.length === 0 || cols.ids.length === 0) return null;
     const box = scroller.getBoundingClientRect();
     const fx = clientX - box.left - GRID.headerWidth;
@@ -323,7 +378,11 @@ export function createGridView(
     const oy = fr > 0 && fy < rows.starts[fr] ? fy : fy + scroller.scrollTop;
     const i = indexAt(cols, ox);
     const j = indexAt(rows, oy);
-    return i < 0 || j < 0 ? null : { row: rows.ids[j], col: cols.ids[i] };
+    return i < 0 || j < 0 ? null : { row: j, col: i };
+  }
+  function cellAt(clientX, clientY) {
+    const at = cellIdxAt(clientX, clientY);
+    return at ? { row: rows.ids[at.row], col: cols.ids[at.col] } : null;
   }
 
   scroller.addEventListener('scroll', queue, { passive: true });
@@ -337,6 +396,16 @@ export function createGridView(
     if (!mouseHandled || !sheet) return;
     const target = e.target.closest?.('.ws-cell, .ws-head');
     if (!target) return;
+    if (isPointing()) {
+      // typing a formula: a click puts the cell's reference into it (a header is ignored), and a drag makes a range
+      e.preventDefault();
+      if (!target.classList.contains('ws-cell')) return;
+      const at = { row: Number(target.dataset.row), col: Number(target.dataset.col) };
+      onPoint({ at, extend: e.shiftKey || extendMode });
+      drag = { point: true, last: at };
+      stage.setPointerCapture?.(e.pointerId);
+      return;
+    }
     e.preventDefault(); // no text selection while dragging
     host.focus({ preventScroll: true });
     if (target.dataset.corner) return selectAll();
@@ -363,6 +432,14 @@ export function createGridView(
   });
   stage.addEventListener('pointermove', (e) => {
     if (!drag || (e.buttons & 1) === 0) return;
+    if (drag.point) {
+      const to = cellIdxAt(e.clientX, e.clientY);
+      if (to && (to.row !== drag.last.row || to.col !== drag.last.col)) {
+        drag.last = to;
+        onPoint({ at: to, extend: true });
+      }
+      return;
+    }
     const at = cellAt(e.clientX, e.clientY);
     if (at && (at.row !== drag.start.row || at.col !== drag.start.col)) drag.moved = true;
     if (at && drag.moved) select(at.row, at.col, { reveal: false, extend: true });
@@ -376,7 +453,7 @@ export function createGridView(
   const endDrag = () => {
     const d = drag;
     drag = null;
-    if (d && !d.moved && d.again) onActivate(); // clicking the selected cell again starts editing it
+    if (d && !d.point && !d.moved && d.again) onActivate(); // clicking the selected cell again starts editing it
   };
   stage.addEventListener('pointerup', endDrag);
   stage.addEventListener('pointercancel', () => {
@@ -388,6 +465,12 @@ export function createGridView(
       return;
     }
     if (!sheet) return;
+    if (isPointing()) {
+      // typing a formula (a finger, or a plain click): the cell's reference goes into it; headers do nothing
+      const hit = e.target.closest?.('.ws-cell');
+      if (hit) onPoint({ at: { row: Number(hit.dataset.row), col: Number(hit.dataset.col) }, extend: e.shiftKey || extendMode });
+      return;
+    }
     const head = e.target.closest?.('.ws-head');
     if (head) {
       // a tap on a header selects the whole row or column (the corner: everything)
@@ -507,6 +590,25 @@ export function createGridView(
     },
     getSelection: selectionInfo,
     getRange: rangeInfo,
+    // A frame around what was copied: { rowIds, colIds } of the sheet shown, or null to remove it.
+    setCopyRect(rect) {
+      copyRect = rect;
+      draw();
+    },
+    // How many rows and columns the sheet shows (for keyboard pointing).
+    size: () => ({ rows: rows.ids.length, cols: cols.ids.length }),
+    // Scrolls so the cell at these indexes is visible.
+    revealAt(j, i) {
+      if (rows.ids[j] !== undefined && cols.ids[i] !== undefined) reveal(rows.ids[j], cols.ids[i]);
+    },
+    // Coloured borders around the cells a formula being edited points at: [{ r1, c1, r2, c2, colour }] (indexes). [] clears them.
+    setPointRefs(list) {
+      const key = JSON.stringify(list);
+      if (key === pointKey) return;
+      pointKey = key;
+      pointRefs = list;
+      draw();
+    },
     setExtendMode(on) {
       extendMode = !!on;
     },

@@ -123,6 +123,39 @@ The text of every formula is rewritten (`rewrite.js`), keeping the author's spac
   screens (Phase 5, increment 7) must store the rewritten text in the same batch as the structure change. A test proves the
   numbers stay the same when they do.
 
+## Point mode: clicking cells while typing a formula (3 Dec 2026)
+
+Code: `domain/pointMode.js` (pure), `ui/cellEditor.js` (the draft), `ui/gridView.js` (clicks and borders). Tests:
+`tests/unit/workspace-point-domain.test.js`, `tests/unit/workspace-point-mode.test.js`.
+
+**The rule: does the next click POINT (put a reference in) or MOVE (select that cell, saving first)?**
+
+It points when ALL of these hold, looking at the caret (or the selected piece of text) in the box being typed in:
+
+1. the draft starts with `=` and the caret is after the `=`;
+2. the caret is not inside a quoted text (an odd number of `"` before it);
+3. the last character before the caret, ignoring spaces, is `=` or one of `+ - * / ^ & < > ( , :`;
+4. the next character after the caret, ignoring spaces, is not part of a name, number or quoted text.
+
+Or: the caret is right after a reference that the last click put in and the text has not changed since. Then the click
+REPLACES that reference (Shift, or the toolbar's extend button, grows it into a range `A1:B3` from the first click).
+
+Everything else MOVES, exactly as before: a formula that ends in a complete reference (`=A1`), a `)` (`=SUM(A1)`), a number,
+a name, or a plain text cell. The old rule stays: moving to another cell saves what was typed first.
+
+Details:
+- The selected cell does not change while pointing. The reference is written without `$` (F4 adds them).
+- A click on a row or column header does nothing in point mode (whole-row and whole-column references do not exist yet).
+- Arrow keys do the same from the keyboard: from the cell being edited at first, then from the last pointed cell; Shift grows a
+  range. Outside point mode the arrows save and move as before. Enter or Tab saves; Esc cancels. F4 cycles `A1`, `$A$1`,
+  `A$1`, `$A1` on the reference at the caret (a range changes both ends).
+- Works from the box over the cell and from the formula bar. They share one draft.
+- A finger: tap a cell. Dragging scrolls (it does not select), so a range by finger uses the extend button. **Stop pointing**
+  (shown while a tap would point) turns the rule off until the person types again, and Save / Cancel are in the bar.
+- While a formula is edited, each reference is coloured in a line under the bar and the cells it points at get a border of
+  the same colour. (The text inside the box itself is not coloured; a text box cannot do that without a mirror layer.)
+- Not yet: pointing at another sheet (comes with cross-sheet references).
+
 ## Limits and safety
 
 Formula length 1,000; nesting 64; a text result at most 32,767 characters (else `#VALUE!`); the fuzz test feeds random text
