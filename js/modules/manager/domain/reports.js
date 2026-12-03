@@ -118,3 +118,7 @@ export function genericReport(rows, hidden = new Set()) {
     },
   };
 }
+
+// A reversal and the entry it cancels add to zero, so leaving both out changes no total. Hidden unless asked for.
+export const visibleEntries = (entries, showReversals = false) =>
+  showReversals ? entries : entries.filter((e) => !e.reversal && !e.reversed);

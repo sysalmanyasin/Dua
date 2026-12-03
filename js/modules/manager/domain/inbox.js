@@ -1,6 +1,7 @@
 // Pure Credit Inbox rules for the screen. The database (0108_mgmt_inbox.sql) decides everything and checks it again;
 // this file only words things and repeats the checks so the screen can explain a problem before the owner presses File.
 // The date and amount of the entry start as what Closing recorded and the owner may correct them while filing.
+import { monthStart, shiftMonth } from './credit.js';
 import { SHIFTS } from './ledger.js';
 
 export const INBOX_TABS = [
@@ -27,6 +28,19 @@ export function allowedTargets(perms) {
 // The lines of a tab. Lines Closing has since removed can only be dismissed; the screen says so.
 export const linesFor = (lines, tab) => (lines ?? []).filter((l) => l.state === tab);
 export const waitingCount = (lines) => (lines ?? []).filter((l) => l.state === 'unfiled' && !l.removed).length;
+
+// The months offered by "File staff credit into": this month and the two before it.
+export const fileMonths = (today) => [0, -1, -2].map((by) => shiftMonth(monthStart(today), by));
+
+// The date a filing starts with. No chosen month (or a ledger target): Closing's date. A chosen month applies to staff credit
+// only: Closing's date when it is already in that month, else that month's last day (line is later) or first day (line is earlier).
+export function filingDate(businessDate, month, target) {
+  if (!month || target !== 'credit' || monthStart(businessDate) === month) return businessDate;
+  if (businessDate < month) return month;
+  const last = new Date(`${shiftMonth(month, 1)}T00:00:00Z`);
+  last.setUTCDate(0);
+  return last.toISOString().slice(0, 10);
+}
 
 // What filing would do, in words, before the owner confirms.
 export function filingSummary(line, { target, person = null, ledger = null, category = null }) {
