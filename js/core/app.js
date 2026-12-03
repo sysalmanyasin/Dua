@@ -29,7 +29,11 @@ async function route() {
   const manifests = await loadManifests();
   await registerManifestOutboxes(manifests); // unsent work on this device blocks signing out (OD-6)
   installSignOutGuard();
-  stopRouter = startShell(root, ctx, manifests);
+  // The shared menu layout is read after the menu first draws from the copy on this device. Not read when working offline from the saved context.
+  const loadLayout = away
+    ? undefined
+    : async () => (await import('../shared/navLayoutStore.js')).loadLayout((await import('./supabase.js')).db());
+  stopRouter = startShell(root, ctx, manifests, { loadLayout });
   if (!away) startNative(ctx); // Android app only: push registration and the Today's Sale widget (never throws, not awaited)
 }
 
