@@ -11,6 +11,9 @@
   border: 0;
 }
 .card.total-card {
+  /* .card (components.css) is white; without this the white text cannot be seen */
+  background: var(--navy-900);
+  border: 0;
   position: sticky;
   top: 0;
   z-index: 3;

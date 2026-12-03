@@ -7,6 +7,26 @@ Dates are 2026. Counts are as of the end of each step.
 - **Database:** one new staff-visible setting `nav_layout` (migration `0018`) with a guard that refuses a value that is not an object or is over 20,000 characters. Copy kept on the device (`dua.navLayout`, kept across sign-out) so the menu draws at once and Emergency Billing still works offline.
 - **Tests:** `nav-layout`, `nav-layout-store`, `shell-nav-groups`, `tools-menu-layout`, `tools-menu-layout-ui`, and `supabase/tests/0018_nav_layout_test.sql`. The `ebill-page` test no longer depends on a single timer tick.
 
+## 3 Dec — Workspace Sheets: copy, cut and paste (branch `workspace/copy-paste`; web only, no database change)
+- **Copy, cut, paste** with Ctrl/Cmd + C, X, V and toolbar buttons (Copy, Cut, Paste, Paste special: values only / formats only). Copied formulas have their references moved (copy `=A1+B1` one row down: `=A2+B2`); cut moves cells and every formula that pointed at them follows; paste from and to Excel, Google Sheets and plain text; large or too-wide pastes are refused whole with the reason. A frame marks the copied cells.
+- **Not yet:** adding rows when a paste runs past the end, cut to another sheet, colours travelling to other apps.
+- Built on top of `workspace/sheet-tab-menu` (PR #158): merge #157, then #158, then this one.
+
+## 3 Dec — Workspace Sheets: rename and delete from the sheet tab (branch `workspace/sheet-tab-menu`; web only, no database change)
+- **On the tab itself:** double-click or F2 renames in place; right-click, long-press, menu key or Shift+F10 opens a menu (Rename, Move left, Move right, Delete). The last sheet cannot be deleted and the menu says why; unsaved text on a sheet blocks its Delete and says why; the delete confirmation says how many cells are lost. The Sheets panel is unchanged.
+- **Not built:** Undo delete (needs a migration), Duplicate (the database does not support it yet), tab colour.
+- This branch is built on top of `workspace/point-mode` (PR #157): merge that one first.
+
+## 3 Dec — Workspace Sheets: click a cell to build a formula (branch `workspace/point-mode`; web only, no database change)
+- **Point mode:** while a formula is typed, a click or tap on a cell puts its reference in (A1, or a range with Shift or the extend button); arrows do it from the keyboard; F4 cycles `$` marks; references are coloured under the bar and bordered on the grid. Rule written in `workspace.formulas.md`. Works from the cell and from the formula bar, which share one draft.
+- **Not yet:** other sheets (needs cross-sheet references), row and column headers (needs whole-row/column references), checked on a real phone.
+
+## 2 Dec — Live project brought in line with `main` (migration `1113` applied; docs only in the repository)
+- **Migration `1113` applied live** (owner approved): Workspace Sheets formatting and frozen panes (PR #152). It had been merged without being applied, so the live database would have refused the new toolbar's operations. Verified after applying: constraint, functions, `search_path`, privileges.
+- **Registry:** `1411`, `0422` and `1113` were registered under timestamp versions; the version column of those three rows was set to the repo numbers. Registry and files now agree (153 and 153).
+- **Docs:** `docs/PROJECT_STATUS.md` gains "Live re-check (2 Dec 2026)"; README counts updated; `docs/modules/workspace.progress.md` records the apply.
+- **Not done:** function-body comparison (KI-10), the restore drill (KI-5), a separate production project (KI-3), leaked-password protection (KI-13).
+
 ## 1 Dec — Remove two unused permissions (branch `chore/remove-unused-permissions`; migration `1411`)
 - **Removed `reports.view` and `backup.run`:** seeded in `0001` but never checked by any page, function, policy or Edge Function, so they were switches that did nothing. No role or person had them set. The permission list on Users & Access is now 79.
 - **Access module review:** no blockers; database rules checked live (`has_perm`, row-level security, owner-only functions).

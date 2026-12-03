@@ -40,7 +40,7 @@ export function canonicalStyle(style) {
 export const styleText = (style) => JSON.stringify(canonicalStyle(style));
 
 // Finds the id of an equal style in the sheet or hands out the next free one. Returns { id, added } or null when full.
-function styleIds(sheet) {
+export function styleIds(sheet) {
   const byText = new Map();
   let top = 0;
   for (const [id, st] of sheet.styles) {
@@ -64,8 +64,8 @@ function styleIds(sheet) {
   };
 }
 
-const cellAt = (sheet, r, c) => sheet.cells.get(key(r, c)) ?? null;
-const styleOf = (sheet, cell) => (cell && cell.style_id !== null ? (sheet.styles.get(cell.style_id) ?? {}) : {});
+export const cellAt = (sheet, r, c) => sheet.cells.get(key(r, c)) ?? null;
+export const styleOf = (sheet, cell) => (cell && cell.style_id !== null ? (sheet.styles.get(cell.style_id) ?? {}) : {});
 
 function chunks(list) {
   const out = [];
@@ -73,14 +73,14 @@ function chunks(list) {
   return out;
 }
 // set_styles carries at most 200 styles per operation.
-const styleOps = (sheet, added) => {
+export const styleOps = (sheet, added) => {
   const out = [];
   for (let i = 0; i < added.length; i += LIMITS.stylesPerOperation) {
     out.push(buildOp('set_styles', { sheet_id: sheet.id, styles: added.slice(i, i + LIMITS.stylesPerOperation) }));
   }
   return out;
 };
-const setCellsOps = (sheet, baseSeq, cells) =>
+export const setCellsOps = (sheet, baseSeq, cells) =>
   chunks(cells).map((part) => buildOp('set_cells', { sheet_id: sheet.id, base_seq: baseSeq, cells: part }));
 
 const rangeSize = (range) => range.rowIds.length * range.colIds.length;
