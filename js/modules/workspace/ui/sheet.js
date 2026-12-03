@@ -13,6 +13,8 @@ import { createSheetCalc } from '../domain/formulas/sheetCalc.js';
 import { createGridView } from './gridView.js';
 import { askText, confirmAction } from './panel.js';
 import { createSheetManager } from './sheetManager.js';
+import { createSheetTabs } from './sheetTabs.js';
+import { createClipboardControl } from './clipboardControl.js';
 import { createToolbar } from './toolbar.js';
 import { clearContents, formatPatch } from '../domain/toolbarOps.js';
 import { toolbarState } from '../domain/toolbarState.js';
@@ -213,8 +215,25 @@ export async function mount(el, { measure = null } = {}) {
     if (plan.ops.length === 0) return { kind: 'applied', message: '' };
     return runBatch(plan.ops);
   }
+  // Copy, cut and paste (the frame around what was copied belongs to one sheet and goes away when the sheet is not shown)
+  let copyMark = null;
+  const applyMark = () => grid.setCopyRect(copyMark && copyMark.sheetId === activeSheet()?.id ? copyMark : null);
+  const clipboard = createClipboardControl({
+    getContext: makeContext,
+    act: toolbarAct,
+    canEdit,
+    notify(text) {
+      s.notice = text;
+      drawBanner();
+    },
+    mark(rect) {
+      copyMark = rect;
+      applyMark();
+    },
+  });
   toolbar = createToolbar($('#ws-toolbar'), {
     act: toolbarAct,
+    clipboard,
     ask: askText,
     confirm: confirmAction,
     focusGrid: () => grid.focus(),
@@ -228,6 +247,7 @@ export async function mount(el, { measure = null } = {}) {
   function refreshToolbar(range = grid.getRange()) {
     toolbar?.update({ editable: canEdit(), range, style: styleAtActive(activeSheet(), range) });
   }
+  clipboard.attach($('#ws-grid')); // Ctrl or Cmd + C, X, V on the grid
   // Ctrl+B, Ctrl+I, Ctrl+U (Cmd on a Mac): bold, italic, underline, as in a spreadsheet (from the grid; while typing in a cell the browser's own shortcut is left alone)
   $('#ws-grid').addEventListener('keydown', (e) => {
     if (e.target.tagName === 'TEXTAREA' || !(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -286,22 +306,7 @@ export async function mount(el, { measure = null } = {}) {
   }
 
   function drawTabs() {
-    const live = liveSheets(s.wb);
-    const current = activeSheet();
-    const bar = $('#ws-tabs');
-    bar.hidden = live.length === 0;
-    bar.replaceChildren(
-      ...live.map((sh) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = sh.id === current?.id ? 'ws-tab is-active' : 'ws-tab';
-        b.setAttribute('role', 'tab');
-        b.setAttribute('aria-selected', sh.id === current?.id ? 'true' : 'false');
-        b.dataset.sheet = sh.id;
-        b.textContent = sh.name;
-        return b;
-      }),
-    );
+    tabs.draw();
   }
 
   function drawAll() {
@@ -309,6 +314,7 @@ export async function mount(el, { measure = null } = {}) {
     drawBanner();
     drawTabs();
     grid.setSheet(activeSheet(), calcFor(activeSheet()));
+    applyMark();
     $('#ws-grid').hidden = !activeSheet();
     manager.redraw();
   }
@@ -428,6 +434,17 @@ export async function mount(el, { measure = null } = {}) {
     },
   });
 
+  const tabs = createSheetTabs($('#ws-tabs'), {
+    getSheets: () => liveSheets(s.wb),
+    getActiveId: () => activeSheet()?.id ?? null,
+    canEdit,
+    manager,
+    notify(text) {
+      s.notice = text;
+      drawBanner();
+    },
+  });
+
   el.addEventListener('click', async (e) => {
     const link = e.target.closest('a[href="#/workspace"]');
     if (link && editor.hasUnsaved()) {
@@ -458,6 +475,7 @@ export async function mount(el, { measure = null } = {}) {
       s.sheetId = b.dataset.sheet;
       drawTabs();
       grid.setSheet(activeSheet(), calcFor(activeSheet()));
+      applyMark();
     }
   });
 
@@ -471,6 +489,7 @@ export async function mount(el, { measure = null } = {}) {
     removeEventListener('hashchange', onHash);
     document.removeEventListener('visibilitychange', onVisible);
     removeEventListener('beforeunload', guard);
+    tabs.destroy();
     grid.destroy();
   };
   addEventListener('hashchange', onHash);

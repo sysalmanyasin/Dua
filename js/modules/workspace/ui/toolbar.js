@@ -220,8 +220,8 @@ export function createToolbar(host, deps) {
     b.addEventListener('click', () => onClick(b));
     return b;
   }
-  const reg = (node, refresh) => {
-    controls.push({ el: node, refresh });
+  const reg = (node, refresh, { readOnlyOk = false } = {}) => {
+    controls.push({ el: node, refresh, readOnlyOk });
     return node;
   };
   const done = () => deps.focusGrid();
@@ -234,6 +234,48 @@ export function createToolbar(host, deps) {
     return out;
   }
   const patch = (changes) => (ctx) => formatPatch(ctx.sheet, ctx.range, changes, ctx.baseSeq);
+
+  // ── clipboard (a phone has no Ctrl key) ──
+  const clip = group('Clipboard');
+  const copyBtn = button(clip, {
+    label: 'Copy',
+    title: 'Copy the selected cells (Ctrl+C)',
+    text: 'Copy',
+    wideText: true,
+    onClick: () => deps.clipboard.copy(),
+  });
+  const cutBtn = button(clip, {
+    label: 'Cut',
+    title: 'Cut the selected cells (Ctrl+X)',
+    text: 'Cut',
+    wideText: true,
+    onClick: () => deps.clipboard.cut(),
+  });
+  const pasteBtn = button(clip, {
+    label: 'Paste',
+    title: 'Paste at the selected cell (Ctrl+V)',
+    text: 'Paste',
+    wideText: true,
+    onClick: () => deps.clipboard.paste('all'),
+  });
+  const pasteSpecial = button(clip, {
+    label: 'Paste special',
+    title: 'Paste only the values or only the formats',
+    text: 'Paste ▾',
+    wideText: true,
+    menu: true,
+    onClick: (anchor) =>
+      showMenu(anchor, (menu, close) => {
+        const go = (mode) => () => {
+          close();
+          deps.clipboard.paste(mode);
+        };
+        menuItem(menu, 'Values only', go('values'));
+        menuItem(menu, 'Formats only', go('formats'));
+      }),
+  });
+  reg(copyBtn, () => {}, { readOnlyOk: true });
+  for (const b of [cutBtn, pasteBtn, pasteSpecial]) reg(b, () => {});
 
   // ── font ──
   const font = group('Text');
@@ -713,7 +755,7 @@ export function createToolbar(host, deps) {
     state.view = view;
     const usable = state.editable && state.range !== null;
     for (const c of controls) {
-      c.el.disabled = !usable && c.el !== ext;
+      c.el.disabled = c.readOnlyOk ? state.range === null : !usable && c.el !== ext;
       c.refresh({ ...state, view });
     }
     root.classList.toggle('is-disabled', !usable);
