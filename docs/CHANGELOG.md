@@ -1,6 +1,11 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 3 Dec — Workspace Sheets: copy, cut and paste (branch `workspace/copy-paste`; web only, no database change)
+- **Copy, cut, paste** with Ctrl/Cmd + C, X, V and toolbar buttons (Copy, Cut, Paste, Paste special: values only / formats only). Copied formulas have their references moved (copy `=A1+B1` one row down: `=A2+B2`); cut moves cells and every formula that pointed at them follows; paste from and to Excel, Google Sheets and plain text; large or too-wide pastes are refused whole with the reason. A frame marks the copied cells.
+- **Not yet:** adding rows when a paste runs past the end, cut to another sheet, colours travelling to other apps.
+- Built on top of `workspace/sheet-tab-menu` (PR #158): merge #157, then #158, then this one.
+
 ## 3 Dec — Workspace Sheets: rename and delete from the sheet tab (branch `workspace/sheet-tab-menu`; web only, no database change)
 - **On the tab itself:** double-click or F2 renames in place; right-click, long-press, menu key or Shift+F10 opens a menu (Rename, Move left, Move right, Delete). The last sheet cannot be deleted and the menu says why; unsaved text on a sheet blocks its Delete and says why; the delete confirmation says how many cells are lost. The Sheets panel is unchanged.
 - **Not built:** Undo delete (needs a migration), Duplicate (the database does not support it yet), tab colour.
