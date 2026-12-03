@@ -14,6 +14,8 @@ import { axisLayout, describeCell, GRID, indexAt, scrollToShow, visibleRange } f
 import { rectContains, rectKind, rectLabel, rectOf, step } from '../domain/selection.js';
 import { REF_COLOURS } from '../domain/pointMode.js';
 
+const COPY_COLOUR = '#0f766e'; // the frame around copied cells
+
 const el = (tag, className, parent) => {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -85,6 +87,7 @@ export function createGridView(
   let alive = true;
   let pointRefs = []; // references of the formula being edited, drawn as coloured borders: [{ r1, c1, r2, c2, colour }]
   let pointKey = '';
+  let copyRect = null; // the frame around what was copied: { rowIds, colIds } or null
 
   const viewport = () => {
     const m = measure ? measure() : { width: scroller.clientWidth, height: scroller.clientHeight };
@@ -134,12 +137,22 @@ export function createGridView(
     };
   }
 
+  let copyIdx = null; // copyRect as positions on the sheet shown now
+
   function draw() {
     queued = false;
     if (!alive) return;
     if (!sheet) {
       stage.replaceChildren();
       return;
+    }
+    copyIdx = null;
+    if (copyRect) {
+      const r1 = rows.ids.indexOf(copyRect.rowIds[0]);
+      const r2 = rows.ids.indexOf(copyRect.rowIds[copyRect.rowIds.length - 1]);
+      const c1 = cols.ids.indexOf(copyRect.colIds[0]);
+      const c2 = cols.ids.indexOf(copyRect.colIds[copyRect.colIds.length - 1]);
+      if (r1 >= 0 && r2 >= r1 && c1 >= 0 && c2 >= c1) copyIdx = { r1, r2, c1, c2 };
     }
     const { width, height } = viewport();
     const HW = GRID.headerWidth;
@@ -191,7 +204,7 @@ export function createGridView(
         for (const [prop, value] of Object.entries(d.css)) cell.style[prop] = value;
         const edges = pointEdges(j, i);
         if (edges) {
-          cell.classList.add('is-point');
+          cell.classList.add('is-framed');
           cell.style.boxShadow = edges;
         }
         if (d.text !== '') el('span', 'ws-cell-text', cell).textContent = d.text;
@@ -234,8 +247,15 @@ export function createGridView(
 
   // The coloured border of the cell at row index j, column index i, for every formula reference that covers it (as box-shadow text).
   function pointEdges(j, i) {
-    if (pointRefs.length === 0) return '';
+    if (pointRefs.length === 0 && !copyIdx) return '';
     const shadows = [];
+    if (copyIdx && j >= copyIdx.r1 && j <= copyIdx.r2 && i >= copyIdx.c1 && i <= copyIdx.c2) {
+      const c = COPY_COLOUR;
+      if (j === copyIdx.r1) shadows.push(`inset 0 2px 0 0 ${c}`);
+      if (j === copyIdx.r2) shadows.push(`inset 0 -2px 0 0 ${c}`);
+      if (i === copyIdx.c1) shadows.push(`inset 2px 0 0 0 ${c}`);
+      if (i === copyIdx.c2) shadows.push(`inset -2px 0 0 0 ${c}`);
+    }
     for (const r of pointRefs) {
       if (j < r.r1 || j > r.r2 || i < r.c1 || i > r.c2) continue;
       const c = REF_COLOURS[r.colour % REF_COLOURS.length];
@@ -570,6 +590,11 @@ export function createGridView(
     },
     getSelection: selectionInfo,
     getRange: rangeInfo,
+    // A frame around what was copied: { rowIds, colIds } of the sheet shown, or null to remove it.
+    setCopyRect(rect) {
+      copyRect = rect;
+      draw();
+    },
     // How many rows and columns the sheet shows (for keyboard pointing).
     size: () => ({ rows: rows.ids.length, cols: cols.ids.length }),
     // Scrolls so the cell at these indexes is visible.

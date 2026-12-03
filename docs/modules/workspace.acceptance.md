@@ -20,4 +20,14 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 6. With one sheet left, hold or right-click its tab: Delete is greyed out and says a workbook needs at least one sheet.
 7. Type something in a cell but do not press Enter, then try Delete on that same sheet's tab: it is refused and says to save or cancel first.
 
-(Not yet in this script: everything after these two bugs.)
+## Copy, cut and paste (feature 1)
+1. In A1 type 5, in B1 type 7, in C1 type `=A1+B1`. Select C1 and press Ctrl+C (Mac: Cmd+C; phone: the Copy button). A coloured frame shows on C1.
+2. Select C3 and press Ctrl+V (phone: Paste). C3 holds `=A3+B3`. Put 1 in A3 and 2 in B3: C3 shows 3.
+3. Select A1:B1 (phone: Range button, tap A1, tap B1). Copy. Select E1 and use Paste special, Values only. E1 and F1 hold 5 and 7.
+4. Select A1, press Ctrl+X (phone: Cut), select A5, paste. A1 is empty, A5 holds 5, and C1 now reads `=A5+B1`. The formula's answer is unchanged.
+5. In Excel or Google Sheets copy a few cells with numbers, a code like 00123 and a 13-digit barcode, then paste into the sheet. The code keeps its zeros and the barcode its digits.
+6. Copy from this sheet and paste into Excel or Google Sheets: the shown values arrive.
+7. Select the last row of the sheet, copy two rows, paste at the last row: it is refused with a sentence saying how many rows are missing, and nothing changes.
+8. As a viewer: Copy works; Cut and Paste are greyed out or refused.
+
+(Not yet in this script: everything after these.)

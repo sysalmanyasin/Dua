@@ -160,3 +160,41 @@ Kill switch at any time: the `modules_disabled` setting. Database rollback is fi
 - Whether editors may rename documents (today owner only, per the approved matrix).
 - Whether to build the break-glass reassignment for documents whose owner is disabled (approved in principle, N-4; not built).
 - Who gets `workspace.use` and `workspace.create` first.
+
+## Copy, cut and paste (feature 1, 3 Dec 2026)
+
+Code: `domain/clipboard.js` (pure rules), `ui/clipboardControl.js` (keys, buttons, the browser clipboard), `moveRefs` in
+`domain/formulas/rewrite.js`. Tests: `workspace-clipboard.test.js` (rules, against the JS reference model),
+`workspace-clipboard-ui.test.js` (the screen). No database change: a paste is ordinary `set_cells` operations (and `set_styles`
+for formats a sheet does not have yet), so the database judges every cell as before.
+
+**Two kinds of paste.** The page remembers what was last copied or cut from a sheet (formulas, results, formats). When the text
+on the system clipboard is the same as the text that copy put there, the page's own copy is used (formulas and formats kept).
+Any other text is treated as coming from outside (Excel, Google Sheets, a text file): rows by line break, cells by tab, a cell with
+a tab, line break or quote is wrapped in quotes with the quote doubled. Each outside cell is read as if typed: `42` is a number,
+`00123` and `1,200` stay text, `TRUE` is a boolean, `=A1+1` is a formula (not translated, it is just text from outside), and an
+unreadable `=...` is kept as text and counted in the message. A 13-digit barcode stays a number only if it fits 15 digits, as when typed.
+
+**Copy** keeps each cell's value or formula text, its calculated result, and its format. **Paste** writes the whole state of every
+target cell (value or formula, and format), so a blank in the copy clears the target. A copied formula's references move by the
+distance pasted (`translateFormula`: `=A1+B1` copied one row down is `=A2+B2`; `$` parts stay; off the sheet is `#REF!`). One copied
+cell, or a block that divides the selection evenly, fills the whole selection. Cells whose new state equals the old are not sent.
+**Paste special:** values only (a formula becomes its result; an error becomes its text, e.g. `#DIV/0!`; the target keeps its format)
+or formats only (the target keeps its content). Pasting text from outside keeps the target cell's own format.
+
+**Cut is a move, inside one sheet.** The cells (and their formats) go to the new place, the old place is emptied, and every
+formula on the sheet that pointed at a moved cell now points at its new place (`moveRefs`; a range follows only when all of it
+moved; a moved formula keeps pointing at the same cells, except cells moved with it). Cutting to another sheet is refused with
+the way to do it (copy, paste, clear). The clip is spent after one cut-paste. Esc forgets the frame and the cut.
+
+**Limits.** A paste is refused whole, never half written: past the last row or column (the message says how many rows and columns
+are missing; inserting them first is the way), over 20,000 cells (the format limit), over 50,000 filled cells in the sheet, a text
+cell over 32,767 characters, more than 500 formats on the sheet. The cells go in operations of at most 2,000 (the database allows
+5,000), at most 10 operations for 20,000 cells (the database allows 200). If a later operation fails the screen says that part of the
+paste was made (the existing "partial" message). **Not yet:** pasting past the end of the sheet by adding rows; cut across sheets;
+the system clipboard's rich (HTML) format, so colours do not travel to or from other apps, only text does.
+
+**Screen.** Ctrl or Cmd + C, X, V on the grid (the browser's copy, cut and paste events, no permission needed); Ctrl+Shift+V pastes
+values; typing in the cell box leaves the keys to the browser. The toolbar has Copy, Cut, Paste and Paste special for a phone; the
+Paste button asks the browser to read the clipboard (the browser may ask first) and falls back to the page's own copy, saying so.
+Copy works for a viewer; cut and paste need edit rights. A frame in the accent colour marks the copied cells on their sheet.

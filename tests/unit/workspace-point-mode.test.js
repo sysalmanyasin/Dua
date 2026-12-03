@@ -297,10 +297,10 @@ describe('point mode: clicking cells while typing a formula', () => {
     const spans = [...host.querySelectorAll('.ws-edit-refs .ws-ref')];
     expect(spans.map((s) => s.textContent)).toEqual(['B2', 'A3']);
     expect(spans[0].style.color).not.toBe(spans[1].style.color);
-    expect(at(1, 1).classList.contains('is-point')).toBe(true);
-    expect(at(2, 0).classList.contains('is-point')).toBe(true);
+    expect(at(1, 1).classList.contains('is-framed')).toBe(true);
+    expect(at(2, 0).classList.contains('is-framed')).toBe(true);
     pressIn('Escape');
-    expect(host.querySelectorAll('.is-point')).toHaveLength(0);
+    expect(host.querySelectorAll('.is-framed')).toHaveLength(0);
   });
 
   it('Stop pointing gives taps their normal meaning again (a way out on a phone)', async () => {

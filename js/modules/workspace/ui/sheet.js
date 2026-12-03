@@ -14,6 +14,7 @@ import { createGridView } from './gridView.js';
 import { askText, confirmAction } from './panel.js';
 import { createSheetManager } from './sheetManager.js';
 import { createSheetTabs } from './sheetTabs.js';
+import { createClipboardControl } from './clipboardControl.js';
 import { createToolbar } from './toolbar.js';
 import { clearContents, formatPatch } from '../domain/toolbarOps.js';
 import { toolbarState } from '../domain/toolbarState.js';
@@ -214,8 +215,25 @@ export async function mount(el, { measure = null } = {}) {
     if (plan.ops.length === 0) return { kind: 'applied', message: '' };
     return runBatch(plan.ops);
   }
+  // Copy, cut and paste (the frame around what was copied belongs to one sheet and goes away when the sheet is not shown)
+  let copyMark = null;
+  const applyMark = () => grid.setCopyRect(copyMark && copyMark.sheetId === activeSheet()?.id ? copyMark : null);
+  const clipboard = createClipboardControl({
+    getContext: makeContext,
+    act: toolbarAct,
+    canEdit,
+    notify(text) {
+      s.notice = text;
+      drawBanner();
+    },
+    mark(rect) {
+      copyMark = rect;
+      applyMark();
+    },
+  });
   toolbar = createToolbar($('#ws-toolbar'), {
     act: toolbarAct,
+    clipboard,
     ask: askText,
     confirm: confirmAction,
     focusGrid: () => grid.focus(),
@@ -229,6 +247,7 @@ export async function mount(el, { measure = null } = {}) {
   function refreshToolbar(range = grid.getRange()) {
     toolbar?.update({ editable: canEdit(), range, style: styleAtActive(activeSheet(), range) });
   }
+  clipboard.attach($('#ws-grid')); // Ctrl or Cmd + C, X, V on the grid
   // Ctrl+B, Ctrl+I, Ctrl+U (Cmd on a Mac): bold, italic, underline, as in a spreadsheet (from the grid; while typing in a cell the browser's own shortcut is left alone)
   $('#ws-grid').addEventListener('keydown', (e) => {
     if (e.target.tagName === 'TEXTAREA' || !(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -295,6 +314,7 @@ export async function mount(el, { measure = null } = {}) {
     drawBanner();
     drawTabs();
     grid.setSheet(activeSheet(), calcFor(activeSheet()));
+    applyMark();
     $('#ws-grid').hidden = !activeSheet();
     manager.redraw();
   }
@@ -455,6 +475,7 @@ export async function mount(el, { measure = null } = {}) {
       s.sheetId = b.dataset.sheet;
       drawTabs();
       grid.setSheet(activeSheet(), calcFor(activeSheet()));
+      applyMark();
     }
   });
 
