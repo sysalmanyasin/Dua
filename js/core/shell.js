@@ -11,7 +11,7 @@ import { startTrackingBanner } from './trackingBanner.js';
 import { signOut } from './auth.js';
 import { signOutHidden } from './native.js';
 import { DEFAULT_LAYOUT, barSlots, groupNav, groupTabs } from '../shared/navLayout.js';
-import { cachedLayout } from '../shared/navLayoutStore.js';
+import { LAYOUT_EVENT, cachedLayout } from '../shared/navLayoutStore.js';
 const ROLE_LABEL = { admin: 'Owner / Manager', senior: 'Senior staff', junior: 'Junior staff' };
 const titled = (m) => m.routes.filter((r) => r.title);
 const moduleIcon = (m) =>
@@ -169,6 +169,13 @@ export function startShell(root, ctx, manifests, options = {}) {
       })
       .catch(() => {}); // offline or not allowed: keep the menu as it is
   }
+  // The owner saved a new layout on the Tools page: show it now, without a reload.
+  const onLayout = (e) => {
+    if (!alive || !e.detail) return;
+    layout = e.detail;
+    drawChrome(current?.mod ?? null, current?.route ?? null);
+  };
+  window.addEventListener(LAYOUT_EVENT, onLayout);
   let token = 0;
   // Page cleanup contract: a page's mount() may return a function. The shell calls it exactly once, when the person leaves the page
   // (another route, not-found, or the shell stopping), so a page can switch off its timers and window listeners there. A page that
@@ -249,6 +256,7 @@ export function startShell(root, ctx, manifests, options = {}) {
   );
   return () => {
     alive = false;
+    window.removeEventListener(LAYOUT_EVENT, onLayout);
     root.removeEventListener('keydown', onKeydown);
     stopRouter();
     endPage();

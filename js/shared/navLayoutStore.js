@@ -4,6 +4,7 @@ import { one } from './query.js';
 import { DEFAULT_LAYOUT, resolveLayout, validateLayout } from './navLayout.js';
 
 export const LAYOUT_CACHE_KEY = 'dua.navLayout';
+export const LAYOUT_EVENT = 'dua:navlayout'; // fired on window after a save, with the saved layout in event.detail, so an open menu redraws
 const KEY = 'nav_layout';
 
 const read = (storage) => {
@@ -55,4 +56,6 @@ export async function saveLayout(client, layout, reason, storage = globalThis.lo
   if (!clean) throw new Error('The menu layout is not valid, so it was not saved.');
   await one(client.rpc('settings_set', { p_key: KEY, p_value: clean, p_reason: reason }));
   write(storage, clean);
+  if (typeof window !== 'undefined' && typeof CustomEvent === 'function')
+    window.dispatchEvent(new CustomEvent(LAYOUT_EVENT, { detail: clean }));
 }

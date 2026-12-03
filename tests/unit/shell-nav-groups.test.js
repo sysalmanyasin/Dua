@@ -93,6 +93,22 @@ describe('grouped side menu', () => {
   });
 });
 
+describe('layout saved on the Tools page', () => {
+  it('redraws the open menu at once, without a reload', async () => {
+    await start(ctx([]));
+    const saved = { version: 1, groups: [{ id: 'a', name: 'Front desk', modules: ['sales'] }], tabGroups: {}, bar: ['sales'] };
+    window.dispatchEvent(new CustomEvent('dua:navlayout', { detail: saved }));
+    expect(root.querySelector('#global-nav .side-nav-heading').textContent).toBe('Front desk');
+  });
+
+  it('stops listening once the shell is stopped', async () => {
+    await start(ctx([]));
+    stop();
+    stop = undefined;
+    expect(() => window.dispatchEvent(new CustomEvent('dua:navlayout', { detail: { groups: [] } }))).not.toThrow();
+  });
+});
+
 describe('grouped sub-tabs', () => {
   it('labels each run of pages and leaves a page the layout does not mention first, unlabelled', async () => {
     await start(ctx([]));
