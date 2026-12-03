@@ -10,22 +10,60 @@ import { startStatusBar } from './statusbar.js';
 import { startTrackingBanner } from './trackingBanner.js';
 import { signOut } from './auth.js';
 import { signOutHidden } from './native.js';
+import { DEFAULT_LAYOUT, barSlots, groupNav, groupTabs } from '../shared/navLayout.js';
+import { LAYOUT_EVENT, cachedLayout } from '../shared/navLayoutStore.js';
 const ROLE_LABEL = { admin: 'Owner / Manager', senior: 'Senior staff', junior: 'Junior staff' };
 const titled = (m) => m.routes.filter((r) => r.title);
 const moduleIcon = (m) =>
   m.icon ??
   { home: 'home', sales: 'chart', manager: 'users', inventory: 'shield', closing: 'chart', access: 'shield', tools: 'menu' }[m.id] ??
   'shield';
-function navigation(modules, activeId, activePath = '') {
+// The side menu, in the groups of the menu layout (the owner can change them on the Tools page).
+function navigation(modules, activeId, activePath = '', layout = DEFAULT_LAYOUT) {
   const links = navLinks(modules);
   const own = links.find((l) => l.extra && l.moduleId === activeId && l.path === activePath); // an extra link owns its own page
   const isActive = (l) => l.moduleId === activeId && (l.extra ? l === own : !own);
-  return html`<div class="side-nav-heading">WORKSPACE</div>
-    ${links.map((l) => html`<a class="side-link ${isActive(l) ? 'is-active' : ''}" href="#${l.path}" data-module="${l.moduleId}" data-link="${l.key}" ${isActive(l) ? 'aria-current="page"' : ''}><span class="side-icon">${icon(l.icon ?? moduleIcon(modules.find((m) => m.id === l.moduleId)))}</span><span class="side-label">${l.title}</span><span class="side-chevron">›</span></a>`)}
+  const item = (l) =>
+    html`<a
+      class="side-link ${isActive(l) ? 'is-active' : ''}"
+      href="#${l.path}"
+      data-module="${l.moduleId}"
+      data-link="${l.key}"
+      aria-current="${isActive(l) ? 'page' : 'false'}"
+      ><span class="side-icon">${icon(l.icon ?? moduleIcon(modules.find((m) => m.id === l.moduleId)))}</span
+      ><span class="side-label">${l.title}</span><span class="side-chevron">›</span></a
+    >`;
+  return html`${groupNav(links, layout).map(
+      (g) =>
+        html`<div class="side-nav-heading">${g.name}</div>
+          ${g.links.map(item)}`,
+    )}
     <div class="side-nav-footer"><span class="side-footer-mark"></span><span>Business workspace</span></div>`;
 }
-export function startShell(root, ctx, manifests) {
+// The phone's bottom bar: up to four modules, then More, which opens the full menu.
+function bottomBar(modules, activeId, layout = DEFAULT_LAYOUT) {
+  const links = barSlots(navLinks(modules), layout);
+  return html`${links.map(
+      (l) =>
+        html`<a
+          class="nl-bar-link ${l.moduleId === activeId ? 'is-active' : ''}"
+          href="#${l.path}"
+          data-module="${l.moduleId}"
+          aria-current="${l.moduleId === activeId ? 'page' : 'false'}"
+          ><span class="nl-bar-icon">${icon(l.icon ?? moduleIcon(modules.find((m) => m.id === l.moduleId)))}</span
+          ><span class="nl-bar-label">${l.title}</span></a
+        >`,
+    )}<button class="nl-bar-link" type="button" data-action="menu">
+      <span class="nl-bar-icon">${icon('menu')}</span><span class="nl-bar-label">More</span>
+    </button>`;
+}
+// options.loadLayout (optional): async () => layout. The menu first draws from the copy kept on this device, then redraws when the
+// shared layout arrives. If it fails, the menu keeps what it has.
+export function startShell(root, ctx, manifests, options = {}) {
   const modules = resolveModules(manifests, { permissions: ctx.permissions, disabled: ctx.modules_disabled });
+  let layout = cachedLayout();
+  let current = null; // { mod, route } of the page on screen
+  let alive = true;
   const routes = routesFor(modules);
   const home = modules.find((m) => m.id === 'home');
   const first = modules.find((m) => m.id !== 'home');
@@ -63,7 +101,7 @@ export function startShell(root, ctx, manifests) {
             <span class="sidebar-caption">YOUR BUSINESS</span
             ><button class="sidebar-close" data-action="close-menu" aria-label="Close navigation">×</button>
           </div>
-          <nav class="global-nav" id="global-nav">${navigation(modules, '')}</nav>
+          <nav class="global-nav" id="global-nav">${navigation(modules, '', '', layout)}</nav>
         </aside>
         <section class="workspace-main">
           <div class="tracking-banner" id="tracking-banner" role="status" hidden></div>
@@ -72,6 +110,7 @@ export function startShell(root, ctx, manifests) {
           <main class="content" id="content" tabindex="-1"></main>
         </section>
       </div>
+      <nav class="nl-bar" id="nl-bar" aria-label="Quick navigation">${bottomBar(modules, '', layout)}</nav>
     </div>`,
   );
   const content = root.querySelector('#content'),
@@ -99,6 +138,44 @@ export function startShell(root, ctx, manifests) {
   const bell = startBell(root.querySelector('#bell-slot'), bellOwner);
   const stopStatus = startStatusBar(root.querySelector('#status-bar'), ctx, pillOwners);
   const stopTracking = startTrackingBanner(root.querySelector('#tracking-banner'), ctx);
+  // Draws the parts of the frame that depend on where the person is and on the menu layout: the side menu, the phone's bottom bar and
+  // the page tabs (in labelled groups). It runs on every page change, and again when the shared layout arrives.
+  const drawChrome = (mod, route) => {
+    render(root.querySelector('#global-nav'), navigation(modules, mod?.id ?? '', route?.path ?? '', layout));
+    render(root.querySelector('#nl-bar'), bottomBar(modules, mod?.id ?? '', layout));
+    if (!mod) return;
+    const pages = titled(mod),
+      onHome = mod.id === 'home';
+    const homeLink = home && !onHome ? html`<a class="nav-sub nav-home" href="#/home">‹ Home</a>` : '';
+    subtabs.hidden = true; // the sub-tabs are shown below, once this page's links are known
+    if (onHome) return;
+    const hubBack =
+      mod.hub && pages[0] && route.path !== pages[0].path ? html`<a class="nav-sub" href="#${pages[0].path}">← ${pages[0].title}</a>` : '';
+    const runs = groupTabs(mod.id, pages, layout).map(
+      (run) =>
+        html`${run.name ? html`<span class="nl-tabgroup">${run.name}</span>` : ''}${run.routes.map((r) => html`<a class="nav-sub" href="#${r.path}" data-path="${r.path}">${r.title}</a>`)}`,
+    );
+    render(subtabs, html`${homeLink}${mod.hub ? hubBack : runs}`);
+    subtabs.hidden = !(homeLink || hubBack || (!mod.hub && pages.length > 1));
+    subtabs.querySelectorAll('.nav-sub[data-path]').forEach((l) => l.setAttribute('aria-current', String(l.dataset.path === route.path)));
+  };
+  if (options.loadLayout) {
+    Promise.resolve()
+      .then(options.loadLayout)
+      .then((fresh) => {
+        if (!alive || !fresh) return;
+        layout = fresh;
+        drawChrome(current?.mod ?? null, current?.route ?? null);
+      })
+      .catch(() => {}); // offline or not allowed: keep the menu as it is
+  }
+  // The owner saved a new layout on the Tools page: show it now, without a reload.
+  const onLayout = (e) => {
+    if (!alive || !e.detail) return;
+    layout = e.detail;
+    drawChrome(current?.mod ?? null, current?.route ?? null);
+  };
+  window.addEventListener(LAYOUT_EVENT, onLayout);
   let token = 0;
   // Page cleanup contract: a page's mount() may return a function. The shell calls it exactly once, when the person leaves the page
   // (another route, not-found, or the shell stopping), so a page can switch off its timers and window listeners there. A page that
@@ -135,25 +212,8 @@ export function startShell(root, ctx, manifests) {
         html`<span>Workspace</span><span>/</span><strong>${route.title ?? mod.title}</strong>`,
       );
       root.querySelector('#status-bar').hidden = mod.id !== 'home';
-      render(root.querySelector('#global-nav'), navigation(modules, mod.id, route.path));
-      const pages = titled(mod),
-        onHome = mod.id === 'home';
-      const homeLink = home && !onHome ? html`<a class="nav-sub nav-home" href="#/home">‹ Home</a>` : '';
-      subtabs.hidden = true; // the sub-tabs are shown below, once this page's links are known
-      if (!onHome) {
-        const hubBack =
-          mod.hub && pages[0] && route.path !== pages[0].path
-            ? html`<a class="nav-sub" href="#${pages[0].path}">← ${pages[0].title}</a>`
-            : '';
-        render(
-          subtabs,
-          html`${homeLink}${mod.hub ? hubBack : pages.map((r) => html`<a class="nav-sub" href="#${r.path}" data-path="${r.path}">${r.title}</a>`)}`,
-        );
-        subtabs.hidden = !(homeLink || hubBack || (!mod.hub && pages.length > 1));
-        subtabs
-          .querySelectorAll('.nav-sub[data-path]')
-          .forEach((l) => l.setAttribute('aria-current', String(l.dataset.path === route.path)));
-      }
+      current = { mod, route };
+      drawChrome(mod, route);
       document.title = `${route.title ?? mod.title} · Dua`;
       bell.retitle();
       bell.refresh();
@@ -195,6 +255,8 @@ export function startShell(root, ctx, manifests) {
     },
   );
   return () => {
+    alive = false;
+    window.removeEventListener(LAYOUT_EVENT, onLayout);
     root.removeEventListener('keydown', onKeydown);
     stopRouter();
     endPage();

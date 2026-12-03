@@ -131,6 +131,30 @@ describe('page', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(globalThis.__ack).toHaveBeenCalledWith('n1');
   });
+  it('shows the menu layout editor only to people who may manage settings, and keeps it when the page redraws', async () => {
+    const menu = vi.fn();
+    vi.doMock('../../js/modules/tools/ui/menuLayout.js', () => ({
+      mountMenuLayout: (host) => {
+        menu();
+        host.textContent = 'EDITOR';
+        return () => {};
+      },
+    }));
+    const { mount } = await import('../../js/modules/tools/ui/page.js');
+    const mods = [{ id: 'sales', title: 'Sales', routes: [] }];
+    const plain = document.getElementById('p');
+    await mount(plain, { ctx: { permissions: ['tools.view'] }, modules: mods });
+    expect(plain.textContent).not.toContain('EDITOR');
+    expect(menu).not.toHaveBeenCalled();
+    document.body.innerHTML = '<div id="p"></div>';
+    const el = document.getElementById('p');
+    await mount(el, { ctx: { permissions: ['tools.view', 'settings.manage'] }, modules: mods });
+    expect(el.textContent).toContain('EDITOR');
+    el.querySelector('[data-act="ack"]').click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(el.textContent).toContain('EDITOR');
+    expect(menu).toHaveBeenCalledTimes(1);
+  });
   it('explains itself when the person is not allowed', async () => {
     globalThis.__ov = async () => null;
     const { mount } = await import('../../js/modules/tools/ui/page.js');

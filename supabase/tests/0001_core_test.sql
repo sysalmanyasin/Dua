@@ -54,7 +54,7 @@ do $t$ declare c jsonb; n int; begin
   perform pg_temp.ok(not public.has_perm('sales.view_last_day'), 'outsider has no permission');
   perform pg_temp.ok(public.my_context() is null, 'outsider gets no context');
   select count(*) into n from public.profiles; perform pg_temp.ok(n = 0, 'outsider sees no profiles');
-  select count(*) into n from public.settings; perform pg_temp.ok(n = 2, 'outsider sees only staff-visible settings');
+  select count(*) into n from public.settings; perform pg_temp.ok(n = 3, 'outsider sees only staff-visible settings'); -- business_timezone, modules_disabled, nav_layout (0018)
   select count(*) into n from public.staff; perform pg_temp.ok(n = 0, 'outsider sees no staff');
   reset role;
 end $t$;

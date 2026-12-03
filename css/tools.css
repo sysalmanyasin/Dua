@@ -1,0 +1,84 @@
+/* Tools page: the Menu layout editor. All classes start with tl- . */
+.tl-editor {
+  display: grid;
+  gap: var(--space-3);
+}
+.tl-h {
+  margin: var(--space-4) 0 0;
+  font-size: 1rem;
+}
+.tl-sub {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.tl-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+}
+.tl-head,
+.tl-item,
+.tl-add {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.tl-name {
+  flex: 1 1 10rem;
+  font-weight: 600;
+}
+.tl-title {
+  flex: 1 1 8rem;
+}
+.tl-btns {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.tl-btns select {
+  width: auto;
+  min-width: 9rem;
+}
+.tl-add input {
+  flex: 1 1 10rem;
+}
+.tl-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+}
+.tl-module {
+  border-top: 1px solid var(--border);
+  padding: var(--space-2) 0;
+}
+.tl-module > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+.tl-preview {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+}
+.tl-save {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+.tl-editor button:focus-visible,
+.tl-editor input:focus-visible,
+.tl-editor select:focus-visible,
+.tl-module > summary:focus-visible {
+  outline: 2px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}

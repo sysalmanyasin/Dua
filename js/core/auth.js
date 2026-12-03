@@ -50,7 +50,8 @@ export async function loadContext() {
 // so the next person using the same phone cannot see it.
 // Keys that identify this INSTALLATION, not a person, so they must survive a sign-out. Emergency Billing's device id is one: the
 // server tracks (and the owner can deactivate) a device by it, so a new id after every sign-out would register a fresh, active device each time.
-export const KEEP_ON_SIGN_OUT = Object.freeze(['dua.ebill.device']);
+// The menu layout copy is another: it is the shop's shared menu, not a person's data, and the sign-in screen and offline Emergency Billing use it.
+export const KEEP_ON_SIGN_OUT = Object.freeze(['dua.ebill.device', 'dua.navLayout']);
 
 export function clearLocalWork(storages = [globalThis.localStorage, globalThis.sessionStorage]) {
   for (const st of storages) {

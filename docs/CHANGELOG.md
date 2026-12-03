@@ -1,6 +1,12 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 3 Dec — Grouped menu you can arrange (branch `redesign/dispensary-register`; migration `0018`, applied live)
+- **Side menu in groups, phone bottom bar:** Today, Sell, Stock, Money & People, Admin & Tools, with a More group so a module the layout forgets never disappears. On a phone (640 px and narrower) a bottom bar shows four modules and a More button that opens the full menu. A module's pages across the top can have labels too (Daily, Reports, Setup).
+- **Tools → Menu layout (owner, `settings.manage`):** rename, add, delete and reorder groups; move modules between groups; group a module's pages; choose the four bottom-bar slots; preview; reset to the default layout. Saving asks for a reason (kept in the change history) and the open menu redraws at once. The layout only arranges: permissions are applied first, so it can never add a page or give access.
+- **Database:** one new staff-visible setting `nav_layout` (migration `0018`) with a guard that refuses a value that is not an object or is over 20,000 characters. Copy kept on the device (`dua.navLayout`, kept across sign-out) so the menu draws at once and Emergency Billing still works offline.
+- **Tests:** `nav-layout`, `nav-layout-store`, `shell-nav-groups`, `tools-menu-layout`, `tools-menu-layout-ui`, and `supabase/tests/0018_nav_layout_test.sql`. The `ebill-page` test no longer depends on a single timer tick.
+
 ## 3 Dec — Workspace Sheets: copy, cut and paste (branch `workspace/copy-paste`; web only, no database change)
 - **Copy, cut, paste** with Ctrl/Cmd + C, X, V and toolbar buttons (Copy, Cut, Paste, Paste special: values only / formats only). Copied formulas have their references moved (copy `=A1+B1` one row down: `=A2+B2`); cut moves cells and every formula that pointed at them follows; paste from and to Excel, Google Sheets and plain text; large or too-wide pastes are refused whole with the reason. A frame marks the copied cells.
 - **Not yet:** adding rows when a paste runs past the end, cut to another sheet, colours travelling to other apps.
