@@ -1,6 +1,12 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 3 Dec — Dispensary Register foundation (branch `redesign/dispensary-register`)
+- **New look for every module at once:** paper-coloured page, white ruled cards, Caladea serif titles with a double rule under the page title, solid ink status strip and sidebar, ledger-style tables (hairline rows, no zebra), one teal for action. Colours were re-checked for contrast; the first teal was darkened because it failed on the page colour.
+- **Light / Dark / System** switch in the menu footer. A device setting, kept across sign-out, applied before first paint so there is no flash. The browser colour and the installed app colour follow the header.
+- **Unchanged:** every module's own layout and behaviour, printed paper, and the Emergency Billing slip. Closing keeps its own coloured header until its turn.
+- Pinned theme tests were updated to the new palette. Design notes: `docs/modules/DESIGN_SYSTEM.md`.
+
 ## 3 Dec — Grouped menu you can arrange (branch `redesign/dispensary-register`; migration `0018`, applied live)
 - **Side menu in groups, phone bottom bar:** Today, Sell, Stock, Money & People, Admin & Tools, with a More group so a module the layout forgets never disappears. On a phone (640 px and narrower) a bottom bar shows four modules and a More button that opens the full menu. A module's pages across the top can have labels too (Daily, Reports, Setup).
 - **Tools → Menu layout (owner, `settings.manage`):** rename, add, delete and reorder groups; move modules between groups; group a module's pages; choose the four bottom-bar slots; preview; reset to the default layout. Saving asks for a reason (kept in the change history) and the open menu redraws at once. The layout only arranges: permissions are applied first, so it can never add a page or give access.

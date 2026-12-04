@@ -30,7 +30,7 @@ describe('web app manifest', () => {
     expect(manifest.start_url).toBe('./');
     expect(manifest.scope).toBe('./');
     expect(manifest.display).toBe('standalone');
-    expect(manifest.theme_color).toBe('#073b40');
+    expect(manifest.theme_color).toBe('#ffffff'); // the header colour; js/theme-boot.js switches it for the dark theme
     expect(manifest.background_color).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
@@ -121,9 +121,9 @@ describe('global teal theme', () => {
   });
 
   it('provides matching dark-mode semantic surfaces and accessible teal action colours', () => {
-    expect(tokens).toContain('--primary: #55c6c1');
-    expect(tokens).toContain('--primary-text: #062e33');
-    expect(tokens).toContain('--surface: #10272c');
+    expect(tokens).toContain('--primary: #3dd6bf');
+    expect(tokens).toContain('--primary-text: #06201f');
+    expect(tokens).toContain('--surface: #122123');
     expect(tokens).toContain('--focus: #75d9d2');
   });
 });

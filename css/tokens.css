@@ -1,15 +1,18 @@
-/* Dua global brand tokens: pharmacy-inspired teal. Status colours remain semantic. */
+/* Dua design tokens: "Dispensary Register". Warm-neutral paper and ink, one teal, three status colours that each mean one thing.
+   Every text/surface pair was checked at 4.5:1 and every control border at 3:1 (values adjusted where they failed). See docs/modules/DESIGN_SYSTEM.md.
+   Older names (--blue-*, --navy-*, --teal-*, --surface-2, --radius-lg ...) stay as aliases so modules not yet migrated keep working. */
 :root {
   color-scheme: light;
-  --teal-950: #062e33;
-  --teal-900: #073b40;
-  --teal-800: #075b63;
-  --teal-700: #087681;
-  --teal-600: #0b8990;
-  --teal-500: #18a4a0;
+  /* Brand scale. 950 is the register ink; 700 is Dua teal, adjusted from the first pick so it reads at 4.5:1 on the page colour. */
+  --teal-950: #0f2a2b;
+  --teal-900: #153b3d;
+  --teal-800: #0a5a60;
+  --teal-700: #0a7279;
+  --teal-600: #138a90;
+  --teal-500: #2aa5a3;
   --teal-400: #55c6c1;
-  --teal-100: #ccefeb;
-  --teal-50: #e8f7f5;
+  --teal-100: #d3eeeb;
+  --teal-50: #e6f4f2;
   /* Legacy names are retained as aliases so existing modules inherit the new brand safely. */
   --navy-950: var(--teal-950);
   --navy-900: var(--teal-900);
@@ -20,80 +23,113 @@
   --blue-400: var(--teal-400);
   --blue-100: var(--teal-100);
   --blue-50: var(--teal-50);
-  --amber: #f2b84b;
+  --amber: #e8a317;
   --slate: #475569;
-  --bg: #f4faf9;
+  /* Surfaces: Shelf (page), Counter (cards), inset (fields). */
+  --bg: #edf1f0;
   --surface: #ffffff;
-  --surface-2: #eaf3f2;
-  --text: #153039;
-  --text-muted: #587078;
-  --border: #d4e3e1;
+  --surface-2: #f4f7f6;
+  --text: #0f2a2b;
+  --text-muted: #4a6361;
+  --border: #d5dedc; /* hairlines and ledger rules */
+  --control-border: #76908c; /* the edge of a field or button: 3:1 */
   --primary: var(--teal-700);
   --primary-hover: var(--teal-800);
   --primary-soft: var(--teal-50);
   --primary-soft-border: #b7dfdb;
   --primary-text: #ffffff;
   --sidebar-bg: var(--teal-950);
-  --sidebar-text: #dcefed;
-  --danger: #b42318;
-  --ok: #067647;
-  --focus: #087681;
-  --radius: 10px;
-  --radius-lg: 16px;
+  --sidebar-text: #c9dad8;
+  --sidebar-muted: #8da9a6;
+  /* Status. Each colour means one thing: red = money is wrong or an action is destructive, green = confirmed or balanced,
+     amber = needs attention. They are never decoration. */
+  --danger: #c0392b;
+  --ok: #1e7b4f;
+  --attention: #e8a317;
+  --attention-text: #8a5a00;
+  --focus: #0a7279;
+  /* Shape: three radii, two surface levels (flat panel = a rule only; raised card = one shadow). */
+  --r-1: 4px;
+  --r-2: 8px;
+  --r-3: 14px;
+  --radius: var(--r-2);
+  --radius-lg: var(--r-3);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  /* Type: Inter for the interface, Caladea Bold for page and section titles, Plex Mono (tabular) for every figure. */
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Caladea', Georgia, 'Times New Roman', serif;
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --hero-from: #073b40;
-  --hero-to: #087681;
+  --fs-0: 0.75rem;
+  --fs-1: 0.8125rem;
+  --fs-2: 0.875rem;
+  --fs-3: 1rem;
+  --fs-4: 1.125rem;
+  --fs-5: 1.375rem;
+  --fs-6: 1.75rem;
+  --fs-7: 2.25rem;
+  --hero-from: var(--teal-950);
+  --hero-to: var(--teal-700);
   --chart-sales: var(--teal-600);
   --chart-volume: var(--teal-500);
   --chart-operations: var(--teal-800);
   --chart-info: #087e9a;
   --chart-warning: #b7791f;
   --chart-negative: var(--danger);
-  --shadow: 0 1px 2px rgb(7 59 64 / 7%), 0 8px 24px rgb(7 59 64 / 5%);
+  --shadow: 0 1px 0 rgb(15 42 43 / 6%), 0 10px 18px -12px rgb(15 42 43 / 30%);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #091b20;
-    --surface: #10272c;
-    --surface-2: #18343a;
-    --text: #e7f3f1;
-    --text-muted: #a1bfbc;
-    --border: #29484c;
-    --primary: #55c6c1;
-    --primary-hover: #7bd8d1;
+    --bg: #0b1617;
+    --surface: #122123;
+    --surface-2: #18302f;
+    --text: #e6efee;
+    --text-muted: #9db8b5;
+    --border: #26403f;
+    --control-border: #4c7873;
+    --primary: #3dd6bf;
+    --primary-hover: #6be3d1;
     --primary-soft: #153b3d;
     --primary-soft-border: #28605f;
-    --primary-text: #062e33;
-    --sidebar-bg: #061619;
+    --primary-text: #06201f;
+    --sidebar-bg: #081213;
+    --sidebar-text: #c9dad8;
+    --sidebar-muted: #8da9a6;
     --danger: #f97066;
-    --ok: #47cd89;
+    --ok: #4cc38a;
+    --attention: #f2b84b;
+    --attention-text: #f2b84b;
     --focus: #75d9d2;
     --shadow: none;
   }
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #091b20;
-  --surface: #10272c;
-  --surface-2: #18343a;
-  --text: #e7f3f1;
-  --text-muted: #a1bfbc;
-  --border: #29484c;
-  --primary: #55c6c1;
-  --primary-hover: #7bd8d1;
+  --bg: #0b1617;
+  --surface: #122123;
+  --surface-2: #18302f;
+  --text: #e6efee;
+  --text-muted: #9db8b5;
+  --border: #26403f;
+  --control-border: #4c7873;
+  --primary: #3dd6bf;
+  --primary-hover: #6be3d1;
   --primary-soft: #153b3d;
   --primary-soft-border: #28605f;
-  --primary-text: #062e33;
-  --sidebar-bg: #061619;
+  --primary-text: #06201f;
+  --sidebar-bg: #081213;
+  --sidebar-text: #c9dad8;
+  --sidebar-muted: #8da9a6;
   --danger: #f97066;
-  --ok: #47cd89;
+  --ok: #4cc38a;
+  --attention: #f2b84b;
+  --attention-text: #f2b84b;
   --focus: #75d9d2;
   --shadow: none;
 }
