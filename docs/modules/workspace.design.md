@@ -198,3 +198,35 @@ the system clipboard's rich (HTML) format, so colours do not travel to or from o
 values; typing in the cell box leaves the keys to the browser. The toolbar has Copy, Cut, Paste and Paste special for a phone; the
 Paste button asks the browser to read the clipboard (the browser may ask first) and falls back to the page's own copy, saying so.
 Copy works for a viewer; cut and paste need edit rights. A frame in the accent colour marks the copied cells on their sheet.
+
+## Undo and redo (feature 2, part 1: cells, formats, sizes, freeze, sheet names; 3 Dec 2026)
+
+Code: `domain/history.js` (pure rules), `ui/undoHistory.js` (the recorder around the operation sender), the Undo and Redo buttons in
+`ui/toolbar.js`, `stepHistory` in `ui/sheet.js`. Tests: `workspace-undo-domain.test.js` (against the JS reference model),
+`workspace-undo-ui.test.js` (the screen). No database change in this part.
+
+**How.** Every change goes through the operation sender. Just before it is queued, the recorder writes down what it is about to
+overwrite (each cell's value, formula and format; the old size; the old name...). When the database answers, only what was really
+written is kept (a cell the database refused is not). **Undo** sends those old states as ordinary operations through the same
+`runBatch` as any change, so it gets the same checks, the same waiting rules and the same retry with the SAME operation id. The
+recorder sees that undo's own overwrite and turns it into the redo entry. A new change empties redo. Up to 100 steps and 200,000
+remembered cells per person, per open screen (leaving the screen, or reloading, forgets them: nothing is stored).
+
+**Never overwriting somebody else.** Every cell of an undo carries its own `base_seq` = the seq of the operation that last wrote
+that cell for this person. If anybody else wrote the cell after that, the database refuses just that cell as a normal conflict (and
+records it), writes the other cells, and the screen says how much was done (the existing "part of it" message). The refused cell
+stays as the other person left it. If the person has since changed the same cell again (and undone that again), the older entries
+are moved on (`rebase`): an entry whose own write was the one just reversed now expects the seq of the reversing write, so a
+person's own undo is never mistaken for somebody else's change.
+
+**What is undoable:** typing, clearing, formats, paste, cut-and-paste, resize, freeze, renaming, adding and moving a sheet (undo of
+"add a sheet" removes it; that step cannot then be redone). **What is not, yet, and ends the history** (the message says so):
+inserting or deleting rows or columns, deleting a sheet. Undoing those needs the database to bring ids and sheets back; that is
+part 2 of this feature and needs a new migration (plan: operations that revive the ids of deleted rows and columns, and restore a
+deleted sheet, both checked against name and limit rules). A formula undone after rows or columns changed is refused by the
+existing structure check, which is correct (it would point at other cells).
+
+**Keys and buttons.** Ctrl or Cmd + Z, Ctrl+Y, Ctrl+Shift+Z on the grid (typing in a cell box keeps the browser's own text undo);
+Undo and Redo buttons in the toolbar, whose hover text names the step ("Undo a change to 4 cells"). A viewer has no undo.
+Undo while text is being typed saves or refuses that text first. If the step cannot start (a change is still waiting to be sent),
+it stays on the stack.
