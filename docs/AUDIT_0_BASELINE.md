@@ -63,7 +63,7 @@ The first Audit 0 branch was merged as PR #111. Other work then reached `main` (
 
 **Later in the follow-up:** database tests for `0215` (`closing_refresh_draft`), `0413` (owner alerts and alert text) and `0419` (live balances), so every object the earlier-untested migrations define is now touched by a test; page tests for Invoice Desk Create (18), History (11) and Products (19). Writing them found KI-11 (live total does not update while typing, one-line root cause) and KI-12 (editing an inactive product reactivates it; owner decision). Mutation checks also showed three limits, now written at the top of the affected tests.
 
-**Still open:** browser end-to-end tests; advisors, Auth settings and deployed function bodies on the live project; KI-2, KI-9, KI-11, KI-12.
+**Still open:** advisors, Auth settings and deployed function bodies on the live project; KI-2, KI-9, KI-11, KI-12.
 
 ## Owner acceptance (29 Nov 2026)
 

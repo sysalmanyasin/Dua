@@ -18,7 +18,7 @@ The block above is checked by `tests/unit/docs-consistency.test.js`. Update it w
 ## What the words mean
 
 - **Verified (automated)**: the code exists on `main` and its automated tests passed in this audit. It is **not** the same as accepted.
-- **Accepted**: the owner or a real device has confirmed it. On 29 Nov 2026 the owner stated that everything built so far is tested and accepted, so all 15 modules are recorded as accepted on that basis. This is the owner's statement; no new test or device evidence was collected for it. The module gaps in sections 2 to 4 remain true and are waived by the owner, not closed. **The release path is explicitly not accepted:** the restore drill (KI-5), the remaining live-project checks (Auth settings, function-body comparison) and the production/staging split (KI-3) remain open blockers. KI-9 is closed live (the owner deleted the retired functions on 29 Nov and the function list confirms it). Next work chosen by the owner: browser end-to-end tests.
+- **Accepted**: the owner or a real device has confirmed it. On 29 Nov 2026 the owner stated that everything built so far is tested and accepted, so all 15 modules are recorded as accepted on that basis. This is the owner's statement; no new test or device evidence was collected for it. The module gaps in sections 2 to 4 remain true and are waived by the owner, not closed. **The release path is explicitly not accepted:** the restore drill (KI-5) and the remaining live-project checks (Auth settings, function-body comparison) remain open blockers. KI-9 is closed live (the owner deleted the retired functions on 29 Nov and the function list confirms it).
 - **Recorded live**: an older document says it was applied to the live Supabase project. **Not re-checked by this audit** unless it appears in "Live verification" below.
 
 ## 1. Implemented and verified (automated only)
@@ -28,7 +28,7 @@ Fifteen modules are registered in `js/modules/index.js` and their automated test
 ## 2. Implemented but not fully tested
 
 - **Edge Function handlers** all have handler tests against fake Supabase, Dropbox and ntfy clients (`tests/unit/edge-*.test.js`). They prove each handler's own checks, not a real Supabase Auth round trip, real Dropbox, real ntfy or real Firebase delivery. `notify-push` delivery to Firebase itself is not covered (only its secret gate).
-- **Invoice Desk:** domain, database (`1000`-`1003`) and page tests (Create, History, Products); no browser end-to-end test; no physical-printer check; KI-2, KI-11 and KI-12 are closed (29 Nov).
+- **Invoice Desk:** domain, database (`1000`-`1003`) and page tests (Create, History, Products); no physical-printer check; KI-2, KI-11 and KI-12 are closed (29 Nov).
 - **Tasks:** 7 routes, 3 unit-test files.
 - **Workspace:** editor and sheets are tested in jsdom only.
 - **Closing, Audit, Inventory, Emergency Billing, STR, Manager:** automated tests pass; owner/device acceptance remains, and some migrations have no test of their own (see `docs/KNOWN_ISSUES.md`).
@@ -39,13 +39,11 @@ Fifteen modules are registered in `js/modules/index.js` and their automated test
 
 - **Workspace sheets:** built: workbooks, virtual grid, cell editing with conflict handling, a formula engine, sheet management (add, rename, reorder, delete). Not built, per `docs/modules/workspace.design.md`: cell formats beyond display, row and column structure changes, CSV, offline editing and synchronisation, attachments.
 - **Emergency Billing:** the `ebill.*` permissions (6 are defined) are granted to no role and no user on the live project (checked 29 Nov 2026).
-- **Separate production environment:** does not exist; production uses the staging project (`js/core/config.js:3-7`).
-- **Browser end-to-end tests and error monitoring:** not present.
-- **Unified Reports, assistant/AI:** not started.
+- **Error monitoring:** not present.
 
 ## 4. Known defects
 
-See `docs/KNOWN_ISSUES.md`. Closed on 29 Nov 2026: KI-2 (invoice amounts are whole rupees only, migration `1005`), KI-11 (Invoice Desk live total) and KI-12 (owner: editing an inactive product reactivates it, intended); KI-1 was closed on 28 Nov. KI-9 is closed live: the owner deleted `notify-ntfy`, `claim-account` and `request-access` in the Supabase dashboard and the function list shows eight deployed functions; the `notify-ntfy` source, test and CI line remain in the repository for a later, separate change. Open: the release-path risks KI-3 to KI-8, KI-10 and KI-13.
+See `docs/KNOWN_ISSUES.md`. Closed on 29 Nov 2026: KI-2 (invoice amounts are whole rupees only, migration `1005`), KI-11 (Invoice Desk live total) and KI-12 (owner: editing an inactive product reactivates it, intended); KI-1 was closed on 28 Nov. KI-9 is closed live: the owner deleted `notify-ntfy`, `claim-account` and `request-access` in the Supabase dashboard and the function list shows eight deployed functions; the `notify-ntfy` source, test and CI line remain in the repository for a later, separate change. Open: the release-path risks KI-4 to KI-8 and KI-10.
 
 ## 5. Future roadmap
 
@@ -62,7 +60,7 @@ Same project, `DuaPharmaPlus` (`sdsynzsflubdxnelgthh`, PostgreSQL 17, ap-south-1
 | `public` schema | 142 tables, 0 without RLS; 390 SECURITY DEFINER functions, 0 without a pinned `search_path`; 0 functions executable by `anon`; 8 views |
 | Edge Functions deployed | 8, the same list as 29 Nov (`admin-users`, `attendance-enrol`, `attendance-event`, `attendance-health`, `notify-push`, `staff-login`, `sync-inventory-from-dropbox`, `widget-today`); `notify-push` is v27. Function bodies were not compared with the repository (KI-10 stands) |
 | Cron jobs | 10, count only |
-| Security advisor | 32 INFO (RLS enabled, no policy); 292 WARN (SECURITY DEFINER functions callable by signed-in users, up from 289 as the three functions added since 29 Nov are RPC entry points); 1 WARN (leaked-password protection disabled, KI-13, a dashboard setting) |
+| Security advisor | 32 INFO (RLS enabled, no policy); 292 WARN (SECURITY DEFINER functions callable by signed-in users, up from 289 as the three functions added since 29 Nov are RPC entry points) |
 
 Not checked on 2 Dec: backups (`backup_log`), Vault, the performance advisor, Auth settings, real devices, Gmail, Drive. The 29 Nov table below is history for those rows.
 
@@ -80,7 +78,7 @@ Project `DuaPharmaPlus` (PostgreSQL 17, ap-south-1), the same project `js/core/c
 | Vault | 3 secret names present: `inventory_sync_secret`, `notify_drain_secret`, `ops_function_base_url` |
 | Backups (`backup_log`) | 20 rows, all `daily`: 17 ok, 3 failed; latest ok on 2026-11-28; no `restore_drill` row (KI-5 stands) |
 | Emergency Billing | 6 `ebill.*` permissions defined, granted to no role and no user |
-| Security advisor | 32 INFO (RLS enabled, no policy: tables reachable only through database functions); 289 WARN (SECURITY DEFINER functions callable by signed-in users: these are the RPC entry points, and the advisor does not check each function's own permission test); 1 WARN (leaked-password protection disabled, KI-13) |
+| Security advisor | 32 INFO (RLS enabled, no policy: tables reachable only through database functions); 289 WARN (SECURITY DEFINER functions callable by signed-in users: these are the RPC entry points, and the advisor does not check each function's own permission test) |
 
 Not checked: the performance advisor, Auth settings beyond the advisor's finding, the bodies of seven deployed functions, real devices, Gmail, Drive.
 

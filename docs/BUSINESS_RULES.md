@@ -80,11 +80,9 @@ Cart search by name/generic/code; add blocked if stock cannot be verified. Disco
 | Attendance + geofencing | ASK (owner: later, Android last) |
 | Emergency billing | KEEP, secure |
 | Notes and Sheets, PDF library, activity log | KEEP |
-| BT Intelligence / Dua assistant, forecast game, voice | DEFER to Phase 9, read-only, deterministic numbers stay authoritative |
-| Herald headlines, in-app briefing | KEEP |
 | Email briefing (Gmail read) | ASK |
 | Android widgets (22) | LAST phase, repoint to V2 |
-| Browser-held AI provider keys, anon-open tables, committed keystores, ntfy topics in repo | DROP |
+| Browser-held provider keys, anon-open tables, committed keystores, ntfy topics in repo | DROP |
 
 ## 11. Rules as built (Sales), confirmed by the owner
 - **TOTAL (decided 5 Nov):** adds every *add* field **with its sign** (a negative amount in a client or bank column reduces the day) and subtracts every *deduct* field whatever sign was typed; info-only fields are ignored; rounded to a whole rupee like JavaScript `Math.round`. This reproduces 2,378 of the 2,379 stored totals. DIFF = TOTAL − COMP SALE, always computed.

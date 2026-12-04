@@ -33,7 +33,7 @@ Legend: **Have** = exists and is reusable; **Partial** = something exists but no
 | Snapshot: pending tasks, critical alerts | Missing | Owner "Needs attention" covers notification failures only | Task Master (§5) and a business-rules table for alerts |
 | Snapshot / Team: staff attendance | Deferred (D-51) | Waits for the Android app | Nothing now. Attendance tiles and sections are not shown, and no figure is invented. Slots stay reserved in the layout |
 | Action Centre | Missing | Individual module warnings | A read-only aggregator that lists issues with a deep link to the owning module; an issue closes only when its source condition clears |
-| Critical alerts by configurable rules, not AI | Missing | `settings` table with versioned history | A rules table (rule, threshold, severity, enabled, owner) evaluated in the database; AI may explain but never edit severity |
+| Critical alerts by configurable rules | Missing | `settings` table with versioned history | A rules table (rule, threshold, severity, enabled, owner) evaluated in the database |
 | Staff & Team Overview, completion rate | Missing | `staff`, `mgmt_staff_details` (owner only) | Task and attendance data; a defined completion-rate rule (§5.4) |
 | Business Intelligence (7/30/90 days) | Partial | Sales Dashboard charts, views | Period-parameterised read RPCs reusing existing sales and inventory views; detail stays in Reports |
 | Recent Activity (latest 10, configured categories) | Missing | `activity_log` (append-only, restricted read via `activity.view`) | A permission-checked feed RPC with category mapping; owner-configured categories stored in `settings`; never writes to the log |
@@ -42,11 +42,8 @@ Legend: **Have** = exists and is reusable; **Partial** = something exists but no
 | Task Master | **Missing** | Nothing (Audit has assignments; Workspace has notes; neither is a task system) | Whole module (§5) |
 | Notifications and reminders for staff | Missing | Owner-only table and sender | Per-recipient rows, delivery and acknowledgement history, reminder policies, in-app inbox (§6) |
 | Announcements with acknowledgement | Missing | `notifications.acked_at` is single-recipient | Recipient table |
-| Dua AI Assistant | **Deferred (D-70, 26 Nov 2026)** | Roadmap range `0800–0899` reserved | Server-side tool registry, confirmation model, session-only memory (§7) |
-| Unified Reports | **Dropped (D-70, 26 Nov 2026): reports stay in each module; Sale Book, Targets and Manage Fields routed** | Per-module reports (Sales, Inventory, Audit, Closing, eBill) | Registry of report definitions reading each module's authoritative views |
 | Refresh and stale-data UX | Partial | Polling, visibility refresh, one realtime channel | One shared refresh service: realtime for important events, polling otherwise, last-updated time, stale warning |
 | Preserve MFA, RLS, secure RPCs, backups | Have | All present and tested | Every new table gets RLS on, no `anon` grants, tests in the same change |
-| Staging separate from production | Missing | One project | Create before Task Master migrations (§8) |
 
 ## 4. Architecture decisions
 1. **No framework change.** Keep plain ES modules and no build step. New code follows the existing `manifest / domain / data / ui` split.
@@ -62,10 +59,9 @@ Legend: **Have** = exists and is reusable; **Partial** = something exists but no
    | Audit logging | `log_activity()` | exists; used by every new write RPC |
    | Scheduling | pg_cron where available (already used for sync) | Stage 3 |
    | Notifications | extend `notify_owner` into a per-recipient service | Stage 4 |
-   | AI tools | Edge Function with a tool registry | Stage 5 |
 5. **Every new write goes through a SECURITY DEFINER RPC** with `set search_path = public`, an explicit `has_perm` or ownership check, `revoke … from public, anon, authenticated` then a targeted `grant … to authenticated`, and a `log_activity` call. Each is covered by a database test that also tries the call as the wrong role.
 6. **Migrations:** one reserved range per workstream (D-55, `docs/MODULES.md` §5.1). Apply by hand and register under the four-digit version, never with `apply_migration`; run `tools/check-registry.mjs` first.
-7. **Hosting unchanged** (GitHub Pages + Supabase). The AI and push features need Edge Functions only; no new host.
+7. **Hosting unchanged** (GitHub Pages + Supabase). The push features need Edge Functions only; no new host.
 
 ## 5. Task Master (Stage 3)
 ### 5.1 Data model (proposal; prefix `task_`)
@@ -99,16 +95,6 @@ No files or photos. The task creator chooses `none`, `note` (written text) or `t
 - Announcements with required acknowledgement use the same recipient table.
 - **In-app only for staff at first (D-58).** Staff push is a later add-on; the owner's push path is unchanged.
 
-## 7. Dua AI Assistant (Stage 5)
-- One assistant, reachable from the dashboard and the navigation, role-aware through the same `my_context()` permissions.
-- Runs **server-side** in an Edge Function. The model key lives only in Edge Function secrets, never in the browser. The function calls the database **as the signed-in user** (their token), so RLS and RPC checks apply to every tool call.
-- **Allowlisted tool registry:** each tool is a named wrapper over an existing RPC with a JSON input schema, a required permission, a risk level (`read`, `low`, `high`) and a confirmation rule. No SQL tool exists. High-risk or financial tools need an explicit confirmation step and an idempotency key so a retry cannot run twice.
-- On failure or uncertainty the assistant re-reads the database result before any retry and reports the real outcome. Permission denied returns a generic explanation with no restricted data.
-- Conversation memory is session-only (kept in the browser tab, never stored server-side). App Guide uses a static, versioned guide file, so it works without the model.
-- The assistant explains alerts and suggests responses; it cannot change severity or rules.
-- Task Master and every module keep working when the assistant is unavailable.
-- **Provider: Groq, free plan only (D-59).** Free-plan limits are low and shared across the whole organisation (one published example for a single model is 30 requests a minute, about 1,000 a day and 8,000 tokens a minute; limits differ by model and can change without notice), so the assistant has a per-person throttle, short prompts and a graceful "busy" reply, and everything works without it. The key is an Edge Function secret behind a provider adapter. Salary and cash figures are shown by the app from the database result and are not passed to the model. Model choice is made at Stage 5 by testing tool calling; Groq's current data terms are read first.
-
 ## 8. Owner decisions
 Decided items are recorded in `docs/DECISIONS.md` (D-51 to D-60). The plan proceeds without any open item up to the stage that needs it.
 
@@ -117,23 +103,21 @@ Decided items are recorded in `docs/DECISIONS.md` (D-51 to D-60). The plan proce
 | D1 | Who may verify completed tasks | **Decided (D-53):** Owner and Senior staff the owner has named | Per-person `tasks.verify` grant on a Senior login; `task_can_verify()` in the database; no self-verification, the Owner included |
 | D2 | Attendance source | **Decided (D-51):** wait for the Android app | No attendance UI or figures now; completion rate has no leave exclusion yet |
 | D3 | Manager tier | **Decided (D-52):** Manager is the Owner | Two dashboards only: Owner and Staff. "Authorised manager" actions are Owner-only |
-| D4 | Separate staging Supabase project | **Open, recommendation changed:** not required if the safeguards in §8.1 are accepted | Awaiting the owner's confirmation |
-| D5 | Migration ranges | **Decided and reserved (D-55)** | `0700–0749` ops, `0750–0799` reports, `0800–0899` AI, `1200–1299` tasks, `1300–1399` inbox; enforced by `tests/unit/migration-ranges.test.js` |
+| D5 | Migration ranges | **Decided and reserved (D-55)** | `0700–0749` ops, `1200–1299` tasks, `1300–1399` inbox; enforced by `tests/unit/migration-ranges.test.js` |
 | D6 | Cash position authority and deposit figure | **Decided (D-54, D-60):** Manager ledgers; Closing deposit rows are compared with cash sale | Owner-only read RPC over the ledgers; mismatch is a rule-based Action Centre issue |
 | D7 | Approved schedules | **Decided (D-56)**, one detail open | Rule types incl. "Nth week of the month"; Owner approves. Open: how "3rd week" is counted (proposal: days 15–21, due at the end) |
 | D8 | Evidence storage | **Decided (D-57):** none | Evidence is none, a note, or a tick |
 | D9 | Staff push | **Decided (D-58):** in-app only at first | |
-| D10 | AI provider | **Decided (D-59):** Groq, free plan only | Throttling, provider adapter, no sensitive figures sent to the model |
 | D11 | Default Recent Activity categories | **Decided (D-60):** closing drafts and closing completed | Draft status comes from a Closing-owned read function; no audit event exists for drafts today |
 
-### 8.1 Why a staging project was recommended, and the lighter alternative
-Task Master adds about six new tables, many functions and RLS policies to the live database that holds real sales and payroll data, and migrations are applied by hand. Local tests run on a clean Postgres, not on live data, so a staging copy would catch live-only problems (extensions, real roles, cron). It is **not required**, because the Task Master and notification migrations are additive (new tables and functions, nothing existing changed). Instead, each such migration ships with:
+### 8.1 Safeguards for each migration
+Task Master adds about six new tables, many functions and RLS policies to the live database that holds real sales and payroll data, and migrations are applied by hand. The Task Master and notification migrations are additive (new tables and functions, nothing existing changed). Each such migration ships with:
 1. a tested rollback script that drops only the objects it created;
 2. a fresh backup first (the nightly dump plus a registry copy);
 3. a clean-database replay and wrong-role tests in the same change (the existing pattern);
 4. the post-apply hash check of every function body (D-47);
 5. a quiet-hours window.
-The few changes that touch existing objects (for example extending `my_context()` with the new permission keys) are applied alone, never in the same batch as new tables. If any migration cannot meet 1 to 5, a staging project is created first.
+The few changes that touch existing objects (for example extending `my_context()` with the new permission keys) are applied alone, never in the same batch as new tables. If any migration cannot meet 1 to 5, it is not applied until it can.
 
 ## 9. Stage 1 changes made with this plan
 1. **`0015_core_trigger_search_path`** pins `search_path = public` on `public.set_updated_at()` and `public.activity_log_immutable()` (the two advisor warnings) and removes their unneeded PUBLIC execute right. Test `0015_core_trigger_search_path_test.sql` checks the pin, that browser roles cannot call them, that the audit log still refuses update and delete, and that triggers still fire for a signed-in role. **Applied live and registered as `0015` on 21 Nov 2026** (verified: both functions pinned, not executable by `anon`/`authenticated`/PUBLIC, triggers still attached).
@@ -150,12 +134,10 @@ Each stage ends only when its tests pass, the Owner, Manager and Staff cases are
 | 2 Dashboard and roles | Shell, snapshot providers, Action Centre read model, rules table, activity feed RPC, Owner and Staff variants, shared refresh and stale-data service | `js/modules/home/*`, `js/core/statusbar.js`, new `js/shared/refresh.js`, manifests of Sales, Closing, Inventory, Audit, new `0700–0749` migrations | No figure differs from its module; staff see only own data; stale banner appears offline; existing Home tests still pass |
 | 3 Task Master | Tables, RPCs, lifecycle, change requests, history, staff and manager screens | new `js/modules/tasks/*`, `1200–1299` migrations, `supabase/tests/12xx_*` | Lifecycle, self-verification block, rejected-then-resubmitted path, duplicate-submit safety, RLS per role |
 | 4 Notifications | Recipients, inbox, reminder policy, schedules, acknowledgements, staff push | `notify-ntfy`, new `1300–1399` migrations, a shared notifications UI | Per-person history; no sensitive text in push; owner alerts unchanged |
-| 5 AI assistant (**deferred, D-70**) | Edge Function, tool registry, App Guide, confirmations | new function folder under `supabase/functions`, `js/modules/assistant/*`, `0800–0899` | Every tool denied for the wrong role; duplicate-action protection; app works with the function off |
-| 6 Unified Reports (**closed without a new module, D-70**) | Report registry over existing views | `js/modules/reports/*` (range `0750–0799`) | Report totals equal module totals on golden fixtures |
-| 7 Hardening and release | Playwright end-to-end, performance and accessibility on low-end Android, SECURITY DEFINER review (219 routines), FK indexes, deployment check | `tests/e2e`, CI | All suites green; owner phone acceptance recorded |
+| 7 Hardening and release | Performance and accessibility on low-end Android, SECURITY DEFINER review (219 routines), FK indexes, deployment check | CI | All suites green; owner phone acceptance recorded |
 
 ## 11. Risks
-- **Migration safety:** new tables should not be created until the registry is in step and a staging project exists (D4).
+- **Migration safety:** new tables should not be created until the registry is in step (§8.1).
 - **Permission surface:** this plan adds many SECURITY DEFINER RPCs on top of 279 existing ones; the Stage 7 review and per-RPC wrong-role tests are required, not optional.
 - **Scope:** the brief covers four large systems. Each stage is shippable on its own and the app keeps working if a later stage is deferred.
 - **Payroll exposure:** staff payroll must be a new per-person RPC; Manager tables stay owner-only.

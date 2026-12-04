@@ -43,7 +43,7 @@ Dua keeps **only the latest stock**. Each sync replaces the product rows; there 
 - Inventory Health dashboard
 - Product search for other modules (published interface)
 
-Out of scope: STR (its own module), the standalone Inventory Search PWA with AI chat (later, with the AI module), Android widgets, the Audit Hub counting workflow (Audit module).
+Out of scope: STR (its own module), Android widgets, the Audit Hub counting workflow (Audit module).
 
 ## 2. Old-app source
 
@@ -136,7 +136,7 @@ Heavy tables paginate or filter on the server (MODULES.md §6.6); the old app lo
 
 1. **I1** Owner supplies the deployed function source, the live table definition and the Candela export script (without secrets). The session records the real column list here.
 2. **I2** Migration: tables, RLS, `inventory_apply_sync`, security tests (a user without `inventory.search` reads nothing; a failed sync keeps old rows; two syncs in a row replace, not duplicate).
-3. **I3** Edge Function in this repo, secrets in the dashboard, first real sync on staging; record row count and size.
+3. **I3** Edge Function in this repo, secrets in the dashboard, first real sync; record row count and size.
 4. **I4** Publish the interfaces of §7, with tests.
 
 **Part B — screens**

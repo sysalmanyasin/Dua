@@ -30,6 +30,5 @@
 - Perform and record a real encrypted Drive restore into a separate empty Supabase project.
 - Verify restored data counts, migration registry, RLS, grants, policies, users and function permissions.
 - Continue monitoring scheduled backup success, alert delivery and Inventory feed health.
-- Plan staging/production separation, including recreation and validation of Vault secrets, Edge Functions and cron jobs.
 
 See [Tools progress](tools.progress.md), [Runbook](../RUNBOOK.md) and [Master Module Progress Register](../MODULE_PROGRESS_REGISTER.md).

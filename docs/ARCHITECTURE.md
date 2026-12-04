@@ -1,6 +1,6 @@
 # Architecture (as built)
 
-> **Re-verified against the code on 27 Nov 2026 (Audit 0, commit `07e87e4`).** The module registry `js/modules/index.js` lists 15 module ids; each module's `manifest.js` defines its routes. `js/core/config.js` maps both staging and production to the same Supabase project (`sdsynzsflubdxnelgthh`), so those labels are not environment isolation (KI-3). Statements about the live project in this file are recorded, not re-checked. See `docs/AUDIT_0_BASELINE.md`.
+> **Re-verified against the code on 27 Nov 2026 (Audit 0, commit `07e87e4`).** The module registry `js/modules/index.js` lists 15 module ids; each module's `manifest.js` defines its routes. `js/core/config.js` holds the URL and publishable key of the one Supabase project (`sdsynzsflubdxnelgthh`). Statements about the live project in this file are recorded, not re-checked. See `docs/AUDIT_0_BASELINE.md`.
 
 
 
@@ -62,7 +62,7 @@ The Candela → Dropbox → Edge Function feed is live and integrated. Every hou
 Several features keep working through a dropped connection by saving to the phone and retrying: the Daily Check List, Emergency Billing (`ebill/data/localDb.js`), Audit counting and barcode (`audit/data/outboxStore.js`, `barcodeStore.js`), the shared outbox (`js/shared/outbox.js`) and the Inventory local copy (`inventory/data/idbStore.js`). The service worker (`sw.js`) serves the app shell offline; it never caches Supabase or Google traffic. Other screens need a connection and say so. Drafts are removed at sign-out. Workspace offline editing is not built.
 
 ## Environments
-There is **one** Supabase project today, used as staging and as the live site (`production` in `js/core/config.js` points at the same project, marked TEMPORARY). A separate production project is planned before launch.
+There is **one** Supabase project, `DuaPharmaPlus`, and the live site uses it (`js/core/config.js`).
 
 ## Continuous checks (GitHub Actions)
 `app` (lint, formatting, unit tests, secret scan, vendor hashes, workflow lint) · `database` (all migrations on an empty PostgreSQL 16, then the security tests) · `functions` (all 9 Edge Functions type-checked with Deno). Also `backup.yml` (daily encrypted backup) and `android-build.yml` (Android shell). **There is no deploy workflow:** GitHub Pages publishes from `main` through its built-in branch deployment, which starts in parallel with CI and is not gated by it (KI-4).
