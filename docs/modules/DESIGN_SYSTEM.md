@@ -1,0 +1,56 @@
+# Design system: "Dispensary Register"
+
+The look of Dua. A pharmacy runs on registers (sales book, cash book, stock ledger), so the interface borrows from them: paper-coloured pages, white ruled cards, serif page titles, monospaced figures, one teal for action, and three status colours that each mean one thing.
+
+All values live in `css/tokens.css`. Shared pieces are in `css/components.css`, `css/shell.css` and `css/table-clarity.css` (Foundation-owned). A module styles only itself and uses these tokens; it never hard-codes a colour or a radius.
+
+## Colour
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--bg` | `#edf1f0` Shelf | `#0b1617` | page |
+| `--surface` | `#ffffff` Counter | `#122123` | cards, header |
+| `--surface-2` | `#f4f7f6` | `#18302f` | fields, inset areas |
+| `--text` / `--text-muted` | `#0f2a2b` / `#4a6361` | `#e6efee` / `#9db8b5` | text |
+| `--border` | `#d5dedc` | `#26403f` | hairlines, ledger rules |
+| `--control-border` | `#76908c` | `#4c7873` | edge of a field or button (3:1) |
+| `--primary` | `#0a7279` | `#3dd6bf` | the one action colour |
+| `--danger` | `#c0392b` | `#f97066` | money is wrong, destructive action |
+| `--ok` | `#1e7b4f` | `#4cc38a` | confirmed, balanced |
+| `--attention` / `--attention-text` | `#e8a317` / `#8a5a00` | `#f2b84b` | needs a look |
+
+Status colours are never decoration. Every text and surface pair is at least 4.5:1; control borders are at least 3:1. The first teal (`#0b7f86`) failed 4.5:1 on the page colour, so it was darkened to `#0a7279`.
+
+## Type
+
+- Interface: Inter. Page and section titles: Caladea Bold (`--font-display`). Figures: IBM Plex Mono (`--mono`), tabular.
+- Scale `--fs-0` to `--fs-7`: 12, 13, 14, 16, 18, 22, 28, 36 px.
+- Labels are sentence case. No tracked all-caps labels.
+
+## Shape
+
+Three radii: `--r-1` 4 px (tags, tabs, table), `--r-2` 8 px (fields, buttons, cards), `--r-3` 14 px (dialogs, sheets). Two surface levels: a flat panel (a rule only) and the raised card (`--shadow`, one soft shadow; none in dark). Spacing is a 4 px grid (`--space-1` to `--space-7`).
+
+## Signature
+
+The page header (`hero()`) is a serif title with a **double rule** under it, as a register total is ruled off. Cards have a serif heading over a hairline. Tables use a hairline under each row and a heavier rule under the heading; no zebra, no vertical lines (editable grids in Manager and Closing keep theirs).
+
+## Negative amounts
+
+Show `(1,200)` in `--danger`, not `-1,200`, on screen. Printed and customer-facing paper (Invoice Desk paper, the Emergency Billing 80 mm slip, exports) is not changed by the redesign.
+
+## Theme
+
+Light, Dark or System, chosen in the menu footer. A device setting, stored in `localStorage` as `dua.theme` and kept across sign-out. `js/theme-boot.js` applies it in `<head>` before first paint; `js/shared/theme.js` changes it. System follows `prefers-color-scheme`.
+
+## Navigation
+
+Side menu in groups, a four-slot bottom bar on phones (640 px and narrower), grouped page tabs. The owner arranges them in Tools → Menu layout (setting `nav_layout`). See `docs/superpowers/specs/2026-12-03-dispensary-register-design.md`.
+
+## Old names
+
+`--blue-*`, `--navy-*` and `--radius-lg` stay as aliases of the new tokens so modules not yet migrated keep working. They are removed when the last module is done.
+
+## Checking a change
+
+Run `npm run verify`. Look at the page in Light and Dark at 390 px and 1280 px wide.

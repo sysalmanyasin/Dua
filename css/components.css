@@ -1,33 +1,32 @@
-/* Shared components. The look follows the original app: navy status bar, white header with the logo,
-   tab navigation, teal hero banners, teal uppercase card labels, tabular mono numbers. */
+/* Shared components, "Dispensary Register": paper-coloured pages, white cards ruled like a ledger, Caladea titles, Plex Mono figures,
+   one teal for action. The page header underlines with a double rule, the way a register total is ruled off. */
 
 /* ── cards, buttons, forms ── */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-2);
   padding: var(--space-4);
   margin-bottom: var(--space-4);
   box-shadow: var(--shadow);
 }
 .card > h2:first-child,
 .card h2.sec-label {
-  font-size: 0.72rem;
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--primary);
+  line-height: 1.25;
+  color: var(--text);
   margin: 0 0 var(--space-3);
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--border);
 }
 .sec-label {
-  font-size: 0.72rem;
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--primary);
-  margin: 0 0 var(--space-2);
+  color: var(--text);
+  margin: var(--space-5) 0 var(--space-2);
 }
 .btn {
   display: inline-flex;
@@ -36,17 +35,21 @@
   gap: var(--space-2);
   min-height: 44px;
   padding: 0 var(--space-4);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  border: 1px solid var(--control-border);
   background: var(--surface);
   color: var(--text);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
   text-decoration: none;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
 }
 .btn:hover:not(:disabled) {
   border-color: var(--primary);
+  background: var(--primary-soft);
 }
 .btn:disabled {
   opacity: 0.55;
@@ -58,8 +61,16 @@
   color: var(--primary-text);
   font-weight: 600;
 }
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
 .btn-ghost {
   background: transparent;
+  border-color: transparent;
+}
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--border);
 }
 .btn-sm {
   min-height: 36px;
@@ -90,10 +101,8 @@
   margin-bottom: var(--space-3);
 }
 .field > span {
-  font-size: 0.72rem;
+  font-size: var(--fs-1);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 input,
@@ -101,8 +110,8 @@ select,
 textarea {
   min-height: 44px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  border: 1px solid var(--control-border);
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
@@ -116,6 +125,7 @@ input:focus,
 select:focus,
 textarea:focus {
   background: var(--surface);
+  border-color: var(--primary);
 }
 input:disabled,
 select:disabled,
@@ -171,7 +181,7 @@ textarea:disabled {
   display: grid;
   place-items: center;
   padding: var(--space-4);
-  background: linear-gradient(135deg, var(--hero-from), color-mix(in srgb, var(--hero-to) 55%, var(--hero-from)));
+  background: var(--teal-950);
 }
 .auth-card {
   width: min(420px, 100%);
@@ -200,7 +210,7 @@ textarea:disabled {
   flex: 1;
   min-height: 40px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-1);
   background: transparent;
   color: var(--text-muted);
   font: inherit;
@@ -229,7 +239,7 @@ textarea:disabled {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: linear-gradient(90deg, var(--teal-950), var(--teal-800));
+  background: var(--teal-950);
   color: #fff;
   height: 32px;
   display: flex;
@@ -254,8 +264,8 @@ textarea:disabled {
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 20px;
-  background: rgb(255 255 255 / 9%);
+  border-radius: var(--r-1);
+  background: rgb(255 255 255 / 10%);
   color: #fff;
   font-size: 0.75rem;
   text-decoration: none;
@@ -272,7 +282,7 @@ textarea:disabled {
 .pill b {
   font-family: var(--mono);
   font-weight: 600;
-  color: var(--amber);
+  color: #f2b84b;
 }
 .spacer {
   flex: 1;
@@ -298,7 +308,7 @@ textarea:disabled {
   border-bottom: 1px solid var(--border);
 }
 .hdr-logo {
-  border-radius: 10px;
+  border-radius: var(--r-2);
   flex: none;
 }
 .hdr-title {
@@ -391,58 +401,40 @@ textarea:disabled {
   min-width: 0;
 }
 
-/* ── hero banner ── */
+/* ── page header (the shared hero) ── */
 .hero {
   position: relative;
-  overflow: hidden;
-  color: #fff;
-  border-radius: var(--radius-lg);
-  padding: 26px 28px;
-  margin-bottom: var(--space-4);
-  box-shadow: 0 6px 20px rgb(16 27 45 / 18%);
-  background: linear-gradient(135deg, var(--hero-from), color-mix(in srgb, var(--hero-to) 65%, var(--hero-from)) 55%, var(--hero-to));
-}
-.hero::after {
-  content: '';
-  position: absolute;
-  right: -24px;
-  bottom: -34px;
-  width: 190px;
-  height: 190px;
-  background: url('../assets/icon.svg') center / contain no-repeat;
-  opacity: 0.3;
-  pointer-events: none;
+  color: var(--text);
+  padding: var(--space-2) 0 var(--space-4);
+  margin-bottom: var(--space-5);
+  border-bottom: 4px double var(--control-border);
 }
 .hero-text {
-  position: relative;
-  z-index: 1;
-  max-width: 80%;
+  max-width: 62ch;
 }
 .hero-actions {
-  position: relative;
-  z-index: 1;
   margin-top: var(--space-3);
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
 }
 .hlabel {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.75;
-  margin-bottom: 6px;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: var(--space-1);
 }
 .htitle {
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: var(--fs-6);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  margin: 0 0 var(--space-1);
 }
 .hsub {
-  font-size: 0.85rem;
-  opacity: 0.8;
+  font-size: var(--fs-2);
+  color: var(--text-muted);
 }
 
 @media (max-width: 640px) {
@@ -456,14 +448,10 @@ textarea:disabled {
     padding: var(--space-3);
   }
   .hero {
-    padding: 20px 18px;
+    margin-bottom: var(--space-4);
   }
   .htitle {
-    font-size: 1.25rem;
-  }
-  .hero::after {
-    width: 130px;
-    height: 130px;
+    font-size: var(--fs-5);
   }
   .btn-sm span {
     display: none;

@@ -156,3 +156,19 @@ describe('phone bottom bar', () => {
     expect(links).toEqual(['home', 'sales', 'inventory', 'newmod']);
   });
 });
+
+describe('colour theme switch', () => {
+  it('shows Light, Dark and System in the menu, marks the current one, and changes the theme when pressed', async () => {
+    await start(ctx([]));
+    const buttons = [...root.querySelectorAll('#global-nav [data-theme-set]')];
+    expect(buttons.map((b) => b.textContent.trim())).toEqual(['Light', 'Dark', 'System']);
+    expect(root.querySelector('[data-theme-set="system"]').getAttribute('aria-pressed')).toBe('true');
+    root.querySelector('[data-theme-set="dark"]').click();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(localStorage.getItem('dua.theme')).toBe('dark');
+    expect(root.querySelector('[data-theme-set="dark"]').getAttribute('aria-pressed')).toBe('true');
+    expect(root.querySelector('[data-theme-set="system"]').getAttribute('aria-pressed')).toBe('false');
+    root.querySelector('[data-theme-set="system"]').click();
+    expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+  });
+});

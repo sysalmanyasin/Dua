@@ -44,7 +44,7 @@ describe('application-wide teal theme', () => {
   });
 
   it('uses global tokens for shared surfaces and status bar', () => {
-    expect(components).toContain('linear-gradient(90deg, var(--teal-950), var(--teal-800))');
+    expect(components).toContain('background: var(--teal-950);\n  color: #fff;\n  height: 32px;'); // Dispensary Register: a solid ink strip, no gradient
     expect(base).toContain('background: var(--bg)');
     expect(base).toContain('color: var(--text)');
   });

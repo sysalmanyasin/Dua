@@ -12,6 +12,7 @@ import { signOut } from './auth.js';
 import { signOutHidden } from './native.js';
 import { DEFAULT_LAYOUT, barSlots, groupNav, groupTabs } from '../shared/navLayout.js';
 import { LAYOUT_EVENT, cachedLayout } from '../shared/navLayoutStore.js';
+import { THEMES, THEME_LABEL, readTheme, setTheme } from '../shared/theme.js';
 const ROLE_LABEL = { admin: 'Owner / Manager', senior: 'Senior staff', junior: 'Junior staff' };
 const titled = (m) => m.routes.filter((r) => r.title);
 const moduleIcon = (m) =>
@@ -38,7 +39,16 @@ function navigation(modules, activeId, activePath = '', layout = DEFAULT_LAYOUT)
         html`<div class="side-nav-heading">${g.name}</div>
           ${g.links.map(item)}`,
     )}
-    <div class="side-nav-footer"><span class="side-footer-mark"></span><span>Business workspace</span></div>`;
+    <div class="side-nav-footer">
+      <div class="theme-switch" role="group" aria-label="Colour theme">
+        ${THEMES.map(
+          (t) =>
+            html`<button type="button" class="theme-opt" data-theme-set="${t}" aria-pressed="${String(t === readTheme())}">
+              ${THEME_LABEL[t]}
+            </button>`,
+        )}
+      </div>
+    </div>`;
 }
 // The phone's bottom bar: up to four modules, then More, which opens the full menu.
 function bottomBar(modules, activeId, layout = DEFAULT_LAYOUT) {
@@ -98,7 +108,7 @@ export function startShell(root, ctx, manifests, options = {}) {
         <div class="nav-scrim" data-action="close-menu"></div>
         <aside class="app-sidebar" id="app-sidebar" aria-label="Main navigation">
           <div class="sidebar-top">
-            <span class="sidebar-caption">YOUR BUSINESS</span
+            <span class="sidebar-caption"></span
             ><button class="sidebar-close" data-action="close-menu" aria-label="Close navigation">×</button>
           </div>
           <nav class="global-nav" id="global-nav">${navigation(modules, '', '', layout)}</nav>
@@ -126,6 +136,11 @@ export function startShell(root, ctx, manifests, options = {}) {
     if (action === 'signout') signOut();
     if (action === 'menu') setMenu(true);
     if (action === 'close-menu') setMenu(false);
+    const pick = e.target.closest('[data-theme-set]');
+    if (pick) {
+      const mode = setTheme(pick.dataset.themeSet);
+      root.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === mode)));
+    }
     if (e.target.closest('.side-link')) setMenu(false);
   };
   const onKeydown = (e) => {

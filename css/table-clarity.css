@@ -2,17 +2,17 @@
    Uses existing theme tokens so light/dark mode, status colours and module accents remain intact. */
 :root {
   --dua-card-edge: color-mix(in srgb, var(--border) 78%, var(--text-muted));
-  --dua-grid-line: color-mix(in srgb, var(--border) 88%, var(--text));
-  --dua-grid-head: color-mix(in srgb, var(--surface-2) 72%, var(--primary) 28%);
-  --dua-grid-zebra: color-mix(in srgb, var(--surface-2) 58%, var(--surface));
-  --dua-grid-hover: color-mix(in srgb, var(--blue-100, #dbeafe) 45%, var(--surface));
+  --dua-grid-line: var(--border);
+  --dua-grid-head: var(--surface);
+  --dua-grid-zebra: var(--surface);
+  --dua-grid-hover: var(--primary-soft);
 }
 
 /* Every reusable card has a clear, calm edge; avoid heavy shadows or saturated panels. */
 .card {
   background: var(--surface);
-  border: 1px solid var(--dua-card-edge);
-  box-shadow: 0 1px 2px rgb(11 31 58 / 6%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
 }
 .card > .card,
 .card .card {
@@ -28,33 +28,41 @@ table,
   background: var(--surface);
   color: var(--text);
 }
+/* Ledger rule: a hairline under every row, a heavier rule under the heading, no vertical lines, no zebra. Figures line up (tabular). */
+table,
+[role='table'] {
+  font-variant-numeric: tabular-nums;
+}
 table th,
 table td,
 [role='table'] [role='columnheader'],
 [role='table'] [role='cell'] {
-  border-right: 1px solid var(--dua-grid-line);
   border-bottom: 1px solid var(--dua-grid-line);
-}
-table tr > :first-child,
-[role='table'] [role='row'] > :first-child {
-  border-left: 1px solid var(--dua-grid-line);
 }
 table thead th,
 table > tr:first-child th,
 [role='table'] [role='columnheader'] {
   background: var(--dua-grid-head);
-  color: var(--text);
-  font-weight: 700;
-  border-top: 1px solid var(--dua-grid-line);
-}
-table tbody tr:nth-child(even) > td,
-table tbody tr:nth-child(even) > th,
-[role='table'] [role='row']:nth-child(even) [role='cell'] {
-  background: var(--dua-grid-zebra);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  border-bottom: 2px solid var(--control-border);
 }
 table tbody tr:hover > td,
 table tbody tr:hover > th {
   background: var(--dua-grid-hover);
+}
+
+/* Editable register grids keep their cell lines: you tab from cell to cell and need to see them. */
+.mg-grid-wrap table th,
+.mg-grid-wrap table td,
+.cls table th,
+.cls table td {
+  border-right: 1px solid var(--dua-grid-line);
+}
+.mg-grid-wrap table tr > :first-child,
+.cls table tr > :first-child {
+  border-left: 1px solid var(--dua-grid-line);
 }
 
 /* Keep dense register grids visually distinct without changing their sizing or behaviour. */
