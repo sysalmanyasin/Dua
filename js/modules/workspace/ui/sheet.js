@@ -15,6 +15,7 @@ import { askText, confirmAction } from './panel.js';
 import { createSheetManager } from './sheetManager.js';
 import { createSheetTabs } from './sheetTabs.js';
 import { createClipboardControl } from './clipboardControl.js';
+import { createHistory } from './undoHistory.js';
 import { createToolbar } from './toolbar.js';
 import { clearContents, formatPatch } from '../domain/toolbarOps.js';
 import { toolbarState } from '../domain/toolbarState.js';
@@ -101,7 +102,10 @@ export async function mount(el, { measure = null } = {}) {
     return calcCache.calc;
   }
 
-  const sender = createOperationSender({ docId: id });
+  const rawSender = createOperationSender({ docId: id });
+  // Undo and redo watch every change on its way to the database (see ui/history.js).
+  const history = createHistory({ sender: rawSender, getWorkbook: () => s.wb, onChange: () => toolbar?.update({}) });
+  const sender = history.sender;
   let toolbar = null; // created after the grid (it needs the grid's selection)
   let inCellBox = null; // the text box over the selected cell; set once the grid exists
   let gridRef = null; // the grid, for the editor's point mode (the editor is created first)
@@ -231,9 +235,33 @@ export async function mount(el, { measure = null } = {}) {
       applyMark();
     },
   });
+  // Undo and redo: the reverse of the last change goes through the same checks and the same sender as any change.
+  async function stepHistory(fromRedo) {
+    if (editor.hasUnsaved() && !(await editor.commit())) {
+      s.notice = 'Save or cancel the change you are typing first.';
+      drawBanner();
+      return;
+    }
+    const out = await (fromRedo ? history.redo(runBatch) : history.undo(runBatch));
+    if (out.sheetId && out.sheetId !== s.sheetId && findLiveSheet(s.wb, out.sheetId)) {
+      s.sheetId = out.sheetId;
+      drawAll();
+    }
+    const barrier = history.takeBarrier();
+    s.notice = [out.message, barrier].filter(Boolean).join(' ');
+    drawBanner();
+  }
+  const historyControl = {
+    undo: () => stepHistory(false),
+    redo: () => stepHistory(true),
+    canUndo: () => history.canUndo(),
+    canRedo: () => history.canRedo(),
+    label: (r) => history.nextLabel(r),
+  };
   toolbar = createToolbar($('#ws-toolbar'), {
     act: toolbarAct,
     clipboard,
+    history: historyControl,
     ask: askText,
     confirm: confirmAction,
     focusGrid: () => grid.focus(),
@@ -252,7 +280,9 @@ export async function mount(el, { measure = null } = {}) {
   $('#ws-grid').addEventListener('keydown', (e) => {
     if (e.target.tagName === 'TEXTAREA' || !(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
-    if (key === 'b') toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { weight: ctx.state.bold ? null : 'bold' }, ctx.baseSeq));
+    if (key === 'z' && !e.shiftKey) historyControl.undo();
+    else if (key === 'y' || (key === 'z' && e.shiftKey)) historyControl.redo();
+    else if (key === 'b') toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { weight: ctx.state.bold ? null : 'bold' }, ctx.baseSeq));
     else if (key === 'i') toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { italic: ctx.state.italic ? null : true }, ctx.baseSeq));
     else if (key === 'u')
       toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { underline: ctx.state.underline ? null : true }, ctx.baseSeq));
@@ -361,12 +391,18 @@ export async function mount(el, { measure = null } = {}) {
     if (s.pendingSheet) return { kind: 'blocked', message: 'A sheet change is waiting to be sent. Try it again or discard it first.' };
     if (sender.pendingCount() > 0) return { kind: 'blocked', message: 'Save or cancel your cell change first.' };
     try {
-      for (const op of ops) sender.enqueue(op);
+      sender.enqueue(ops.length === 1 ? ops[0] : ops);
     } catch (e) {
       sender.discardAll();
       return { kind: 'failed', message: e.message };
     }
-    return sendBatch(ops);
+    const ended = history.takeBarrier(); // a change that cannot be undone: the history ends here, and the person is told
+    const out = await sendBatch(ops);
+    if (ended && out.kind === 'applied') {
+      s.notice = ended;
+      drawBanner();
+    }
+    return out;
   }
   const runSheetOp = (op) => runBatch([op]);
 

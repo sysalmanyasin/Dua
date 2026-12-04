@@ -1,6 +1,11 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 3 Dec — Workspace Sheets: undo and redo, part 1 (branch `workspace/undo-redo`; web only, no database change)
+- **Undo / Redo** buttons and Ctrl/Cmd+Z, Ctrl+Y, Ctrl+Shift+Z for cell changes, formats, paste, cut, resize, freeze, sheet rename, add and move. Someone else's later edit is never overwritten: that cell is left as it is and you are told.
+- **Not yet:** undo of inserting or deleting rows and columns, and of deleting a sheet (needs a migration); these end the undo history with a message.
+- Built on top of `workspace/copy-paste` (PR #159).
+
 ## 3 Dec — Dispensary Register foundation (branch `redesign/dispensary-register`)
 - **New look for every module at once:** paper-coloured page, white ruled cards, Caladea serif titles with a double rule under the page title, solid ink status strip and sidebar, ledger-style tables (hairline rows, no zebra), one teal for action. Colours were re-checked for contrast; the first teal was darkened because it failed on the page colour.
 - **Light / Dark / System** switch in the menu footer. A device setting, kept across sign-out, applied before first paint so there is no flash. The browser colour and the installed app colour follow the header.
