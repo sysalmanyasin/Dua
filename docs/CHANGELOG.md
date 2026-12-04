@@ -1,6 +1,10 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 4 Dec — Owner can edit ledger and staff credit entries (branch `owner-edit-entries`; migration `0114`, applied live 4 Dec)
+- **Edit** button for the owner on Expenses, Jazz Cash, Misc Sections and Staff Credit. Old and new values are kept in the activity log (MGR-30).
+- **Apply `0114` before deploying the web files**, or Save fails.
+
 ## 3 Dec — Workspace Sheets: undo and redo, part 1 (branch `workspace/undo-redo`; web only, no database change)
 - **Undo / Redo** buttons and Ctrl/Cmd+Z, Ctrl+Y, Ctrl+Shift+Z for cell changes, formats, paste, cut, resize, freeze, sheet rename, add and move. Someone else's later edit is never overwritten: that cell is left as it is and you are told.
 - **Not yet:** undo of inserting or deleting rows and columns, and of deleting a sheet (needs a migration); these end the undo history with a message.

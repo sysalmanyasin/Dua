@@ -10,7 +10,7 @@ import { errorCard, loadingCard, newKey, openDialog, toast } from './parts.js';
 
 const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 });
 
-export async function mount(el) {
+export async function mount(el, { ctx } = {}) {
   const state = { sections: null, openId: null, error: false };
 
   async function load() {
@@ -33,7 +33,7 @@ export async function mount(el) {
         html`${hero({ label: 'Manager', title: s?.name ?? 'Section', actions: html`<button type="button" class="btn btn-ghost btn-sm" data-act="back">‹ All sections</button>` })}
           <div id="panel"></div>`,
       );
-      return mountLedgerPanel(el.querySelector('#panel'), { id: state.openId });
+      return mountLedgerPanel(el.querySelector('#panel'), { id: state.openId, canEdit: ctx?.role === 'admin' });
     }
     render(
       el,
