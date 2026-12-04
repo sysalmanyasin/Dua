@@ -220,8 +220,8 @@ export function createToolbar(host, deps) {
     b.addEventListener('click', () => onClick(b));
     return b;
   }
-  const reg = (node, refresh, { readOnlyOk = false } = {}) => {
-    controls.push({ el: node, refresh, readOnlyOk });
+  const reg = (node, refresh, { readOnlyOk = false, self = false } = {}) => {
+    controls.push({ el: node, refresh, readOnlyOk, self });
     return node;
   };
   const done = () => deps.focusGrid();
@@ -234,6 +234,33 @@ export function createToolbar(host, deps) {
     return out;
   }
   const patch = (changes) => (ctx) => formatPatch(ctx.sheet, ctx.range, changes, ctx.baseSeq);
+
+  // ── undo and redo (a phone has no Ctrl key) ──
+  const hist = group('History');
+  const undoBtn = button(hist, {
+    label: 'Undo',
+    title: 'Undo the last change (Ctrl+Z)',
+    text: 'Undo',
+    wideText: true,
+    onClick: () => deps.history.undo(),
+  });
+  const redoBtn = button(hist, { label: 'Redo', title: 'Redo (Ctrl+Y)', text: 'Redo', wideText: true, onClick: () => deps.history.redo() });
+  reg(
+    undoBtn,
+    () => {
+      undoBtn.disabled = !state.editable || !deps.history.canUndo();
+      undoBtn.title = deps.history.canUndo() ? `Undo ${deps.history.label(false)} (Ctrl+Z)` : 'Nothing to undo';
+    },
+    { self: true },
+  );
+  reg(
+    redoBtn,
+    () => {
+      redoBtn.disabled = !state.editable || !deps.history.canRedo();
+      redoBtn.title = deps.history.canRedo() ? `Redo ${deps.history.label(true)} (Ctrl+Y)` : 'Nothing to redo';
+    },
+    { self: true },
+  );
 
   // ── clipboard (a phone has no Ctrl key) ──
   const clip = group('Clipboard');
@@ -755,7 +782,7 @@ export function createToolbar(host, deps) {
     state.view = view;
     const usable = state.editable && state.range !== null;
     for (const c of controls) {
-      c.el.disabled = c.readOnlyOk ? state.range === null : !usable && c.el !== ext;
+      c.el.disabled = c.self ? false : c.readOnlyOk ? state.range === null : !usable && c.el !== ext;
       c.refresh({ ...state, view });
     }
     root.classList.toggle('is-disabled', !usable);

@@ -1,6 +1,11 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 3 Dec — Workspace Sheets: undo and redo, part 1 (branch `workspace/undo-redo`; web only, no database change)
+- **Undo / Redo** buttons and Ctrl/Cmd+Z, Ctrl+Y, Ctrl+Shift+Z for cell changes, formats, paste, cut, resize, freeze, sheet rename, add and move. Someone else's later edit is never overwritten: that cell is left as it is and you are told.
+- **Not yet:** undo of inserting or deleting rows and columns, and of deleting a sheet (needs a migration); these end the undo history with a message.
+- Built on top of `workspace/copy-paste` (PR #159).
+
 ## 3 Dec — Workspace Sheets: copy, cut and paste (branch `workspace/copy-paste`; web only, no database change)
 - **Copy, cut, paste** with Ctrl/Cmd + C, X, V and toolbar buttons (Copy, Cut, Paste, Paste special: values only / formats only). Copied formulas have their references moved (copy `=A1+B1` one row down: `=A2+B2`); cut moves cells and every formula that pointed at them follows; paste from and to Excel, Google Sheets and plain text; large or too-wide pastes are refused whole with the reason. A frame marks the copied cells.
 - **Not yet:** adding rows when a paste runs past the end, cut to another sheet, colours travelling to other apps.
