@@ -6,7 +6,7 @@ import { money, monthLabel, shortDate, todayPkt } from '../../../shared/format.j
 import { BRAND } from '../../../core/config.js';
 import * as api from '../data/api.js';
 import { monthStart, shiftMonth } from '../domain/credit.js';
-import { creditDetail, creditSummary, genericReport, reportsFor, salaryReport } from '../domain/reports.js';
+import { creditDetail, creditSummary, genericReport, reportsFor, salaryReport, visibleEntries } from '../domain/reports.js';
 import { percent } from '../domain/salary.js';
 import { errorCard, monthButtons, openDialog, toast } from './parts.js';
 
@@ -42,7 +42,7 @@ const tables = {
       </tbody>
     </table>`;
   },
-  'credit-detail': (people, hidden) => {
+  'credit-detail': (people, hidden, showReversals) => {
     const { rows, totals } = creditDetail(people, hidden);
     return html`${rows.map(
         (r) =>
@@ -54,7 +54,7 @@ const tables = {
                   <td></td>
                   ${cell(r.prev)}
                 </tr>
-                ${r.entries.map(
+                ${visibleEntries(r.entries, showReversals).map(
                   (e) =>
                     html`<tr>
                       <td>${shortDate(e.date)}</td>
@@ -203,6 +203,7 @@ export async function mount(el, { ctx }) {
       return toast('Could not load that report. Try again.', 'error');
     }
     const hidden = new Set();
+    let showReversals = false;
     const dlg = openDialog(html`<div id="rp"></div>`, { label: def.title });
     dlg.classList.add('payslip-dlg');
     const paintDlg = () => {
@@ -214,8 +215,15 @@ export async function mount(el, { ctx }) {
               <strong>${BRAND.title}</strong><span>${BRAND.branch}</span>
               <h2>${def.title} · ${monthLabel(state.month)}</h2>
             </header>
-            <div class="rpt-scroll">${tables[id](data, hidden)}</div>
+            <div class="rpt-scroll">${tables[id](data, hidden, showReversals)}</div>
           </div>
+          ${
+            id === 'credit-detail'
+              ? html`<label class="field mg-hide small no-print"
+                  ><input type="checkbox" data-reversals ${showReversals ? 'checked' : ''} /> Show reversed entries</label
+                >`
+              : ''
+          }
           <details class="no-print">
             <summary class="small">Leave people off this print (${hidden.size} left off)</summary>
             ${people.map((p) => html`<label class="field mg-hide small"><input type="checkbox" data-hide="${p.staff_id}" ${hidden.has(p.staff_id) ? 'checked' : ''} /> ${p.full_name}</label>`)}
@@ -228,6 +236,10 @@ export async function mount(el, { ctx }) {
     };
     paintDlg();
     dlg.addEventListener('change', (e) => {
+      if (e.target.matches('[data-reversals]')) {
+        showReversals = e.target.checked;
+        return paintDlg();
+      }
       const id2 = e.target.dataset?.hide;
       if (!id2) return;
       if (e.target.checked) hidden.add(id2);

@@ -11,7 +11,6 @@
   padding: 10px 26px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  box-shadow: 0 2px 12px rgb(15 35 65 / 4%);
 }
 .brand-lockup {
   display: flex;
@@ -23,7 +22,7 @@
 .brand-lockup .hdr-logo {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--r-2);
 }
 .hdr-title {
   display: grid;
@@ -31,8 +30,9 @@
   line-height: 1.15;
 }
 .hdr-title strong {
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  letter-spacing: 0;
 }
 .hdr-title span {
   font-size: 0.73rem;
@@ -51,7 +51,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--primary);
-  box-shadow: 0 0 0 4px var(--primary-soft);
+  box-shadow: 0 0 0 3px var(--primary-soft);
 }
 .mobile-menu-btn,
 .sidebar-close {
@@ -72,7 +72,7 @@
   height: calc(100dvh - 70px);
   padding: 22px 14px 16px;
   color: var(--sidebar-text);
-  background: linear-gradient(180deg, var(--teal-900), var(--teal-950));
+  background: var(--sidebar-bg);
   overflow-y: auto;
 }
 .sidebar-top {
@@ -83,10 +83,9 @@
 }
 .sidebar-caption,
 .side-nav-heading {
-  color: #8fa8c8;
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
+  color: var(--sidebar-muted);
+  font-size: var(--fs-1);
+  font-weight: 600;
 }
 .global-nav {
   display: flex;
@@ -102,13 +101,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 47px;
+  min-height: 44px;
   padding: 0 12px;
-  border-radius: 10px;
-  color: #c7d6e9;
+  border-radius: var(--r-2);
+  color: var(--sidebar-text);
   text-decoration: none;
-  font-size: 0.86rem;
-  font-weight: 550;
+  font-size: var(--fs-2);
+  font-weight: 500;
   transition:
     background 0.15s,
     color 0.15s;
@@ -119,8 +118,9 @@
 }
 .side-link.is-active {
   color: #fff;
-  background: linear-gradient(100deg, var(--primary), var(--primary-hover));
-  box-shadow: 0 5px 14px rgb(0 0 0 / 18%);
+  font-weight: 600;
+  background: rgb(255 255 255 / 10%);
+  box-shadow: inset 3px 0 0 var(--teal-400);
 }
 .side-icon {
   display: grid;
@@ -147,8 +147,8 @@
   margin: 20px 5px 0;
   padding: 15px 9px 3px;
   border-top: 1px solid rgb(255 255 255 / 12%);
-  color: #91a7c3;
-  font-size: 0.7rem;
+  color: var(--sidebar-muted);
+  font-size: var(--fs-0);
 }
 .side-footer-mark {
   width: 7px;
@@ -400,4 +400,142 @@
   font-size: 0.9rem;
   text-decoration: none;
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+}
+
+/* Menu layout: group headings in the side menu, labels between a module's page tabs, and the phone's bottom bar. */
+.global-nav .side-nav-heading {
+  padding: 16px 12px 6px;
+  color: var(--sidebar-text);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  opacity: 0.72;
+}
+.global-nav .side-nav-heading:first-child {
+  padding-top: 4px;
+}
+.tabs.sub .nl-tabgroup {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  margin: 0 2px 0 10px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.tabs.sub > .nl-tabgroup:first-child {
+  margin-left: 0;
+  padding-left: 4px;
+  border-left: 0;
+}
+.nl-bar {
+  display: none;
+}
+@media (max-width: 640px) {
+  .nl-bar {
+    position: fixed;
+    z-index: 70;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .nl-bar-link {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 56px;
+    padding: 6px 2px;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.8rem;
+    text-decoration: none;
+  }
+  .nl-bar-link.is-active {
+    color: var(--primary);
+    font-weight: 650;
+  }
+  .nl-bar-link.is-active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 22%;
+    left: 22%;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--primary);
+  }
+  .nl-bar-link:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: -3px;
+  }
+  .nl-bar-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+  .nl-bar-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .workspace-main {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+}
+/* Emergency Billing is a full-screen till: no bottom bar, and no room reserved for one. */
+.ebill-mode .nl-bar {
+  display: none;
+}
+@media (max-width: 640px) {
+  .ebill-mode .workspace-main {
+    padding-bottom: 0;
+  }
+}
+
+/* Light / Dark / System switch in the menu footer. */
+.theme-switch {
+  display: flex;
+  width: 100%;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--r-2);
+  background: rgb(255 255 255 / 8%);
+}
+.theme-opt {
+  flex: 1;
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--sidebar-text);
+  font: inherit;
+  font-size: var(--fs-1);
+  cursor: pointer;
+}
+.theme-opt[aria-pressed='true'] {
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+  font-weight: 600;
+}
+.theme-opt:focus-visible {
+  outline: 2px solid var(--teal-400);
+  outline-offset: 1px;
+}
+.app-sidebar {
+  border-right: 1px solid rgb(255 255 255 / 6%);
 }

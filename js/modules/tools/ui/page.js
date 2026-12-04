@@ -4,6 +4,7 @@ import { hero, sectionLabel } from '../../../shared/ui.js';
 import { alertLabel } from '../../../shared/alerts.js';
 import { shortDate } from '../../../shared/format.js';
 import { ackNotification, toolsOverview } from '../data/api.js';
+import { mountMenuLayout } from './menuLayout.js';
 import {
   ageText,
   alertDetail,
@@ -19,8 +20,14 @@ import {
 const chip = (s) => html`<span class="kchip ${s.tone === 'good' ? 'pos' : s.tone === 'bad' ? 'neg' : ''}">${s.text}</span>`;
 const mb = (bytes) => (bytes ? `${(bytes / 1048576).toFixed(1)} MB` : '');
 
-export async function mount(el) {
+export async function mount(el, { ctx, modules } = {}) {
   const state = { error: null };
+  // The menu layout editor keeps its own state and is not redrawn when this page redraws (after Acknowledge), so it lives in a node
+  // that is moved back into each new drawing.
+  const canArrange = (ctx?.permissions ?? []).includes('settings.manage') && Array.isArray(modules);
+  const layoutHost = document.createElement('div');
+  layoutHost.className = 'tl-host';
+  const stopLayout = canArrange ? mountMenuLayout(layoutHost, { modules }) : () => {};
 
   async function draw() {
     let o = null;
@@ -104,8 +111,10 @@ export async function mount(el) {
                       </details>`
                 }`
           }
-        </section>`,
+        </section>
+        <div data-slot="menu-layout"></div>`,
     );
+    el.querySelector('[data-slot="menu-layout"]')?.replaceWith(...(canArrange ? [layoutHost] : []));
   }
 
   el.onclick = async (e) => {
@@ -120,4 +129,5 @@ export async function mount(el) {
     await draw();
   };
   await draw();
+  return stopLayout;
 }

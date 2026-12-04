@@ -9,6 +9,7 @@ import { days, qty, rs } from './fmt.js';
 import { openReport } from './frame.js';
 
 const PAGE = 50;
+const isNegative = (r) => r.stock < 0;
 const FLAG_LABEL = {
   reorder: 'Reorder',
   excess: 'Excess',
@@ -83,11 +84,12 @@ export async function mount(el, { ctx }) {
         render(
           $('#hl-kpis'),
           html`<section class="card inv-kpis">
-            ${k('Stock value', rs(m.kpis.stockValue), `${qty(m.kpis.skus)} products`)}
-            ${k('To reorder', rs(m.kpis.reorder.value), `${qty(m.kpis.reorder.count)} products`)}
-            ${k('Not sold (whole packs)', rs(m.kpis.notSold.value), `${qty(m.kpis.notSold.count)} products, 60 days`)}
-            ${k('Excess', rs(m.kpis.excess.value), `${qty(m.kpis.excess.count)} products`)}
-          </section>`,
+              ${k('Stock value', rs(m.kpis.stockValue), `${qty(m.kpis.skus)} products`)}
+              ${k('To reorder', rs(m.kpis.reorder.value), `${qty(m.kpis.reorder.count)} products`)}
+              ${k('Not sold (whole packs)', rs(m.kpis.notSold.value), `${qty(m.kpis.notSold.count)} products, 60 days`)}
+              ${k('Excess', rs(m.kpis.excess.value), `${qty(m.kpis.excess.count)} products`)}
+            </section>
+            <button type="button" class="btn" data-act="negative">Negative stock (${qty(m.health.filter(isNegative).length)})</button>`,
         );
       }
 
@@ -143,15 +145,22 @@ export async function mount(el, { ctx }) {
         );
       }
 
+      function chipLabel(f, m) {
+        if (f === 'all') return 'All';
+        if (f === 'negative') return `Negative stock (${m.health.filter(isNegative).length})`;
+        return `${FLAG_LABEL[f]} (${m.kpis.counts[f]})`;
+      }
+
       function drawList(m) {
         render(
           $('#hl-chips'),
-          html`${['all', ...FLAGS].map((f) => html`<button type="button" role="tab" class="inv-chip ${f === flag ? 'on' : ''}" data-flag="${f}">${f === 'all' ? 'All' : `${FLAG_LABEL[f]} (${m.kpis.counts[f]})`}</button>`)}`,
+          html`${['all', 'negative', ...FLAGS].map((f) => html`<button type="button" role="tab" class="inv-chip ${f === flag ? 'on' : ''}" data-flag="${f}">${chipLabel(f, m)}</button>`)}`,
         );
-        const byFlag = flag === 'all' ? m.health : m.health.filter((r) => r.flag === flag);
+        // "negative" is a filter across the classes, not a class of its own: those products still count as Zero stock.
+        const byFlag = flag === 'all' ? m.health : m.health.filter(flag === 'negative' ? isNegative : (r) => r.flag === flag);
         const found = query.trim()
           ? filterAndRank(byFlag, query.trim(), ['code', 'name', 'supplier'])
-          : [...byFlag].sort((a, b) => b.stockValue - a.stockValue);
+          : [...byFlag].sort((a, b) => (flag === 'negative' ? a.stockValue - b.stockValue : b.stockValue - a.stockValue));
         const page = found.slice(0, shown);
         render(
           $('#hl-list'),
@@ -200,6 +209,14 @@ export async function mount(el, { ctx }) {
           flag = f.dataset.flag;
           shown = PAGE;
           return draw(false);
+        }
+        if (e.target.closest('[data-act="negative"]')) {
+          flag = 'negative';
+          query = '';
+          $('#hl-q').value = '';
+          shown = PAGE;
+          draw(false);
+          return $('#hl-chips').scrollIntoView?.({ behavior: 'smooth' });
         }
         if (e.target.closest('[data-act="more"]')) {
           shown += PAGE;
