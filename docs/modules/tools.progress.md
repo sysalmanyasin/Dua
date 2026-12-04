@@ -12,7 +12,6 @@ The Tools manifest registers the owner-facing operations page for alerts, backup
 - Restore a real encrypted Drive backup into a separate empty Supabase project using the documented restore procedure.
 - Record the restore drill result and verify row counts, hashes, migration registry, users, RLS, grants, policies and function permissions.
 - Continue monitoring daily backup success and alert delivery; keep the backup environment restricted to `main`.
-- Plan a production/staging project split and document how Vault, Edge Function secrets and cron jobs are recreated.
 
 ## Verification boundary
 

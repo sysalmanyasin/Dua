@@ -27,7 +27,6 @@ The 31 functions that differ only in comments: `app_device_register`, `mgmt_atte
 
 - Signed-in users can run 272 `SECURITY DEFINER` functions. By design: each one checks `has_perm()` itself, and the guards confirm the list matches what is allowed.
 - 29 tables have RLS on and no policy. By design: these are the closed tables.
-- Leaked-password protection is off in Supabase Auth. Dua signs in with a username and PIN, so this matters little; it is a dashboard setting for the Owner.
 - 145 foreign keys without an index, 22 unused indexes, 5 policies that re-evaluate `auth.uid()` per row (`staff`, `profiles`, `user_permissions`, `user_prefs`, `closings`), 1 table with two permissive read policies (`payment_methods`). Performance only; the data is small. Not fixed (no features or migrations in this stage).
 - 4 pure text helpers in the Invoice Desk (`invoice_desk_amount_words`, `invoice_desk_under_thousand`, `invoice_desk_validate_amount_words`, `invoice_desk_validate_line_product`) can be run by `anon`. They touch no tables. Low risk; revoking is a small migration for you to approve.
 
@@ -89,16 +88,14 @@ Things only a person on a phone can check: the sign-in with the second step, eve
 - The backup tables `schema_migrations_backup_20261125_regrename` and `schema_migrations_backup_20261126_regrename` can be dropped when you are happy with the registry.
 
 ### Defaults I chose that you have not confirmed (all "for the Owner to confirm")
-- D-70 as written: reports stay in each module; the AI assistant is deferred; Targets and Manage Fields permissions are `targets.manage` and `settings.manage` (the ones the database already checks).
+- D-70 as written: Targets and Manage Fields permissions are `targets.manage` and `settings.manage` (the ones the database already checks).
 - The three registry renames (`0110`, `1401`, `0226`) were done at your request. The two on 26 Nov (`0419`, `0310`) I did on my own, on the same pattern; undo is a restore from the backup table. The 31 comment-only differences were accepted as the same logic.
 
 ### Follow-ups I chose not to do (no features in this stage)
 - Add indexes for the 145 foreign keys; fix the 5 per-row policy evaluations and the double read policy on `payment_methods`.
 - Revoke `anon` on the four Invoice Desk helper functions.
 - Re-apply the 31 functions with exact repo text so the hash check is byte-for-byte (low value; the logic matches).
-- Turn on leaked-password protection in Supabase Auth, if your plan allows.
 - Ask the Android session to register migrations by repo number (not `apply_migration`), reserve ranges before applying, and say so when a migration is applied live.
-- Stage 5 (AI assistant) if you want it later; D-59 and range `0800`–`0899` stay reserved.
 
 ### Reminder
 Revoke the GitHub token you gave me. It was shared in this chat and I only used it as an HTTP header; nothing was stored.

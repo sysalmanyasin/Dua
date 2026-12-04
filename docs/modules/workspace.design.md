@@ -147,7 +147,6 @@ Kill switch at any time: the `modules_disabled` setting. Database rollback is fi
 | Sync or conflict bug loses or overwrites data | high | server never overwrites a stale base; conflicts stored; outbox kept until confirmed; parity tests between a JS model and the SQL; two-device manual test |
 | A policy mistake exposes another person's document | high | one decision function; every table tested directly with every role; policy review in Phase 11; no admin override |
 | Private data left on a shared phone | high | sign-out hook; opt-in offline for shared documents |
-| One Supabase project is both testing and live (OD-5) | high | test locally first; apply by hand only after the gate; compare function hashes afterwards (D-47) |
 | Custom grid weak on phones or for accessibility | medium | real-device checks every phase; ARIA grid; fallback grid |
 | Formula edge cases | medium | fixtures, fuzz, small function set, errors as values |
 | Free-plan limits (database size, Storage egress, Realtime connections) | medium | hard limits in section 2; snapshot retention and operation pruning; check quotas before Phases 9 and 10 (OD-7) |

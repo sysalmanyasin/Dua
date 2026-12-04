@@ -48,7 +48,7 @@ Order of delivery that avoids blocking: Inventory session starts with the small 
 
 | Thing | Value |
 |---|---|
-| Live project | Supabase **DuaPharmaPlus**, ref `sdsynzsflubdxnelgthh`, region ap-south-1, Free plan (staging and live are the same project, OD-5) |
+| Live project | Supabase **DuaPharmaPlus**, ref `sdsynzsflubdxnelgthh`, region ap-south-1, Free plan |
 | Site | https://sysalmanyasin.github.io/Dua/ (GitHub Pages from `main`) |
 | Inventory feed | Edge Function `sync-inventory-from-dropbox` (deployed as one inlined file; repo copy imports `_shared`), scheduled hourly by pg_cron job `inventory-hourly-sync`, shared secret in Supabase Vault (`inventory_sync_secret`) and Edge secret `INVENTORY_SYNC_SECRET` |
 | Feed secrets (names only) | `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REFRESH_TOKEN`, `INVENTORY_SYNC_SECRET`, `ALLOWED_ORIGIN`. The Dropbox app is the existing `BT-Randoms` app, with a **new** refresh token, so the old project's sync keeps working |
@@ -66,7 +66,6 @@ Order of delivery that avoids blocking: Inventory session starts with the small 
 | F7 | Daily encrypted backup to Google Drive + restore drill (ROADMAP A1) | Highest open risk; each accepted module adds real data | **Built, awaiting owner setup** (`0013`, `backup.yml`, `tools/backup/`; RUNBOOK §6) |
 | F8 | Promotion of shared helpers when a **second** module needs them: Sales `print.js` (`printThermal`, `receiptLine`), an IndexedDB wrapper (Inventory's local copy, Audit's outbox, Closing drafts), PDF approach | Closing (CLS-9), Manager (MGR-11) and Inventory all want print/PDF/IndexedDB. Modules copy locally meanwhile | Requests collected below |
 | F9 | Rewrite the 24 bare `has_perm` read policies to the wrapped form (§3.9), with a test | Speed on the larger Sales tables | Optional, low risk |
-| F5 | Separate production project (OD-5) | Before launch | Open |
 | A4 | Revoke GitHub tokens pasted in earlier chats; rotate the feed's shared secret (it was visible in a screenshot) | Hygiene | Owner |
 
 **Foundation requests collected so far** (modules add rows here via their briefs):

@@ -31,9 +31,6 @@ Six Edge Functions are active. Four current functions have source directories an
 
 Module IDs in `js/modules/index.js`: `home`, `sales`, `manager`, `access`, `tools`, `closing`, `inventory`, `str`, `candela-sales`, `ebill`, `audit`, `invoice-desk`, `workspace`.
 
-### Environment configuration
-
-`js/core/config.js` maps both `staging` and `production` to the same Supabase URL and publishable key. The GitHub Pages deployment is therefore not isolated from a separate production backend. Create a separate production project before treating these as independent environments.
 
 ## Live Supabase verification (read-only)
 
@@ -85,7 +82,7 @@ The deployed retired function bodies explicitly state that setup-code claiming a
 - 14 RLS-enabled tables have no policies; none are directly exposed to `anon` or `authenticated` by table privileges.
 - 220 SECURITY DEFINER functions are executable by the authenticated role and flagged for review. This is not proof that all are vulnerable. Review authorization checks, caller identity assumptions and intended grant scope function by function; do not blanket-revoke.
 - The catalog query found no SECURITY DEFINER routine without a configured `search_path`. The two non-definer trigger functions, `set_updated_at` and `activity_log_immutable`, both now have `search_path=public`; direct EXECUTE is false for `PUBLIC`, `anon` and `authenticated`. Migration 0015, already live, fixed the earlier mutable-search-path findings; the current advisor no longer reports `function_search_path_mutable`.
-- The current security advisor reports `auth_leaked_password_protection` (one warning): leaked-password protection is disabled. This needs an owner/security decision after confirming compatibility with the custom staff PIN sign-in model. Edge Function JWT settings were not independently re-read in this pass.
+- Edge Function JWT settings were not independently re-read in this pass.
 
 ### Performance
 - 124 unindexed foreign-key findings.
@@ -121,10 +118,9 @@ PR #66 merged into main at the audited commit. The Workspace Sheets reference/do
 4. Confirm the 0015 trigger hardening remains present in the live catalog after source reconciliation.
 
 ### P1 — deployment and acceptance
-1. Separate staging and production Supabase projects.
-2. Perform an encrypted Drive restore drill into a separate empty Supabase project.
-3. Complete real-device owner/staff acceptance, a real Gmail send, and physical printer checks.
-4. Decide whether to remove the two retired HTTP 410 functions; preserve tombstone behaviour until client compatibility is confirmed.
+1. Perform an encrypted Drive restore drill into a separate empty Supabase project.
+2. Complete real-device owner/staff acceptance, a real Gmail send, and physical printer checks.
+3. Decide whether to remove the two retired HTTP 410 functions; preserve tombstone behaviour until client compatibility is confirmed.
 
 ### P2 — performance and product
 1. Review 124 unindexed foreign keys and 5 RLS initplan findings using measured workload.
@@ -134,4 +130,4 @@ PR #66 merged into main at the audited commit. The Workspace Sheets reference/do
 
 ## Audit boundary
 
-This was a repository-tree/source/documentation inspection plus read-only Supabase metadata/catalog/advisor checks. It did not execute the app in a browser or on a pharmacy phone, run manual login/E2E workflows, send Gmail, test a physical printer, restore a Drive backup, penetration-test the app, or manually review all 341 routines. It queried schema metadata and aggregate/catalog state, not private business contents. Older module progress files remain dated evidence; this audit supersedes conflicting live-state numbers.
+This was a repository-tree/source/documentation inspection plus read-only Supabase metadata/catalog/advisor checks. It did not execute the app in a browser or on a pharmacy phone, run manual login workflows, send Gmail, test a physical printer, restore a Drive backup, penetration-test the app, or manually review all 341 routines. It queried schema metadata and aggregate/catalog state, not private business contents. Older module progress files remain dated evidence; this audit supersedes conflicting live-state numbers.

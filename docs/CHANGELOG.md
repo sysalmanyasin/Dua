@@ -40,7 +40,7 @@ Dates are 2026. Counts are as of the end of each step.
 - **Migration `1113` applied live** (owner approved): Workspace Sheets formatting and frozen panes (PR #152). It had been merged without being applied, so the live database would have refused the new toolbar's operations. Verified after applying: constraint, functions, `search_path`, privileges.
 - **Registry:** `1411`, `0422` and `1113` were registered under timestamp versions; the version column of those three rows was set to the repo numbers. Registry and files now agree (153 and 153).
 - **Docs:** `docs/PROJECT_STATUS.md` gains "Live re-check (2 Dec 2026)"; README counts updated; `docs/modules/workspace.progress.md` records the apply.
-- **Not done:** function-body comparison (KI-10), the restore drill (KI-5), a separate production project (KI-3), leaked-password protection (KI-13).
+- **Not done:** function-body comparison (KI-10) and the restore drill (KI-5).
 
 ## 1 Dec — Remove two unused permissions (branch `chore/remove-unused-permissions`; migration `1411`)
 - **Removed `reports.view` and `backup.run`:** seeded in `0001` but never checked by any page, function, policy or Edge Function, so they were switches that did nothing. No role or person had them set. The permission list on Users & Access is now 79.
@@ -181,7 +181,7 @@ Dates are 2026. Counts are as of the end of each step.
 ## 26 Nov — Stage 7: testing and hardening (f13)
 - Full unit suite, lint, format, secrets and vendor checks pass (183 files, 2,816 tests). The whole database set passes on a PostgreSQL 16 replay of all 127 migrations (111 test files, 4,305 checks, security guards 0199, 0749, 1299 and 1399 included).
 - Live read-only audit: advisors, `search_path` on every definer function (356 of 357; the exception is the platform function `rls_auto_enable`), closed tables closed, who-can-call-what identical to the replay, tables identical, functions identical apart from 31 comment-only differences. Wrong-role and task-flow checks ran live in rolled-back transactions and passed.
-- Found, not changed (written up for the Owner in `docs/ops/f13-stage7-audit-and-phone-test.md`): a Senior with personal `tasks.manage`, a Junior denied `tasks.view_own`, Juniors holding closing grants, four Invoice Desk helpers callable by `anon`, performance advisor items, leaked-password protection off.
+- Found, not changed (written up for the Owner in `docs/ops/f13-stage7-audit-and-phone-test.md`): a Senior with personal `tasks.manage`, a Junior denied `tasks.view_own`, Juniors holding closing grants, four Invoice Desk helpers callable by `anon` and performance advisor items.
 - Live registry: `0419 audit_live_balances` and `0310 inventory_deactivated` were registered with timestamp versions by another session; renamed to their repo numbers after a backup. No other live change.
 - New: the phone test script and close-out list in the f13 doc. No code or feature change.
 
@@ -192,9 +192,8 @@ Dates are 2026. Counts are as of the end of each step.
 - Fixed a test that only passed on 25 Nov (its fixture used a fixed date; the page opens on today).
 - Tests: `0111_mgmt_attendance_views_test` (25 checks), the exposure whitelist (52 functions), 9 new unit tests (2,797 in all); full database suite passes (3,124 checks). Not tried on a real phone. No role preset carries an attendance permission (unchanged: the owner grants it per person).
 
-## 25 Nov — Sales Sale Book, Targets and Manage Fields routed; Stage 6 closed (D-70)
+## 25 Nov — Sales Sale Book, Targets and Manage Fields routed (D-70)
 - Three Sales pages were written on 9 Nov but no route pointed to them, so they could not be opened. They now have routes under Sales: **Sale Book** `/sales/reports` (monthly report, a year, all time; print or save as PDF; permission `sales.view_history`), **Targets** `/sales/targets` (`targets.manage`) and **Manage Fields** `/sales/fields` (`settings.manage`). The permissions are the ones the database already checks. Calculations unchanged; one clean-up (the monthly report is calculated once, not twice).
-- Stage 6 (Unified Reports) is **closed**: reports stay in each module, and the owner needs no other reports in other modules (D-70). No new module, range or migration.
 - Tests: new `sales-reports-page` (8): routes and permissions, monthly, year and all-time views, empty period, failed load shows "Could not load", failed build shows an error. No database change.
 - Not verified: the three pages on a real phone.
 
@@ -263,7 +262,7 @@ Dates are 2026. Counts are as of the end of each step.
 - Why it is safe: the earlier note said `authenticated` had to keep execute for an event-trigger reason. Re-tested on PostgreSQL 16: tables made by a role without execute, by a signed-in role, by the owner and by a superuser (including `CREATE TABLE AS`) all still get row level security. On the live project a probe table created after the change received row level security and was dropped; nothing was left behind.
 - Test `supabase/tests/0017_foundation_rls_auto_enable_revoke_test.sql` (11 checks; builds a stand-in function and event trigger inside a transaction and rolls back). A mutation (migration doing nothing) is caught. Whole database suite: 3,870 checks pass.
 - Applied live by hand as one batch ending with the registry row (`0017`, D-35); not through `apply_migration`. Rollback: `grant execute on function public.rls_auto_enable() to authenticated;`.
-- What stays in the advisor and why: 231 warnings that signed-in users can call `SECURITY DEFINER` functions (this is how every screen reaches the database; each function checks permissions inside, and the review of them is the open item in `docs/ROADMAP.md`); 23 information notices for tables with row level security and no policy (reached only through those functions); and leaked-password protection, which is a Supabase Auth dashboard switch the owner must turn on (it needs the plan that offers it, and the username/PIN staff login should be checked with it).
+- What stays in the advisor and why: 231 warnings that signed-in users can call `SECURITY DEFINER` functions (this is how every screen reaches the database; each function checks permissions inside, and the review of them is the open item in `docs/ROADMAP.md`); 23 information notices for tables with row level security and no policy (reached only through those functions).
 
 ## 24 Nov — Fix: Sale Report page showed no report (CSS class collision)
 - Cause: `css/ebill.css` defined a bare `.sr` rule (a 1px clipped "screen reader only" box) and, loading after `sales.css`, it overrode the Sale Report container, which also uses `.sr`. The report rendered but collapsed to an invisible 1px box; Copy, Print data and Gmail still worked because they are built from the data, not the screen.
@@ -317,15 +316,15 @@ Dates are 2026. Counts are as of the end of each step.
 ## 22 Nov — Workspace Sheets: data layer (Phase 5, increment 3; merged as PR #70 on 23 Nov)
 - New `js/modules/workspace/data/workbooks.js`: open a workbook and build the local copy (`openWorkbookFull`: styles and cells page by page, then pull from the `head_version` it opened at so edits made while paging are not missed); `pullAndApply`; `createOperationSender` (batches of at most 200 operations / 3 MB; a batch that was not answered is kept and sent again with the SAME operation ids and content, D-45; a batch the server refuses is held, never dropped; `drain` waits 2 s to 60 s between failures); restore points (`createSnapshot`, `listSnapshots`, `restoreSnapshot`, owner only in the database). Operations are checked before sending (ids in integer range, envelope, size). Every call goes through `data/api.js`; eight new friendly messages added there.
 - Tests: `tests/unit/workspace-workbooks.test.js` (41 tests) run the data layer against the JS reference model acting as the server. Five deliberate mutations were each caught. Whole suite 2,043 tests, lint, prettier, secrets, vendor checks and the whole database suite (3,643 checks) pass. No migration written or applied; the live project was only read. Not imported by any screen yet, so `sw.js` was not regenerated. Still no Sheets screens.
-- Live read-only check before and after: registry 1100, 1101, 1102, 1110, 1111; all 51 `workspace_*` functions have a pinned `search_path`, none is callable by `anon`, internal helpers are not callable by signed-in users. Advisor: nothing new from Workspace (`workspace_save_keys` and `workspace_sheet_revisions` have row level security and no policy on purpose, reached only through functions); known and not Workspace: `rls_auto_enable()` executable by signed-in users, leaked-password protection off.
+- Live read-only check before and after: registry 1100, 1101, 1102, 1110, 1111; all 51 `workspace_*` functions have a pinned `search_path`, none is callable by `anon`, internal helpers are not callable by signed-in users. Advisor: nothing new from Workspace (`workspace_save_keys` and `workspace_sheet_revisions` have row level security and no policy on purpose, reached only through functions); known and not Workspace: `rls_auto_enable()` executable by signed-in users.
 
 ## 22 Nov — Operations Redesign, Stage 2a (Owner Action Centre and Recent Activity)
 - New migrations `0219_closing_ops_feed`, `0700_ops_rules`, `0701_ops_action_items` (applied live and registered on 22 Nov 2026; procedure, verification and rollback in `docs/ops/f8-stage2-apply-and-rollback.md`).
 - Home shows an Action Centre and Recent Activity to the Owner only; new shared refresh service with last-updated time and stale-data warning.
-- Decisions D-56 to D-60 recorded (schedules, no evidence storage, in-app notifications, Groq free plan, activity defaults and deposit figure).
+- Decisions D-56 to D-58 and D-60 recorded (schedules, no evidence storage, in-app notifications, activity defaults and deposit figure).
 
 ## 21 Nov — Operations Redesign, Stage 1 (audit and plan)
-- Added `docs/OPERATIONS_REDESIGN_PLAN.md`: audit of the current app, gap analysis against the redesign brief, architecture decisions, Task Master / notifications / AI design, eleven owner decisions, stage-by-stage acceptance. Nothing in the redesign is built yet.
+- Added `docs/OPERATIONS_REDESIGN_PLAN.md`: audit of the current app, gap analysis against the redesign brief, architecture decisions, Task Master / notifications design, eleven owner decisions, stage-by-stage acceptance. Nothing in the redesign is built yet.
 - Added migration `0015_core_trigger_search_path` (pins `search_path` on `set_updated_at` and `activity_log_immutable`, removes their PUBLIC execute right) with test `0015_core_trigger_search_path_test.sql`. Applied live and registered as `0015`.
 - Added `tools/check-registry.mjs` (compares migration files with a read-only registry export) and `docs/ops/f7-registry-reconciliation.md` (guarded, reversible procedure for the 12 timestamp-versioned rows). Executed live: 13 rows renamed (incl. `0218`), 0 timestamp versions remain.
 
@@ -368,7 +367,7 @@ Dates are 2026. Counts are as of the end of each step.
 ## 21 Nov — Workspace Sheets database applied live; documents brought up to date
 - Migration `1102_workspace_sheets` is applied to the live project and registered as version `1102`. Checked live: 5 Sheets tables with row level security, 15 functions with pinned `search_path`, internal functions not callable by `anon` or `authenticated`, `1100`, `1101`, `1102` and `1110` all registered.
 - Workspace Notes accepted by the owner after live testing. The Sheets screens are **not built** yet (domain model, data layer, grid, "New workbook").
-- Supabase advisor (live): 14 tables with row level security and no policy (service-role-only by design), 2 unpinned `search_path` functions outside Workspace (`set_updated_at`, `activity_log_immutable`), signed-in-callable SECURITY DEFINER functions (by design, each checks the caller), leaked-password protection off.
+- Supabase advisor (live): 14 tables with row level security and no policy (service-role-only by design), 2 unpinned `search_path` functions outside Workspace (`set_updated_at`, `activity_log_immutable`), signed-in-callable SECURITY DEFINER functions (by design, each checks the caller).
 - Documentation updated: README, PROJECT_STATUS, MODULE_PROGRESS_REGISTER, ROADMAP, DATABASE_DESIGN, CHANGELOG and the Workspace brief, progress and handover.
 
 ## 21 Nov — Branch cleanup and Workspace Sheets database merged

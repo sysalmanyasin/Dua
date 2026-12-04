@@ -39,7 +39,7 @@ This is a hybrid, chosen because it keeps the old app's proven maths and counter
 | Overview, Stock Ledger, Excess Working, Reorder, Health, Emergency Billing | **One shared local copy** (IndexedDB) kept current by a **delta feed**; the existing rules run locally in `domain/` | Instant and works offline; the maths stays in tested JavaScript (no second copy in SQL, so no F6) |
 | STR, Audit, Closing, other modules | Small server lookups with hard limits: `inventory_search`, `inventory_balances`, `inventory_products_for_scope` | Never load a 1.4 MB copy to look up three codes |
 | Emergency Billing at invoice time | Server `inventory_balances(codes)` verifies stock | Replaces the old "client says what the stock was" trust gap |
-| Daily briefing, notifications, AI tools | Run inside the database or Edge Function (service role) | Inside Supabase, not billed as egress |
+| Daily briefing, notifications | Run inside the database or Edge Function (service role) | Inside Supabase, not billed as egress |
 
 Rejected: server-side reports only (revision 1). It would duplicate every rule in SQL and let numbers drift between screens, which is the exact trouble the old app had.
 

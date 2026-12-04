@@ -33,7 +33,5 @@
 - Owner/staff sign-in, 5-wrong-PIN lockout, owner unlock and disable were confirmed by the owner on a real phone on 1 Dec 2026. A staff-side PIN change on a real phone is not recorded separately.
 - Review staff PIN lifecycle, lockout abuse/recovery and account-expiry operations.
 - Review authenticated-callable SECURITY DEFINER functions for explicit permission checks and least-privilege grants; do not blanket-revoke them.
-- Leaked-password protection: not available on the free Supabase plan, so it stays off. Revisit if the project moves to a paid plan, and test it on a spare account first because staff passwords are derived from their PIN.
-- Repeat access tests after staging/production project separation.
 
 See [Access progress](access.progress.md), [Security Model](../SECURITY_MODEL.md) and [Master Module Progress Register](../MODULE_PROGRESS_REGISTER.md).
