@@ -1,0 +1,33 @@
+# Workspace Sheets: owner acceptance script
+
+Follow on a phone and on a desktop. Tick each line. Updated as features land (last: 3 Dec 2026).
+
+## Click a cell to build a formula (bug 1a)
+1. Open a workbook. In A1 type 2, Enter. In A2 type 2, Enter.
+2. Select A3. Type `=`. Tap or click A1: the formula shows `=A1`.
+3. Type `+`. Tap or click A2: the formula shows `=A1+A2`. The selected cell is still A3.
+4. Press Enter (phone: the keyboard's Enter, or Save in the bar). A3 shows 4.
+5. Select A4, type `=SUM(`, click A1, hold Shift and click A2 (phone: turn on the extend button, then tap A2): `=SUM(A1:A2`. Type `)`, Enter: shows 4.
+6. Select A5, type `=A1`, then click A3: the cell is saved as `=A1` and the selection moves to A3 (a complete reference means the click moves).
+7. On a phone, while a formula ends in `+`: tap "Stop pointing". Taps now move the selection again.
+
+## Rename and delete a sheet from its tab (bug 1b)
+1. Make a workbook with three sheets (the + button next to the tabs). Double-click a tab (phone: hold your finger on it for half a second, then choose Rename). Type a new name, press Enter. The tab shows the new name.
+2. Try a name another sheet already has: it is refused, the box stays open with what you typed.
+3. Right-click a tab (phone: hold it). Choose Move left, then Move right: the tab moves.
+4. Right-click the MIDDLE tab, choose Delete. It asks, and says how many cells it holds. Say Delete: the tab goes.
+5. Do 4 again on the FIRST tab and on the LAST tab, and on the tab that is open.
+6. With one sheet left, hold or right-click its tab: Delete is greyed out and says a workbook needs at least one sheet.
+7. Type something in a cell but do not press Enter, then try Delete on that same sheet's tab: it is refused and says to save or cancel first.
+
+## Copy, cut and paste (feature 1)
+1. In A1 type 5, in B1 type 7, in C1 type `=A1+B1`. Select C1 and press Ctrl+C (Mac: Cmd+C; phone: the Copy button). A coloured frame shows on C1.
+2. Select C3 and press Ctrl+V (phone: Paste). C3 holds `=A3+B3`. Put 1 in A3 and 2 in B3: C3 shows 3.
+3. Select A1:B1 (phone: Range button, tap A1, tap B1). Copy. Select E1 and use Paste special, Values only. E1 and F1 hold 5 and 7.
+4. Select A1, press Ctrl+X (phone: Cut), select A5, paste. A1 is empty, A5 holds 5, and C1 now reads `=A5+B1`. The formula's answer is unchanged.
+5. In Excel or Google Sheets copy a few cells with numbers, a code like 00123 and a 13-digit barcode, then paste into the sheet. The code keeps its zeros and the barcode its digits.
+6. Copy from this sheet and paste into Excel or Google Sheets: the shown values arrive.
+7. Select the last row of the sheet, copy two rows, paste at the last row: it is refused with a sentence saying how many rows are missing, and nothing changes.
+8. As a viewer: Copy works; Cut and Paste are greyed out or refused.
+
+(Not yet in this script: everything after these.)

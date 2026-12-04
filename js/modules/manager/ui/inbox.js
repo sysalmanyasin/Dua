@@ -12,6 +12,8 @@ import {
   allowedTargets,
   changeNote,
   defaultShift,
+  fileMonths,
+  filingDate,
   filingSummary,
   kindLabel,
   linesFor,
@@ -26,7 +28,7 @@ const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 })
 export async function mount(el, { ctx }) {
   const perms = new Set(ctx.permissions);
   const can = allowedTargets(perms);
-  const state = { tab: 'unfiled', lines: null, error: false };
+  const state = { tab: 'unfiled', lines: null, error: false, month: '' };
 
   async function load() {
     try {
@@ -94,6 +96,17 @@ export async function mount(el, { ctx }) {
           )}
         </div>
         ${
+          can.credit
+            ? html`<label class="field"
+                ><span>File staff credit into</span>
+                <select data-month>
+                  <option value="">Closing date (normal)</option>
+                  ${fileMonths(todayPkt()).map((mo) => html`<option value="${mo}" ${state.month === mo ? 'selected' : ''}>${monthLabel(mo)}</option>`)}
+                </select></label
+              >`
+            : ''
+        }
+        ${
           shown.length
             ? shown.map(lineCard)
             : html`<div class="card">
@@ -105,27 +118,30 @@ export async function mount(el, { ctx }) {
     );
   }
 
-  // ── File one line: pick the place, the amount and date stay as Closing recorded them ──
+  // ── File one line: pick the place, starting from Closing's amount and date (or the chosen month) ──
   async function fileDialog(line) {
+    const startTarget = can.credit ? 'credit' : 'ledger';
+    const startDate = filingDate(line.business_date, state.month, startTarget);
     let people = [];
     let ledgers = [];
     try {
-      if (can.credit) people = await api.creditMonth(monthStart(line.business_date));
+      if (can.credit) people = await api.creditMonth(monthStart(startDate));
       if (can.ledger) ledgers = await api.ledgersList();
     } catch {
       return toast('Could not load the people and ledgers. Try again.', 'error');
     }
     const form = {
-      target: can.credit ? 'credit' : 'ledger',
+      target: startTarget,
       staffId: '',
       ledgerId: '',
       categoryId: '',
       shift: defaultShift(line.slot_kind),
-      date: line.business_date,
+      date: startDate,
       amount: String(line.amount),
       description: line.label ?? '',
     };
-    let peopleMonth = monthStart(line.business_date);
+    let peopleMonth = monthStart(startDate);
+    let dateEdited = false;
     let key = null;
     let errors = {};
     const ledgerOf = () => ledgers.find((l) => l.ledger_id === form.ledgerId);
@@ -219,6 +235,7 @@ export async function mount(el, { ctx }) {
       const f = e.target.dataset?.f;
       if (!f) return;
       form[f] = e.target.value;
+      if (f === 'date') dateEdited = true;
       key = null; // an edited form is a new filing, so it needs a new idempotency key
       if (f === 'date' && can.credit && /^\d{4}-\d{2}-\d{2}$/.test(form.date) && monthStart(form.date) !== peopleMonth) {
         peopleMonth = monthStart(form.date);
@@ -242,6 +259,8 @@ export async function mount(el, { ctx }) {
       const tg = e.target.closest('[data-target]');
       if (tg) {
         form.target = tg.dataset.target;
+        // the chosen month is for staff credit only: a ledger goes back to Closing's date unless the date was typed
+        if (!dateEdited) form.date = filingDate(line.business_date, state.month, form.target);
         errors = {};
         key = null;
         return paintDlg();
@@ -272,6 +291,10 @@ export async function mount(el, { ctx }) {
       afterChange('Line filed');
     });
   }
+
+  el.addEventListener('change', (e) => {
+    if (e.target.matches('[data-month]')) state.month = e.target.value;
+  });
 
   el.addEventListener('click', async (e) => {
     const tab = e.target.closest('[data-tab]');

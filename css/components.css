@@ -274,6 +274,11 @@ textarea:disabled {
 .pill:hover {
   background: rgb(255 255 255 / 18%);
 }
+/* .pill is styled for the dark status bar; anywhere else it needs dark text on a tint */
+.pill:where(:not(.status-bar *)) {
+  background: var(--primary-soft);
+  color: var(--text);
+}
 .pill b {
   font-family: var(--mono);
   font-weight: 600;
