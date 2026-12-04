@@ -1,7 +1,7 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
-## 4 Dec — Owner can edit ledger and staff credit entries (branch `owner-edit-entries`; migration `0114`, not yet applied live)
+## 4 Dec — Owner can edit ledger and staff credit entries (branch `owner-edit-entries`; migration `0114`, applied live 4 Dec)
 - **Edit** button for the owner on Expenses, Jazz Cash, Misc Sections and Staff Credit. Old and new values are kept in the activity log (MGR-30).
 - **Apply `0114` before deploying the web files**, or Save fails.
 
