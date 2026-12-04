@@ -1,6 +1,11 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 4 Dec — Workspace Sheets: undo of rows, columns and sheets (branch `workspace/undo-structure`; NEEDS migration 1114 applied first)
+- **Migration `1114_workspace_undo_structure.sql`** (tested on PostgreSQL 16, not yet applied live): remembers deleted row and column ids, adds `restore_rows`, `restore_cols`, `restore_sheet`, and `only_if_blank` for deletes.
+- **Undo and Redo** now also cover inserting and deleting rows and columns, and deleting a sheet. Undoing an insert never removes somebody's typing: it is refused if the new rows are no longer blank.
+- Built on top of `workspace/undo-redo` (PR #163).
+
 ## 4 Dec — Owner can edit ledger and staff credit entries (branch `owner-edit-entries`; migration `0114`, applied live 4 Dec)
 - **Edit** button for the owner on Expenses, Jazz Cash, Misc Sections and Staff Credit. Old and new values are kept in the activity log (MGR-30).
 - **Apply `0114` before deploying the web files**, or Save fails.

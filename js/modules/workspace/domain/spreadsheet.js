@@ -60,6 +60,9 @@ export const OPERATION_TYPES = Object.freeze([
   'duplicate_sheet',
   'sort_range',
   'set_freeze',
+  'restore_rows',
+  'restore_cols',
+  'restore_sheet',
 ]);
 // Accepted by the database today; the others answer "rejected" (not available yet).
 export const IMPLEMENTED_TYPES = Object.freeze([
@@ -75,6 +78,9 @@ export const IMPLEMENTED_TYPES = Object.freeze([
   'delete_sheet',
   'reorder_sheets',
   'set_freeze',
+  'restore_rows',
+  'restore_cols',
+  'restore_sheet',
 ]);
 
 // ───────── errors ─────────
@@ -233,6 +239,8 @@ function newSheet(wb, { id, name, position, row_order, col_order, row_sizes, col
     frozen_rows: frozen_rows ?? 0,
     frozen_cols: frozen_cols ?? 0,
     structure_seq: 0, // seq of the last insert/delete of rows or columns (or restore); see guardsFormula
+    deleted_rows: [], // ids taken out of the sheet and remembered (1114): only these can come back, nobody can reuse them
+    deleted_cols: [],
     deleted: false,
     styles: new Map(),
     cells: new Map(),
@@ -376,6 +384,18 @@ function applyOne(wb, seq, type, payload, trusted) {
     return { status: 'applied', effective: { order: names } };
   }
 
+  // Bring a deleted sheet back (undo of a delete; 1114). Its cells were never removed.
+  if (type === 'restore_sheet') {
+    if (sid === null) reject('sheet_id must be a uuid');
+    const gone = wb.sheets.find((x) => x.id === sid && x.deleted);
+    if (!gone) reject('that sheet is not deleted');
+    if (liveSheets(wb).length >= LIMITS.sheets) reject('a workbook can have at most 20 sheets');
+    if (liveSheets(wb).some((x) => x.name.toLowerCase() === gone.name.toLowerCase())) reject('a sheet with that name already exists');
+    if (!trusted && liveFilled(wb) + gone.filled > LIMITS.filledCells) reject('a workbook can hold at most 50,000 filled cells');
+    gone.deleted = false;
+    return { status: 'applied', effective: { sheet_id: sid, name: gone.name } };
+  }
+
   // everything else addresses an existing sheet of this workbook
   const sh = sid === null ? null : findLiveSheet(wb, sid);
   if (!sh) reject('sheet not found');
@@ -398,6 +418,7 @@ function applyOne(wb, seq, type, payload, trusted) {
 
   if (type === 'set_styles') return setStyles(sh, payload);
   if (type === 'set_cells') return setCells(wb, sh, sid, seq, payload, trusted);
+  if (type === 'restore_rows' || type === 'restore_cols') return restoreAxis(wb, sh, sid, seq, type, payload, trusted);
   if (['insert_rows', 'delete_rows', 'insert_cols', 'delete_cols'].includes(type))
     return structure(wb, sh, sid, seq, type, payload, trusted);
   if (type === 'resize') return resize(sh, payload);
@@ -569,6 +590,8 @@ function structure(wb, sh, sid, seq, type, payload, trusted) {
     for (const cell of sh.cells.values()) {
       if (wanted.has(byCols ? cell.c : cell.r)) reject('one of those ids was used before and cannot be used again');
     }
+    if ((byCols ? sh.deleted_cols : sh.deleted_rows).some((x) => wanted.has(x)))
+      reject('one of those ids was used before and cannot be used again');
     if (order.length + ids.length > max) reject(`that would be more than ${max} ${unit}`);
     let idx;
     if (payload.after === undefined || payload.after === null) {
@@ -594,7 +617,28 @@ function structure(wb, sh, sid, seq, type, payload, trusted) {
   } else {
     const gone = new Set(ids);
     nextOrder = order.filter((x) => !gone.has(x));
+    // only_if_blank (the undo of an insert): refused, with nothing changed, if anybody has put anything into those rows or columns
+    if (payload.only_if_blank === true) {
+      for (const cell of sh.cells.values()) {
+        if (gone.has(byCols ? cell.c : cell.r) && isFilled(cell)) {
+          wb._conflictSerial += 1;
+          const id = `conflict-${wb._conflictSerial}`;
+          wb.conflicts.push({
+            id,
+            kind: 'structure',
+            target: { sheet_id: sid, op: type, reason: 'not blank' },
+            server_state: { structure_seq: sh.structure_seq },
+            local_state: { ids: payload.ids ?? null },
+          });
+          return { status: 'conflict', conflicts: [{ conflict_id: id, kind: 'structure' }], effective: payload };
+        }
+      }
+    }
     if (nextOrder.length < 1) reject(`a sheet needs at least one ${byCols ? 'column' : 'row'} left`);
+    // remembered, so the ids can come back (restore_rows, restore_cols) and nobody else can take them
+    const left = order.filter((x) => gone.has(x));
+    if (byCols) sh.deleted_cols = [...sh.deleted_cols, ...left];
+    else sh.deleted_rows = [...sh.deleted_rows, ...left];
     // The cells are blanked, not removed: the empty row stays as a marker, so the id is never handed out again and a
     // stale edit to it is still recognised.
     for (const cell of sh.cells.values()) {
@@ -609,6 +653,60 @@ function structure(wb, sh, sid, seq, type, payload, trusted) {
   }
   if (byCols) sh.col_order = nextOrder;
   else sh.row_order = nextOrder;
+  sh.structure_seq = seq;
+  return { status: 'applied', effective: payload };
+}
+
+// Rows or columns that were deleted come back (undo of a delete; 1114). payload: { sheet_id, base_seq, items: [{ id, after }] }, applied in
+// order; each id must be one remembered as deleted from this sheet, and goes back after the id it followed (after: null = the top).
+// A pulled operation is trusted: the database already checked the ids against its own list (a snapshot load does not carry the list).
+function restoreAxis(wb, sh, sid, seq, type, payload, trusted) {
+  const byCols = type === 'restore_cols';
+  const max = byCols ? LIMITS.cols : LIMITS.rows;
+  const unit = byCols ? 'columns' : 'rows';
+  const sb = jsonInt(payload.base_seq);
+  const conflict = (target) => {
+    wb._conflictSerial += 1;
+    const id = `conflict-${wb._conflictSerial}`;
+    wb.conflicts.push({
+      id,
+      kind: 'structure',
+      target,
+      server_state: target.after === undefined ? { structure_seq: sh.structure_seq } : null,
+      local_state: { items: payload.items ?? null },
+    });
+    return { status: 'conflict', conflicts: [{ conflict_id: id, kind: 'structure' }], effective: payload };
+  };
+  if (!trusted && sb !== null && staleForStructure(wb, sh, sb)) return conflict({ sheet_id: sid, op: type });
+  if (!Array.isArray(payload.items) || !between(payload.items.length, 1, LIMITS.idsPerOperation))
+    reject('items must be a list of 1 to 1000 ids with the id each one follows');
+  let order = [...(byCols ? sh.col_order : sh.row_order)];
+  let remembered = [...(byCols ? sh.deleted_cols : sh.deleted_rows)];
+  for (const item of payload.items) {
+    if (!isObj(item)) reject('every item needs an id and the id it follows');
+    const id = jsonInt(item.id);
+    if (id === null || (!trusted && !remembered.includes(id)) || order.includes(id))
+      reject('one of those ids was not deleted from this sheet');
+    let idx = 0;
+    if (item.after !== undefined && item.after !== null) {
+      const anchor = jsonInt(item.after);
+      idx = anchor === null ? -1 : order.indexOf(anchor) + 1;
+      if (idx <= 0) {
+        if (trusted) throw new ReplicaOutOfSync('a pulled restore names a row or column this copy does not have');
+        return conflict({ sheet_id: sid, op: type, after: item.after });
+      }
+    }
+    order = [...order.slice(0, idx), id, ...order.slice(idx)];
+    remembered = remembered.filter((x) => x !== id);
+  }
+  if (order.length > max) reject(`that would be more than ${max} ${unit}`);
+  if (byCols) {
+    sh.col_order = order;
+    sh.deleted_cols = remembered;
+  } else {
+    sh.row_order = order;
+    sh.deleted_rows = remembered;
+  }
   sh.structure_seq = seq;
   return { status: 'applied', effective: payload };
 }

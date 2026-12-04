@@ -316,31 +316,71 @@ describe('undo and redo on the screen', () => {
     expect(cellText(2, 2)).toBe(99);
   });
 
-  it('Insert row is a change that cannot be undone yet: the history is cleared, and the message says so', async () => {
+  it('Insert row can be undone: the row goes, and redo puts it back', async () => {
     await open();
-    await edit(1, 1, '99');
-    expect(tb('Undo').disabled).toBe(false);
+    const rows = () => findSheet(server, SHEET).row_order.length;
+    const before = rows();
     select(2, 0);
     tb('Insert').click();
-    const item = [...document.querySelectorAll('[role="menuitem"]')].find((n) => n.textContent === 'Row above');
-    item.click();
-    await vi.waitFor(() => expect(tb('Undo').disabled).toBe(true));
-    await vi.waitFor(() => expect(notice()).toContain('cannot be undone yet'));
+    [...document.querySelectorAll('[role="menuitem"]')].find((n) => n.textContent === 'Row above').click();
+    await vi.waitFor(() => expect(rows()).toBe(before + 1));
+    await idle();
+    expect(tb('Undo').title).toContain('inserting row');
+    tb('Undo').click();
+    await vi.waitFor(() => expect(rows()).toBe(before));
+    await idle();
+    tb('Redo').click();
+    await vi.waitFor(() => expect(rows()).toBe(before + 1));
   });
 
-  it('an undo that cannot start (a change is still waiting to be sent) is kept for later, not lost', async () => {
+  it('Delete row can be undone: the row and what was typed in it come back', async () => {
     await open();
-    await edit(1, 1, '99');
-    fail.workspace_apply_ops = [{ message: 'TypeError: Failed to fetch' }];
-    await edit(3, 1, 'unsent').catch(() => {});
-    await settle();
-    const sent = applyCalls().length;
+    const rows = () => findSheet(server, SHEET).row_order.length;
+    const before = rows();
+    h.confirm.mockResolvedValue(true);
+    select(1, 0); // the row with "Panadol"
+    tb('Delete').click();
+    [...document.querySelectorAll('[role="menuitem"]')].find((n) => /Delete row/.test(n.textContent)).click();
+    await vi.waitFor(() => expect(rows()).toBe(before - 1));
+    await idle();
+    expect(cellText(2, 1)).toBeNull();
     tb('Undo').click();
-    await settle();
-    await settle();
-    expect(notice()).toMatch(/Save or cancel|waiting/i);
-    expect(applyCalls().length).toBe(sent); // nothing was sent for the undo
-    expect(tb('Undo').disabled).toBe(false); // and the step is still there
+    await vi.waitFor(() => expect(rows()).toBe(before));
+    await vi.waitFor(() => expect(cellText(2, 1)).toBe('Panadol'));
+  });
+
+  it('before undoing a change of rows, columns or sheets the screen reads what is really there first', async () => {
+    await open();
+    h.confirm.mockResolvedValue(true);
+    select(1, 0);
+    tb('Delete').click();
+    [...document.querySelectorAll('[role="menuitem"]')].find((n) => /Delete row/.test(n.textContent)).click();
+    await vi.waitFor(() => expect(applyCalls()).toHaveLength(1));
+    await idle();
+    const mark = h.calls.length;
+    tb('Undo').click();
+    await vi.waitFor(() => expect(applyCalls()).toHaveLength(2));
+    const after = h.calls.slice(mark).map(([n]) => n);
+    expect(after.indexOf('workspace_pull')).toBeGreaterThanOrEqual(0);
+    expect(after.indexOf('workspace_pull')).toBeLessThan(after.indexOf('workspace_apply_ops'));
+  });
+
+  it('Delete a sheet from its tab can be undone: the sheet comes back with its cells', async () => {
+    await open();
+    h.ask.mockResolvedValue('Extra');
+    host.querySelector('#ws-add-sheet').click();
+    await vi.waitFor(() => expect(host.querySelectorAll('.ws-tab').length).toBe(2), { timeout: 4000 });
+    await idle();
+    h.confirm.mockResolvedValue(true);
+    const extra = [...host.querySelectorAll('.ws-tab')].find((t) => t.textContent === 'Extra');
+    extra.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 500 }));
+    document.querySelector('[data-tab-act="delete"]').click();
+    await vi.waitFor(() => expect(host.querySelectorAll('.ws-tab').length).toBe(1), { timeout: 4000 });
+    await idle();
+    expect(tb('Undo').title).toContain('deleting a sheet');
+    tb('Undo').click();
+    await vi.waitFor(() => expect(host.querySelectorAll('.ws-tab').length).toBe(2), { timeout: 4000 });
+    expect([...host.querySelectorAll('.ws-tab')].map((t) => t.textContent)).toContain('Extra');
   });
 
   it('an undo that is blocked (a sheet change is still waiting to be sent) is kept for later, not lost', async () => {
