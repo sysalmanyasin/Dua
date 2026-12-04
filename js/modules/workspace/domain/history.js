@@ -10,8 +10,10 @@
 // (the seq of the operation that wrote it, read from the answer). If anybody else wrote the cell since, the database refuses that
 // cell as a normal conflict, leaves it as it is, and the person is told how many cells were not undone.
 //
-// What cannot be undone (yet): anything that adds or removes rows or columns, deletes a sheet, and anything the database does not
-// know how to reverse. Those clear the history (a "barrier"), so an older step can never be undone across them.
+// Rows, columns and sheets (migration 1114): undo of an insert is a delete that must find the new rows still blank (only_if_blank);
+// undo of a delete is restore_rows, restore_cols or restore_sheet, then the cells that were in them (and the formulas that were
+// rewritten) are written back, all in one batch, structure first. What the database cannot reverse (anything it does not know) is a
+// "barrier": it clears the history, so an older step can never be undone across it.
 import { buildOp, findSheet, liveSheets } from './spreadsheet.js';
 
 export const MAX_STEPS = 100;
@@ -24,13 +26,9 @@ const stateOf = (cell) => ({
   style_id: cell ? (cell.style_id ?? null) : null,
 });
 
-const BARRIERS = {
-  insert_rows: 'Adding or removing rows and columns cannot be undone yet.',
-  delete_rows: 'Adding or removing rows and columns cannot be undone yet.',
-  insert_cols: 'Adding or removing rows and columns cannot be undone yet.',
-  delete_cols: 'Adding or removing rows and columns cannot be undone yet.',
-  delete_sheet: 'Deleting a sheet cannot be undone yet.',
-};
+const BARRIERS = {};
+const axisOf = (type) => (type.endsWith('_rows') ? 'rows' : 'cols');
+const unit = (axis, n) => `${axis === 'rows' ? 'row' : 'column'}${n === 1 ? '' : 's'}`;
 
 // What `ops` (a batch the person is about to send, as built by buildOp) will overwrite, read from the workbook as it is now.
 // -> { ok: true, steps, label } | { ok: false, reason }   (steps may be empty, e.g. a new format only)
@@ -57,6 +55,53 @@ export function captureInverse(wb, ops) {
       }
       case 'set_styles':
         break; // a format that nothing uses yet; nothing to undo
+      case 'insert_rows':
+      case 'insert_cols': {
+        if (!sheet) return { ok: false, reason: 'That sheet is not here any more.' };
+        const axis = axisOf(op.operation_type);
+        steps.push({ kind: 'inserted', sheetId: sheet.id, axis, ids: [...(p.ids ?? [])], blankOnly: true, opId: op.operation_id });
+        named(`inserting ${unit(axis, (p.ids ?? []).length)}`);
+        break;
+      }
+      case 'restore_rows':
+      case 'restore_cols': {
+        if (!sheet) return { ok: false, reason: 'That sheet is not here any more.' };
+        const axis = axisOf(op.operation_type);
+        const ids = (p.items ?? []).map((i) => i.id);
+        steps.push({ kind: 'inserted', sheetId: sheet.id, axis, ids, blankOnly: false, opId: op.operation_id });
+        named(`bringing back ${unit(axis, ids.length)}`);
+        break;
+      }
+      case 'delete_rows':
+      case 'delete_cols': {
+        if (!sheet) return { ok: false, reason: 'That sheet is not here any more.' };
+        const axis = axisOf(op.operation_type);
+        const order = axis === 'rows' ? sheet.row_order : sheet.col_order;
+        const wanted = new Set(p.ids ?? []);
+        const items = [];
+        order.forEach((id, i) => {
+          if (wanted.has(id)) items.push({ id, after: i > 0 ? order[i - 1] : null });
+        });
+        const cells = [];
+        for (const cell of sheet.cells.values()) {
+          if (!wanted.has(axis === 'rows' ? cell.r : cell.c)) continue;
+          const st = stateOf(cell);
+          if (st.value !== null || st.formula !== null || st.style_id !== null)
+            cells.push({ r: cell.r, c: cell.c, ...st, prev: cell.last_seq ?? 0 });
+        }
+        steps.push({ kind: 'removed', sheetId: sheet.id, axis, items, cells, opId: op.operation_id });
+        named(`deleting ${unit(axis, items.length)}`);
+        break;
+      }
+      case 'delete_sheet':
+        if (!sheet) return { ok: false, reason: 'That sheet is not here any more.' };
+        steps.push({ kind: 'sheetDeleted', sheetId: sheet.id, opId: op.operation_id });
+        named('deleting a sheet');
+        break;
+      case 'restore_sheet':
+        steps.push({ kind: 'added', sheetId: p.sheet_id, opId: op.operation_id }); // undoing it deletes the sheet again
+        named('restoring a sheet');
+        break;
       case 'resize': {
         if (!sheet) return { ok: false, reason: 'That sheet is not here any more.' };
         const old = { rows: {}, cols: {} };
@@ -112,8 +157,12 @@ export function settle(captured, byOpId) {
     if (!res) continue;
     const outcome = res.status === 'duplicate' ? (res.original_status ?? 'applied') : res.status;
     if (outcome !== 'applied' && !(outcome === 'conflict' && step.kind === 'cells')) continue;
+    if (step.kind === 'removed') {
+      steps.push({ ...step, base: res.seq, cells: step.cells.map((c) => ({ ...c, base: res.seq })) });
+      continue;
+    }
     if (step.kind !== 'cells') {
-      steps.push(step);
+      steps.push({ ...step, base: res.seq });
       continue;
     }
     // The answer lists the cells that were refused (conflicts); every other cell of the change was written at this operation's seq.
@@ -128,32 +177,53 @@ export function settle(captured, byOpId) {
 
 // The operations that reverse an entry, in the order to send them. Each cell carries base_seq (see the top of this file).
 export function undoOps(entry) {
-  const ops = [];
+  const structure = []; // rows, columns and sheets first, so the cells that follow have somewhere to go
+  const data = [];
+  const gone = new Map(); // `${sheet}:rows` -> ids this entry takes out again (cells in them are not written)
+  const cellOps = (sheetId, cells) => {
+    for (let i = 0; i < cells.length; i += 2000) {
+      data.push(
+        buildOp('set_cells', {
+          sheet_id: sheetId,
+          cells: cells
+            .slice(i, i + 2000)
+            .map((c) => ({ r: c.r, c: c.c, value: c.value, formula: c.formula, style_id: c.style_id, base_seq: c.base })),
+        }),
+      );
+    }
+  };
+  for (const step of entry.steps) {
+    if (step.kind === 'inserted')
+      gone.set(`${step.sheetId}:${step.axis}`, new Set([...(gone.get(`${step.sheetId}:${step.axis}`) ?? []), ...step.ids]));
+  }
+  const kept = (sheetId, cells) => cells.filter((c) => !gone.get(`${sheetId}:rows`)?.has(c.r) && !gone.get(`${sheetId}:cols`)?.has(c.c));
   for (const step of [...entry.steps].reverse()) {
     if (step.kind === 'cells') {
-      for (let i = 0; i < step.cells.length; i += 2000) {
-        ops.push(
-          buildOp('set_cells', {
-            sheet_id: step.sheetId,
-            cells: step.cells
-              .slice(i, i + 2000)
-              .map((c) => ({ r: c.r, c: c.c, value: c.value, formula: c.formula, style_id: c.style_id, base_seq: c.base })),
-          }),
-        );
-      }
+      cellOps(step.sheetId, kept(step.sheetId, step.cells));
+    } else if (step.kind === 'inserted') {
+      const type = step.axis === 'rows' ? 'delete_rows' : 'delete_cols';
+      structure.push(
+        buildOp(type, { sheet_id: step.sheetId, base_seq: step.base, ids: step.ids, ...(step.blankOnly ? { only_if_blank: true } : {}) }),
+      );
+    } else if (step.kind === 'removed') {
+      const type = step.axis === 'rows' ? 'restore_rows' : 'restore_cols';
+      structure.push(buildOp(type, { sheet_id: step.sheetId, base_seq: step.base, items: step.items }));
+      cellOps(step.sheetId, kept(step.sheetId, step.cells));
+    } else if (step.kind === 'sheetDeleted') {
+      structure.push(buildOp('restore_sheet', { sheet_id: step.sheetId }));
     } else if (step.kind === 'resize') {
-      ops.push(buildOp('resize', { sheet_id: step.sheetId, rows: step.rows, cols: step.cols }));
+      data.push(buildOp('resize', { sheet_id: step.sheetId, rows: step.rows, cols: step.cols }));
     } else if (step.kind === 'freeze') {
-      ops.push(buildOp('set_freeze', { sheet_id: step.sheetId, frozen_rows: step.rows, frozen_cols: step.cols }));
+      data.push(buildOp('set_freeze', { sheet_id: step.sheetId, frozen_rows: step.rows, frozen_cols: step.cols }));
     } else if (step.kind === 'rename') {
-      ops.push(buildOp('rename_sheet', { sheet_id: step.sheetId, name: step.name }));
+      data.push(buildOp('rename_sheet', { sheet_id: step.sheetId, name: step.name }));
     } else if (step.kind === 'added') {
-      ops.push(buildOp('delete_sheet', { sheet_id: step.sheetId }));
+      data.push(buildOp('delete_sheet', { sheet_id: step.sheetId }));
     } else if (step.kind === 'order') {
-      ops.push(buildOp('reorder_sheets', { order: step.order }));
+      data.push(buildOp('reorder_sheets', { order: step.order }));
     }
   }
-  return ops;
+  return [...structure, ...data];
 }
 
 // Two stacks of entries (undo, redo). A new change empties redo. A barrier empties both.

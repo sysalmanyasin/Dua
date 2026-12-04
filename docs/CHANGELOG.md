@@ -1,6 +1,11 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 4 Dec — Workspace Sheets: undo of rows, columns and sheets (branch `workspace/undo-structure`; NEEDS migration 1114 applied first)
+- **Migration `1114_workspace_undo_structure.sql`** (tested on PostgreSQL 16, not yet applied live): remembers deleted row and column ids, adds `restore_rows`, `restore_cols`, `restore_sheet`, and `only_if_blank` for deletes.
+- **Undo and Redo** now also cover inserting and deleting rows and columns, and deleting a sheet. Undoing an insert never removes somebody's typing: it is refused if the new rows are no longer blank.
+- Built on top of `workspace/undo-redo` (PR #163).
+
 ## 3 Dec — Workspace Sheets: undo and redo, part 1 (branch `workspace/undo-redo`; web only, no database change)
 - **Undo / Redo** buttons and Ctrl/Cmd+Z, Ctrl+Y, Ctrl+Shift+Z for cell changes, formats, paste, cut, resize, freeze, sheet rename, add and move. Someone else's later edit is never overwritten: that cell is left as it is and you are told.
 - **Not yet:** undo of inserting or deleting rows and columns, and of deleting a sheet (needs a migration); these end the undo history with a message.

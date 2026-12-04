@@ -242,6 +242,7 @@ export async function mount(el, { measure = null } = {}) {
       drawBanner();
       return;
     }
+    if (history.nextIsStructural(fromRedo) && !s.busy && s.pendingSheet === null) await runSync({ silent: true }); // check against what is really there
     const out = await (fromRedo ? history.redo(runBatch) : history.undo(runBatch));
     if (out.sheetId && out.sheetId !== s.sheetId && findLiveSheet(s.wb, out.sheetId)) {
       s.sheetId = out.sheetId;
