@@ -1,6 +1,12 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 5 Dec — Manager in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
+- **All 12 Manager screens restyled:** Dashboard (each balance a ruled ledger card, a double-ruled total), Staff, Credit, Salary, Generic, Incentive, Petty, Ledgers, Balance Tally, Credit Inbox, Reports, Attendance. Money is written as ledger figures: `(1,200)` in red for a negative, never a minus sign on screen, `₨` only on grand totals. Sheets keep their grid on a phone (name column stays in view while you scroll across). Sentence case everywhere, no coloured gradients, no hex colours in Manager CSS (a test now guards this).
+- **Unchanged:** every figure, rule and permission; payslip, incentive statement, petty voucher and report printouts (a test compares their print CSS to a saved copy and fails if it changes).
+- **Still rough:** Salary on a phone shows only the first money columns without scrolling; the Attendance tab "Today (2)" wraps to two lines at 390 px; on a desktop the module's page tabs can wrap to two rows; several modules still share the same icon; the tablet icon rail is not built; the staff-code chip and Designation column are hidden on phone sheets; dialogs and printed figures use a minus sign while the page uses brackets.
+- **Tests:** `manager-dashboard`, `manager-print-frozen` and `manager-css-tokens` added; format, tables, incentive, pages, petty, ledgers and inbox tests updated. 4,465 passing.
+
 ## 4 Dec — Workspace Sheets: undo of rows, columns and sheets (branch `workspace/undo-structure-main`; migration `1114` applied live 4 Dec)
 - **Migration `1114_workspace_undo_structure.sql`** (tested on PostgreSQL 16, applied live 4 Dec): remembers deleted row and column ids, adds `restore_rows`, `restore_cols`, `restore_sheet`, and `only_if_blank` for deletes.
 - **Undo and Redo** now also cover inserting and deleting rows and columns, and deleting a sheet. Undoing an insert never removes somebody's typing: it is refused if the new rows are no longer blank.

@@ -1,11 +1,11 @@
 // Staff Registry: the list of everyone, and the staff card (Details · Credit · Payslip · Notes).
 import { html, raw, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { money, shortDate, todayPkt } from '../../../shared/format.js';
+import { shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { BLOOD_GROUPS, LOGIN_ROLES, staffPayload, suggestUsername, validateLoginForm, validateStaffForm } from '../domain/staff.js';
 import { monthStart } from '../domain/credit.js';
-import { askReason, errorCard, loadingCard, newKey, openDialog, toast } from './parts.js';
+import { askReason, errorCard, loadingCard, m, mc, newKey, openDialog, toast } from './parts.js';
 
 const blankForm = (canPrivate) => ({
   staff_id: null,
@@ -64,7 +64,7 @@ export async function mount(el, { ctx }) {
       })}
       ${
         inactive
-          ? html`<label class="field"
+          ? html`<label class="field mg-check"
               ><span>Show inactive</span><input type="checkbox" data-act="inactive" ${state.showInactive ? 'checked' : ''}
             /></label>`
           : ''
@@ -78,8 +78,8 @@ export async function mount(el, { ctx }) {
                   <span class="mg-name"
                     ><strong>${p.full_name}</strong><small class="muted">${p.designation || 'No designation yet'}</small></span
                   >
-                  ${p.active ? '' : html`<span class="chip chip-warn">Inactive</span>`}
-                  ${needsLogin(p) ? html`<span class="chip chip-warn">No login</span>` : ''}
+                  ${p.active ? '' : html`<span class="chip mg-chip-off">Inactive</span>`}
+                  ${needsLogin(p) ? html`<span class="chip mg-chip-attn">No login</span>` : ''}
                 </button>`,
             )
           : html`<div class="card"><p class="muted">No one to show.</p></div>`
@@ -261,27 +261,27 @@ ${card.f.private[key] ?? ''}</textarea>`
       if (!card.credit) return html`<p class="muted">Loading…</p>`;
       if (card.credit === 'none') return html`<p class="muted">No credit this month.</p>`;
       const c = card.credit;
-      return html`<table class="table">
+      return html`<table class="table mg-statement">
           <tbody>
             <tr>
               <td>Previous balance</td>
-              <td class="num">${money(c.prev_balance)}</td>
+              <td class="num ${mc(c.prev_balance)}">${m(c.prev_balance)}</td>
             </tr>
             <tr>
               <td>Entries this month</td>
-              <td class="num">${money(c.entries_total)}</td>
+              <td class="num ${mc(c.entries_total)}">${m(c.entries_total)}</td>
             </tr>
             <tr>
               <td>Salary deduction</td>
-              <td class="num">${money(c.salary_deduction)}</td>
+              <td class="num ${mc(c.salary_deduction)}">${m(c.salary_deduction)}</td>
             </tr>
             <tr>
               <td>Less generic</td>
-              <td class="num">${money(c.generic_deduction)}</td>
+              <td class="num ${mc(c.generic_deduction)}">${m(c.generic_deduction)}</td>
             </tr>
-            <tr>
-              <td><strong>Net</strong></td>
-              <td class="num"><strong>${money(c.net)}</strong></td>
+            <tr class="is-total">
+              <td>Net</td>
+              <td class="num ${mc(c.net)}">${m(c.net)}</td>
             </tr>
           </tbody>
         </table>
@@ -295,7 +295,7 @@ ${card.f.private[key] ?? ''}</textarea>`
           card.notes.length
             ? card.notes.map(
                 (n) =>
-                  html`<div class="card mg-note">
+                  html`<div class="mg-note">
                     <p>${n.body}</p>
                     <small class="muted">${shortDate(n.created_at.slice(0, 10))}</small>
                     <button type="button" class="btn btn-ghost btn-sm" data-do="note-remove" data-id="${n.id}">Remove</button>

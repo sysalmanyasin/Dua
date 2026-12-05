@@ -413,6 +413,50 @@ describe('ledger panel (Expenses)', () => {
     expect(el.querySelector('[data-act="retire"]')).toBeNull();
   });
 
+  it('lays the entries out as ruled rows of one ledger card, not a card each', async () => {
+    await openExpenses();
+    const rows = [...el.querySelectorAll('.mg-entry')];
+    expect(new Set(rows.map((r) => r.parentElement)).size).toBe(1);
+    expect(rows[0].parentElement.classList.contains('mg-ledger')).toBe(true);
+    expect(rows.some((r) => r.closest('.card') !== r.parentElement)).toBe(false);
+  });
+
+  it('shows a signed amount: an outflow in brackets and red, an inflow plain, and a balance below zero the same way', async () => {
+    await openExpenses();
+    const rows = [...el.querySelectorAll('.mg-entry')];
+    const amount = (r) => r.querySelector('.mg-amount');
+    expect(amount(rows[2]).textContent).toContain('(24,500)');
+    expect(amount(rows[2]).classList.contains('neg')).toBe(true);
+    expect(amount(rows[1]).textContent).toContain('50');
+    expect(amount(rows[1]).textContent).not.toContain('(');
+    expect(amount(rows[1]).classList.contains('neg')).toBe(false);
+    expect(rows[2].querySelector('.mg-bal').textContent).toContain('(24,500)');
+    expect(el.querySelector('.mg-ledger').textContent).not.toContain('−');
+  });
+
+  it('names the ledger in sentence case on the balance card', async () => {
+    await openExpenses();
+    expect(el.querySelector('.total-card .label').textContent).toBe('Expenses');
+  });
+
+  it('adds a totals footer to the by-category table', async () => {
+    await openExpenses();
+    const box = el.querySelector('[data-act="group"]');
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    const foot = [...el.querySelectorAll('.mg-cats tfoot td')].map((c) => c.textContent.trim());
+    expect(foot[0]).toBe('Total');
+    expect(foot).toContain('100'); // adds: 50 + 50
+    expect(foot).toContain('24,500'); // reduces
+    expect(foot.at(-1)).toBe('(24,400)'); // net
+  });
+
+  it('says an empty ledger is empty, inside the ledger card', async () => {
+    api.ledgerView.mockResolvedValue([]);
+    await openExpenses();
+    expect(el.querySelector('.mg-ledger').textContent).toContain('No entries yet.');
+  });
+
   it('shows a plain error card when it cannot load', async () => {
     api.ledgersList.mockRejectedValueOnce(new Error('offline'));
     await openExpenses();
@@ -545,6 +589,21 @@ describe('Balance Tally', () => {
     expect(el.querySelector('[data-label]').textContent).toBe('Balanced');
     type(el.querySelector('[data-app]'), '0');
     expect(el.querySelector('[data-label]').textContent).toBe('Extra cash');
+  });
+
+  it('tags the result: green when balanced, red when short, amber for extra cash', async () => {
+    await openTally();
+    type(el.querySelector('[data-acc="a1"]'), '20,000');
+    type(el.querySelector('[data-acc="a2"]'), '5146.5');
+    const tag = () => el.querySelector('[data-label]');
+    type(el.querySelector('[data-app]'), '100000');
+    expect(tag().classList.contains('mg-tag-short')).toBe(true);
+    type(el.querySelector('[data-app]'), '50292.5');
+    expect(tag().classList.contains('mg-tag-ok')).toBe(true);
+    expect(tag().classList.contains('mg-tag-short')).toBe(false);
+    type(el.querySelector('[data-app]'), '0');
+    expect(tag().classList.contains('mg-tag-extra')).toBe(true);
+    expect(tag().classList.contains('chip-warn')).toBe(false);
   });
 
   describe('a saved count whose ledger has moved on', () => {

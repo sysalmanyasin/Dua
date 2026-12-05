@@ -2,12 +2,26 @@
 // with the opposite sign) is added automatically, always from the latest ledger for the date. Counting a date again adds a revision
 // and needs a reason; the old count stays.
 import { html, render } from '../../../shared/html.js';
-import { money, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
+import { parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { tallyDifference, tallyLedgerFigure, tallyTotal } from '../domain/ledger.js';
-import { askReason, askText, confirmDialog, errorCard, isBadNumber, loadingCard, newKey, toast, typedNumber } from './parts.js';
+import {
+  askReason,
+  askText,
+  confirmDialog,
+  errorCard,
+  isBadNumber,
+  loadingCard,
+  m,
+  mc,
+  newKey,
+  setFigure,
+  toast,
+  typedNumber,
+} from './parts.js';
 
-const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 });
+// The result tag: Balanced is confirmed (green), Short is money missing (red), Extra cash needs a look (amber).
+const tagClass = (label) => (label === 'Balanced' ? 'mg-tag-ok' : label === 'Short' ? 'mg-tag-short' : 'mg-tag-extra');
 const asText = (n) => (Number(n) ? String(n) : '');
 
 export async function mountTally(host) {
@@ -78,7 +92,7 @@ export async function mountTally(host) {
             <tbody>
               <tr>
                 <td>Jazz Cash ledger (latest)</td>
-                <td class="num" data-ledger>${m(ledgerFigure())}</td>
+                <td class="num ${mc(ledgerFigure())}" data-ledger>${m(ledgerFigure())}</td>
               </tr>
             </tbody>
           </table>
@@ -105,13 +119,13 @@ export async function mountTally(host) {
             <tbody>
               <tr>
                 <td><strong>Total counted</strong></td>
-                <td class="num"><strong data-total>${m(total)}</strong></td>
+                <td class="num"><strong data-total class="${mc(total)}">${m(total)}</strong></td>
               </tr>
               <tr>
                 <td>Difference</td>
                 <td class="num">
                   <span data-diff>${m(Math.abs(diff.amount))}</span>
-                  <span class="chip ${diff.label === 'Balanced' ? '' : 'chip-warn'}" data-label>${diff.label}</span>
+                  <span class="chip mg-tag ${tagClass(diff.label)}" data-label>${diff.label}</span>
                 </td>
               </tr>
             </tbody>
@@ -143,11 +157,11 @@ export async function mountTally(host) {
     else return;
     state.key = null; // an edited count is a new save, so it needs a new idempotency key
     const { total, diff } = calc();
-    host.querySelector('[data-total]').textContent = m(total);
+    setFigure(host.querySelector('[data-total]'), total);
     host.querySelector('[data-diff]').textContent = m(Math.abs(diff.amount));
     const label = host.querySelector('[data-label]');
     label.textContent = diff.label;
-    label.classList.toggle('chip-warn', diff.label !== 'Balanced');
+    label.className = `chip mg-tag ${tagClass(diff.label)}`;
   });
   host.addEventListener('change', async (e) => {
     if (e.target.dataset.date === undefined) return;

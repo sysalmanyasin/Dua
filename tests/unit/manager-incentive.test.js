@@ -130,6 +130,25 @@ describe('Incentive page', () => {
     expect(out('owner_net')).toContain('6,863');
   });
 
+  it('writes a negative statement line in brackets, red, and a positive one plain', async () => {
+    await openPage();
+    fill({ panel_fine: 1000 });
+    const net = el.querySelector('[data-out="net_inc"]');
+    expect(net.textContent).toContain('(1,000)');
+    expect(net.textContent).not.toContain('−');
+    expect(net.classList.contains('neg')).toBe(true);
+    fill({ sale: 1000000, panel_fine: 0 });
+    expect(net.classList.contains('neg')).toBe(false);
+    expect(el.querySelector('[data-out="sale_comm"]').classList.contains('neg')).toBe(false);
+  });
+
+  it('leaves the printed statement as it was: a plain minus, not brackets', async () => {
+    await openPage();
+    fill({ panel_fine: 1000 });
+    el.querySelector('[data-act="print"]').click();
+    expect(dlg().textContent).toContain('−1,000');
+  });
+
   it('every typed figure is rounded to a whole rupee first, and a half of an odd net rounds up', async () => {
     await openPage();
     fill({ sale: 12345.5, generic_sale: 999.5, tax: 0.5, pilferage: 10.4 });
