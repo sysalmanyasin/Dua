@@ -1,0 +1,30 @@
+@media print {
+  body.printing-payslip > *:not(dialog) {
+    display: none !important;
+  }
+  body.printing-payslip dialog.payslip-dlg {
+    position: static;
+    inset: auto;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    box-shadow: none;
+    background: #fff;
+    color: #000;
+  }
+  body.printing-payslip dialog.payslip-dlg .actions,
+  body.printing-payslip dialog.payslip-dlg .no-print {
+    display: none !important;
+  }
+}
+
+@media print {
+  .rpt-scroll {
+    overflow: visible;
+  }
+  .rpt-table {
+    min-width: 0;
+    font-size: 0.8rem;
+  }
+}

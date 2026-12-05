@@ -234,105 +234,139 @@
   min-height: 44px;
 }
 
-/* ── Sheet tables (Staff Credit, Salary, Generic Sheet): numbered rows, full gridlines, totals row, like the old app ── */
+/* ── Sheet tables (Staff Credit, Salary, Generic Sheet): a register page. Hairline rows, one heavier rule under the headings,
+   figures in tabular mono, a double rule above the totals. The number and name columns stay pinned while a phone scrolls the
+   money columns sideways, so a row is never separated from whose it is. ── */
 .mg-grid-wrap {
+  --mg-idx: 34px;
+  --mg-name: 150px;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  scroll-padding-left: calc(var(--mg-idx) + var(--mg-name) + var(--space-2));
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--r-2);
   margin-bottom: var(--space-4);
 }
 .mg-grid {
   width: 100%;
   min-width: 620px;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.9rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-2);
 }
 .mg-grid th,
 .mg-grid td {
-  border: 1px solid var(--border);
-  padding: 6px 8px;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
   vertical-align: middle;
   text-align: left;
+  background: var(--surface);
 }
 .mg-grid thead th {
-  background: var(--surface-2);
+  border-bottom: 2px solid var(--control-border);
   color: var(--text-muted);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: var(--fs-1);
+  font-weight: 600;
   white-space: nowrap;
 }
 .mg-grid .num {
   text-align: right;
   white-space: nowrap;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.mg-grid thead .num {
+  font-family: var(--font);
+}
+.mg-grid .neg {
+  color: var(--danger);
 }
 .mg-grid .idx {
-  width: 36px;
-  text-align: center;
-  color: var(--text-muted);
-}
-.mg-grid .name {
-  min-width: 150px;
   position: sticky;
   left: 0;
   z-index: 1;
-  background: var(--surface);
+  width: var(--mg-idx);
+  min-width: var(--mg-idx);
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
+  text-align: center;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: var(--fs-1);
+}
+.mg-grid .name {
+  position: sticky;
+  left: var(--mg-idx);
+  z-index: 1;
+  min-width: var(--mg-name);
   box-shadow: inset -1px 0 var(--border);
 }
+.mg-grid thead .idx,
 .mg-grid thead .name {
-  background: var(--surface-2);
   z-index: 2;
 }
 .mg-grid .name .chip {
-  margin-right: var(--space-1);
+  display: block;
+  width: fit-content;
+  margin-bottom: 2px;
 }
 .mg-grid tbody tr:hover td {
   background: var(--surface-2);
 }
-.mg-grid tbody tr:hover td.name {
-  background: var(--surface-2);
+/* The row being edited: a teal edge on the number cell and a tint across, so the eye keeps its place in a wide sheet. */
+.mg-grid tbody tr:focus-within td {
+  background: var(--primary-soft);
+}
+.mg-grid tbody tr:focus-within td.idx {
+  box-shadow: inset 3px 0 var(--primary);
 }
 .mg-grid td > input {
   width: 100%;
-  min-width: 76px;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
+  min-width: 84px;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-1);
+  background: var(--surface-2);
   color: var(--text);
-  font: inherit;
+  font-family: var(--mono);
+  font-size: var(--fs-2);
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
+.mg-grid td > input:focus {
+  background: var(--surface);
+  border-color: var(--primary);
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+/* A read-only cell is just a figure: no box, full-strength text (the shared disabled dimming is too faint on a sheet). */
 .mg-grid td > input:disabled {
-  background: var(--surface-2);
-  color: var(--text-muted);
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+  opacity: 1;
 }
 .mg-grid td > input.mg-days {
-  min-width: 52px;
+  min-width: 56px;
   text-align: center;
 }
 .mg-grid tfoot td {
-  background: var(--surface-2);
-  font-weight: 700;
-}
-.mg-grid tfoot td.name {
-  background: var(--surface-2);
+  border-top: 3px double var(--control-border);
+  border-bottom: 0;
+  font-weight: 600;
 }
 .mg-grid tr.mg-note td {
   background: var(--surface-2);
-  font-size: 0.82rem;
+  font-size: var(--fs-1);
 }
 .mg-grid .mg-cell-sub {
   display: block;
-  font-size: 0.72rem;
+  font-size: var(--fs-0);
   color: var(--text-muted);
   text-align: right;
 }
-
 .mg-grid td.mg-detail {
   background: var(--surface);
   padding: var(--space-3);
@@ -341,6 +375,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-height: 40px;
   border: 0;
   background: transparent;
   padding: 0;
@@ -348,6 +383,28 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
+}
+@media (max-width: 640px) {
+  .mg-grid-wrap {
+    --mg-idx: 30px;
+    --mg-name: 118px;
+  }
+  .mg-grid th,
+  .mg-grid td {
+    padding: var(--space-2);
+  }
+  .mg-grid .name {
+    min-width: var(--mg-name);
+    max-width: var(--mg-name);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .mg-grid .name .chip {
+    display: none; /* the name is what a phone needs; the staff code stays on desktop */
+  }
+  .mg-grid .mg-desig {
+    display: none; /* frees the width for the money columns; the role is on the staff registry */
+  }
 }
 
 /* Attendance (migrations 0110-0112, 1403): one calm look for every section -

@@ -2,12 +2,10 @@
 // Nothing is edited or deleted: a mistake is reversed (with a reason) and both lines stay visible.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { money, monthLabel, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
+import { monthLabel, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { deductionChange, monthStart, shiftMonth, sumNet, validateEntry } from '../domain/credit.js';
-import { askReason, errorCard, loadingCard, newKey, openDialog, toast } from './parts.js';
-
-const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 });
+import { askReason, errorCard, loadingCard, m, mc, newKey, openDialog, toast } from './parts.js';
 
 export async function mount(el, { ctx }) {
   const perms = new Set(ctx.permissions);
@@ -132,6 +130,13 @@ export async function mount(el, { ctx }) {
   // One numbered row per person; tap a name to open their entries and the forms under the row.
   function creditTable() {
     const sum = (key) => state.people.reduce((t, p) => t + Number(p[key] || 0), 0);
+    const totals = {
+      prev: sum('prev_balance'),
+      entries: sum('entries_total'),
+      salary: sum('salary_deduction'),
+      generic: sum('generic_deduction'),
+      net: sumNet(state.people),
+    };
     return html`<div class="mg-grid-wrap">
       <table class="mg-grid">
         <thead>
@@ -162,11 +167,11 @@ export async function mount(el, { ctx }) {
                       ><strong>${p.full_name}</strong>${p.active ? '' : html` <small class="muted">inactive</small>`}
                     </button>
                   </td>
-                  <td class="num">${m(p.prev_balance)}</td>
-                  <td class="num">${m(p.entries_total)}</td>
-                  <td class="num">${m(p.salary_deduction)}</td>
-                  <td class="num">${m(p.generic_deduction)}</td>
-                  <td class="num"><strong>${m(p.net)}</strong></td>
+                  <td class="num ${mc(p.prev_balance)}">${m(p.prev_balance)}</td>
+                  <td class="num ${mc(p.entries_total)}">${m(p.entries_total)}</td>
+                  <td class="num ${mc(p.salary_deduction)}">${m(p.salary_deduction)}</td>
+                  <td class="num ${mc(p.generic_deduction)}">${m(p.generic_deduction)}</td>
+                  <td class="num ${mc(p.net)}"><strong>${m(p.net)}</strong></td>
                 </tr>
                 ${
                   state.openId === p.staff_id
@@ -180,12 +185,12 @@ export async function mount(el, { ctx }) {
         <tfoot>
           <tr>
             <td></td>
-            <td class="name">TOTALS</td>
-            <td class="num">${m(sum('prev_balance'))}</td>
-            <td class="num">${m(sum('entries_total'))}</td>
-            <td class="num">${m(sum('salary_deduction'))}</td>
-            <td class="num">${m(sum('generic_deduction'))}</td>
-            <td class="num"><strong>${m(sumNet(state.people))}</strong></td>
+            <td class="name">Totals</td>
+            <td class="num ${mc(totals.prev)}">${m(totals.prev)}</td>
+            <td class="num ${mc(totals.entries)}">${m(totals.entries)}</td>
+            <td class="num ${mc(totals.salary)}">${m(totals.salary)}</td>
+            <td class="num ${mc(totals.generic)}">${m(totals.generic)}</td>
+            <td class="num ${mc(totals.net)}"><strong>${m(totals.net)}</strong></td>
           </tr>
         </tfoot>
       </table>

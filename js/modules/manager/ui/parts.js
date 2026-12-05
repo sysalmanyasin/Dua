@@ -1,8 +1,20 @@
 // Small UI helpers for the Manager pages: toast (shared), dialog, reason prompt, loading and error cards.
 // (The toast was promoted to js/shared/toast.js; the dialog and the rest stay local. The dialog and toast styles live in css/sales.css.)
 import { html, render } from '../../../shared/html.js';
+import { ledgerMoney, moneyClass } from '../../../shared/format.js';
 
 export const newKey = () => crypto.randomUUID();
+
+// Register figures for the Manager sheets: a negative is bracketed and gets the neg class; paisa show only when the amount has them.
+const hasPaisa = (v) => Math.round(Number(v) * 100) % 100 !== 0;
+export const m = (v) => ledgerMoney(v, { decimals: hasPaisa(v) });
+export const mc = (v) => moneyClass(v, { decimals: hasPaisa(v) });
+// Puts a figure into an existing cell and keeps its negative colour in step (live totals while typing).
+export function setFigure(node, v) {
+  if (!node) return;
+  node.textContent = m(v);
+  node.classList.toggle('neg', mc(v) === 'neg');
+}
 
 export { toast } from '../../../shared/toast.js';
 

@@ -38,3 +38,19 @@ describe('moneyClass', () => {
     expect(moneyClass('x')).toBe('');
   });
 });
+
+describe('ledger figures that keep paisa', () => {
+  it('keeps two decimals when asked and brackets a negative', () => {
+    expect(ledgerMoney(-1200.5, { decimals: true })).toBe('(1,200.50)');
+    expect(ledgerMoney(99.5, { decimals: true })).toBe('99.50');
+    expect(ledgerMoney(0, { decimals: true })).toBe('0.00');
+  });
+  it('does not bracket an amount that rounds to zero', () => {
+    expect(ledgerMoney(-0.004, { decimals: true })).toBe('0.00');
+  });
+  it('colours a negative the same way it brackets it', () => {
+    expect(moneyClass(-0.5, { decimals: true })).toBe('neg');
+    expect(moneyClass(-0.5)).toBe('');
+    expect(moneyClass(-0.004, { decimals: true })).toBe('');
+  });
+});

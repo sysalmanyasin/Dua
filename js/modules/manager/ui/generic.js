@@ -2,14 +2,25 @@
 // month keeps the rate it started with. Saving adds a new revision (and only when something changed). A closed month needs a reason.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { money, monthLabel, parseAmount, todayPkt } from '../../../shared/format.js';
+import { monthLabel, parseAmount, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { monthStart, shiftMonth } from '../domain/credit.js';
 import { genericRow, percent } from '../domain/salary.js';
-import { askReason, confirmDialog, errorCard, isBadNumber, loadingCard, monthButtons, newKey, toast, typedNumber } from './parts.js';
+import {
+  askReason,
+  confirmDialog,
+  errorCard,
+  isBadNumber,
+  loadingCard,
+  m,
+  mc,
+  monthButtons,
+  newKey,
+  setFigure,
+  toast,
+  typedNumber,
+} from './parts.js';
 import { openRateDialog } from './rates.js';
-
-const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 });
 
 export async function mount(el, { ctx }) {
   const perms = new Set(ctx.permissions);
@@ -46,13 +57,16 @@ export async function mount(el, { ctx }) {
   // One numbered row per person, with a totals row at the bottom.
   function genericTable(total) {
     const sum = (fn) => state.rows.reduce((t, p) => t + fn(p), 0);
+    const sale = sum((p) => typedNumber(parseAmount, cur(p).sale));
+    const incentive = sum((p) => calc(p).incentive);
+    const extra = sum((p) => typedNumber(parseAmount, cur(p).extra));
     return html`<div class="mg-grid-wrap">
       <table class="mg-grid">
         <thead>
           <tr>
             <th class="idx">#</th>
             <th class="name">Name</th>
-            <th>Designation</th>
+            <th class="mg-desig">Designation</th>
             <th class="num">Generic sale</th>
             <th class="num">Incentive (${percent(state.rate)})</th>
             <th class="num">Extra</th>
@@ -69,7 +83,7 @@ export async function mount(el, { ctx }) {
                 <span class="chip">${p.staff_code || '—'}</span
                 ><strong>${p.full_name}</strong>${p.active ? '' : html` <small class="muted">inactive</small>`}
               </td>
-              <td>${p.designation || ''}</td>
+              <td class="mg-desig">${p.designation || ''}</td>
               <td>
                 <input
                   data-g="sale"
@@ -81,7 +95,7 @@ export async function mount(el, { ctx }) {
                   ${canEdit ? '' : 'disabled'}
                 />
               </td>
-              <td class="num" data-inc="${p.staff_id}">${m(c.incentive)}</td>
+              <td class="num ${mc(c.incentive)}" data-inc="${p.staff_id}">${m(c.incentive)}</td>
               <td>
                 <input
                   data-g="extra"
@@ -93,19 +107,19 @@ export async function mount(el, { ctx }) {
                   ${canEdit ? '' : 'disabled'}
                 />
               </td>
-              <td class="num"><strong data-final="${p.staff_id}">${m(c.final)}</strong></td>
+              <td class="num"><strong data-final="${p.staff_id}" class="${mc(c.final)}">${m(c.final)}</strong></td>
             </tr>`;
           })}
         </tbody>
         <tfoot>
           <tr>
             <td></td>
-            <td class="name">TOTALS</td>
-            <td></td>
-            <td class="num" data-tot="sale">${m(sum((p) => typedNumber(parseAmount, cur(p).sale)))}</td>
-            <td class="num" data-tot="inc">${m(sum((p) => calc(p).incentive))}</td>
-            <td class="num" data-tot="extra">${m(sum((p) => typedNumber(parseAmount, cur(p).extra)))}</td>
-            <td class="num" data-total>${m(total)}</td>
+            <td class="name">Totals</td>
+            <td class="mg-desig"></td>
+            <td class="num ${mc(sale)}" data-tot="sale">${m(sale)}</td>
+            <td class="num ${mc(incentive)}" data-tot="inc">${m(incentive)}</td>
+            <td class="num ${mc(extra)}" data-tot="extra">${m(extra)}</td>
+            <td class="num ${mc(total)}" data-total>${m(total)}</td>
           </tr>
         </tfoot>
       </table>
@@ -150,13 +164,25 @@ export async function mount(el, { ctx }) {
     state.key = null; // an edited sheet is a new save, so it needs a new idempotency key
     const p = state.rows.find((r) => r.staff_id === t.dataset.id);
     const c = calc(p);
-    el.querySelector(`[data-final="${p.staff_id}"]`).textContent = m(c.final);
-    el.querySelector(`[data-inc="${p.staff_id}"]`).textContent = m(c.incentive);
+    setFigure(el.querySelector(`[data-final="${p.staff_id}"]`), c.final);
+    setFigure(el.querySelector(`[data-inc="${p.staff_id}"]`), c.incentive);
     const sum = (fn) => state.rows.reduce((t, r) => t + fn(r), 0);
-    el.querySelector('[data-total]').textContent = m(sum((r) => calc(r).final));
-    el.querySelector('[data-tot="sale"]').textContent = m(sum((r) => typedNumber(parseAmount, cur(r).sale)));
-    el.querySelector('[data-tot="inc"]').textContent = m(sum((r) => calc(r).incentive));
-    el.querySelector('[data-tot="extra"]').textContent = m(sum((r) => typedNumber(parseAmount, cur(r).extra)));
+    setFigure(
+      el.querySelector('[data-total]'),
+      sum((r) => calc(r).final),
+    );
+    setFigure(
+      el.querySelector('[data-tot="sale"]'),
+      sum((r) => typedNumber(parseAmount, cur(r).sale)),
+    );
+    setFigure(
+      el.querySelector('[data-tot="inc"]'),
+      sum((r) => calc(r).incentive),
+    );
+    setFigure(
+      el.querySelector('[data-tot="extra"]'),
+      sum((r) => typedNumber(parseAmount, cur(r).extra)),
+    );
   });
 
   async function save() {
