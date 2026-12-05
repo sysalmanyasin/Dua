@@ -321,6 +321,7 @@ details > summary::-webkit-details-marker {
 .sr-card {
   padding: var(--space-4) var(--space-3);
 }
+/* paper:begin Sale Report card: this is what is printed, copied and e-mailed. Frozen. */
 .sr {
   max-width: 500px;
   margin: 0 auto;
@@ -427,6 +428,7 @@ details > summary::-webkit-details-marker {
   color: #64748b;
   font-weight: 700;
 }
+/* paper:end */
 .kpbar {
   height: 6px;
   border-radius: 99px;
@@ -809,6 +811,7 @@ a.kpi:hover {
   margin: 0;
   min-width: 180px;
 }
+/* paper:begin Sale Book preview: the printed book. Frozen. */
 .bk-preview {
   overflow-x: auto;
   background: #fff;
@@ -882,6 +885,7 @@ a.kpi:hover {
   margin-top: 6px;
   text-align: right;
 }
+/* paper:end */
 @page book {
   size: A4 landscape;
   margin: 8mm;

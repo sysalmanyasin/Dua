@@ -1,0 +1,249 @@
+@page thermal {
+  size: 72mm auto;
+  margin: 2mm;
+}
+
+@media print {
+  body.printing-thermal > *:not(#print-root) {
+    display: none !important;
+  }
+  body.printing-thermal #print-root {
+    display: block;
+    page: thermal;
+    width: 68mm;
+    color: #000;
+    background: #fff;
+    font: 12px/1.35 monospace;
+  }
+  .rc-title {
+    text-align: center;
+    font-weight: 700;
+  }
+  .rc-sub {
+    text-align: center;
+  }
+  .rc-line {
+    display: flex;
+    justify-content: space-between;
+  }
+  #print-root hr {
+    border: 0;
+    border-top: 1px dashed #000;
+  }
+}
+
+/* paper:begin Sale Report card: this is what is printed, copied and e-mailed. Frozen. */
+.sr {
+  max-width: 500px;
+  margin: 0 auto;
+  border: 1px solid #000;
+  background: #fff;
+  color: #000;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.sr-head {
+  background: #000;
+  color: #fff;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px;
+  letter-spacing: 0.04em;
+}
+.sr-date {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 14px;
+  font-weight: 600;
+  font-size: 13px;
+  border-bottom: 1px solid #ccc;
+}
+.sr-date span:last-child {
+  color: #c00;
+  font-weight: 700;
+}
+.sr-sec {
+  text-align: center;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 8px;
+  background: #f8fafc;
+  border-bottom: 1px solid #ccc;
+  text-decoration: underline double;
+  letter-spacing: 0.03em;
+}
+.sr-row,
+.sr-net,
+.sr-misc,
+.sr-grand {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+}
+.sr-row {
+  padding: 8px 14px;
+  font-size: 13px;
+  border-bottom: 1px solid #e6e6e6;
+}
+.sr-note {
+  font-size: 11px;
+  color: #888;
+}
+.sr-v {
+  font-family: var(--mono);
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+.sr-net {
+  padding: 9px 14px;
+  font-weight: 700;
+  color: #c00;
+  background: #fff5f5;
+  border-top: 1px solid #fecaca;
+  border-bottom: 1px solid #fecaca;
+}
+.sr-grand {
+  padding: 13px 14px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+  background: #1e3a8a;
+  border: 2px solid #fbbf24;
+}
+.sr-grand .sr-v {
+  font-size: 18px;
+}
+.sr-misc {
+  padding: 8px 14px;
+  font-size: 12px;
+  border-bottom: 1px solid #e6e6e6;
+}
+.sr-misc.red span:first-child {
+  color: #c00;
+  font-weight: 600;
+}
+.sr-misc.strong {
+  font-weight: 600;
+}
+.sr-misc.t-pos {
+  color: #15803d;
+  font-weight: 700;
+}
+.sr-misc.t-neg {
+  color: #c00;
+  font-weight: 700;
+}
+.sr-misc.t-zero {
+  color: #64748b;
+  font-weight: 700;
+}
+/* paper:end */
+
+@media print {
+  body.printing-report .sr {
+    max-width: 520px;
+    margin: 0;
+  }
+}
+
+/* paper:begin Sale Book preview: the printed book. Frozen. */
+.bk-preview {
+  overflow-x: auto;
+  background: #fff;
+  color: #000;
+}
+.bk-page {
+  margin-bottom: var(--space-4);
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000;
+}
+.bk-title {
+  font-size: 20px;
+  font-weight: 700;
+}
+.bk-sub {
+  font-size: 13px;
+  color: #444;
+  margin-bottom: 12px;
+}
+.bk-kvs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 24px;
+  max-width: 760px;
+}
+.bk-kv {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #ddd;
+  padding: 5px 0;
+  font-size: 13px;
+}
+.bk-kv b {
+  font-family: var(--mono);
+}
+.bk-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.bk-table th {
+  background: #123d25;
+  color: #fff;
+  padding: 5px 6px;
+  text-align: left;
+  white-space: nowrap;
+}
+.bk-table td {
+  border-bottom: 1px solid #ddd;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+.bk-table .num {
+  text-align: right;
+}
+.bk-table .b {
+  font-weight: 700;
+}
+.bk-sum td {
+  background: #e3eee8;
+  font-weight: 700;
+  border-top: 2px solid #123d25;
+}
+.bk-grand td {
+  background: #cfe3d8;
+}
+.bk-foot {
+  font-size: 10px;
+  color: #666;
+  margin-top: 6px;
+  text-align: right;
+}
+/* paper:end */
+
+@page book {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
+@media print {
+  body.printing-report #print-root.book {
+    page: book;
+    display: block;
+  }
+  body.printing-report #print-root.book .bk-page {
+    break-after: page;
+    margin: 0;
+  }
+  body.printing-report #print-root.book .bk-table th {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.printing-report #print-root.book .bk-sum td {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

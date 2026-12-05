@@ -19,6 +19,11 @@ export function ledgerMoney(v, { symbol = false, decimals = false } = {}) {
   return n < 0 ? `(${body})` : body;
 }
 export const moneyClass = (v, { decimals = false } = {}) => (settle(v, decimals) < 0 ? 'neg' : '');
+// A change between two figures (a diff, a gain): +64,792 for a gain, (1,287) for a loss, 0 for none. Whole rupees.
+export function ledgerSigned(v) {
+  const n = settle(v, false);
+  return n > 0 ? `+${NUM.format(n)}` : n < 0 ? `(${NUM.format(Math.abs(n))})` : '0';
+}
 
 // Signed amount with an explicit plus for gains (used for DIFF).
 export function signed(v) {

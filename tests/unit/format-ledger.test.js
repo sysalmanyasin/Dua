@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ledgerMoney, moneyClass } from '../../js/shared/format.js';
+import { ledgerMoney, ledgerSigned, moneyClass } from '../../js/shared/format.js';
 
 describe('ledgerMoney (negatives in parentheses, the way a register shows them)', () => {
   it('shows a negative amount in parentheses, without a minus sign', () => {
@@ -52,5 +52,24 @@ describe('ledger figures that keep paisa', () => {
     expect(moneyClass(-0.5, { decimals: true })).toBe('neg');
     expect(moneyClass(-0.5)).toBe('');
     expect(moneyClass(-0.004, { decimals: true })).toBe('');
+  });
+});
+
+describe('ledgerSigned (a gain with a plus, a loss in parentheses)', () => {
+  it('puts a plus on a gain and brackets a loss', () => {
+    expect(ledgerSigned(64792)).toBe('+64,792');
+    expect(ledgerSigned(-1287)).toBe('(1,287)');
+  });
+  it('shows zero and anything unreadable as 0', () => {
+    expect(ledgerSigned(0)).toBe('0');
+    expect(ledgerSigned('x')).toBe('0');
+    expect(ledgerSigned(null)).toBe('0');
+  });
+  it('does not sign an amount that rounds to zero', () => {
+    expect(ledgerSigned(-0.4)).toBe('0');
+    expect(ledgerSigned(0.4)).toBe('0');
+  });
+  it('rounds to whole rupees like the other ledger figures', () => {
+    expect(ledgerSigned(1234.6)).toBe('+1,235');
   });
 });
