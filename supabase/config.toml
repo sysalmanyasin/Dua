@@ -33,3 +33,6 @@ verify_jwt = false
 # attendance-enrol is the iPhone setup shortcut's call with a one-time code (no user JWT: the employee has no Dua login on that phone).
 [functions.attendance-enrol]
 verify_jwt = false
+# candela-agent is called by the shop server's agent with a shared secret header (no user JWT); it checks the secret itself.
+[functions.candela-agent]
+verify_jwt = false

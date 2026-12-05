@@ -1,6 +1,9 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## Candela Live, slice 1 (branch `module/candela-live`)
+- New Edge Function `candela-agent` (no migration, no screens): the shop server pushes the same export the Dropbox feed uses straight to the same database call (`inventory_apply_sync_body`), gzipped, with a hash probe so an unchanged file is never uploaded. Authenticated by the secret `CANDELA_AGENT_KEY`; `verify_jwt = false` in `config.toml`; added to the CI type-check loop. Handler tests: `tests/unit/candela-agent.test.js`, including a check that its `buildPayload` equals the Dropbox function's while both exist. Brief: `docs/modules/candela-live.md` (owner approval: given in chat, "go"). Not deployed.
+
 ## 5 Dec — Manager in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
 - **All 12 Manager screens restyled:** Dashboard (each balance a ruled ledger card, a double-ruled total), Staff, Credit, Salary, Generic, Incentive, Petty, Ledgers, Balance Tally, Credit Inbox, Reports, Attendance. Money is written as ledger figures: `(1,200)` in red for a negative, never a minus sign on screen, `₨` only on grand totals. Sheets keep their grid on a phone (name column stays in view while you scroll across). Sentence case everywhere, no coloured gradients, no hex colours in Manager CSS (a test now guards this).
 - **Unchanged:** every figure, rule and permission; payslip, incentive statement, petty voucher and report printouts (a test compares their print CSS to a saved copy and fails if it changes).
