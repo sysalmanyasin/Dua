@@ -147,7 +147,6 @@ Kill switch at any time: the `modules_disabled` setting. Database rollback is fi
 | Sync or conflict bug loses or overwrites data | high | server never overwrites a stale base; conflicts stored; outbox kept until confirmed; parity tests between a JS model and the SQL; two-device manual test |
 | A policy mistake exposes another person's document | high | one decision function; every table tested directly with every role; policy review in Phase 11; no admin override |
 | Private data left on a shared phone | high | sign-out hook; opt-in offline for shared documents |
-| One Supabase project is both testing and live (OD-5) | high | test locally first; apply by hand only after the gate; compare function hashes afterwards (D-47) |
 | Custom grid weak on phones or for accessibility | medium | real-device checks every phase; ARIA grid; fallback grid |
 | Formula edge cases | medium | fixtures, fuzz, small function set, errors as values |
 | Free-plan limits (database size, Storage egress, Realtime connections) | medium | hard limits in section 2; snapshot retention and operation pruning; check quotas before Phases 9 and 10 (OD-7) |
@@ -198,3 +197,62 @@ the system clipboard's rich (HTML) format, so colours do not travel to or from o
 values; typing in the cell box leaves the keys to the browser. The toolbar has Copy, Cut, Paste and Paste special for a phone; the
 Paste button asks the browser to read the clipboard (the browser may ask first) and falls back to the page's own copy, saying so.
 Copy works for a viewer; cut and paste need edit rights. A frame in the accent colour marks the copied cells on their sheet.
+
+## Undo and redo (feature 2, part 1: cells, formats, sizes, freeze, sheet names; 3 Dec 2026)
+
+Code: `domain/history.js` (pure rules), `ui/undoHistory.js` (the recorder around the operation sender), the Undo and Redo buttons in
+`ui/toolbar.js`, `stepHistory` in `ui/sheet.js`. Tests: `workspace-undo-domain.test.js` (against the JS reference model),
+`workspace-undo-ui.test.js` (the screen). No database change in this part.
+
+**How.** Every change goes through the operation sender. Just before it is queued, the recorder writes down what it is about to
+overwrite (each cell's value, formula and format; the old size; the old name...). When the database answers, only what was really
+written is kept (a cell the database refused is not). **Undo** sends those old states as ordinary operations through the same
+`runBatch` as any change, so it gets the same checks, the same waiting rules and the same retry with the SAME operation id. The
+recorder sees that undo's own overwrite and turns it into the redo entry. A new change empties redo. Up to 100 steps and 200,000
+remembered cells per person, per open screen (leaving the screen, or reloading, forgets them: nothing is stored).
+
+**Never overwriting somebody else.** Every cell of an undo carries its own `base_seq` = the seq of the operation that last wrote
+that cell for this person. If anybody else wrote the cell after that, the database refuses just that cell as a normal conflict (and
+records it), writes the other cells, and the screen says how much was done (the existing "part of it" message). The refused cell
+stays as the other person left it. If the person has since changed the same cell again (and undone that again), the older entries
+are moved on (`rebase`): an entry whose own write was the one just reversed now expects the seq of the reversing write, so a
+person's own undo is never mistaken for somebody else's change.
+
+**What is undoable:** typing, clearing, formats, paste, cut-and-paste, resize, freeze, renaming, adding and moving a sheet (undo of
+"add a sheet" removes it; that step cannot then be redone). **What is not, yet, and ends the history** (the message says so):
+inserting or deleting rows or columns, deleting a sheet. Undoing those needs the database to bring ids and sheets back; that is
+part 2 of this feature and needs a new migration (plan: operations that revive the ids of deleted rows and columns, and restore a
+deleted sheet, both checked against name and limit rules). A formula undone after rows or columns changed is refused by the
+existing structure check, which is correct (it would point at other cells).
+
+**Keys and buttons.** Ctrl or Cmd + Z, Ctrl+Y, Ctrl+Shift+Z on the grid (typing in a cell box keeps the browser's own text undo);
+Undo and Redo buttons in the toolbar, whose hover text names the step ("Undo a change to 4 cells"). A viewer has no undo.
+Undo while text is being typed saves or refuses that text first. If the step cannot start (a change is still waiting to be sent),
+it stays on the stack.
+
+## Undo and redo, part 2: rows, columns and sheets (migration 1114, applied to the live database on 4 Dec 2026)
+
+Database (`supabase/migrations/1114_workspace_undo_structure.sql`, tests `supabase/tests/1114_workspace_undo_structure_test.sql`, 52 checks,
+plus two cases in the parity fixture that the real database and the JS model both answer the same):
+- **`workspace_sheets.deleted_rows` and `deleted_cols`:** the ids taken out of a sheet are remembered. Only those ids can come back, and
+  `insert_rows` and `insert_cols` now also refuse them (before, only ids that had cells were refused). Rows deleted before the
+  migration were not remembered and cannot be restored.
+- **`restore_rows` and `restore_cols`:** payload `{ sheet_id, base_seq, items: [{ id, after }] }`; ids go back after the id they followed (`after: null` = the
+  top), in the order given, under the same structure guard as insert and delete (a `base_seq` older than the last layout change is a
+  structure conflict and nothing changes; so is an anchor that is not in the sheet). Limits 10,000 rows and 100 columns.
+- **`delete_rows` and `delete_cols` accept `only_if_blank: true`:** refused as a conflict, changing nothing, if any cell in those rows or columns has a value, formula or
+  format. This is how "undo an insert" can never remove somebody's typing.
+- **`restore_sheet`:** brings a deleted sheet back with its cells if its name is still free (ignoring capitals), the workbook has fewer
+  than 20 sheets, and the 50,000 filled cell limit holds.
+- Same hygiene as before: both functions are replaced with their 1113 text plus the change, `search_path = public, pg_temp`, no new grants.
+
+Screen (`domain/history.js`, `ui/undoHistory.js`): undo of "insert rows or columns" is `delete_*` with `only_if_blank`; undo of "delete rows or
+columns" is `restore_*` and then the cells that were in them and the formulas that had been rewritten, all in ONE batch, structure first (so the cells have somewhere
+to go, and a stale formula is refused by the existing structure check). Undo of "delete a sheet" is `restore_sheet`; redo of everything is
+the same code, because the recorder records what an undo overwrites. Before an undo or redo that changes rows, columns or sheets, the screen reads the latest
+changes first, so it checks against what is really there. One narrow gap: if somebody types into the inserted rows between that read and the
+database receiving the undo, the database refuses the delete (nothing is lost) but the formulas that were put back in the same batch are
+refused too only when the layout also changed; otherwise they are written. Closing this fully would need a batch that stops at the first refusal.
+
+Not tested (too big to build in a test): the 50,000 filled cell check of `restore_sheet`, and the 10,000 row and 100 column limits of `restore_rows` and `restore_cols`
+(the text of both checks is the same as for insert and add).

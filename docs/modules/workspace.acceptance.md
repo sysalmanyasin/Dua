@@ -30,4 +30,14 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 7. Select the last row of the sheet, copy two rows, paste at the last row: it is refused with a sentence saying how many rows are missing, and nothing changes.
 8. As a viewer: Copy works; Cut and Paste are greyed out or refused.
 
+## Undo and redo (feature 2, part 1)
+1. Type 10 in A1, Enter. Change it to 20, Enter. Press Ctrl+Z (phone: the Undo button): A1 shows 10. Again: A1 is empty. The button's hover text says what it will undo.
+2. Press Ctrl+Y (phone: Redo) twice: A1 goes back to 10, then 20.
+3. Make a cell bold, paste something over a few cells, change a column width: Undo each, one at a time, newest first.
+4. Two people: both open the workbook. Person 1 types 5 in B1. Person 2 types 7 in B1 (after refreshing). Person 1 presses Undo: B1 stays 7 and a message says it was changed by someone else.
+5. (Migration 1114 is applied; needs PR #170 merged.) Insert a row, then Undo: the row goes. Redo: it comes back. Delete a row that has typing in it, then Undo: the row and its typing come back, and a formula that read it works again.
+5b. Delete a sheet from its tab, then Undo: the sheet comes back with its cells. If you gave another sheet the same name meanwhile, Undo says the name is taken and changes nothing.
+5c. Insert a row, have a second person type in it, then Undo: it is refused, nothing is removed.
+6. As a viewer: the Undo button is greyed out.
+
 (Not yet in this script: everything after these.)

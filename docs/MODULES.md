@@ -39,7 +39,7 @@ A Claude session remembers nothing from another session. The repository is the o
 - **Goal:** one web app (Dua) on one Supabase project, holding every pharmacy workflow as a **module**.
 - **Stack:** plain HTML + JavaScript ES modules, no build step, no framework. Supabase (Postgres, Auth, Storage, Edge Functions). GitHub Pages hosting. npm is for dev tools only. (D-02, D-19)
 - **Old apps are references, not sources of data.** Three older public repos hold the business rules, table structure and screen layout we are rebuilding:
-  - `sysalmanyasin/BT-Sale-Data2` — first app (Sales, Management, Inventory, STR, Closing summaries, Emergency Billing, AI, Android apps).
+  - `sysalmanyasin/BT-Sale-Data2` — first app (Sales, Management, Inventory, STR, Closing summaries, Emergency Billing, Android apps).
   - `sysalmanyasin/Closing` — shift closing app.
   - `sysalmanyasin/Random` — Audit Hub (stock audits, barcode, expiry, Android app).
 - **No data import from the old apps.** We copy **rules, structure and layout** only. New modules start empty. Where a module needs a running balance (carried closing values, staff credit balance, petty cash balance), it provides an **opening-balance entry** screen/function instead. (The Sales history import done earlier is a finished one-off and is not repeated.)
@@ -178,8 +178,6 @@ Migrations are applied in filename order, on a clean database, by CI (`supabase/
 | `0500`–`0599` | STR |
 | `0600`–`0699` | Emergency Billing |
 | `0700`–`0749` | Operations Dashboard (Home read RPCs, alert rules, activity feed; prefix `ops_`) — reserved 21 Nov 2026 |
-| `0750`–`0799` | Unified Reports / Herald (prefix `reports_`) — reserved 21 Nov 2026 |
-| `0800`–`0899` | AI / Intelligence (assistant, tool registry; prefix `ai_`) |
 | `0900`–`0999` | Candela Sales (assigned by the owner, 14 Nov 2026) |
 | `1000`–`1099` | Invoice Desk (assigned by the owner; recorded here 18 Nov 2026) |
 | `1100`–`1199` | Dua Workspace (assigned by the owner, 18 Nov 2026) |
@@ -303,10 +301,8 @@ Update only your own row (and only when your brief is accepted). Statuses: **Pla
 | `audit` | Engagements, rounds, assignments, counting, barcode, expiry, reports (Random repo) | `audit_` | `audit.` | `/audit` | 50 | 0400–0499 | core, inventory interface | Building |
 | `str` | Stock transfer requests (BT-Sale-Data2 `js/str`) | `str_` | `str.` | `/str` | 60 | 0500–0599 | core, inventory interface | Building |
 | `ebill` | Emergency billing (BT-Sale-Data2 `js/emergency-billing`) | `ebill_` | `ebill.` (new) | `/ebill` | 70 | 0600–0699 | core, inventory interface | Built (Phases 1–5); acceptance pending |
-| `reports` | Unified Reports: cross-module reports, Herald | `reports_` | `reports.` | `/reports` | 80 | 0750–0799 | other modules' interfaces | Planned |
-| `tasks` | **Task Master**: independent operational task system (create, assign, accept, submit, verify), change requests, history, schedules; works without AI | `task_` | `tasks.` | `/tasks` | 25 | 1200–1299 | core | Database layer applied live (1200–1203); screens built in Stage 3b (branch `ops-redesign-stage3b`); 0703 (Action Centre rules, in the `home` range) applied live 25 Nov 2026 |
+| `tasks` | **Task Master**: independent operational task system (create, assign, accept, submit, verify), change requests, history, schedules | `task_` | `tasks.` | `/tasks` | 25 | 1200–1299 | core | Database layer applied live (1200–1203); screens built in Stage 3b (branch `ops-redesign-stage3b`); 0703 (Action Centre rules, in the `home` range) applied live 25 Nov 2026 |
 | `inbox` | Per-person in-app notifications and overdue reminders (built in Stage 4, applied live 25 Nov 2026; announcements and staff push come later) | `ntf_` | `ntf.` (new) | `/inbox` | 26 | 1300–1399 | core | Planned |
-| `ai` | BT Intelligence, assistant | `ai_` | `ai.` (new) | `/ai` | 85 | 0800–0899 | all | Planned |
 | `invoice-desk` | Business-specific invoice creation, history, product suggestions and 80mm print (brief: `docs/modules/invoice-desk.md`) | `invoice_desk_` | `invoice_desk.` | `/invoice-desk` | 85 | 1000–1099 | core | Building |
 | `workspace` | **Dua Workspace.** Rich-text notes and spreadsheets with per-document sharing (owner / editor / viewer), revision history, offline editing and attachments; separate from Manager's staff notes (brief: `docs/modules/workspace.md`) | `workspace_` | `workspace.` | `/workspace` | 86 | 1100–1199 | core | Notes integrated (Phase 4); Sheets planned |
 | `access` | Users & Access (core) | — | `users.` | `/access` | 90 | — | core | Accepted |
@@ -403,7 +399,6 @@ The old apps used shared `anon` access in places and kept the Dropbox sync funct
 | OD-2 | Attendance now or later? | **Decided and built** | With the Android app, inside Manager (25 Nov 2026). See §8.3 |
 | OD-3 | Inventory history: dated snapshots or latest only? | **Decided** | **Latest inventory only. No dated snapshots.** Each sync replaces the current stock rows. This overrides the "dated snapshots" wording in D-07 (Candela is still the source of truth). See §8.4 |
 | OD-4 | How the owner is notified | **Decided and built; transport changing** | **ntfy** (live) is being replaced by Firebase push (`notify-push`, 25 Nov 2026, cutover pending; see `docs/ANDROID_ARCHITECTURE.md` §8). Same `notifications` table and `notify_owner` call. Originally via a `notifications` table plus one send function, `notify-ntfy` (§6.4; D-36, D-37). Live since 12 Nov 2026. Modules call `notify_owner(text, jsonb)` and never call ntfy themselves |
-| OD-5 | Production Supabase project | Open | Today production = staging (`js/core/config.js`). Create `dua-production` before the first module goes live |
 | OD-6 | Offline outbox library for Audit | Open | Foundation request when Audit starts |
 | OD-7 | Free-tier limits with all modules in one project | Open | Review after each accepted module |
 
@@ -434,7 +429,6 @@ A slice is done only when **all** are true:
   - **F2** — Sales finished and accepted (it is the pattern everyone copies).
   - **F3** — Inventory feed: move the Dropbox sync Edge Function and the product/sync tables into this project as **latest-only** (§8.4); publish the interfaces of §8.1. No screens.
   - **F4** — Notification mechanism on ntfy (§6.4) and any shared helpers other modules request.
-  - **F5** — Production project (OD-5).
 
 ---
 

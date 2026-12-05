@@ -1,11 +1,12 @@
 // One ledger on screen: balance in words, quick add, date filter, group by category, the entries with their running balance, and
-// the categories. Nothing is edited or deleted: a mistake is reversed (with a reason) and both lines stay. Direction is always shown
+// the categories. Nothing is deleted: a mistake is reversed (with a reason) and both lines stay, or the owner edits the entry in
+// place (the old values are kept in the activity log). Direction is always shown
 // in words ("adds" / "reduces"). Used by Expense, Jazz Cash and every Misc Section.
 import { html, render } from '../../../shared/html.js';
 import { parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { SHIFTS, balanceMessage, directionWord, groupByCategory, isTickable, tickSummary, validateLedgerEntry } from '../domain/ledger.js';
-import { askReason, confirmDialog, errorCard, loadingCard, m, mc, newKey, toast } from './parts.js';
+import { askReason, confirmDialog, errorCard, loadingCard, m, mc, newKey, openDialog, toast } from './parts.js';
 
 // Verify ticks: the owner's own checking aid, remembered on this device only (nothing is saved to the database or the ledger).
 const TICKS_KEY = 'dua.manager.ticks.v1';
@@ -32,7 +33,7 @@ const saveTicks = (ledgerId, ticked) => {
   }
 };
 
-export async function mountLedgerPanel(host, { code = null, id = null, onLoaded = null }) {
+export async function mountLedgerPanel(host, { code = null, id = null, onLoaded = null, canEdit = false }) {
   const today = todayPkt();
   const state = {
     ledger: null,
@@ -86,7 +87,14 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
       ${e.reason ? html`<div class="small muted mg-reason">${e.reason}</div>` : ''}
       <div class="mg-entry-bottom">
         <span class="small muted">Balance <b class="mg-bal ${mc(e.balance_after)}">${m(e.balance_after)}</b></span>
-        ${!isRev && !e.reversed_by ? html`<button type="button" class="btn btn-ghost btn-sm" data-act="reverse" data-id="${e.entry_id}">Reverse</button>` : ''}
+        ${
+          !isRev && !e.reversed_by
+            ? html`<span
+                >${canEdit ? html`<button type="button" class="btn btn-ghost btn-sm" data-act="edit" data-id="${e.entry_id}">Edit</button>` : ''}
+                <button type="button" class="btn btn-ghost btn-sm" data-act="reverse" data-id="${e.entry_id}">Reverse</button></span
+              >`
+            : ''
+        }
       </div>
     </div>`;
   }
@@ -247,6 +255,63 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
     );
   }
 
+  function editDialog(entry) {
+    const l = state.ledger;
+    // A category that is no longer in use stays selectable for the entry that already has it.
+    const categories = l.categories.some((c) => c.id === entry.category_id)
+      ? l.categories
+      : [...l.categories, { id: entry.category_id, name: entry.category_name, direction: entry.category_direction }];
+    const key = newKey();
+    const dlg = openDialog(
+      html`<h2>Edit entry</h2>
+        <label class="field"><span>Date</span><input type="date" id="e-date" value="${entry.entry_date}" max="${today}" /></label>
+        ${
+          l.has_shift
+            ? html`<label class="field"
+                ><span>Shift</span
+                ><select id="e-shift">
+                  ${SHIFTS.map((s) => html`<option value="${s}" ${entry.shift === s ? 'selected' : ''}>${s}</option>`)}
+                </select></label
+              >`
+            : ''
+        }
+        <label class="field"
+          ><span>Category</span
+          ><select id="e-category">
+            ${categories.map((c) => html`<option value="${c.id}" ${entry.category_id === c.id ? 'selected' : ''}>${c.name} (${directionWord(c.direction)})</option>`)}
+          </select></label
+        >
+        <label class="field"><span>Amount</span><input id="e-amount" inputmode="decimal" value="${String(Number(entry.amount))}" /></label>
+        <label class="field"><span>Description</span><input id="e-description" maxlength="200" value="${entry.description}" /></label>
+        <p class="small muted">Balances are worked out again. The old values are kept in the record.</p>
+        <small class="err" id="e-err" hidden></small>
+        <div class="actions">
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button
+          ><button type="button" class="btn btn-primary" data-ok>Save</button>
+        </div>`,
+      { label: 'Edit entry' },
+    );
+    dlg.addEventListener('click', async (ev) => {
+      if (!ev.target.closest('[data-ok]')) return;
+      const val = (name) => dlg.querySelector(`#e-${name}`)?.value ?? '';
+      const err = (text) => {
+        const box = dlg.querySelector('#e-err');
+        box.textContent = text;
+        box.hidden = false;
+      };
+      const date = val('date');
+      const amount = parseAmount(val('amount'));
+      const shift = l.has_shift ? val('shift') : null;
+      const msg = validateLedgerEntry({ date, amount, today, categoryId: val('category'), shift, needsShift: l.has_shift });
+      if (msg) return err(msg);
+      const { error } = await api.ledgerEdit(entry.entry_id, val('category'), date, shift, val('description').trim(), amount, key);
+      if (error) return err(error.message || 'Could not save.');
+      dlg.close();
+      toast('Entry updated');
+      await load();
+    });
+  }
+
   host.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.form) {
@@ -336,6 +401,7 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
       state.errors = {};
       return load();
     }
+    if (act === 'edit') return editDialog(state.rows.find((r) => r.entry_id === t.dataset.id));
     if (act === 'reverse') {
       const reason = await askReason({
         title: 'Reverse this entry?',

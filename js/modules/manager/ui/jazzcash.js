@@ -4,7 +4,7 @@ import { hero } from '../../../shared/ui.js';
 import { mountLedgerPanel } from './ledgerPanel.js';
 import { mountTally } from './tally.js';
 
-export async function mount(el) {
+export async function mount(el, { ctx } = {}) {
   let tab = 'ledger';
   const show = async () => {
     render(
@@ -17,7 +17,7 @@ export async function mount(el) {
         <div id="panel"></div>`,
     );
     const host = el.querySelector('#panel');
-    if (tab === 'ledger') await mountLedgerPanel(host, { code: 'jazzcash' });
+    if (tab === 'ledger') await mountLedgerPanel(host, { code: 'jazzcash', canEdit: ctx?.role === 'admin' });
     else await mountTally(host);
   };
   el.addEventListener('click', (e) => {

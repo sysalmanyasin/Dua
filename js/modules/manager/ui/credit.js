@@ -1,5 +1,5 @@
 // Staff Credit: advances and repayments, month by month. Net = previous + entries - salary deduction - less generic.
-// Nothing is edited or deleted: a mistake is reversed (with a reason) and both lines stay visible.
+// Nothing is deleted: a mistake is reversed (with a reason) and both lines stay visible, or the owner edits the entry in place.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { monthLabel, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
@@ -11,6 +11,7 @@ export async function mount(el, { ctx }) {
   const perms = new Set(ctx.permissions);
   const canManage = perms.has('mgmt.credit_manage');
   const canOpen = perms.has('mgmt.openings');
+  const canEdit = ctx.role === 'admin';
   const today = todayPkt();
   const thisMonth = monthStart(today);
   const state = {
@@ -54,6 +55,7 @@ export async function mount(el, { ctx }) {
                       </td>
                       <td class="num">${m(e.amount)}</td>
                       <td>
+                        ${canEdit && !e.reversed_by && !e.reverses_id ? html`<button type="button" class="btn btn-ghost btn-sm" data-act="edit" data-id="${e.id}">Edit</button>` : ''}
                         ${canManage && !e.reversed_by && !e.reverses_id ? html`<button type="button" class="btn btn-ghost btn-sm" data-act="reverse" data-id="${e.id}">Reverse</button>` : ''}
                       </td>
                     </tr>`,
@@ -247,6 +249,49 @@ export async function mount(el, { ctx }) {
     });
   }
 
+  function editDialog(entry, p) {
+    const key = newKey();
+    const dlg = openDialog(
+      html`<h2>Edit entry: ${p.full_name}</h2>
+        <label class="field"
+          ><span>Date</span
+          ><input
+            type="date"
+            id="e-date"
+            value="${entry.entry_date}"
+            max="${today}"
+            ${p.opening_month ? html`min="${p.opening_month}"` : ''}
+        /></label>
+        <label class="field"><span>Note</span><input id="e-description" maxlength="200" value="${entry.description}" /></label>
+        <label class="field"
+          ><span>Amount</span><input id="e-amount" inputmode="decimal" value="${String(Number(entry.amount))}" />
+          <small class="muted">A plain number is an advance. A minus is a repayment.</small></label
+        >
+        <small class="err" id="e-err" hidden></small>
+        <div class="actions">
+          <button type="button" class="btn btn-ghost" data-close>Cancel</button
+          ><button type="button" class="btn btn-primary" data-ok>Save</button>
+        </div>`,
+      { label: 'Edit entry' },
+    );
+    dlg.addEventListener('click', async (e) => {
+      if (!e.target.closest('[data-ok]')) return;
+      const err = (text) => {
+        const box = dlg.querySelector('#e-err');
+        box.textContent = text;
+        box.hidden = false;
+      };
+      const date = dlg.querySelector('#e-date').value;
+      const amount = parseAmount(dlg.querySelector('#e-amount').value);
+      const msg = validateEntry({ date, amount, today, openingMonth: p.opening_month });
+      if (msg) return err(msg);
+      const { error } = await api.creditEdit(entry.id, date, dlg.querySelector('#e-description').value.trim(), amount, key);
+      if (error) return err(error.message || 'Could not save.');
+      dlg.close();
+      afterChange('Entry updated');
+    });
+  }
+
   el.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.form) {
@@ -285,6 +330,13 @@ export async function mount(el, { ctx }) {
       }
       state.form = { date: today, description: '', amount: '' };
       return afterChange('Entry added');
+    }
+    if (act === 'edit') {
+      const owner = person(state.openId);
+      return editDialog(
+        owner.entries.find((x) => x.id === t.dataset.id),
+        owner,
+      );
     }
     if (act === 'reverse') {
       const reason = await askReason({

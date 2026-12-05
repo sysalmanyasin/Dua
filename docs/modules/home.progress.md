@@ -53,7 +53,7 @@ Owner-only additions, shown only when the person holds `ops.view` (admins at the
 - **Shared refresh** (`js/shared/refresh.js`): loads on open, every 60 seconds while visible, when the tab returns and when the phone is back online; manual Refresh button; shows the last successful update time; keeps the last good data and warns it may be out of date when a refresh fails; stops by itself when the page is replaced.
 - Database: `0219` (Closing-owned read functions), `0700` (rules, categories, permissions), `0701` (the two read functions). Procedure and rollback: `docs/ops/f8-stage2-apply-and-rollback.md`.
 
-Not in 2a (still planned): the Staff dashboard variant, Business Intelligence periods (7/30/90 days), Staff & Team Overview (needs Task Master), the compact Dua AI Assistant, real-time updates for important events, Owner screens to edit the rules, and the "full activity history" link.
+Not in 2a (still planned): the Staff dashboard variant, Business Intelligence periods (7/30/90 days), Staff & Team Overview (needs Task Master), real-time updates for important events, Owner screens to edit the rules, and the "full activity history" link.
 
 ## Operations redesign, Stage 2b (22 Nov 2026; migrations applied live and merged 23 Nov 2026)
 

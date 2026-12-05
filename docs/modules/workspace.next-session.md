@@ -248,8 +248,7 @@ Before Phase 9, run the Phase 1 prototype for `wss://*.supabase.co` (whether the
 ## 7. Known problems that are not from Workspace
 
 - 24 Nov 2026: the full suite, lint, prettier and the other checks pass on the working tree; the earlier red `cover.test.js` was fixed on `main`. Re-check `main`'s CI at the start of a session before blaming a failure on your own change.
-- `docs/MODULES.md` still lists the planned `ai` module at nav order 85, the same number Invoice Desk uses; Workspace uses 86.
-- Security advisor, not Workspace: 255 warnings (24 Nov; it grows as other modules add functions) that signed-in users can call `SECURITY DEFINER` functions (how every screen reaches the database; each function checks permissions inside; the review is an open Foundation item), 23 notices for tables with row level security and no policy (reached only through functions), and **leaked-password protection is off** (a Supabase Auth dashboard switch only the owner can turn on). `rls_auto_enable()` was revoked from signed-in users by Foundation migration `0017` (applied live by hand, registered as `0017`; the repo copy arrived with the editing PR).
+- Security advisor, not Workspace: 255 warnings (24 Nov; it grows as other modules add functions) that signed-in users can call `SECURITY DEFINER` functions (how every screen reaches the database; each function checks permissions inside; the review is an open Foundation item), 23 notices for tables with row level security and no policy (reached only through functions). `rls_auto_enable()` was revoked from signed-in users by Foundation migration `0017` (applied live by hand, registered as `0017`; the repo copy arrived with the editing PR).
 
 ## 8. Needs the owner
 
@@ -257,7 +256,6 @@ Before Phase 9, run the Phase 1 prototype for `wss://*.supabase.co` (whether the
 - Try **editing** on a real phone: tap a cell, type, save, the soft keyboard over the bar, a long text, a draft and "Save or cancel first", then edit the same cell from two devices to see the conflict choice. Report what felt wrong.
 - Say **"go"** for increment 6 onwards (Phase 5 go is on record), and a separate "go" before Phase 6 (formulas).
 - Answer the open questions in `workspace.design.md` §12.
-- Turn on **leaked-password protection** in the Supabase Auth dashboard (check the username/PIN staff login still works with it).
 
 ## 9. Rules for the next session
 
