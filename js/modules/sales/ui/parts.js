@@ -1,5 +1,6 @@
 // Small UI helpers shared by the Sales pages: toast, dialog, loading and error cards.
 import { html, render } from '../../../shared/html.js';
+import { ledgerSigned } from '../../../shared/format.js';
 
 export { toast } from '../../../shared/toast.js';
 
@@ -24,4 +25,8 @@ export const errorCard = (what = 'this page') =>
     <p class="muted">Check your connection and try again. If it keeps happening, tell the owner.</p>
   </div>`;
 
+// A difference on screen: +64,792 for a gain, (1,287) for a loss, a dash when there is nothing to compare. Printed paper keeps the plain signed() form.
+export function diffText(v) {
+  return v === null || v === undefined || Number.isNaN(Number(v)) ? '–' : ledgerSigned(v);
+}
 export const diffClass = (v) => (Number(v) > 0 ? 'pos' : Number(v) < 0 ? 'neg' : '');
