@@ -1,6 +1,12 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 5 Dec — Manager in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
+- **All 12 Manager screens restyled:** Dashboard (each balance a ruled ledger card, a double-ruled total), Staff, Credit, Salary, Generic, Incentive, Petty, Ledgers, Balance Tally, Credit Inbox, Reports, Attendance. Money is written as ledger figures: `(1,200)` in red for a negative, never a minus sign on screen, `₨` only on grand totals. Sheets keep their grid on a phone (name column stays in view while you scroll across). Sentence case everywhere, no coloured gradients, no hex colours in Manager CSS (a test now guards this).
+- **Unchanged:** every figure, rule and permission; payslip, incentive statement, petty voucher and report printouts (a test compares their print CSS to a saved copy and fails if it changes).
+- **Still rough:** Salary on a phone shows only the first money columns without scrolling; the Attendance tab "Today (2)" wraps to two lines at 390 px; on a desktop the module's page tabs can wrap to two rows; several modules still share the same icon; the tablet icon rail is not built; the staff-code chip and Designation column are hidden on phone sheets; dialogs and printed figures use a minus sign while the page uses brackets.
+- **Tests:** `manager-dashboard`, `manager-print-frozen` and `manager-css-tokens` added; format, tables, incentive, pages, petty, ledgers and inbox tests updated. 4,465 passing.
+
 ## 3 Dec — Dispensary Register foundation (branch `redesign/dispensary-register`)
 - **New look for every module at once:** paper-coloured page, white ruled cards, Caladea serif titles with a double rule under the page title, solid ink status strip and sidebar, ledger-style tables (hairline rows, no zebra), one teal for action. Colours were re-checked for contrast; the first teal was darkened because it failed on the page colour.
 - **Light / Dark / System** switch in the menu footer. A device setting, kept across sign-out, applied before first paint so there is no flash. The browser colour and the installed app colour follow the header.

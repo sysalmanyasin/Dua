@@ -39,6 +39,12 @@ The page header (`hero()`) is a serif title with a **double rule** under it, as 
 
 Show `(1,200)` in `--danger`, not `-1,200`, on screen. Printed and customer-facing paper (Invoice Desk paper, the Emergency Billing 80 mm slip, exports) is not changed by the redesign.
 
+Helpers (all in `js/shared/format.js` unless noted):
+
+- `ledgerMoney(value, { symbol, decimals })` returns the figure as text: whole rupees by default, paisa only with `decimals: true`, brackets for a negative, `₨` only with `symbol: true`.
+- `moneyClass(value, { decimals })` returns `neg` when the figure shows as negative (after rounding, so `-0.4` shows `0` and is not red) and an empty string otherwise.
+- Manager screens use the short forms in `js/modules/manager/ui/parts.js`: `m(v)` (figure text), `mc(v)` (figure text, paisa shown only when present) and `setFigure(node, v)` (sets the text and the `neg` class together).
+
 ## Theme
 
 Light, Dark or System, chosen in the menu footer. A device setting, stored in `localStorage` as `dua.theme` and kept across sign-out. `js/theme-boot.js` applies it in `<head>` before first paint; `js/shared/theme.js` changes it. System follows `prefers-color-scheme`.
