@@ -1,6 +1,9 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## Candela Live, slice 1 (branch `module/candela-live`, not merged)
+- New Edge Function `candela-agent` (no migration, no screens): the shop server pushes the same export the Dropbox feed uses straight to the same database call (`inventory_apply_sync_body`), gzipped, with a hash probe so an unchanged file is never uploaded. Authenticated by the secret `CANDELA_AGENT_KEY`; `verify_jwt = false` in `config.toml`; added to the CI type-check loop. Handler tests: `tests/unit/candela-agent.test.js`, including a check that its `buildPayload` equals the Dropbox function's while both exist. Brief: `docs/modules/candela-live.md` (owner approval: given in chat, "go"). Not deployed.
+
 ## 4 Dec — Owner can edit ledger and staff credit entries (branch `owner-edit-entries`; migration `0114`, applied live 4 Dec)
 - **Edit** button for the owner on Expenses, Jazz Cash, Misc Sections and Staff Credit. Old and new values are kept in the activity log (MGR-30).
 - **Apply `0114` before deploying the web files**, or Save fails.
