@@ -10,10 +10,10 @@
 - Migration files: 156
 - Database test files: 145
 - Registered modules: 15
-- Edge Functions: 10
+- Edge Functions: 9
 <!-- /repo-facts -->
 
-The block above is checked by `tests/unit/docs-consistency.test.js`. Update it when you add a migration, a database test file, a module or a function. The test runs in the Evidence table were measured at `e254a95`, when the repository had 143 migrations and 132 database test files; it now has 146 and 136, and the suite was not re-run for this update. "Edge Functions: 10" counts folders in the repository; 8 are deployed (`notify-ntfy` is retired and not deployed, see KI-9). `candela-agent` is new on branch `module/candela-live` (Candela Live, slice 1) and is not deployed until the owner approves.
+The block above is checked by `tests/unit/docs-consistency.test.js`. Update it when you add a migration, a database test file, a module or a function. The test runs in the Evidence table were measured at `e254a95`, when the repository had 143 migrations and 132 database test files; it now has 146 and 136, and the suite was not re-run for this update. "Edge Functions: 9" counts folders in the repository; 8 are deployed (`notify-ntfy` is retired and not deployed, see KI-9).
 
 ## What the words mean
 
