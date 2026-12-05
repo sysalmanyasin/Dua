@@ -522,7 +522,7 @@ details.year > summary .m-name {
   }
 }
 
-/* ── Cover (home) ── */
+/* ── Cover tiles and the Dashboard: each figure is a ruled ledger tile; colour appears only where it means something ── */
 .kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -536,7 +536,7 @@ details.year > summary .m-name {
   padding: var(--space-4);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-2);
   box-shadow: var(--shadow);
   color: var(--text);
   text-decoration: none;
@@ -546,31 +546,30 @@ a.kpi:hover {
   border-color: var(--primary);
 }
 .kpi.skel {
-  background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2));
+  background: var(--surface-2);
 }
 .kl {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: var(--fs-1);
+  font-weight: 600;
   color: var(--text-muted);
 }
 .kv {
   font-family: var(--mono);
-  font-size: 1.55rem;
-  letter-spacing: -0.02em;
+  font-size: var(--fs-5);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
 .ks {
-  font-size: 0.8rem;
+  font-size: var(--fs-1);
   color: var(--text-muted);
 }
 .kchip {
   justify-self: start;
-  font-size: 0.75rem;
+  font-size: var(--fs-1);
   font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 99px;
-  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
 }
 .kchip.pos {
   color: var(--ok);
@@ -611,13 +610,12 @@ a.kpi:hover {
   padding: var(--space-3);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-2);
   color: var(--text);
   text-decoration: none;
 }
 .tile:hover {
   border-color: var(--primary);
-  box-shadow: var(--shadow);
 }
 .tile-ic {
   grid-row: span 2;
@@ -628,7 +626,7 @@ a.kpi:hover {
   font-weight: 600;
 }
 .tile-d {
-  font-size: 0.78rem;
+  font-size: var(--fs-1);
   color: var(--text-muted);
 }
 .center {
@@ -636,6 +634,44 @@ a.kpi:hover {
 }
 
 /* ── Dashboard ── */
+/* The all-time total is the one bold thing on the page: a flat register total with a double rule, in the serif and mono faces. */
+.sl-lifetime {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-bottom: 4px double var(--control-border);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--text);
+}
+.sl-lifetime-label {
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.sl-lifetime-amount {
+  font-family: var(--mono);
+  font-size: var(--fs-7);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.sl-lifetime-foot {
+  font-size: var(--fs-1);
+  color: var(--text-muted);
+}
+@media (max-width: 440px) {
+  .sl-lifetime {
+    padding: var(--space-4);
+  }
+  .sl-lifetime-amount {
+    font-size: var(--fs-6);
+  }
+}
 .dgrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -644,7 +680,7 @@ a.kpi:hover {
 }
 .dgrid2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: var(--space-4);
 }
 .dk {
@@ -654,11 +690,11 @@ a.kpi:hover {
   padding: var(--space-3) var(--space-4);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-2);
   box-shadow: var(--shadow);
 }
 .dk .kv {
-  font-size: 1.3rem;
+  font-size: var(--fs-4);
 }
 .chead {
   display: flex;
@@ -681,21 +717,22 @@ a.kpi:hover {
   position: relative;
   height: 260px;
 }
+/* The range switch is a row of small ruled buttons; the pressed one is solid teal. */
 .seg {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
   align-items: center;
 }
 .seg-b {
-  min-height: 32px;
-  padding: 0 10px;
-  border-radius: 99px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--r-1);
+  border: 1px solid var(--control-border);
+  background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-1);
   cursor: pointer;
 }
 .seg-b[aria-pressed='true'] {
@@ -708,16 +745,19 @@ a.kpi:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8rem;
+  min-height: 36px;
+  margin-left: var(--space-2);
+  font-size: var(--fs-1);
   color: var(--text-muted);
 }
 .seg-c input {
   width: auto;
   min-height: auto;
 }
+/* A note on the page: a ruled card with a rule down the left edge. Teal says "for your information", green good news, amber needs attention. */
 .insights {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
@@ -725,40 +765,44 @@ a.kpi:hover {
   display: grid;
   gap: 4px;
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-2);
   border: 1px solid var(--border);
   border-left: 4px solid var(--primary);
   background: var(--surface);
-  font-size: 0.88rem;
+  font-size: var(--fs-2);
+}
+.insight.good {
+  border-left-color: var(--ok);
 }
 .insight.warn {
-  border-left-color: var(--amber);
+  border-left-color: var(--attention);
 }
 .insight strong {
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
+  color: var(--text);
 }
+/* Race the forecast: a flat track, the figure so far filled in teal, and two marks: the target (amber) and the pace (green or red). */
 .race {
   position: relative;
-  height: 22px;
-  border-radius: 99px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
   background: var(--surface-2);
-  margin: var(--space-3) 0 var(--space-2);
+  margin: var(--space-4) 0 var(--space-3);
 }
 .race-fill {
   height: 100%;
-  border-radius: 99px;
-  background: linear-gradient(90deg, #123d25, var(--primary));
+  border-radius: 2px;
+  background: var(--primary);
 }
 .race-mark {
   position: absolute;
-  top: -5px;
+  top: -6px;
   width: 3px;
-  height: 32px;
+  height: 24px;
   background: var(--text);
-  border-radius: 2px;
+  border-radius: 1px;
 }
 .race-mark.pace.ok {
   background: var(--ok);
@@ -767,7 +811,7 @@ a.kpi:hover {
   background: var(--danger);
 }
 .race-mark.target {
-  background: var(--amber);
+  background: var(--attention);
 }
 .dow {
   display: grid;
@@ -775,24 +819,24 @@ a.kpi:hover {
   gap: var(--space-2);
   align-items: center;
   padding: 3px 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-2);
 }
 .dow b {
   font-family: var(--mono);
+  font-weight: 500;
   text-align: right;
-  font-size: 0.8rem;
+  font-size: var(--fs-1);
 }
 .dow-bar {
   height: 10px;
   background: var(--surface-2);
-  border-radius: 99px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .dow-bar i {
   display: block;
   height: 100%;
   background: var(--primary);
-  border-radius: 99px;
 }
 .heat-wrap {
   overflow-x: auto;
@@ -809,8 +853,9 @@ a.kpi:hover {
   display: block;
   width: 13px;
   height: 13px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 .hm.l1 {
   background: color-mix(in srgb, var(--primary) 25%, var(--surface-2));
@@ -834,7 +879,6 @@ a.kpi:hover {
 .heat-key .hm {
   display: inline-block;
 }
-
 /* ── Reports and Sale Book (screen and landscape A4) ── */
 .rp-controls {
   display: flex;
@@ -993,4 +1037,21 @@ a.kpi:hover {
 .date-row .icon-btn {
   flex: 0 0 44px;
   height: 44px;
+}
+/* On a phone the headline tiles sit two to a row instead of eleven in a column. */
+@media (max-width: 600px) {
+  .dgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .dk {
+    padding: var(--space-3);
+  }
+  .dk .kv {
+    font-size: var(--fs-3);
+    overflow-wrap: anywhere;
+  }
+  .dk .kl {
+    line-height: 1.25;
+  }
 }
