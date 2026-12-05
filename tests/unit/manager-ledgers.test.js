@@ -269,6 +269,20 @@ describe('ledger panel (Expenses)', () => {
     expect(document.querySelector('dialog')).toBeNull();
   });
 
+  it('keeps the balance and the Edit and Reverse buttons in their own columns, so they never overlap', async () => {
+    document.body.innerHTML = '<div id="page"></div>';
+    el = document.getElementById('page');
+    const { mount } = await import('../../js/modules/manager/ui/expenses.js');
+    await mount(el, { ctx: { role: 'admin', permissions: ['mgmt.ledgers'] } });
+    await tick();
+    const row = el.querySelector('[data-act="edit"][data-id="e2"]').closest('.mg-entry');
+    const bottom = row.querySelector('.mg-entry-bottom');
+    expect(bottom.querySelector(':scope > .mg-bal-line').textContent).toContain('Balance');
+    const actions = bottom.querySelector(':scope > .mg-actions');
+    expect([...actions.querySelectorAll('button')].map((b) => b.dataset.act)).toEqual(['edit', 'reverse']);
+    expect(bottom.querySelector(':scope > .mg-bal-line .btn')).toBeNull();
+  });
+
   it('words the balance, lists newest first with running balances, and marks entries filed from Closing', async () => {
     await openExpenses();
     expect(el.querySelector('[data-balance]').textContent).toContain('Head Office owes you');
