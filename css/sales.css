@@ -15,7 +15,7 @@
   background: var(--navy-900);
   border: 0;
   position: sticky;
-  top: 0;
+  top: var(--stick-top, 0); /* under the sticky header and page tabs (published by the shell) */
   z-index: 3;
 }
 .total-card > div {
@@ -209,7 +209,7 @@ details > summary::-webkit-details-marker {
   gap: var(--space-5);
   flex-wrap: wrap;
   position: sticky;
-  top: 0;
+  top: var(--stick-top, 0);
   z-index: 3;
 }
 .sticky-sum > div {

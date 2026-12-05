@@ -52,6 +52,7 @@ const PRECACHE = [
   "js/core/screens.js",
   "js/core/shell.js",
   "js/core/statusbar.js",
+  "js/core/stickTop.js",
   "js/core/supabase.js",
   "js/core/trackingBanner.js",
   "js/enrol/links.js",
