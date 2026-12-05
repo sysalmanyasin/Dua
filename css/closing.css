@@ -53,6 +53,14 @@
 /* Closing's own hero and buttons: teal, not the shell's blue, so every control in the module is one colour family */
 .cls .hero {
   background: linear-gradient(135deg, #0e241f, #0b7d6a);
+  color: #fff;
+  padding: 26px 28px;
+  border: 0;
+  border-radius: var(--radius-lg);
+}
+.cls .hlabel,
+.cls .hsub {
+  color: inherit;
 }
 .cls .hlabel {
   opacity: 0.92; /* was 0.75: 3.6:1 */

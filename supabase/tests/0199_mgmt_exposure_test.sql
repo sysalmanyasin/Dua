@@ -20,6 +20,8 @@ do $t$ declare bad text; n int;
     'mgmt_inbox_lines','mgmt_inbox_count','mgmt_inbox_file','mgmt_inbox_dismiss','mgmt_inbox_reopen',
     -- 0109: a person's own closed payslips; takes no person, needs payroll.view_own (granted per person), see 0109_mgmt_my_payslips_test
     'mgmt_my_payslips',
+    -- 0114: the owner edits a saved entry (owner role only), see 0114_mgmt_owner_edit_test
+    'mgmt_ledger_edit','mgmt_credit_edit',
     -- 0110: geo-fenced attendance; own record via attendance.check_in, owner views/settings via attendance.view_all / attendance.manage,
     -- see 0110_mgmt_attendance_test. The distance helper is internal and NOT listed (clients cannot call it).
     'mgmt_attendance_check_in','mgmt_attendance_today','mgmt_attendance_list','mgmt_attendance_setup',

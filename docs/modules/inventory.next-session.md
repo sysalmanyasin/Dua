@@ -137,7 +137,7 @@ Top-level keys: `products`, `paymentSummaryLast4Days`, `creditByCustomerLast4Day
 | STR report | `code → supplier, conversion_factor` map | `inventory_search` / a small lookup (module `str`, later) |
 | Closing audit card | 31 fixed codes' current stock | `inventory_balances` (Closing Session E) |
 | Daily briefing, notifications | totals and buckets | `inventory_cover_summary()` inside the database (D1), no egress |
-| Android widgets, AI tools | small limited lookups | later; same interfaces |
+| Android widgets | small limited lookups | later; same interfaces |
 
 ### 6.5 Rules of thumb for this module
 No `select *` on inventory tables from the app; every list call has a limit (200 rows per delta page, 50 per search page, 200 codes per balance lookup, enforced inside SQL); only `js/modules/inventory/data/` talks to inventory tables; no `setInterval` in inventory code. Text ≥ 0.8 rem, targets ≥ 44 px, `₨ 12,345` via `shared/format.js`, no `innerHTML`.

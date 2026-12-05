@@ -834,8 +834,7 @@ describe('full screen', () => {
     key(sku, 'Enter');
     type(el.querySelector('#eb-cash'), '100');
     el.querySelector('#eb-save').click();
-    await tick();
-    expect(el.querySelector('#eb-dialog [data-f="pin"]')).not.toBeNull();
+    await until(() => el.querySelector('#eb-dialog [data-f="pin"]')); // wait for the PIN box, not a fixed number of ticks
     esc();
     expect(el.querySelector('#eb-dialog [data-f="pin"]')).toBeNull();
     expect(root.classList.contains('eb-full')).toBe(true);

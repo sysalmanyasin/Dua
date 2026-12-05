@@ -1,9 +1,9 @@
-# Setup guide: provisioning a fresh staging project
+# Setup guide: provisioning a fresh project
 
-> **Not the current live-project status.** This is a bootstrap procedure for creating a separate staging environment. The existing DuaPharmaPlus project is already live and has migrations, Edge Functions, backup jobs and owner configuration applied. For current live operations, use `docs/RUNBOOK.md` and `docs/PROJECT_STATUS.md`. Do not follow this guide against the live project as if it were empty.
+> **Not the current live-project status.** This is a bootstrap procedure for creating a fresh, empty Supabase project (for example for a disaster-recovery restore). The existing DuaPharmaPlus project is already live and has migrations, Edge Functions, backup jobs and owner configuration applied. For current live operations, use `docs/RUNBOOK.md` and `docs/PROJECT_STATUS.md`. Do not follow this guide against the live project as if it were empty.
 
-## 1. Create the Supabase staging project
-New project, Free plan, name `dua-staging`, region closest to Pakistan. Save the database password in your password manager, not in Git.
+## 1. Create the Supabase project
+New project, Free plan, region closest to Pakistan. Save the database password in your password manager, not in Git.
 
 ## 2. Dashboard settings (Authentication)
 - Sign-ups: **disabled** (Providers → Email → turn off "Allow new users to sign up").
@@ -11,7 +11,7 @@ New project, Free plan, name `dua-staging`, region closest to Pakistan. Save the
 - Password minimum length: **6**.
 - Multi-factor: **TOTP enabled** (enroll and verify).
 - JWT expiry 3600 s; refresh-token rotation on.
-- Site URL: your GitHub Pages address for staging.
+- Site URL: your GitHub Pages address.
 
 ## 3. Apply the database
 Apply **every** file in `supabase/migrations/` in number order (136 files today, `0001` to `1403`), either with the Supabase CLI against the new project or by pasting each file into the SQL editor. Some migrations need extensions and Vault entries that must exist first (`pg_cron`, `pg_net`, and the Vault secrets listed in `docs/RUNBOOK.md` section 3), and a few create scheduled jobs. Apply them to a new, empty project only; never re-apply a migration to a project that already has it. Afterwards check RLS on every table, no `anon` grants and that the new functions work (`docs/RUNBOOK.md` section 4, step 4).
@@ -36,10 +36,10 @@ Deploy all nine functions: `staff-login`, `admin-users`, `sync-inventory-from-dr
 3. This works once; after that it refuses.
 
 ## 7. Point the app at it
-Edit `js/core/config.js`: put the project URL and the **publishable** (anon) key under `staging`. Commit. Never put the service-role or secret key here; CI blocks it.
+Edit `js/core/config.js`: put the project URL and the **publishable** (anon) key in `js/core/config.js`. Commit. Never put the service-role or secret key here; CI blocks it.
 
 ## 8. Host
-Repo → Settings → Pages → deploy from `main`. For a separate staging site use a second repo or branch whose path contains "staging" (the app picks the staging config from the path or localhost).
+Repo → Settings → Pages → deploy from `main`.
 
 ## 9. First checks (acceptance for Phase 2)
 1. Owner signs in with email + password → is forced to set up the authenticator → then sees Home and Users & Access.

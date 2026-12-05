@@ -147,7 +147,6 @@ Kill switch at any time: the `modules_disabled` setting. Database rollback is fi
 | Sync or conflict bug loses or overwrites data | high | server never overwrites a stale base; conflicts stored; outbox kept until confirmed; parity tests between a JS model and the SQL; two-device manual test |
 | A policy mistake exposes another person's document | high | one decision function; every table tested directly with every role; policy review in Phase 11; no admin override |
 | Private data left on a shared phone | high | sign-out hook; opt-in offline for shared documents |
-| One Supabase project is both testing and live (OD-5) | high | test locally first; apply by hand only after the gate; compare function hashes afterwards (D-47) |
 | Custom grid weak on phones or for accessibility | medium | real-device checks every phase; ARIA grid; fallback grid |
 | Formula edge cases | medium | fixtures, fuzz, small function set, errors as values |
 | Free-plan limits (database size, Storage egress, Realtime connections) | medium | hard limits in section 2; snapshot retention and operation pruning; check quotas before Phases 9 and 10 (OD-7) |
@@ -231,7 +230,7 @@ Undo and Redo buttons in the toolbar, whose hover text names the step ("Undo a c
 Undo while text is being typed saves or refuses that text first. If the step cannot start (a change is still waiting to be sent),
 it stays on the stack.
 
-## Undo and redo, part 2: rows, columns and sheets (migration 1114, written and tested; NOT yet applied to the live database)
+## Undo and redo, part 2: rows, columns and sheets (migration 1114, applied to the live database on 4 Dec 2026)
 
 Database (`supabase/migrations/1114_workspace_undo_structure.sql`, tests `supabase/tests/1114_workspace_undo_structure_test.sql`, 52 checks,
 plus two cases in the parity fixture that the real database and the JS model both answer the same):

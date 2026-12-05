@@ -15,8 +15,6 @@ The live registry contains the staff-login PIN migration `0014_staff_logins_pin4
 
 - Review staff PIN lifecycle, lockout, disable and recovery procedures as a single operational workflow.
 - Review the 219 authenticated-callable SECURITY DEFINER RPC findings against the actual permission checks and intended callers.
-- Review leaked-password protection compatibility with the username/PIN model.
-- Plan production/staging separation and repeat access tests against the eventual production project.
 
 ## Verification boundary
 

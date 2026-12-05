@@ -19,6 +19,7 @@ const api = {
   ledgerView: vi.fn(),
   ledgerAdd: vi.fn(),
   ledgerReverse: vi.fn(),
+  ledgerEdit: vi.fn(),
   sectionCreate: vi.fn(),
   categoryAdd: vi.fn(),
   categoryRetire: vi.fn(),
@@ -249,6 +250,25 @@ async function openExpenses() {
 }
 
 describe('ledger panel (Expenses)', () => {
+  it('shows Edit to the owner only, and saves the corrected entry', async () => {
+    await openExpenses();
+    expect(el.querySelector('[data-act="edit"]')).toBeNull();
+    document.body.innerHTML = '<div id="page"></div>';
+    el = document.getElementById('page');
+    api.ledgerEdit.mockResolvedValue({ data: { id: 'e2' }, error: null });
+    const { mount } = await import('../../js/modules/manager/ui/expenses.js');
+    await mount(el, { ctx: { role: 'admin', permissions: ['mgmt.ledgers'] } });
+    await tick();
+    el.querySelector('[data-act="edit"][data-id="e2"]').click();
+    const dlg = document.querySelector('dialog');
+    expect(dlg.querySelector('#e-amount').value).toBe('50');
+    dlg.querySelector('#e-amount').value = '75';
+    dlg.querySelector('[data-ok]').click();
+    await tick();
+    expect(api.ledgerEdit.mock.calls[0].slice(0, 6)).toEqual(['e2', 'c-bill', '2026-11-07', null, 'Tea', 75]);
+    expect(document.querySelector('dialog')).toBeNull();
+  });
+
   it('words the balance, lists newest first with running balances, and marks entries filed from Closing', async () => {
     await openExpenses();
     expect(el.querySelector('[data-balance]').textContent).toContain('Head Office owes you');

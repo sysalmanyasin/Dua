@@ -1,6 +1,6 @@
 import { html as markup, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { money, monthLabel, shortDate, todayPkt } from '../../../shared/format.js';
+import { ledgerMoney, money, moneyClass, monthLabel, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { fromPaisa, monthStart, toPaisa } from '../domain/credit.js';
 import { RANGE_PRESETS, groupByCategory, presetRange } from '../domain/ledger.js';
@@ -15,7 +15,7 @@ const safe = async (request) => {
     return null;
   }
 };
-const signedMoney = (value) => `${Number(value) < 0 ? '−' : ''}₨${moneyValue(Math.abs(Number(value) || 0))}`;
+const figure = (value, options) => ledgerMoney(value, options);
 
 export async function mount(el, { ctx }) {
   const permissions = new Set(ctx.permissions);
@@ -87,18 +87,18 @@ export async function mount(el, { ctx }) {
       <h2>${label}</h2>
       ${note ? markup`<small>${note}</small>` : ''}
     </div>`;
-  const detailRow = (label, value, extra = '') => markup`
+  const detailRow = (label, value, extra = '', valueClass = '') => markup`
     <div class="md-detail-row">
       <span>${label}${extra ? markup`<small>${extra}</small>` : ''}</span>
-      <strong>${value}</strong>
+      <strong class="${valueClass}">${value}</strong>
     </div>`;
-  const ledgerCard = ({ title, value, rows, href, tone, empty = 'No activity yet' }) => markup`
+  const ledgerCard = ({ title, value, raw, rows, href, tone, empty = 'No activity yet' }) => markup`
     <section class="md-ledger-card md-${tone}">
       <header class="md-ledger-head">
-        <div><span class="md-ledger-mark"></span><h3>${title}</h3></div>
-        <a href="${href}">OPEN ↗</a>
+        <h3>${title}</h3>
+        <a href="${href}">Open</a>
       </header>
-      <div class="md-ledger-total">${value}</div>
+      <div class="md-ledger-total ${moneyClass(raw)}">${value}</div>
       <div class="md-ledger-rows">${rows.length ? rows : markup`<p class="md-empty">${empty}</p>`}</div>
     </section>`;
 
@@ -114,7 +114,7 @@ export async function mount(el, { ctx }) {
       const range = presetRange(kind, state.month, today);
       return Boolean(range) && range.from === ex.from && range.to === ex.to;
     };
-    const tone = (value) => (Number(value) < 0 ? 'md-neg' : 'md-pos');
+    const tone = (value) => (Number(value) < 0 ? 'neg' : '');
 
     const entryRow = (entry) => {
       const struck = Boolean(entry.reverses_id || entry.reversed_by);
@@ -122,7 +122,7 @@ export async function mount(el, { ctx }) {
       return markup`
         <div class="md-entry ${struck ? 'is-struck' : ''}">
           <span>${shortDate(entry.entry_date)}${entry.shift ? ` · ${entry.shift}` : ''}${entry.description ? markup`<small>${entry.description}</small>` : ''}</span>
-          <b class="${tone(amount)}">${signedMoney(amount)}</b>
+          <b class="${tone(amount)}">${figure(amount)}</b>
         </div>`;
     };
     const categoryRow = (group) => {
@@ -133,7 +133,7 @@ export async function mount(el, { ctx }) {
           <button type="button" class="md-cat-head" data-exp-cat="${group.category_id}" aria-expanded="${open}">
             <span class="md-chev" aria-hidden="true">${open ? '▾' : '▸'}</span>
             <span class="md-cat-name">${group.name} <small>(${group.count})</small></span>
-            <strong class="${tone(group.net)}">${signedMoney(group.net)}</strong>
+            <strong class="${tone(group.net)}">${figure(group.net)}</strong>
           </button>
           ${open ? markup`<div class="md-entries">${entries.map(entryRow)}</div>` : ''}
         </div>`;
@@ -148,10 +148,10 @@ export async function mount(el, { ctx }) {
     return markup`
       <section class="md-ledger-card md-expense">
         <header class="md-ledger-head">
-          <div><span class="md-ledger-mark"></span><h3>Patty / Expenses (${filtered ? 'date range' : 'all-time'})</h3></div>
-          <a href="#/manager/expenses">OPEN ↗</a>
+          <h3>Patty / Expenses (${filtered ? 'date range' : 'all-time'})</h3>
+          <a href="#/manager/expenses">Open</a>
         </header>
-        <div class="md-ledger-total">${signedMoney(net)}</div>
+        <div class="md-ledger-total ${moneyClass(net)}">${figure(net)}</div>
         <div class="md-exp-filter">
           <div class="md-exp-dates">
             <input type="date" data-exp-from value="${ex.from}" max="${today}" aria-label="From date" />
@@ -163,7 +163,7 @@ export async function mount(el, { ctx }) {
               ([kind, label]) =>
                 markup`<button type="button" class="md-chip ${presetOn(kind) ? 'is-on' : ''}" data-exp-preset="${kind}">${label}</button>`,
             )}
-            <button type="button" class="md-chip md-chip-reset" data-exp-reset ${filtered ? '' : 'disabled'}>↺ Reset</button>
+            <button type="button" class="md-chip md-chip-reset" data-exp-reset ${filtered ? '' : 'disabled'}>Reset</button>
           </div>
         </div>
         <div class="md-ledger-rows md-cats ${ex.busy ? 'md-busy' : ''}">${body}</div>
@@ -178,7 +178,7 @@ export async function mount(el, { ctx }) {
       </label>
       <button class="btn btn-ghost" data-print>Print</button>`;
     const heading = hero({
-      label: 'MANAGER WORKSPACE',
+      label: 'Manager workspace',
       title: 'Manager Dashboard',
       sub: 'Staff Credit · Jazz Cash · Patty/Expenses · Other ledgers · Working Summary',
       actions,
@@ -191,7 +191,7 @@ export async function mount(el, { ctx }) {
     const ledgers = Array.isArray(data.ledgers) ? data.ledgers : [];
     const staffRows = creditRows
       .filter((person) => Number(person.net) !== 0)
-      .map((person) => detailRow(person.full_name, signedMoney(person.net)));
+      .map((person) => detailRow(person.full_name, figure(person.net), '', moneyClass(person.net)));
     const staffTotal = total(creditRows, 'net');
     const jazz = ledgers.find((ledger) => ledger.code === 'jazzcash');
     const expense = ledgers.find((ledger) => ledger.code === 'expense');
@@ -201,11 +201,14 @@ export async function mount(el, { ctx }) {
     const miscTotal = miscLedgers.reduce((sum, ledger) => sum + (Number(ledger.balance) || 0), 0);
     const grandTotal = staffTotal + jazzBalance + expenseBalance + miscTotal;
 
-    const jazzRows = jazz ? [detailRow(jazz.name, signedMoney(jazzBalance), `${Number(jazz.entry_count) || 0} entries`)] : [];
+    const jazzRows = jazz
+      ? [detailRow(jazz.name, figure(jazzBalance), `${Number(jazz.entry_count) || 0} entries`, moneyClass(jazzBalance))]
+      : [];
     const miscCards = miscLedgers.map((ledger) =>
       ledgerCard({
         title: ledger.name,
-        value: signedMoney(ledger.balance),
+        value: figure(ledger.balance),
+        raw: ledger.balance,
         rows: [detailRow('Entries', Number(ledger.entry_count) || 0)],
         href: '#/manager/misc',
         tone: 'misc',
@@ -217,7 +220,8 @@ export async function mount(el, { ctx }) {
         can.credit
           ? ledgerCard({
               title: `Staff Credit — ${monthLabel(state.month)}`,
-              value: signedMoney(staffTotal),
+              value: figure(staffTotal),
+              raw: staffTotal,
               rows: staffRows,
               href: '#/manager/credit',
               tone: 'staff',
@@ -228,7 +232,8 @@ export async function mount(el, { ctx }) {
         can.ledgers && jazz
           ? ledgerCard({
               title: 'Jazz Cash (all-time)',
-              value: signedMoney(jazzBalance),
+              value: figure(jazzBalance),
+              raw: jazzBalance,
               rows: jazzRows,
               href: '#/manager/jazzcash',
               tone: 'jazz',
@@ -257,14 +262,14 @@ export async function mount(el, { ctx }) {
       el,
       markup`${heading}
         <div class="md-toolbar">
-          <span class="md-eyebrow">CREDIT DETAILS</span>
+          <span class="md-eyebrow">Credit details</span>
           <span class="md-month-label">${monthLabel(state.month)}</span>
         </div>
         <div class="md-ledger-grid md-ledger-primary">${topCards}</div>
         ${
           can.ledgers && miscCards.length
             ? markup`
-          ${sectionTitle('MISC SECTIONS', 'All-time balances')}
+          ${sectionTitle('Misc sections', 'All-time balances')}
           <div class="md-ledger-grid md-ledger-misc">${miscCards}</div>`
             : ''
         }
@@ -273,17 +278,17 @@ export async function mount(el, { ctx }) {
             ? markup`
           <section class="md-total-band">
             <div>
-              <strong>TOTAL OUTSTANDING CREDITS</strong>
+              <strong>Total outstanding credits</strong>
               <small>Staff (${monthLabel(state.month)}) + Jazz Cash + Patty/Expenses + Misc Sections, all-time</small>
             </div>
-            <b>${signedMoney(grandTotal)}</b>
+            <b class="${moneyClass(grandTotal)}">${figure(grandTotal, { symbol: true })}</b>
           </section>`
             : ''
         }
         ${
           working.length
             ? markup`
-          ${sectionTitle('WORKING SUMMARY')}
+          ${sectionTitle('Working summary')}
           <div class="md-working-grid">
             ${working.map(
               (item) => markup`
@@ -298,14 +303,14 @@ export async function mount(el, { ctx }) {
           can.inbox
             ? markup`
           <a class="md-inbox-link" href="#/manager/inbox">
-            <span>Credit Inbox</span><strong>${Number(data.inbox) || 0} pending</strong><span>Review →</span>
+            <span>Credit Inbox</span><strong class="${Number(data.inbox) > 0 ? 'is-waiting' : ''}">${Number(data.inbox) || 0} pending</strong><span>Review</span>
           </a>`
             : ''
         }
         ${
           quick.length
             ? markup`
-          ${sectionTitle('QUICK ACCESS')}
+          ${sectionTitle('Quick access')}
           <nav class="md-quick-links">${quick.map(([label, href]) => markup`<a href="${href}">${label}</a>`)}</nav>`
             : ''
         }`,

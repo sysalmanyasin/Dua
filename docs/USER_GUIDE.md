@@ -62,7 +62,7 @@ Staff with the basic permission see only the **latest closed day's total** (toda
   - **Stock Ledger:** tabs for Never sold, Dead stock, Excess, Zero stock and Pack issues. Choose the window (30–365 days, default 60), search and sort.
   - **Reorder:** what to buy, by supplier or as a top-sellers list, with the cover days and sales window you choose; units already on the way are counted.
   - **Excess Working:** products with more stock than needed, with a retain list that is shared across devices.
-  - **Health:** the four Home numbers, a chart by class and by supplier, and the best sellers.
+  - **Health:** the four Home numbers, a chart by class and by supplier, and the best sellers. The **Negative stock** button lists only products below zero, largest negative value first.
   - **Sync** (for people with `inventory.sync`): see the last check and the last runs, or press **Sync now**.
   - **Excel, PDF and CSV:** Stock Ledger, Reorder and Excess Working have three buttons at the end of the totals card. The file holds exactly what is on screen after your tab, search and settings. Excel (all rows) has a second sheet, About, with the settings and the data time. PDF opens the print window: choose *Save as PDF*; it prints the first 1,500 rows and says so, so use Excel for the full list. CSV is the plain table.
 

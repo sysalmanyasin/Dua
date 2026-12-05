@@ -9,6 +9,16 @@ export function money(v, { decimals = false } = {}) {
   return n < 0 && Number(s.replace(/[,.]/g, '')) !== 0 ? `−${s}` : s;
 }
 
+// A register amount: whole rupees, a negative in parentheses (no minus sign), anything unreadable as 0.
+// symbol: true puts the rupee sign inside, as (₨1,200). Use moneyClass() to colour the same amounts.
+const asNumber = (v) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? 0 : Number(v));
+export function ledgerMoney(v, { symbol = false } = {}) {
+  const n = Math.round(asNumber(v));
+  const body = `${symbol ? '₨' : ''}${NUM.format(Math.abs(n))}`;
+  return n < 0 ? `(${body})` : body;
+}
+export const moneyClass = (v) => (Math.round(asNumber(v)) < 0 ? 'neg' : '');
+
 // Signed amount with an explicit plus for gains (used for DIFF).
 export function signed(v) {
   if (v === null || v === undefined || Number.isNaN(Number(v))) return '–';

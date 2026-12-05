@@ -1,5 +1,6 @@
 // The only file in this module that talks to Supabase.
 import { db } from '../../../core/supabase.js';
+import { loadLayout, saveLayout } from '../../../shared/navLayoutStore.js';
 
 // Everything the Tools tab shows (null for anyone who is not the owner with the second factor).
 export async function toolsOverview() {
@@ -11,3 +12,7 @@ export async function ackNotification(id) {
   const { error } = await db().rpc('notifications_ack', { p_id: id });
   if (error) throw error;
 }
+
+// The shared menu layout (settings key nav_layout). Saving needs settings.manage and a reason; the store checks the value first.
+export const loadMenuLayout = () => loadLayout(db());
+export const saveMenuLayout = (layout, reason) => saveLayout(db(), layout, reason);

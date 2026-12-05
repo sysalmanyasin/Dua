@@ -385,6 +385,16 @@ describe('Health', () => {
     ).toEqual(['bar', 'bar', 'doughnut']);
   });
 
+  it('the Negative stock button lists only below-zero products, most negative value first', async () => {
+    srv.products.push(prod('NEG1', { qty: -2, price: 10 }), prod('NEG2', { qty: -5, price: 100 }));
+    const el = await open('health');
+    await vi.waitFor(() => expect(el.querySelector('[data-act="negative"]').textContent).toContain('(2)'));
+    click(el, '[data-act="negative"]');
+    expect(names(el)).toEqual(['Item NEG2', 'Item NEG1']);
+    click(el, '[data-flag="all"]');
+    expect(names(el).length).toBeGreaterThan(2);
+  });
+
   it('filters the product list by class and by search', async () => {
     const el = await open('health');
     click(el, '[data-flag="reorder"]');

@@ -25,8 +25,6 @@ describe('migration ranges (docs/MODULES.md §5.1)', () => {
   it('reserves the redesign ranges', () => {
     const has = (from, to) => ranges.some((r) => r.from === from && r.to === to);
     expect(has(700, 749)).toBe(true); // Operations Dashboard
-    expect(has(750, 799)).toBe(true); // Unified Reports
-    expect(has(800, 899)).toBe(true); // AI
     expect(has(1200, 1299)).toBe(true); // Task Master
     expect(has(1300, 1399)).toBe(true); // Notifications & Reminders
   });

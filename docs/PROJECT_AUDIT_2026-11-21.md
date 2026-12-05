@@ -95,7 +95,6 @@ The other 77 repository migration filenames match live registry version/name pai
 | RLS enabled, no policy | 14 | Direct grants to `anon` and `authenticated` were also absent on these 14 tables. Keep this intentional internal-table pattern documented. |
 | Mutable function search_path | 2 | `public.set_updated_at` and `public.activity_log_immutable`; pin explicitly after checking trigger dependencies. |
 | Authenticated can execute SECURITY DEFINER functions | 219 | Not automatically exploitable. Review each function body for permission checks, caller identity checks and intended grant scope. Avoid blanket revocation. |
-| Leaked-password protection | Off | Review whether it can be enabled without breaking the username/PIN staff login model. |
 
 The live catalog query found 279 SECURITY DEFINER functions and no missing configured `search_path`; the advisor's two mutable-search-path warnings are for the non-definer trigger functions above.
 
@@ -120,7 +119,7 @@ The detailed status and remaining acceptance steps are in [MODULE_PROGRESS_REGIS
 - Audit Barcode is implemented and merged; it is not still paused as an unbuilt feature.
 - Inventory's live Edge Function is v24 and migration 0309 is present under a timestamp registry version.
 - Closing 0214 is in the repository and live registry; the outstanding registry issue is the timestamp-versioned later migrations.
-- Invoice Desk is integrated and CI-tested on main, but physical output and broader E2E coverage remain.
+- Invoice Desk is integrated and CI-tested on main, but physical output remains.
 - Emergency Billing Phase 6 automated tests are documented complete; owner/device/printer acceptance and permission grants remain.
 
 ## Work left — ordered
@@ -140,7 +139,7 @@ The detailed status and remaining acceptance steps are in [MODULE_PROGRESS_REGIS
 5. STR and Candela Sales: phone acceptance and hourly feed verification.
 6. Audit: multi-phone/offline/scanner/print/CSV acceptance.
 7. Emergency Billing: grant intended `ebill.*` permissions; complete receipt setup and real 58/80 mm printer tests.
-8. Invoice Desk: end-to-end authorization/save/history tests and real workbook/printer comparison.
+8. Invoice Desk: real workbook/printer comparison.
 
 ### P1/P2: finish Workspace
 1. Build Sheets domain model and parity fixtures.
@@ -150,10 +149,7 @@ The detailed status and remaining acceptance steps are in [MODULE_PROGRESS_REGIS
 5. Add attachments and final integration/acceptance.
 
 ### P2/P3: platform and future scope
-- Separate production and staging Supabase projects.
-- Add Playwright E2E and Sentry monitoring.
 - Complete accessibility and low-end Android performance checks.
-- Define Unified Reports and permission-safe assistant interfaces.
 - Plan Android shell/widgets and Attendance only as separate approved work.
 
 ## Audit limitations

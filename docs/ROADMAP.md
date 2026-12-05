@@ -1,15 +1,14 @@
 # Roadmap — remaining work
 
-**Status snapshot:** 29 November 2026. Item text below is from 22 Nov unless marked; where it contradicted the code or the live project it was corrected on 29 Nov. This file lists unfinished work only. Current verified state: `docs/PROJECT_STATUS.md`; defects and gaps: `docs/KNOWN_ISSUES.md`. **Corrections applied 29 Nov:** `main` has 146 migration files and the live registry has the same 146 versions; `0015` and `0017` are on `main`; the CI run numbers quoted on 22 Nov are history. **Done since Audit 0:** KI-1 (migrations `1004`, `1405`, live 28 Nov), KI-2, KI-11 and KI-12 (closed 29 Nov), handler tests for all 9 Edge Function folders, and the live part of KI-9 (the owner deleted the retired functions on 29 Nov). **Still open from Audit 0:** KI-4 (confirm branch protection and CI gating of Pages), KI-7 (run the database suite on PostgreSQL 17), KI-13 (leaked-password protection) and the release-path items below.
+**Status snapshot:** 29 November 2026. Item text below is from 22 Nov unless marked; where it contradicted the code or the live project it was corrected on 29 Nov. This file lists unfinished work only. Current verified state: `docs/PROJECT_STATUS.md`; defects and gaps: `docs/KNOWN_ISSUES.md`. **Corrections applied 29 Nov:** `main` has 146 migration files and the live registry has the same 146 versions; `0015` and `0017` are on `main`; the CI run numbers quoted on 22 Nov are history. **Done since Audit 0:** KI-1 (migrations `1004`, `1405`, live 28 Nov), KI-2, KI-11 and KI-12 (closed 29 Nov), handler tests for all 9 Edge Function folders, and the live part of KI-9 (the owner deleted the retired functions on 29 Nov). **Still open from Audit 0:** KI-4 (confirm branch protection and CI gating of Pages), KI-7 (run the database suite on PostgreSQL 17) and the release-path items below.
 
 ## P0 — Deployment, migration and security confidence
 
 1. **Migration registry numbering:** **Reconciled.** On 29 Nov 2026 the live registry has 146 rows with the same versions as the 146 migration files on `main`, and none uses a timestamp version. `0015_core_trigger_search_path.sql` is on `main` (never reapply it). Do not edit applied migrations or insert duplicate rows. Migration `0214_closing_staff_see_all` is present in both repository and live registry; the old missing-file warning was incorrect.
-2. **Security advisor review:** review the 289 authenticated-callable SECURITY DEFINER functions (security advisor, 29 Nov; it was 220 on 22 Nov) for explicit permission checks and least-privilege grants; migration `0015` fixed the two trigger search-path findings. The advisor still flags leaked-password protection as disabled (KI-13); assess compatibility with staff PIN sign-in before enabling. Do not blanket-revoke RPCs without mapping required clients.
+2. **Security advisor review:** review the 289 authenticated-callable SECURITY DEFINER functions (security advisor, 29 Nov; it was 220 on 22 Nov) for explicit permission checks and least-privilege grants; migration `0015` fixed the two trigger search-path findings. Do not blanket-revoke RPCs without mapping required clients.
 3. **Real backup restore drill:** restore an actual encrypted Drive backup into a separate empty Supabase project. The local 39/39 round-trip and upload checksum do not prove the real restore path, and `backup_log` has no `restore_drill` row (29 Nov).
-4. **Separate production project:** plan a controlled production/staging split, secrets/Vault/cron recreation and data/config validation before broader launch.
-5. **Performance hygiene** (figures from 22 Nov, not re-checked on 29 Nov): prioritize 124 unindexed foreign keys and five RLS initplan warnings; review 23 unused indexes only after representative workload observation. The advisor also reported one duplicate permissive policy on `payment_methods`.
-6. **CI baseline:** the CI and Pages run numbers quoted on 22 Nov are history. Check the exact commit after every merge.
+4. **Performance hygiene** (figures from 22 Nov, not re-checked on 29 Nov): prioritize 124 unindexed foreign keys and five RLS initplan warnings; review 23 unused indexes only after representative workload observation. The advisor also reported one duplicate permissive policy on `payment_methods`.
+5. **CI baseline:** the CI and Pages run numbers quoted on 22 Nov are history. Check the exact commit after every merge.
 
 ## P1 — Owner acceptance and production confidence
 
@@ -20,7 +19,7 @@
 5. **STR:** phone try-outs #1/#2, supplier/pack metadata integration and owner acceptance.
 6. **Candela Sales:** owner phone try-out and confirm hourly history continues to append.
 7. **Audit:** PHONE 1 offline count/reconnect; PHONE 2 two-person/two-round end-to-end; print/PDF and CSV on phone and desktop.
-8. **Invoice Desk:** rerun full repository and database verification; add save/product/history/RLS E2E tests; compare all three rendered invoices to source workbooks; include Safari Book Land logo; Android/Windows browser and physical 80mm printer tests.
+8. **Invoice Desk:** rerun full repository and database verification; compare all three rendered invoices to source workbooks; include Safari Book Land logo; Android/Windows browser and physical 80mm printer tests.
 9. **Home:** real-device acceptance of Home 2.0 and its permission-filtered shortcuts.
 
 On 29 Nov 2026 the owner stated that everything built so far is tested and accepted (`docs/PROJECT_STATUS.md`); the items above are the recorded gaps that the owner waived, not closed ones.
@@ -54,22 +53,18 @@ On 29 Nov 2026 the owner stated that everything built so far is tested and accep
 
 ## P3 — Quality and future modules
 
-- Playwright browser end-to-end suite and Sentry production error monitoring.
+- Sentry production error monitoring.
 - Accessibility audit, low-end Android performance and long-running/offline testing.
 - Broader security review and remaining Supabase advisor findings.
 - Quarterly restore drills after the first successful real Drive restore.
-- Unified Reports after source-module data contracts are stable.
-- Read-only assistant only after deterministic, permission-safe interfaces exist; business calculations remain in trusted code/database.
 - Android attendance (arrival and leaving tracking), push alerts and the home-screen widget are built (migrations `1401`–`1408`; Edge Functions `attendance-enrol`, `attendance-event`, `attendance-health`, `notify-push`, `widget-today`; see `docs/ANDROID_ARCHITECTURE.md`). What remains is real-device acceptance, not a later project.
 
 ## Decisions still requiring the owner
 
-- Whether/when to split staging and production Supabase projects.
 - Whether the Closing Inventory Audit gate should be re-enabled.
 - Emergency Billing: grant the `ebill.*` rights and complete the real-device and printer checklist (`docs/modules/ebill-phase6.md`).
 - Audit Barcode is built; confirm owner acceptance of scanner/offline workflows and complete Foundation OD-6 shared outbox/sign-out hardening.
 - Senior vs Junior permission differences.
 - Whether to port Bar Race, briefing email and other Sales extras.
-- Whether to enable Auth leaked-password protection (KI-13).
 
 Do not mark a roadmap item complete because a design, route or migration file exists. Require integrated code, reproducible tests, live verification where applicable and owner acceptance.

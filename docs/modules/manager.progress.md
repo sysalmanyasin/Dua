@@ -104,7 +104,7 @@ The exact repository files `0105_mgmt_incentive.sql`, `0106_mgmt_petty.sql` and 
 
 **Security advisor, left as is:** `mgmt_save_keys` "RLS enabled, no policy" and the 10 Manager RPCs "callable by signed-in users" are by design (service-only table; each RPC checks its permission inside), exactly like `sales_save_keys` and `sales_save_day`.
 
-**Not Manager's, reported to the owner:** `closing_lock_children()` and `rls_auto_enable()` are executable by `anon` as SECURITY DEFINER; Auth "leaked password protection" is off.
+**Not Manager's, reported to the owner:** `closing_lock_children()` and `rls_auto_enable()` are executable by `anon` as SECURITY DEFINER.
 
 ## PHONE #1: what to try (the migrations are live and the screens are on `main`, merged 13 Nov as PR #4)
 1. Open **Manager → Staff Registry**. Add a person (name, designation). Check the code appears (EMP-001 style).
@@ -145,4 +145,4 @@ Pushed to `main` as `4372f01` (CI and Pages green). The Supabase GitHub integrat
 
 Live checks afterwards: `mgmt_credit_filings` has RLS on; 0 `mgmt_` tables without RLS; 0 Manager functions executable by `anon`; the 5 inbox functions are executable by `authenticated` only; 0 Manager functions without a fixed `search_path`; no write grant or write policy on any `mgmt_` table; 0 filing rows (nothing has been filed). Live now has 19 `mgmt_` tables and 58 `mgmt_` functions. The Supabase security advisor shows nothing new from `0108` beyond the expected permission-gated RPC notices.
 
-Advisor items that pre-date this work and are not Manager: `set_updated_at` and `activity_log_immutable` have no fixed `search_path`; leaked-password protection is switched off in Supabase Auth (a dashboard setting).
+Advisor items that pre-date this work and are not Manager: `set_updated_at` and `activity_log_immutable` have no fixed `search_path`.

@@ -35,6 +35,8 @@ export const creditAdd = (staffId, date, description, amount, key) =>
   db().rpc('mgmt_credit_add', { p_staff_id: staffId, p_date: date, p_description: description, p_amount: amount, p_key: key });
 export const creditReverse = (entryId, reason, key) =>
   db().rpc('mgmt_credit_reverse', { p_entry_id: entryId, p_reason: reason, p_key: key });
+export const creditEdit = (entryId, date, description, amount, key) =>
+  db().rpc('mgmt_credit_edit', { p_entry_id: entryId, p_date: date, p_description: description, p_amount: amount, p_key: key });
 export const creditSetDeduction = (staffId, month, kind, amount, reason, key) =>
   db().rpc('mgmt_credit_set_deduction', {
     p_staff_id: staffId,
@@ -94,6 +96,16 @@ export const ledgerAdd = (ledgerId, categoryId, date, shift, description, amount
   });
 export const ledgerReverse = (entryId, reason, key) =>
   db().rpc('mgmt_ledger_reverse', { p_entry_id: entryId, p_reason: reason, p_key: key });
+export const ledgerEdit = (entryId, categoryId, date, shift, description, amount, key) =>
+  db().rpc('mgmt_ledger_edit', {
+    p_entry_id: entryId,
+    p_category: categoryId,
+    p_date: date,
+    p_shift: shift || null,
+    p_description: description,
+    p_amount: amount,
+    p_key: key,
+  });
 export const sectionCreate = (name, categories, key) =>
   db().rpc('mgmt_ledger_section_create', { p_name: name, p_categories: categories, p_key: key });
 export const categoryAdd = (ledgerId, name, direction, key) =>
