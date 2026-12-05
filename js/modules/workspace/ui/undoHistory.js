@@ -115,6 +115,11 @@ export function createHistory({ sender, getWorkbook, onChange = () => {} }) {
     redo: (run) => step(true, run),
     canUndo: () => stacks.canUndo(),
     canRedo: () => stacks.canRedo(),
+    // Will the next undo (or redo) change rows, columns or sheets? Then the screen reads the latest first, so it checks against what is really there.
+    nextIsStructural(fromRedo = false) {
+      const e = stacks.peek(fromRedo);
+      return !!e && e.steps.some((st) => ['inserted', 'removed', 'sheetDeleted'].includes(st.kind));
+    },
     nextLabel: (fromRedo = false) => stacks.peek(fromRedo)?.label ?? '',
     // Why the history was emptied by the last change that cannot be undone ('' if it was not).
     takeBarrier() {

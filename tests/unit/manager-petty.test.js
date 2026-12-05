@@ -146,6 +146,20 @@ describe('Petty Cash page', () => {
     expect(el.querySelector('[data-mtotal]').textContent).toContain('3,251');
   });
 
+  it('brackets and reddens a voucher whose refunds exceed its lines, and puts the month total in sentence case', async () => {
+    await openPage();
+    type(el.querySelector('[data-a="0:0"]'), '-5000');
+    type(el.querySelector('[data-a="0:1"]'), '-200');
+    const total = el.querySelector('[data-gtotal="0"]');
+    expect(total.textContent).toBe('(5,200)');
+    expect(total.classList.contains('neg')).toBe(true);
+    expect(el.querySelector('[data-gtotal="1"]').classList.contains('neg')).toBe(false);
+    expect(el.querySelector('.mg-voucher-total')).not.toBeNull();
+    expect(el.querySelector('.total-card .label').textContent).toBe('Total petty cash');
+    type(el.querySelector('[data-a="0:0"]'), '450');
+    expect(total.classList.contains('neg')).toBe(false);
+  });
+
   it('saves with a key; sends removals; drops blank lines and an untouched new voucher; retry keeps the key, an edit changes it', async () => {
     await openPage();
     el.querySelector('[data-act="addline"][data-g="1"]').click();

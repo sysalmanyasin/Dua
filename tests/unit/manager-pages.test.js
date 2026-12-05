@@ -250,6 +250,28 @@ describe('Staff Registry page', () => {
     expect(api.creditMonth).toHaveBeenCalledWith('2026-11-01');
     expect(dlg().textContent).toContain('6,500');
   });
+
+  it('the credit tab writes a negative net in brackets and red', async () => {
+    api.creditMonth.mockResolvedValue([month({ net: -1200 })]);
+    await openStaff();
+    el.querySelector('[data-act="open"]').click();
+    await tick();
+    dlg().querySelector('[data-tab="credit"]').click();
+    await tick();
+    const net = dlg().querySelector('.mg-statement strong.neg, .mg-statement .neg');
+    expect(net.textContent).toContain('(1,200)');
+    expect(dlg().textContent).not.toContain('−1,200');
+  });
+
+  it('marks an inactive person with a quiet chip, not a warning', async () => {
+    await openStaff();
+    const box = el.querySelector('[data-act="inactive"]');
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    const off = el.querySelector('.mg-chip-off');
+    expect(off.textContent).toBe('Inactive');
+    expect(el.querySelector('.chip-warn')).toBeNull(); // inactive is a state, not a warning
+  });
 });
 
 // ───────────────────────── Staff Credit ─────────────────────────
