@@ -57,3 +57,16 @@ describe('Sales CSS uses tokens only', () => {
     run(`${file} has no colour literals`, () => expect(css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([]));
   }
 });
+
+// The shared widgets at the top of css/sales.css (total card, chip, table, accordions, dialog, toast) are used by several modules and are already converted.
+describe('Sales shared widgets are on tokens', () => {
+  const head = readFileSync('css/sales.css', 'utf8').split('#print-root {')[0];
+  it('has no all-caps labels, gradients or colour literals', () => {
+    expect(head).not.toMatch(/text-transform:\s*uppercase/);
+    expect(head).not.toMatch(/linear-gradient|radial-gradient/);
+    expect(head.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([]);
+  });
+  it('pins the running total under the page tabs', () => {
+    expect(head).toMatch(/\.card\.total-card\s*\{[^}]*top:\s*var\(--stick-top, 0\)/);
+  });
+});
