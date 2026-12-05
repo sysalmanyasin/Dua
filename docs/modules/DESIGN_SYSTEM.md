@@ -43,7 +43,7 @@ Helpers (all in `js/shared/format.js` unless noted):
 
 - `ledgerMoney(value, { symbol, decimals })` returns the figure as text: whole rupees by default, paisa only with `decimals: true`, brackets for a negative, `₨` only with `symbol: true`.
 - `moneyClass(value, { decimals })` returns `neg` when the figure shows as negative (after rounding, so `-0.4` shows `0` and is not red) and an empty string otherwise.
-- Manager screens use the short forms in `js/modules/manager/ui/parts.js`: `m(v)` (figure text), `mc(v)` (figure text, paisa shown only when present) and `setFigure(node, v)` (sets the text and the `neg` class together).
+- Manager screens use the short forms in `js/modules/manager/ui/parts.js`, which show paisa only when the amount has them: `m(v)` is the figure text, `mc(v)` is its class (`neg` or empty), and `setFigure(node, v)` sets the text and the `neg` class together.
 
 ## Theme
 
