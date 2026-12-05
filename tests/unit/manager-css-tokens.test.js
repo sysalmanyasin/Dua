@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 // The Manager stylesheets use the shared design tokens only: no colour literals, no tracked all-caps labels, no gradients.
 // Printed output is exempt (paper is frozen). ALLOWED lists the files not converted yet; each Manager task removes its file.
 const FILES = ['css/manager.css', 'css/manager-dashboard.css'];
-const ALLOWED = ['css/manager.css'];
+const ALLOWED = [];
 
 // Drops every @media print { ... } block (balanced braces).
 function withoutPrint(css) {

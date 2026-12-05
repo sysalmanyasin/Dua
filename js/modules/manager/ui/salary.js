@@ -3,7 +3,7 @@
 // only when something changed. A closed month needs a reason and shows the figures saved when it was closed.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { money, monthLabel, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
+import { monthLabel, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { monthStart, shiftMonth } from '../domain/credit.js';
 import { salaryFlags, salaryNet } from '../domain/salary.js';
@@ -14,14 +14,16 @@ import {
   errorCard,
   isBadNumber,
   loadingCard,
+  m,
+  mc,
   monthButtons,
   newKey,
   openDialog,
+  setFigure,
   toast,
   typedNumber,
 } from './parts.js';
 
-const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 });
 const asText = (v) => (Number(v) ? String(v) : '');
 
 export async function mount(el, { ctx }) {
@@ -77,7 +79,7 @@ export async function mount(el, { ctx }) {
           <span class="chip">${p.staff_code || '—'}</span
           ><strong>${p.full_name}</strong>${p.active ? '' : html` <small class="muted">inactive</small>`}
         </td>
-        <td>${p.designation || ''}</td>
+        <td class="mg-desig">${p.designation || ''}</td>
         <td>
           <input
             class="mg-days"
@@ -101,7 +103,7 @@ export async function mount(el, { ctx }) {
           />
           ${p.ho_carried && !state.edits[p.staff_id] ? html`<span class="mg-cell-sub">(carried)</span>` : ''}
         </td>
-        <td class="num">
+        <td class="num ${mc(p.advance)}">
           <button
             type="button"
             class="link"
@@ -113,7 +115,7 @@ export async function mount(el, { ctx }) {
             ${m(p.advance)}
           </button>
         </td>
-        <td class="num">${m(p.generic)}</td>
+        <td class="num ${mc(p.generic)}">${m(p.generic)}</td>
         ${state.cols.map(
           (c) =>
             html`<td>
@@ -128,7 +130,7 @@ export async function mount(el, { ctx }) {
               />
             </td>`,
         )}
-        <td class="num"><strong data-net="${p.staff_id}">${m(netOf(p))}</strong></td>
+        <td class="num"><strong data-net="${p.staff_id}" class="${mc(netOf(p))}">${m(netOf(p))}</strong></td>
         <td><button type="button" class="btn btn-ghost btn-sm" data-act="payslip" data-id="${p.staff_id}">Payslip</button></td>
       </tr>
       ${
@@ -146,13 +148,17 @@ export async function mount(el, { ctx }) {
 
   function salaryTable() {
     const sum = (fn) => state.rows.reduce((t, p) => t + fn(p), 0);
+    const ho = sum((p) => typedNumber(parseAmount, cur(p).ho));
+    const advance = sum((p) => p.advance);
+    const generic = sum((p) => p.generic);
+    const net = sum(netOf);
     return html`<div class="mg-grid-wrap">
       <table class="mg-grid">
         <thead>
           <tr>
             <th class="idx">#</th>
             <th class="name">Name</th>
-            <th>Designation</th>
+            <th class="mg-desig">Designation</th>
             <th>Days</th>
             <th class="num">HO salary</th>
             <th class="num">Advance (−)</th>
@@ -168,14 +174,17 @@ export async function mount(el, { ctx }) {
         <tfoot>
           <tr>
             <td></td>
-            <td class="name">TOTALS</td>
+            <td class="name">Totals</td>
+            <td class="mg-desig"></td>
             <td></td>
-            <td></td>
-            <td class="num" data-tot="ho">${m(sum((p) => typedNumber(parseAmount, cur(p).ho)))}</td>
-            <td class="num">${m(sum((p) => p.advance))}</td>
-            <td class="num">${m(sum((p) => p.generic))}</td>
-            ${state.cols.map((c) => html`<td class="num" data-tot="x:${c.column_id}">${m(sum((p) => typedNumber(parseAmount, cur(p).x[c.column_id])))}</td>`)}
-            <td class="num" data-total>${m(sum(netOf))}</td>
+            <td class="num ${mc(ho)}" data-tot="ho">${m(ho)}</td>
+            <td class="num ${mc(advance)}">${m(advance)}</td>
+            <td class="num ${mc(generic)}">${m(generic)}</td>
+            ${state.cols.map((c) => {
+              const x = sum((p) => typedNumber(parseAmount, cur(p).x[c.column_id]));
+              return html`<td class="num ${mc(x)}" data-tot="x:${c.column_id}">${m(x)}</td>`;
+            })}
+            <td class="num ${mc(net)}" data-total>${m(net)}</td>
             <td></td>
           </tr>
         </tfoot>
@@ -186,10 +195,7 @@ export async function mount(el, { ctx }) {
   // Live totals while typing (the net column and the footer).
   function refreshTotals() {
     const sum = (fn) => state.rows.reduce((t, p) => t + fn(p), 0);
-    const set = (sel, v) => {
-      const node = el.querySelector(sel);
-      if (node) node.textContent = m(v);
-    };
+    const set = (sel, v) => setFigure(el.querySelector(sel), v);
     for (const p of state.rows) set(`[data-net="${p.staff_id}"]`, netOf(p));
     set(
       '[data-tot="ho"]',

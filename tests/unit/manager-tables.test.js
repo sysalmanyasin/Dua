@@ -97,7 +97,7 @@ describe('Salary table', () => {
     expect(cells(rows[0])[1]).toContain('Test Person A');
     expect(cells(rows[0])[2]).toBe('Manager');
     const foot = cells(el.querySelector('.mg-grid tfoot tr'));
-    expect(foot[1]).toBe('TOTALS');
+    expect(foot[1]).toBe('Totals');
     expect(foot).toContain('50,000'); // HO salary total
     expect(foot).toContain('1,500'); // advance total
     expect(foot).toContain('1,100'); // generic total
@@ -144,6 +144,51 @@ describe('Salary table', () => {
   });
 });
 
+describe('Salary table figures in register style', () => {
+  const open = async () => {
+    const { mount } = await import('../../js/modules/manager/ui/salary.js');
+    await mount(el, { ctx: { permissions: ['mgmt.salary'] } });
+    await tick();
+  };
+
+  it('writes a negative net in brackets with the neg class, and a positive one plain', async () => {
+    api.salaryMonth.mockResolvedValue([
+      person({ ho_salary: 1000, advance: 2200, generic: 0 }),
+      person({ staff_id: 's2', full_name: 'Test Person B', staff_code: 'EMP-002', ho_salary: 5000, advance: 0, generic: 0 }),
+    ]);
+    await open();
+    const net1 = el.querySelector('[data-net="s1"]');
+    expect(net1.textContent).toBe('(1,200)');
+    expect(net1.classList.contains('neg')).toBe(true);
+    const net2 = el.querySelector('[data-net="s2"]');
+    expect(net2.textContent).toBe('5,000');
+    expect(net2.classList.contains('neg')).toBe(false);
+    expect(el.querySelector('.mg-grid-wrap').textContent).not.toContain('−5');
+  });
+
+  it('keeps a typed minus in the input and moves the net in and out of brackets live', async () => {
+    await open();
+    const ho = el.querySelector('[data-s="ho"][data-id="s1"]');
+    type(ho, '-500');
+    expect(ho.value).toBe('-500');
+    const net = el.querySelector('[data-net="s1"]');
+    expect(net.textContent).toBe('(900)'); // -500 - 1500 + 1100
+    expect(net.classList.contains('neg')).toBe(true);
+    expect(el.querySelector('[data-tot="ho"]').textContent).toBe('19,500');
+    type(ho, '30000');
+    expect(net.textContent).toBe('29,600');
+    expect(net.classList.contains('neg')).toBe(false);
+  });
+
+  it('colours a negative grand total the same way', async () => {
+    api.salaryMonth.mockResolvedValue([person({ ho_salary: 100, advance: 1000, generic: 0 })]);
+    await open();
+    const total = el.querySelector('[data-total]');
+    expect(total.textContent).toBe('(900)');
+    expect(total.classList.contains('neg')).toBe(true);
+  });
+});
+
 describe('Generic Sheet table', () => {
   const open = async () => {
     const { mount } = await import('../../js/modules/manager/ui/generic.js');
@@ -156,7 +201,7 @@ describe('Generic Sheet table', () => {
     expect(heads()).toEqual(['#', 'Name', 'Designation', 'Generic sale', 'Incentive (4%)', 'Extra', 'Final']);
     const rows = [...el.querySelectorAll('.mg-grid tbody tr')];
     expect(rows.map((r) => cells(r)[0])).toEqual(['1', '2']);
-    expect(cells(el.querySelector('.mg-grid tfoot tr'))[1]).toBe('TOTALS');
+    expect(cells(el.querySelector('.mg-grid tfoot tr'))[1]).toBe('Totals');
   });
 
   it('keeps every total and the incentive in step with what is typed', async () => {
@@ -166,7 +211,7 @@ describe('Generic Sheet table', () => {
     type(el.querySelector('[data-g="extra"][data-id="s1"]'), '-30');
     expect(el.querySelector('[data-tot="sale"]').textContent).toBe('3,500');
     expect(el.querySelector('[data-tot="inc"]').textContent).toBe('140'); // 100 + 40
-    expect(el.querySelector('[data-tot="extra"]').textContent).toBe('−30');
+    expect(el.querySelector('[data-tot="extra"]').textContent).toBe('(30)');
     expect(el.querySelector('[data-total]').textContent).toBe('110'); // (100 - 30) + 40
   });
 });
