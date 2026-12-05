@@ -35,7 +35,7 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 2. Press Ctrl+Y (phone: Redo) twice: A1 goes back to 10, then 20.
 3. Make a cell bold, paste something over a few cells, change a column width: Undo each, one at a time, newest first.
 4. Two people: both open the workbook. Person 1 types 5 in B1. Person 2 types 7 in B1 (after refreshing). Person 1 presses Undo: B1 stays 7 and a message says it was changed by someone else.
-5. (After migration 1114 is applied.) Insert a row, then Undo: the row goes. Redo: it comes back. Delete a row that has typing in it, then Undo: the row and its typing come back, and a formula that read it works again.
+5. (Migration 1114 is applied; needs PR #170 merged.) Insert a row, then Undo: the row goes. Redo: it comes back. Delete a row that has typing in it, then Undo: the row and its typing come back, and a formula that read it works again.
 5b. Delete a sheet from its tab, then Undo: the sheet comes back with its cells. If you gave another sheet the same name meanwhile, Undo says the name is taken and changes nothing.
 5c. Insert a row, have a second person type in it, then Undo: it is refused, nothing is removed.
 6. As a viewer: the Undo button is greyed out.

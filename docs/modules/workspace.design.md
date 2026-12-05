@@ -230,7 +230,7 @@ Undo and Redo buttons in the toolbar, whose hover text names the step ("Undo a c
 Undo while text is being typed saves or refuses that text first. If the step cannot start (a change is still waiting to be sent),
 it stays on the stack.
 
-## Undo and redo, part 2: rows, columns and sheets (migration 1114, written and tested; NOT yet applied to the live database)
+## Undo and redo, part 2: rows, columns and sheets (migration 1114, applied to the live database on 4 Dec 2026)
 
 Database (`supabase/migrations/1114_workspace_undo_structure.sql`, tests `supabase/tests/1114_workspace_undo_structure_test.sql`, 52 checks,
 plus two cases in the parity fixture that the real database and the JS model both answer the same):

@@ -1,8 +1,8 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
-## 4 Dec — Workspace Sheets: undo of rows, columns and sheets (branch `workspace/undo-structure`; NEEDS migration 1114 applied first)
-- **Migration `1114_workspace_undo_structure.sql`** (tested on PostgreSQL 16, not yet applied live): remembers deleted row and column ids, adds `restore_rows`, `restore_cols`, `restore_sheet`, and `only_if_blank` for deletes.
+## 4 Dec — Workspace Sheets: undo of rows, columns and sheets (branch `workspace/undo-structure-main`; migration `1114` applied live 4 Dec)
+- **Migration `1114_workspace_undo_structure.sql`** (tested on PostgreSQL 16, applied live 4 Dec): remembers deleted row and column ids, adds `restore_rows`, `restore_cols`, `restore_sheet`, and `only_if_blank` for deletes.
 - **Undo and Redo** now also cover inserting and deleting rows and columns, and deleting a sheet. Undoing an insert never removes somebody's typing: it is refused if the new rows are no longer blank.
 - The earlier Workspace PRs (#157, #158, #159, #163) are already on main.
 
