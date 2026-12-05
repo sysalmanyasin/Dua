@@ -8,7 +8,19 @@ import { BRAND } from '../../../core/config.js';
 import * as api from '../data/api.js';
 import { monthStart, shiftMonth } from '../domain/credit.js';
 import { blankLine, groupTotal, monthTotal, newGroup, toPayload, validateGroups } from '../domain/petty.js';
-import { askReason, confirmDialog, errorCard, loadingCard, monthButtons, newKey, openDialog, toast } from './parts.js';
+import {
+  askReason,
+  confirmDialog,
+  errorCard,
+  loadingCard,
+  m as figure,
+  mc as figureClass,
+  monthButtons,
+  newKey,
+  openDialog,
+  setFigure,
+  toast,
+} from './parts.js';
 
 const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 });
 const asText = (n) => (Number(n) ? String(n) : '');
@@ -44,9 +56,9 @@ export async function mount(el, { ctx }) {
   }
 
   function groupCard(g, gi) {
-    return html`<section class="card mg-credit">
+    return html`<section class="card mg-credit mg-voucher">
       <div class="fields">
-        <label class="field"
+        <label class="field mg-voucher-title"
           ><span>Voucher title</span>
           <input data-t="${gi}" value="${g.title}" maxlength="60" placeholder="e.g. 1–10 November" ${canEdit ? '' : 'disabled'}
         /></label>
@@ -59,9 +71,9 @@ export async function mount(el, { ctx }) {
             ${canEdit ? html`<button type="button" class="btn btn-ghost btn-sm" data-act="delline" data-g="${gi}" data-l="${li}" aria-label="Remove line">×</button>` : ''}
           </div>`,
       )}
-      <p class="small">
-        <strong>Total <span data-gtotal="${gi}">${m(groupTotal(g))}</span></strong>
-      </p>
+      <div class="mg-voucher-total">
+        <span>Total</span><strong data-gtotal="${gi}" class="${figureClass(groupTotal(g))}">${figure(groupTotal(g))}</strong>
+      </div>
       <div class="actions">
         ${canEdit ? html`<button type="button" class="btn btn-ghost btn-sm" data-act="addline" data-g="${gi}">+ Add line</button>` : ''}
         <button type="button" class="btn btn-ghost btn-sm" data-act="print" data-g="${gi}">Print</button>
@@ -94,8 +106,11 @@ export async function mount(el, { ctx }) {
         }
         ${
           state.groups.length
-            ? html`<div class="card total-card">
-                <div><span class="label">TOTAL PETTY CASH</span><strong data-mtotal>${m(monthTotal(state.groups))}</strong></div>
+            ? html`<div class="card total-card mg-total">
+                <div>
+                  <span class="label">Total petty cash</span
+                  ><strong data-mtotal class="${figureClass(monthTotal(state.groups))}">${figure(monthTotal(state.groups))}</strong>
+                </div>
               </div>`
             : ''
         }
@@ -108,11 +123,9 @@ export async function mount(el, { ctx }) {
 
   const refreshTotals = () => {
     state.groups.forEach((g, i) => {
-      const c = el.querySelector(`[data-gtotal="${i}"]`);
-      if (c) c.textContent = m(groupTotal(g));
+      setFigure(el.querySelector(`[data-gtotal="${i}"]`), groupTotal(g));
     });
-    const t = el.querySelector('[data-mtotal]');
-    if (t) t.textContent = m(monthTotal(state.groups));
+    setFigure(el.querySelector('[data-mtotal]'), monthTotal(state.groups));
   };
 
   el.addEventListener('input', (e) => {

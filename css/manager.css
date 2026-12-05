@@ -177,12 +177,62 @@ div.mg-note .btn {
 }
 .mg-line {
   display: grid;
-  grid-template-columns: 1fr 7rem auto;
+  grid-template-columns: 1fr 7.5rem auto;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
 }
 .mg-line input {
   min-width: 0;
+}
+.mg-line input[data-a] {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* Petty cash voucher: the title is the heading, the lines are the ledger, the total is ruled off. */
+.mg-voucher-title input {
+  min-height: 48px;
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+  font-weight: 700;
+}
+.mg-voucher-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+  padding-top: var(--space-2);
+  border-top: 3px double var(--control-border);
+  font-weight: 600;
+}
+.mg-voucher-total strong {
+  font-family: var(--mono);
+  font-size: var(--fs-4);
+  font-variant-numeric: tabular-nums;
+}
+.mg-voucher-total .neg,
+.card.total-card.mg-total .neg {
+  color: var(--danger);
+}
+/* The month total keeps its sticky place but drops the dark block: a ruled register total like every other. */
+.card.total-card.mg-total {
+  border: 1px solid var(--border);
+  border-bottom: 4px double var(--control-border);
+  background: var(--surface);
+  color: var(--text);
+}
+.mg-total .label {
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.mg-total strong {
+  font-family: var(--mono);
+  font-size: var(--fs-6);
+  font-weight: 600;
 }
 .mg-entry-top,
 .mg-entry-bottom {
