@@ -2,12 +2,10 @@
 // the categories. Nothing is edited or deleted: a mistake is reversed (with a reason) and both lines stay. Direction is always shown
 // in words ("adds" / "reduces"). Used by Expense, Jazz Cash and every Misc Section.
 import { html, render } from '../../../shared/html.js';
-import { money, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
+import { parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { SHIFTS, balanceMessage, directionWord, groupByCategory, isTickable, tickSummary, validateLedgerEntry } from '../domain/ledger.js';
-import { askReason, confirmDialog, errorCard, loadingCard, newKey, toast } from './parts.js';
-
-const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 });
+import { askReason, confirmDialog, errorCard, loadingCard, m, mc, newKey, toast } from './parts.js';
 
 // Verify ticks: the owner's own checking aid, remembered on this device only (nothing is saved to the database or the ledger).
 const TICKS_KEY = 'dua.manager.ticks.v1';
@@ -79,15 +77,15 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
           ${canTick ? html`<button type="button" class="mg-tick" data-act="tick" data-id="${e.entry_id}" aria-pressed="${on}" aria-label="Verified">✓</button>` : ''}
           <span>${shortDate(e.entry_date)}${e.shift ? ` · ${e.shift}` : ''}</span>
         </span>
-        <strong>${m(e.amount)} <small class="muted">${directionWord(e.effect)}</small></strong>
+        <strong class="mg-amount ${mc(e.effect * e.amount)}">${m(e.effect * e.amount)} <small>${directionWord(e.effect)}</small></strong>
       </div>
-      <div class="small">
+      <div class="small mg-desc">
         ${e.category_name}${e.description ? html` · ${e.description}` : ''}
         ${e.source === 'closing_inbox' ? html` <span class="chip">Closing</span>` : ''}${isRev ? html` <span class="chip">Reversal</span>` : ''}${e.reversed_by ? html` <span class="chip chip-warn">Reversed</span>` : ''}
       </div>
-      ${e.reason ? html`<div class="small muted">${e.reason}</div>` : ''}
+      ${e.reason ? html`<div class="small muted mg-reason">${e.reason}</div>` : ''}
       <div class="mg-entry-bottom">
-        <span class="small muted">Balance ${m(e.balance_after)}</span>
+        <span class="small muted">Balance <b class="mg-bal ${mc(e.balance_after)}">${m(e.balance_after)}</b></span>
         ${!isRev && !e.reversed_by ? html`<button type="button" class="btn btn-ghost btn-sm" data-act="reverse" data-id="${e.entry_id}">Reverse</button>` : ''}
       </div>
     </div>`;
@@ -104,7 +102,7 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
         <span class="small muted" data-verify-sums>${sums || 'Tap the ✓ on an entry once you have matched it.'}</span>
       </div>
       <div class="mg-verify-actions">
-        <label class="small"
+        <label class="small mg-check"
           ><input type="checkbox" data-act="unverified" ${state.unverified ? 'checked' : ''} /> Show unverified only</label
         >
         ${s.count ? html`<button type="button" class="link small" data-act="clearticks">Clear ticks</button>` : ''}
@@ -120,6 +118,11 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
     const bm = balanceMessage(l, l.balance);
     const f = state.form;
     const groups = state.group ? groupByCategory(state.rows) : [];
+    const catTotals = groups.reduce((t, g) => ({ added: t.added + g.added, reduced: t.reduced + g.reduced, net: t.net + g.net }), {
+      added: 0,
+      reduced: 0,
+      net: 0,
+    });
     const shown = state.unverified ? state.rows.filter((e) => isTickable(e) && !state.ticked.has(e.entry_id)) : state.rows;
     const empty =
       state.unverified && state.rows.length
@@ -127,10 +130,10 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
         : `No entries${state.from || state.to ? ' in this range' : ' yet'}.`;
     render(
       host,
-      html`<div class="card total-card">
+      html`<div class="card total-card mg-total">
           <div>
-            <span class="label">${l.name.toUpperCase()}</span>
-            <strong data-balance>${bm.amount ? html`${bm.text}: ${m(bm.amount)}` : bm.text}</strong>
+            <span class="label">${l.name}</span>
+            <strong data-balance>${bm.amount ? html`${bm.text}: <span class="mg-fig">${m(bm.amount)}</span>` : bm.text}</strong>
           </div>
         </div>
         <div class="card">
@@ -168,7 +171,7 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
           <div class="fields">
             <label class="field"><span>From</span><input type="date" data-filter="from" value="${state.from}" max="${today}" /></label>
             <label class="field"><span>To</span><input type="date" data-filter="to" value="${state.to}" max="${today}" /></label>
-            <label class="field"
+            <label class="field mg-check"
               ><span>Group by category</span><input type="checkbox" data-act="group" ${state.group ? 'checked' : ''}
             /></label>
           </div>
@@ -176,7 +179,7 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
         ${
           state.group
             ? html`<div class="card">
-                <table class="table">
+                <table class="table mg-cats">
                   <thead>
                     <tr>
                       <th>Category</th>
@@ -192,16 +195,26 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
                           <td>${g.name}</td>
                           <td class="num">${m(g.added)}</td>
                           <td class="num">${m(g.reduced)}</td>
-                          <td class="num">${m(g.net)}</td>
+                          <td class="num ${mc(g.net)}">${m(g.net)}</td>
                         </tr>`,
                     )}
                   </tbody>
+                  <tfoot>
+                    <tr>
+                      <td>Total</td>
+                      <td class="num">${m(catTotals.added)}</td>
+                      <td class="num">${m(catTotals.reduced)}</td>
+                      <td class="num ${mc(catTotals.net)}">${m(catTotals.net)}</td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>`
             : ''
         }
         <div data-verify>${verifyBlock()}</div>
-        ${shown.length ? [...shown].reverse().map((e) => html`<div class="card">${entryRow(e)}</div>`) : html`<div class="card"><p class="muted">${empty}</p></div>`}
+        <div class="card mg-ledger">
+          ${shown.length ? [...shown].reverse().map(entryRow) : html`<p class="muted mg-empty">${empty}</p>`}
+        </div>
         <div class="card">
           <p class="small">
             <button type="button" class="link" data-act="manage">${state.manage ? 'Hide categories' : 'Manage categories'}</button>
@@ -273,7 +286,7 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
       saveTicks(state.ledger.ledger_id, state.ticked);
       const on = state.ticked.has(id);
       if (state.unverified && on) {
-        t.closest('.card').remove(); // it is verified now, so it leaves the "unverified only" list
+        t.closest('.mg-entry').remove(); // it is verified now, so it leaves the "unverified only" list
         if (!host.querySelector('.mg-entry')) return paint();
       } else {
         t.setAttribute('aria-pressed', String(on));

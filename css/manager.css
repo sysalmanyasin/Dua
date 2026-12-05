@@ -229,6 +229,17 @@ div.mg-note .btn {
   font-weight: 700;
   letter-spacing: 0;
 }
+.mg-total strong[data-balance] {
+  font-family: var(--font);
+  font-size: var(--fs-4);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.mg-total .mg-fig {
+  font-family: var(--mono);
+  font-size: var(--fs-5);
+  font-variant-numeric: tabular-nums;
+}
 .mg-total strong {
   font-family: var(--mono);
   font-size: var(--fs-6);
@@ -291,6 +302,160 @@ div.mg-note .btn {
 .mg-ticked > .small,
 .mg-ticked .mg-entry-bottom > span {
   opacity: 0.6;
+}
+/* ── The ledger: every entry is one ruled row of a single card. Date and tick on the left, what it was in the middle, the signed
+   amount and the balance in mono on the right. An outflow is bracketed and red; a reversed pair is struck through and muted. ── */
+.mg-ledger {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+.mg-ledger .mg-empty {
+  margin: var(--space-3) 0;
+}
+.mg-ledger .mg-entry {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+.mg-ledger .mg-entry:last-child {
+  border-bottom: 0;
+}
+.mg-ledger .mg-amount {
+  font-family: var(--mono);
+  font-size: var(--fs-3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mg-ledger .mg-amount small {
+  margin-left: var(--space-1);
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: var(--fs-0);
+  font-weight: 400;
+}
+.mg-ledger .mg-bal {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.mg-ledger .neg {
+  color: var(--danger);
+}
+.mg-ledger .chip {
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-0);
+}
+.mg-ledger .chip-warn {
+  border-color: var(--attention);
+  color: var(--attention-text);
+}
+.mg-ledger .mg-struck .mg-amount,
+.mg-ledger .mg-struck .mg-desc,
+.mg-ledger .mg-struck .mg-entry-lead > span {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.mg-ledger .mg-struck .chip {
+  text-decoration: none;
+}
+@media (min-width: 760px) {
+  .mg-ledger .mg-entry {
+    grid-template-columns: 15rem minmax(0, 1fr) 11rem 10rem 5.5rem;
+    align-items: center;
+    column-gap: var(--space-4);
+  }
+  .mg-ledger .mg-entry-top,
+  .mg-ledger .mg-entry-bottom {
+    display: contents;
+  }
+  .mg-ledger .mg-entry-lead {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .mg-ledger .mg-desc {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .mg-ledger .mg-amount {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: right;
+  }
+  .mg-ledger .mg-entry-bottom > span {
+    grid-column: 4;
+    grid-row: 1;
+    text-align: right;
+  }
+  .mg-ledger .mg-entry-bottom > .btn {
+    grid-column: 5;
+    grid-row: 1;
+  }
+  .mg-ledger .mg-reason {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+/* Category totals (Group by category): a ledger table with a ruled total. */
+.mg-cats {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-2);
+}
+.mg-cats th {
+  padding: var(--space-2) 0;
+  border-bottom: 2px solid var(--control-border);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  text-align: left;
+}
+.mg-cats td {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.mg-cats .num {
+  padding-left: var(--space-3);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.mg-cats th.num {
+  font-family: var(--font);
+}
+.mg-cats .neg {
+  color: var(--danger);
+}
+.mg-cats tfoot td {
+  border-top: 3px double var(--control-border);
+  border-bottom: 0;
+  font-weight: 600;
+}
+/* Balance tally result: one meaning per colour. Green = balanced, red = short, amber = extra cash to look at. */
+.mg-tag {
+  margin-left: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: transparent;
+  font-size: var(--fs-1);
+  font-weight: 600;
+}
+.mg-tag-ok {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.mg-tag-short {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.mg-tag-extra {
+  border-color: var(--attention);
+  color: var(--attention-text);
 }
 .mg-verify-line,
 .mg-verify-actions {
