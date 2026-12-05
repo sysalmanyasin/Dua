@@ -400,6 +400,28 @@ div.mg-note .btn {
     grid-row: 2;
   }
 }
+/* Credit Inbox lines keep the stacked layout at every width: date and amount, what it is, then its action. */
+@media (min-width: 760px) {
+  .mg-ledger .mg-entry.mg-inbox-line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .mg-ledger .mg-inbox-line .mg-entry-top,
+  .mg-ledger .mg-inbox-line .mg-entry-bottom {
+    display: flex;
+  }
+  .mg-ledger .mg-inbox-line .mg-amount {
+    text-align: right;
+  }
+  .mg-ledger .mg-inbox-line .mg-desc {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+.mg-inbox-line .mg-tag {
+  margin: 0 var(--space-2) 0 0;
+}
 /* Category totals (Group by category): a ledger table with a ruled total. */
 .mg-cats {
   width: 100%;

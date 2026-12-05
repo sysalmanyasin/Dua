@@ -3,7 +3,7 @@
 // if Closing changes a line after it was filed, the line only shows "changed after filing" and the owner decides (Reopen).
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { money, monthLabel, shortDate, todayPkt } from '../../../shared/format.js';
+import { monthLabel, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { monthStart } from '../domain/credit.js';
 import { SHIFTS, directionWord } from '../domain/ledger.js';
@@ -21,9 +21,10 @@ import {
   validateFiling,
   waitingCount,
 } from '../domain/inbox.js';
-import { askReason, errorCard, loadingCard, newKey, openDialog, toast } from './parts.js';
+import { askReason, errorCard, loadingCard, m, mc, newKey, openDialog, toast } from './parts.js';
 
-const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 });
+// Where a line stands: amber while it waits for someone, green once filed, quiet when dismissed.
+const STATE_TAG = { unfiled: ['mg-tag-extra', 'Waiting'], filed: ['mg-tag-ok', 'Filed'], dismissed: ['', 'Dismissed'] };
 
 export async function mount(el, { ctx }) {
   const perms = new Set(ctx.permissions);
@@ -46,12 +47,14 @@ export async function mount(el, { ctx }) {
 
   function lineCard(l) {
     const note = changeNote(l);
-    return html`<section class="card mg-inbox-line">
+    const [tagClass, tagText] = STATE_TAG[l.state] ?? STATE_TAG.unfiled;
+    return html`<section class="mg-entry mg-inbox-line">
       <div class="mg-entry-top">
         <span>${shortDate(l.business_date)} · ${slotLabel(l.slot_kind, l.slot_seq)}</span>
-        <strong>${m(l.amount)}</strong>
+        <strong class="mg-amount ${mc(l.amount)}">${m(l.amount)}</strong>
       </div>
-      <div class="small">
+      <div class="small mg-desc">
+        <span class="chip mg-tag ${tagClass}">${tagText}</span>
         <span class="chip">${kindLabel(l.kind)}</span>
         ${l.label ? html` ${l.label}` : ''} ${l.removed ? html` <span class="chip chip-warn">Removed in Closing</span>` : ''}
         ${l.changed_after_first && !l.removed ? html` <span class="chip">Corrected in Closing</span>` : ''}
@@ -108,7 +111,7 @@ export async function mount(el, { ctx }) {
         }
         ${
           shown.length
-            ? shown.map(lineCard)
+            ? html`<div class="card mg-ledger">${shown.map(lineCard)}</div>`
             : html`<div class="card">
                 <p class="muted">
                   ${state.tab === 'unfiled' ? 'Nothing waiting. New credit from Closing will appear here.' : 'Nothing here yet.'}

@@ -231,6 +231,25 @@ describe('Credit Inbox page', () => {
     expect(el.textContent).toContain('Removed in Closing');
   });
 
+  it('lists the lines as ruled rows of one worklist card, each tagged with its state', async () => {
+    await open();
+    const rows = [...el.querySelectorAll('.mg-inbox-line')];
+    expect(new Set(rows.map((r) => r.parentElement)).size).toBe(1);
+    expect(rows[0].parentElement.classList.contains('mg-ledger')).toBe(true);
+    expect(rows.every((r) => r.querySelector('.mg-tag-extra')?.textContent === 'Waiting')).toBe(true);
+    expect(
+      rows
+        .find((r) => r.textContent.includes('(300)'))
+        .querySelector('.mg-amount')
+        .classList.contains('neg'),
+    ).toBe(true);
+    el.querySelector('[data-tab="filed"]').click();
+    expect(el.querySelector('.mg-inbox-line .mg-tag-ok').textContent).toBe('Filed');
+    el.querySelector('[data-tab="dismissed"]').click();
+    expect(el.querySelector('.mg-inbox-line .mg-tag').textContent).toBe('Dismissed');
+    expect(el.querySelector('.mg-inbox-line .mg-tag-ok, .mg-inbox-line .mg-tag-extra')).toBeNull();
+  });
+
   it('offers File on a live line but not on a line Closing removed (it can still be dismissed)', async () => {
     await open();
     const cards = [...el.querySelectorAll('.mg-inbox-line')];
