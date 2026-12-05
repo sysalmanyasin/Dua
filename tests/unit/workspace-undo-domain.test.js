@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { captureInverse, createStacks, MAX_STEPS, settle, undoOps } from '../../js/modules/workspace/domain/history.js';
+import { deleteAxis, insertAxis } from '../../js/modules/workspace/domain/toolbarOps.js';
 import { applyOps, buildOp, createWorkbook, findSheet, liveSheets } from '../../js/modules/workspace/domain/spreadsheet.js';
 
 const S1 = '0a000000-0000-4000-8000-0000000000f1';
@@ -204,20 +205,169 @@ describe('undo of sheet-level changes', () => {
   });
 });
 
-describe('what cannot be undone yet', () => {
-  it.each([
-    ['insert_rows', { sheet_id: S1, after: 0, ids: [2001] }],
-    ['delete_rows', { sheet_id: S1, ids: [1] }],
-    ['insert_cols', { sheet_id: S1, after: 0, ids: [2001] }],
-    ['delete_cols', { sheet_id: S1, ids: [1] }],
-    ['delete_sheet', { sheet_id: S2 }],
-  ])('%s is a barrier with a reason in words', (type, payload) => {
-    const out = captureInverse(make(), [{ operation_id: 'x', operation_type: type, payload }]);
-    expect(out.ok).toBe(false);
-    expect(out.reason).toMatch(/cannot be undone yet/);
+describe('undo of rows, columns and sheets (migration 1114)', () => {
+  // a sheet with data in A (rows 2..3), a formula in C1 reading them, and a formula in B5 reading C1
+  function sheetWithData() {
+    const wb = make();
+    applyOps(wb, [
+      buildOp('set_cells', {
+        sheet_id: S1,
+        base_seq: wb.head_seq,
+        cells: [
+          { r: 2, c: 1, value: 20 },
+          { r: 3, c: 1, value: 30 },
+          { r: 1, c: 3, formula: '=A2+A3' },
+          { r: 5, c: 2, formula: '=C1*2' },
+        ],
+      }),
+    ]);
+    return wb;
+  }
+  const state = (wb) => {
+    const sh = findSheet(wb, S1);
+    return {
+      rows: sh.row_order.slice(0, 8),
+      cols: sh.col_order.slice(0, 5),
+      cells: [...sh.cells.values()]
+        .filter((c) => c.value !== null || c.formula !== null)
+        .map((c) => `${c.r}:${c.c}=${c.formula ?? c.value}`)
+        .sort(),
+    };
+  };
+  const run = (wb, ops) => doChange(wb, ops);
+
+  it('undo of "insert a row" removes it and puts the formulas back; redo inserts it again and rewrites them again', () => {
+    const wb = sheetWithData();
+    const before = state(wb);
+    const plan = insertAxis(findSheet(wb, S1), 'row', 1, 1, 'before', wb.head_seq, 1000);
+    expect(plan.ok).toBe(true);
+    const done = run(wb, plan.ops);
+    const after = state(wb);
+    expect(after.rows.slice(0, 3)).toEqual([1, 1000, 2]);
+    expect(after.cells).toContain('1:3==A3+A4');
+    const undo = run(wb, undoOps(done.entry));
+    expect(undo.results.every((r) => r.status === 'applied')).toBe(true);
+    expect(state(wb)).toEqual(before);
+    const redo = run(wb, undoOps(undo.entry));
+    expect(redo.results.every((r) => r.status === 'applied')).toBe(true);
+    expect(state(wb)).toEqual(after);
   });
-  it('an unknown kind of change is a barrier too', () => {
-    expect(captureInverse(make(), [{ operation_id: 'x', operation_type: 'sort_range', payload: {} }]).ok).toBe(false);
+
+  it('undo of "delete rows" brings the rows back in place with their typing, and the formulas that said #REF! read right again', () => {
+    const wb = sheetWithData();
+    const before = state(wb);
+    const plan = deleteAxis(findSheet(wb, S1), 'row', [1, 2], wb.head_seq); // rows with ids 2 and 3
+    const done = run(wb, plan.ops);
+    const gone = state(wb);
+    expect(gone.rows.slice(0, 3)).toEqual([1, 4, 5]);
+    expect(gone.cells.join(' ')).toContain('#REF!');
+    expect(done.entry.label).toBe('deleting rows');
+    const undo = run(wb, undoOps(done.entry));
+    expect(undo.results.every((r) => r.status === 'applied')).toBe(true);
+    expect(state(wb)).toEqual(before);
+    const redo = run(wb, undoOps(undo.entry));
+    expect(redo.results.every((r) => r.status === 'applied')).toBe(true);
+    expect(state(wb)).toEqual(gone);
+  });
+
+  it('works the same for columns', () => {
+    const wb = sheetWithData();
+    const before = state(wb);
+    const done = run(wb, deleteAxis(findSheet(wb, S1), 'col', [0], wb.head_seq).ops);
+    expect(state(wb).cols.slice(0, 2)).toEqual([2, 3]);
+    const undo = run(wb, undoOps(done.entry));
+    expect(undo.results.every((r) => r.status === 'applied')).toBe(true);
+    expect(state(wb)).toEqual(before);
+    const inserted = run(wb, insertAxis(findSheet(wb, S1), 'col', 0, 2, 'before', wb.head_seq, 1000).ops);
+    const undoIns = run(wb, undoOps(inserted.entry));
+    expect(undoIns.results.every((r) => r.status === 'applied')).toBe(true);
+    expect(state(wb)).toEqual(before);
+  });
+
+  it('a delete of rows that were not next to each other comes back in the right places', () => {
+    const wb = sheetWithData();
+    const before = state(wb);
+    const done = run(wb, deleteAxis(findSheet(wb, S1), 'row', [1, 3], wb.head_seq).ops);
+    const undo = run(wb, undoOps(done.entry));
+    expect(undo.results.every((r) => r.status === 'applied')).toBe(true);
+    expect(state(wb)).toEqual(before);
+  });
+
+  it('undo of an insert is REFUSED, as a whole, when somebody has typed into the new row since', () => {
+    const wb = sheetWithData();
+    const done = run(wb, insertAxis(findSheet(wb, S1), 'row', 1, 1, 'before', wb.head_seq, 1000).ops);
+    applyOps(wb, [buildOp('set_cells', { sheet_id: S1, base_seq: wb.head_seq, cells: [{ r: 1000, c: 1, value: 'theirs' }] })]);
+    const snapshot = state(wb);
+    const undo = applyOps(wb, undoOps(done.entry)).results;
+    expect(undo[0].status).toBe('conflict'); // the delete is refused
+    expect(undo[0].conflicts[0].kind).toBe('structure');
+    expect(state(wb).rows).toEqual(snapshot.rows);
+    expect(findSheet(wb, S1).cells.get('1000:1').value).toBe('theirs');
+  });
+
+  it('after the layout changed again (somebody else inserted a row), neither the rows nor the formulas are touched', () => {
+    const wb = sheetWithData();
+    const done = run(wb, deleteAxis(findSheet(wb, S1), 'row', [1], wb.head_seq).ops);
+    applyOps(wb, [buildOp('insert_rows', { sheet_id: S1, after: 1, ids: [1500], base_seq: wb.head_seq })]);
+    const snapshot = state(wb);
+    const undo = applyOps(wb, undoOps(done.entry)).results;
+    expect(undo[0].status).toBe('conflict');
+    expect(state(wb)).toEqual(snapshot);
+  });
+
+  it('undo of "delete a sheet" brings it back with its cells; redo deletes it again; undo of "add a sheet" can be redone', () => {
+    const wb = make();
+    const S3 = '0a000000-0000-4000-8000-0000000000f3';
+    applyOps(wb, [buildOp('add_sheet', { sheet_id: S3, name: 'Three' })]);
+    applyOps(wb, [buildOp('set_cells', { sheet_id: S3, base_seq: wb.head_seq, cells: [{ r: 1, c: 1, value: 'kept' }] })]);
+    const del = run(wb, [buildOp('delete_sheet', { sheet_id: S3 })]);
+    expect(liveSheets(wb).map((x) => x.name)).toEqual(['One', 'Two']);
+    expect(del.entry.label).toBe('deleting a sheet');
+    const undo = run(wb, undoOps(del.entry));
+    expect(liveSheets(wb).map((x) => x.name)).toEqual(['One', 'Two', 'Three']);
+    expect(findSheet(wb, S3).cells.get('1:1').value).toBe('kept');
+    const redo = run(wb, undoOps(undo.entry));
+    expect(liveSheets(wb).map((x) => x.name)).toEqual(['One', 'Two']);
+    const again = run(wb, undoOps(redo.entry));
+    expect(liveSheets(wb).map((x) => x.name)).toEqual(['One', 'Two', 'Three']);
+    expect(again.results[0].status).toBe('applied');
+  });
+
+  it('undo of "add a sheet" removes it and CAN now be redone', () => {
+    const wb = make();
+    const S3 = '0a000000-0000-4000-8000-0000000000f3';
+    const added = run(wb, [buildOp('add_sheet', { sheet_id: S3, name: 'Three' })]);
+    const removed = run(wb, undoOps(added.entry));
+    expect(liveSheets(wb)).toHaveLength(2);
+    run(wb, undoOps(removed.entry));
+    expect(liveSheets(wb).map((x) => x.name)).toEqual(['One', 'Two', 'Three']);
+  });
+
+  it('a sheet whose name was taken meanwhile is not restored, and nothing else changes', () => {
+    const wb = make();
+    const S3 = '0a000000-0000-4000-8000-0000000000f3';
+    const S4 = '0a000000-0000-4000-8000-0000000000f4';
+    applyOps(wb, [buildOp('add_sheet', { sheet_id: S3, name: 'Three' })]);
+    const del = run(wb, [buildOp('delete_sheet', { sheet_id: S3 })]);
+    applyOps(wb, [buildOp('add_sheet', { sheet_id: S4, name: 'three' })]);
+    const undo = applyOps(wb, undoOps(del.entry)).results;
+    expect(undo[0].status).toBe('rejected');
+    expect(liveSheets(wb).map((x) => x.name)).toEqual(['One', 'Two', 'three']);
+  });
+
+  it('structure steps come first in the batch, and cells in rows that the entry removes are not written', () => {
+    const wb = sheetWithData();
+    const done = run(wb, insertAxis(findSheet(wb, S1), 'row', 1, 1, 'before', wb.head_seq, 1000).ops);
+    const ops = undoOps(done.entry);
+    expect(ops[0].operation_type).toBe('delete_rows');
+    expect(ops[0].payload.only_if_blank).toBe(true);
+    expect(ops.slice(1).every((o) => o.operation_type === 'set_cells')).toBe(true);
+  });
+
+  it('an operation nobody can reverse yet (sort) is a barrier with a reason in words', () => {
+    const out = captureInverse(make(), [{ operation_id: 'x', operation_type: 'sort_range', payload: { sheet_id: S1 } }]);
+    expect(out.ok).toBe(false);
+    expect(out.reason).toMatch(/cannot be undone/);
   });
   it('a change to a sheet that is gone cannot be recorded', () => {
     const wb = make();
