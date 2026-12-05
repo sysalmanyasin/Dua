@@ -15,9 +15,12 @@ import {
   errorCard,
   isBadNumber,
   loadingCard,
+  m as figure,
+  mc as figureClass,
   monthButtons,
   newKey,
   openDialog,
+  setFigure,
   toast,
   typedNumber,
 } from './parts.js';
@@ -107,13 +110,13 @@ export async function mount(el, { ctx }) {
           </div>
         </div>
         <div class="card">
-          <table class="table">
+          <table class="table mg-statement">
             <tbody>
               ${lines(o).map(
                 (l) =>
-                  html`<tr>
-                    <td>${l.strong ? html`<strong>${l.label}</strong>` : l.label}</td>
-                    <td class="num" data-out="${l.k}">${l.strong ? html`<strong>${m(l.v)}</strong>` : m(l.v)}</td>
+                  html`<tr class="${l.strong ? 'is-total' : ''}">
+                    <td>${l.label}</td>
+                    <td class="num ${figureClass(l.v)}" data-out="${l.k}">${figure(l.v)}</td>
                   </tr>`,
               )}
             </tbody>
@@ -134,7 +137,7 @@ export async function mount(el, { ctx }) {
     state.key = null; // an edited month is a new save, so it needs a new idempotency key
     for (const l of lines(calc())) {
       const cell = el.querySelector(`[data-out="${l.k}"]`);
-      if (cell) cell.textContent = m(l.v);
+      setFigure(cell, l.v);
     }
   });
 

@@ -234,6 +234,66 @@
   min-height: 44px;
 }
 
+/* ── Incentive statement (screen): label left, figure right, a rule under every subtotal, a double rule under the owner's share ── */
+.mg-statement {
+  width: 100%;
+  border-collapse: collapse;
+}
+.mg-statement td {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-2);
+}
+.mg-statement .num {
+  padding-left: var(--space-4);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.mg-statement .neg {
+  color: var(--danger);
+}
+.mg-statement tr.is-total td {
+  border-bottom-color: var(--control-border);
+  font-weight: 600;
+}
+.mg-statement tr:last-child td {
+  border-bottom: 3px double var(--control-border);
+  font-size: var(--fs-3);
+}
+/* Payslip and printed statement as seen in their dialog. Paper is untouched: everything here is screen-only. */
+@media screen {
+  .payslip-head h2 {
+    font-family: var(--font-display);
+    font-size: var(--fs-5);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .payslip .table td {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .payslip .table .num {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .payslip .sec-label {
+    margin: var(--space-5) 0 var(--space-2);
+    color: var(--text);
+    font-size: var(--fs-4);
+  }
+  .dlg-body:has(.payslip) .actions {
+    margin-top: var(--space-5);
+  }
+  .payslip .table tr.payslip-net td {
+    border-top: 0;
+    border-bottom: 3px double var(--control-border);
+  }
+}
+
 /* ── Sheet tables (Staff Credit, Salary, Generic Sheet): a register page. Hairline rows, one heavier rule under the headings,
    figures in tabular mono, a double rule above the totals. The number and name columns stay pinned while a phone scrolls the
    money columns sideways, so a row is never separated from whose it is. ── */
