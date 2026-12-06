@@ -536,60 +536,82 @@
   font-variant-numeric: tabular-nums;
 }
 /* ───────── Operations: Business intelligence (Owner) and Staff sections ───────── */
+/* Business intelligence: three plain panels in a row (one column on a phone), the trend as bars on a hairline baseline. */
 .bi-periods {
-  display: flex;
-  gap: 8px;
-  margin: 0 0 12px;
+  display: inline-flex;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: var(--surface-2);
 }
 .bi-periods .btn {
-  min-height: 44px;
-  min-width: 72px;
+  min-width: 64px;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  box-shadow: none;
 }
 .bi-periods .btn[aria-pressed='true'] {
+  color: var(--primary-text);
+  background: var(--primary);
   font-weight: 700;
-  outline: 2px solid currentcolor;
+  outline: 0;
 }
 .bi-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
+  gap: var(--space-4);
 }
-@media (min-width: 640px) {
+@media (min-width: 900px) {
   .bi-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* Inventory health repeats the stock row above, so it is not drawn (card 3 of 4). */
+.bi-grid .bi-card:nth-child(3) {
+  display: none;
+}
 .bi-card {
-  padding: 12px;
-  border: 1px solid var(--border, rgb(127 127 127 / 25%));
-  border-radius: 12px;
+  min-width: 0;
+  padding: 0 0 var(--space-3);
+  border-bottom: 1px solid var(--border);
 }
 .bi-card h3 {
-  margin: 0 0 6px;
-  font-size: 0.95rem;
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-2);
+  font-weight: 600;
 }
 .bi-card p {
-  margin: 4px 0;
+  margin: var(--space-1) 0;
 }
 .bi-big {
-  font-size: 1.4rem;
+  font-family: var(--mono);
+  font-size: var(--fs-5);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .bi-compare {
-  font-size: 0.9rem;
+  font-size: var(--fs-2);
+  font-weight: 600;
 }
 .bi-small {
-  font-size: 0.8rem;
-  opacity: 0.8;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
 }
 .bi-trend {
+  display: block;
   width: 100%;
   height: 80px;
-  margin-top: 6px;
+  margin-top: var(--space-2);
+  border-bottom: 1px solid var(--control-border);
 }
 .bi-trend rect {
-  fill: currentcolor;
-  opacity: 0.55;
+  fill: var(--primary);
+  rx: 2px;
 }
 .staff-slip {
   width: 100%;
@@ -683,44 +705,6 @@
 .ops-status:not(.ops-warn):not(.ops-bad) {
   display: none;
 }
-/* Inventory health repeated the stock row above (card 3 of 4 in this grid). */
-.bi-grid .bi-card:nth-child(3) {
-  display: none;
-}
-.bi-card {
-  border-top: 4px solid var(--h-sales);
-  background: var(--surface);
-}
-.bi-card:nth-child(2) {
-  border-top-color: var(--h-cust);
-}
-.bi-card:nth-child(4) {
-  border-top-color: var(--slate);
-}
-.bi-trend rect {
-  fill: var(--h-sales);
-  opacity: 0.85;
-}
-.bi-periods {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 99px;
-  background: var(--surface-2);
-}
-.bi-periods .btn {
-  min-width: 64px;
-  min-height: 40px;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
-  box-shadow: none;
-}
-.bi-periods .btn[aria-pressed='true'] {
-  color: var(--primary-text);
-  background: var(--primary);
-  outline: 0;
-}
 .staff-slip-net td {
   color: var(--h-pay);
 }
@@ -728,41 +712,6 @@
 /* ───────── Home 4.0: visual polish ─────────
    Appearance only. Markup, permissions, navigation and the status bar are untouched.
    Selectors are prefixed with .home-section / .home-* so nothing outside Home changes. */
-/* Business intelligence */
-.bi-card {
-  padding: 16px;
-  border-radius: 20px;
-  box-shadow: var(--shadow);
-}
-.bi-card h3 {
-  color: var(--text-muted);
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.bi-big {
-  font-size: 1.9rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-.bi-compare {
-  font-weight: 650;
-}
-.bi-trend rect {
-  rx: 2px;
-}
-.bi-trend rect:last-child {
-  opacity: 1;
-}
-.bi-grid .bi-card:nth-child(2) .bi-trend rect {
-  fill: var(--h-cust);
-}
-.bi-periods .btn[aria-pressed='true'] {
-  box-shadow: 0 4px 10px color-mix(in srgb, var(--primary) 35%, transparent);
-}
-
 /* Staff & team table: calm header, soft rows, overdue stands out. */
 .home-section .tk-table-wrap {
   overflow: hidden;

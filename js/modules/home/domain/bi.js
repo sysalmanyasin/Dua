@@ -67,10 +67,7 @@ export function compareAverages(avg, prevAvg, recordedDays, prevRecordedDays, pe
   const rounded = Math.round(pct * 10) / 10;
   const direction = Math.abs(rounded) < 0.5 ? 'flat' : rounded > 0 ? 'up' : 'down';
   const thin = recordedDays < periodDays / 2 || prevRecordedDays < periodDays / 2;
-  const word =
-    direction === 'flat'
-      ? 'About the same as'
-      : `${direction === 'up' ? '▲' : '▼'} ${Math.abs(rounded)}% ${direction === 'up' ? 'above' : 'below'}`;
+  const word = direction === 'flat' ? 'About the same as' : `${Math.abs(rounded)}% ${direction === 'up' ? 'above' : 'below'}`;
   return {
     pct: rounded,
     direction,

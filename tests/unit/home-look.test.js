@@ -160,3 +160,24 @@ describe('Home: Needs attention and the Action Centre', () => {
     expect(css).not.toMatch(/--h-bad|--h-stock/);
   });
 });
+
+describe('Home: business intelligence', () => {
+  for (const selector of ['.bi-card', '.bi-grid', '.bi-periods', '.bi-big', '.bi-compare', '.bi-small', '.bi-trend'])
+    it(`defines ${selector} once`, () => expect(ruleCount(css, selector)).toBe(1));
+  it('has no coloured top edge on a card', () => expect(bodyOf(css, '.bi-card')).not.toMatch(/border-top/));
+  it('sets the trend bars on a hairline baseline, in the primary colour', () => {
+    expect(bodyOf(css, '.bi-trend')).toContain('border-bottom: 1px solid');
+    expect(bodyOf(css, '.bi-trend rect')).toContain('fill: var(--primary)');
+  });
+  it('is three columns on a wide screen and one on a phone', () => {
+    expect(bodyOf(css, '.bi-grid')).toContain('grid-template-columns: 1fr');
+    expect(css).toMatch(/@media \(min-width: \d+px\) \{\s*\.bi-grid \{\s*grid-template-columns: repeat\(3,/);
+  });
+  it('styles the period choice with the small radius, selected by aria-pressed', () => {
+    expect(bodyOf(css, '.bi-periods')).toContain('var(--r-1)');
+    expect(css).toMatch(/\.bi-periods \.btn\[aria-pressed='true'\]/);
+  });
+  it('has no uppercase labels or letter-spacing on a card title', () => {
+    expect(bodyOf(css, '.bi-card h3')).not.toMatch(/text-transform|letter-spacing/);
+  });
+});
