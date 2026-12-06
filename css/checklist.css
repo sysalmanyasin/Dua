@@ -1,4 +1,4 @@
-/* Daily Check List and its printable report. */
+/* Daily Check List: ruled ledger sections on the register tokens. The printable report further down is paper and is frozen. */
 .cl-toolbar {
   display: flex;
   justify-content: space-between;
@@ -13,15 +13,16 @@
   flex-wrap: wrap;
 }
 .cl-toolbar .btn {
-  min-height: 38px;
-  font-size: 0.85rem;
+  min-height: 44px;
+  font-size: var(--fs-2);
   padding: 0 var(--space-3);
+  white-space: nowrap;
 }
 .cl-save {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.82rem;
+  gap: var(--space-2);
+  font-size: var(--fs-1);
   color: var(--text-muted);
 }
 .cl-save i {
@@ -32,20 +33,21 @@
   display: inline-block;
 }
 .cl-save[data-state='saving'] i {
-  background: var(--amber);
+  background: var(--attention);
 }
 .cl-save[data-state='offline'] i,
 .cl-save[data-state='error'] i {
   background: var(--danger);
 }
+/* Progress: one sentence and one flat bar. */
 .cl-progress {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-2);
+  padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-3);
 }
 .cl-track {
@@ -58,12 +60,13 @@
 .cl-fill {
   height: 100%;
   width: 0;
-  background: linear-gradient(90deg, var(--hero-from), var(--teal-800));
+  background: var(--primary);
   transition: width 0.25s;
 }
 .cl-plabel {
-  font-size: 0.8rem;
-  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  color: var(--text);
   white-space: nowrap;
 }
 .cl-meta {
@@ -72,20 +75,18 @@
   gap: var(--space-3);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-3);
   padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-4);
 }
 .cl-mf {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .cl-mf label,
 .cl-stat label {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--fs-1);
+  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -97,33 +98,33 @@
 }
 .cl-rail {
   position: sticky;
-  top: 44px;
+  top: calc(var(--stick-top, 0px) + var(--space-3));
   display: grid;
   gap: 2px;
-  max-height: calc(100dvh - 80px);
+  max-height: calc(100dvh - var(--stick-top, 0px) - var(--space-6));
   overflow-y: auto;
 }
 .cl-rail-title {
-  font-size: 0.7rem;
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--text-muted);
   padding: 0 var(--space-2) var(--space-2);
 }
 .cl-rail-link {
   display: grid;
   grid-template-columns: 10px 38px 1fr;
-  gap: 6px;
+  gap: var(--space-2);
   align-items: center;
   text-align: left;
   border: 0;
   background: transparent;
   color: var(--text);
-  padding: 7px var(--space-2);
-  border-radius: 8px;
+  padding: var(--space-2);
+  min-height: 40px;
+  border-radius: var(--r-1);
   font: inherit;
-  font-size: 0.84rem;
+  font-size: var(--fs-2);
   cursor: pointer;
 }
 .cl-rail-link:hover {
@@ -139,33 +140,37 @@
   background: var(--ok);
 }
 .cl-rail-link[data-p='part'] i {
-  background: var(--amber);
+  background: var(--attention);
 }
 .cl-rail-link .rn {
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--fs-1);
   font-family: var(--mono);
 }
 
+/* A section is a ruled ledger card: a plain head with the number on the left and a tick when it is complete. */
 .cl-sec {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-2);
   margin-bottom: var(--space-4);
   overflow: hidden;
-  scroll-margin-top: 52px;
+  scroll-margin-top: calc(var(--stick-top, 0px) + var(--space-3));
+}
+.cl-sec.done {
+  border-left: 3px solid var(--ok);
 }
 .cl-sec-head {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 12%, var(--surface)), var(--surface));
+  background: var(--surface-2);
   border-bottom: 1px solid var(--border);
 }
 .cl-sec-head h2 {
   margin: 0;
-  font-size: 1.02rem;
+  font-size: var(--fs-4);
   flex: 1;
 }
 .cl-num {
@@ -174,11 +179,11 @@
   padding: 0 6px;
   display: inline-grid;
   place-items: center;
-  border-radius: 8px;
-  background: var(--surface-2);
+  border-radius: var(--r-1);
+  background: var(--surface);
   border: 1px solid var(--border);
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: var(--fs-1);
   color: var(--text-muted);
 }
 .cl-tick {
@@ -198,23 +203,23 @@
   gap: var(--space-3);
   align-items: center;
   padding: var(--space-2) 0;
-  border-bottom: 1px dashed var(--border);
+  border-bottom: 1px solid var(--border);
 }
 .cl-item:last-child {
   border-bottom: 0;
 }
 .cl-label {
-  font-size: 0.92rem;
+  font-size: var(--fs-3);
 }
 .cl-no {
   display: inline-block;
   min-width: 26px;
-  margin-right: 8px;
+  margin-right: var(--space-2);
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: var(--r-1);
   background: var(--surface-2);
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: var(--fs-0);
   color: var(--text-muted);
   text-align: center;
 }
@@ -223,10 +228,10 @@
   gap: var(--space-2);
 }
 .cl-ddedit {
-  min-width: 40px;
-  border: 1px solid var(--border);
+  min-width: 44px;
+  border: 1px solid var(--control-border);
   background: var(--surface-2);
-  border-radius: var(--radius);
+  border-radius: var(--r-1);
   cursor: pointer;
   color: var(--text);
 }
@@ -248,18 +253,27 @@
 }
 .cl-stat {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .cl-stat input {
   font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
+/* A worked-out figure reads as a figure, not a box to type in: no field chrome, a ruled underline, mono. */
 .cl-stat.ro input {
-  background: color-mix(in srgb, var(--primary) 8%, var(--surface-2));
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--control-border);
+  border-radius: 0;
   font-weight: 600;
+  cursor: default;
+}
+.cl-stat.ro input:focus {
+  outline: none;
 }
 .cl-stat.ref label {
-  color: var(--amber);
+  color: var(--attention-text);
 }
 .cl-stat.flag input {
   color: var(--danger);
@@ -268,16 +282,17 @@
   display: flex;
   gap: var(--space-2);
   align-items: baseline;
+  flex-wrap: wrap;
   margin: var(--space-4) 0 var(--space-2);
 }
 .cl-sub b {
-  font-size: 0.8rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
   color: var(--primary);
 }
 .cl-sub i {
-  font-size: 0.78rem;
+  font-size: var(--fs-1);
+  font-style: normal;
   color: var(--text-muted);
 }
 .cl-tscroll {
@@ -290,9 +305,8 @@
 }
 .cl-table th {
   text-align: left;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-1);
+  font-weight: 600;
   color: var(--text-muted);
   padding: 6px;
 }
@@ -316,6 +330,7 @@
 .cl-dd-text {
   min-height: 180px;
 }
+/* The day's figures stay in view at the bottom: a flat ruled bar, not a dark block. */
 .cl-snap {
   position: sticky;
   bottom: 0;
@@ -325,23 +340,27 @@
   gap: var(--space-3);
   flex-wrap: wrap;
   margin-top: var(--space-2);
-  padding: 10px var(--space-4);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--hero-from);
-  color: #e8f1ea;
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-top: 4px double var(--control-border);
+  border-radius: var(--r-2) var(--r-2) 0 0;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.cl-snap > div {
+  display: grid;
+  gap: 2px;
 }
 .cl-snap span {
-  opacity: 0.75;
   margin-right: 6px;
 }
 .cl-snap b {
   font-family: var(--mono);
-  font-size: 0.95rem;
-  letter-spacing: 0;
-  color: #fff;
+  font-size: var(--fs-3);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
 }
 .rpt-wrap {
   max-height: 70dvh;
@@ -357,24 +376,50 @@
     display: flex;
     overflow-x: auto;
     max-height: none;
-    gap: 6px;
+    gap: var(--space-2);
     padding-bottom: var(--space-2);
+  }
+  .cl-rail-title {
+    display: none;
   }
   .cl-rail-link {
     flex: none;
     grid-template-columns: 10px auto auto;
     background: var(--surface);
     border: 1px solid var(--border);
+    min-height: 44px;
   }
   .cl-item {
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+    gap: var(--space-2);
   }
   .cl-g3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@media (max-width: 640px) {
+  /* clear the phone's fixed bottom bar */
+  .cl-snap {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--r-2);
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--fs-0);
+  }
+  .cl-snap > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .cl-progress {
+    flex-wrap: wrap;
+  }
+}
 
+/* paper:begin Check List report: the preview and what is printed, copied and e-mailed. Frozen. */
 /* ── the report: on screen (preview) and on paper ── */
 .rpt {
   font-family: Arial, Helvetica, sans-serif;
@@ -479,6 +524,7 @@
   white-space: pre-wrap;
   font-size: 12px;
 }
+/* paper:end */
 
 #print-root {
   display: none;

@@ -193,4 +193,81 @@ describe('Sales Dashboard page', () => {
     await open();
     expect(el.textContent).toContain('Could not load the dashboard');
   });
+
+  describe('in the register look', () => {
+    it('writes every change as +3.1% or (4.6%), with no arrow glyphs and no minus sign', async () => {
+      await open();
+      const chips = [...el.querySelectorAll('.kchip')];
+      expect(chips.length).toBeGreaterThan(0);
+      for (const c of chips) {
+        const t = c.textContent.trim();
+        if (c.classList.contains('neg')) expect(t.startsWith('(')).toBe(true);
+        else if (c.classList.contains('pos')) expect(t.startsWith('+')).toBe(true);
+      }
+      expect(el.textContent).not.toMatch(/[▲▼]/);
+      expect(q('.dgrid').textContent).not.toContain('−');
+    });
+
+    it('shows the cumulative difference in brackets when it is a loss', async () => {
+      await open();
+      const card = [...el.querySelectorAll('.dk')].find((d) => d.textContent.includes('Cumulative difference'));
+      const v = card.querySelector('.kv').textContent.trim();
+      expect(v).toMatch(/^(\+[\d,]+|\([\d,]+\)|0)$/);
+    });
+
+    it('keeps the all-time total as one flat banner: no brand mark, pill or orbits', async () => {
+      api.lifetimeSalesMonths.mockImplementationOnce(async () => [
+        { month: '2020-04-01', days: 30, total: 1000 },
+        { month: '2026-11-01', days: 9, total: 1240 },
+      ]);
+      await open();
+      const b = q('.sl-lifetime');
+      expect(b).not.toBeNull();
+      expect(b.textContent).toContain('₨ 2,240');
+      expect(b.textContent).toContain('Since April 2020');
+      expect(el.querySelector('.home-lifetime-hero, .home-lifetime-orbit, .home-lifetime-pill, .home-lifetime-mark')).toBeNull();
+      expect(b.textContent).not.toMatch(/[A-Z]{4,}/); // no shouting labels
+    });
+
+    it('colours the charts from the page tokens: the main series is the primary teal, the comparison is muted', async () => {
+      const root = document.documentElement.style;
+      root.setProperty('--primary', '#0a7279');
+      root.setProperty('--text-muted', '#4a6361');
+      await open();
+      const total = live('ch-total').config.data.datasets[0];
+      expect(total.borderColor).toBe('#0a7279');
+      q('[data-preset="3M"]').click();
+      await tick();
+      const box = q('#dash-compare');
+      box.checked = true;
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+      await tick();
+      expect(live('ch-total').config.data.datasets[1].borderColor).toBe('#4a6361');
+      root.removeProperty('--primary');
+      root.removeProperty('--text-muted');
+    });
+
+    it('tells the year-on-year lines apart by dash as well as colour', async () => {
+      await open();
+      const sets = live('ch-yoy').config.data.datasets;
+      const dashes = sets.map((d) => JSON.stringify(d.borderDash ?? []));
+      expect(new Set(dashes).size).toBe(sets.length);
+    });
+
+    it('lets every wide table scroll inside its card instead of widening the page', async () => {
+      await open();
+      const wide = [...el.querySelectorAll('table')].filter((t) => t.querySelectorAll('th').length >= 5);
+      expect(wide.length).toBeGreaterThanOrEqual(2); // the last-12-months table and the best/worst table
+      expect(wide.every((t) => t.closest('.month-body'))).toBe(true);
+    });
+
+    it('redraws the charts when the theme changes', async () => {
+      await open();
+      const before = made.length;
+      document.documentElement.setAttribute('data-theme', 'dark');
+      await tick();
+      document.documentElement.removeAttribute('data-theme');
+      expect(made.length).toBeGreaterThan(before);
+    });
+  });
 });

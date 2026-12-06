@@ -1,10 +1,10 @@
 // Daily Data: every day, grouped by month. Tap a day for its payment lines and correction history.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { longDate, money, monthLabel, shortDate, signed, weekday } from '../../../shared/format.js';
+import { longDate, money, monthLabel, shortDate, weekday } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { groupDaysByMonth } from '../domain/months.js';
-import { diffClass, errorCard, loadingCard, openDialog, toast } from './parts.js';
+import { diffClass, diffText, errorCard, loadingCard, openDialog, toast } from './parts.js';
 
 const SECTION_ORDER = ['Cash', 'Banks', 'Credit Clients'];
 
@@ -44,7 +44,7 @@ export async function mount(el, { ctx }) {
               </td>
               <td class="num">${money(d.total)}</td>
               <td class="num">${money(d.comp_sale)}</td>
-              <td class="num ${diffClass(d.diff)}">${d.comp_sale === null ? '–' : signed(d.diff)}</td>
+              <td class="num ${diffClass(d.diff)}">${d.comp_sale === null ? '–' : diffText(d.diff)}</td>
               <td class="num">${money(d.customers)}</td>
             </tr>`,
         )}
@@ -58,8 +58,9 @@ export async function mount(el, { ctx }) {
       (g, i) =>
         html`<details class="month" data-month="${g.month}" ${g.month === focus || (!focus && i === 0) ? 'open' : ''}>
           <summary>
-            <span class="m-name">${monthLabel(`${g.month}-01`)}</span><span class="m-total">${money(g.total)}</span>
-            <span class="m-sub ${diffClass(g.diff)}">${g.comp_sale ? signed(g.diff) : ''}</span><span class="m-days">${g.count} days</span>
+            <span class="m-name">${monthLabel(`${g.month}-01`)}<span class="m-days">${g.count} days</span></span
+            ><span class="m-total">${money(g.total)}</span>
+            <span class="m-sub ${diffClass(g.diff)}">${g.comp_sale ? diffText(g.diff) : ''}</span>
           </summary>
           <div class="month-body" data-filled="0"></div>
         </details>`,
@@ -94,10 +95,10 @@ export async function mount(el, { ctx }) {
     openDialog(
       html` <h2>${longDate(date)}</h2>
         <div class="total-card">
-          <div><span class="label">TOTAL SALE</span><strong>${money(day.total)}</strong></div>
+          <div><span class="label">Total sale</span><strong>${money(day.total)}</strong></div>
           <div>
-            <span class="label">DIFF</span
-            ><strong class="${diffClass(day.diff)}">${day.comp_sale === null ? '–' : signed(day.diff)}</strong>
+            <span class="label">Diff</span
+            ><strong class="${diffClass(day.diff)}">${day.comp_sale === null ? '–' : diffText(day.diff)}</strong>
           </div>
         </div>
         ${sections.map(

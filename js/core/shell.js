@@ -13,6 +13,7 @@ import { signOutHidden } from './native.js';
 import { DEFAULT_LAYOUT, barSlots, groupNav, groupTabs } from '../shared/navLayout.js';
 import { LAYOUT_EVENT, cachedLayout } from '../shared/navLayoutStore.js';
 import { THEMES, THEME_LABEL, readTheme, setTheme } from '../shared/theme.js';
+import { watchStickTop } from './stickTop.js';
 const ROLE_LABEL = { admin: 'Owner / Manager', senior: 'Senior staff', junior: 'Junior staff' };
 const titled = (m) => m.routes.filter((r) => r.title);
 const moduleIcon = (m) =>
@@ -155,7 +156,7 @@ export function startShell(root, ctx, manifests, options = {}) {
   const stopTracking = startTrackingBanner(root.querySelector('#tracking-banner'), ctx);
   // Draws the parts of the frame that depend on where the person is and on the menu layout: the side menu, the phone's bottom bar and
   // the page tabs (in labelled groups). It runs on every page change, and again when the shared layout arrives.
-  const drawChrome = (mod, route) => {
+  const paintChrome = (mod, route) => {
     render(root.querySelector('#global-nav'), navigation(modules, mod?.id ?? '', route?.path ?? '', layout));
     render(root.querySelector('#nl-bar'), bottomBar(modules, mod?.id ?? '', layout));
     if (!mod) return;
@@ -173,6 +174,12 @@ export function startShell(root, ctx, manifests, options = {}) {
     render(subtabs, html`${homeLink}${mod.hub ? hubBack : runs}`);
     subtabs.hidden = !(homeLink || hubBack || (!mod.hub && pages.length > 1));
     subtabs.querySelectorAll('.nav-sub[data-path]').forEach((l) => l.setAttribute('aria-current', String(l.dataset.path === route.path)));
+  };
+  // Pinned bars on a page (a running total) sit under the page tabs: the real offset is published as --stick-top, kept current as the tabs wrap.
+  const stick = watchStickTop(document, root.querySelector('.app-header'), subtabs);
+  const drawChrome = (mod, route) => {
+    paintChrome(mod, route);
+    stick.refresh();
   };
   if (options.loadLayout) {
     Promise.resolve()
@@ -278,5 +285,6 @@ export function startShell(root, ctx, manifests, options = {}) {
     stopStatus();
     stopTracking();
     bell.stop();
+    stick.stop();
   };
 }

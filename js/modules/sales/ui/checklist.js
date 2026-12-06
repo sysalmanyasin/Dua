@@ -231,6 +231,7 @@ export async function mount(el, { ctx }) {
     }
     el.querySelector('#cl-fill').style.width = `${Math.round((done / sections.length) * 100)}%`;
     el.querySelector('#cl-plabel').textContent = `${done} of ${sections.length} sections complete`;
+    el.querySelector('.cl-track')?.setAttribute('aria-valuenow', String(done));
   }
 
   // ── markup ──
@@ -241,7 +242,9 @@ export async function mount(el, { ctx }) {
       ><input type="number" step="any" inputmode="decimal" data-f="${key}" value="${state.fields[key] ?? ''}" ${dis} />
     </div>`;
   const roInput = (id, label, extra = '') =>
-    html`<div class="cl-stat ro ${extra}"><label>${label}</label><input readonly data-ro="${id}" /></div>`;
+    html`<div class="cl-stat ro ${extra}">
+      <label>${label}</label><input readonly aria-readonly="true" tabindex="-1" data-ro="${id}" />
+    </div>`;
   const textItem = (label, key, type = 'text', extra = '') =>
     html`<div class="cl-item">
       <div class="cl-label">${label}</div>
@@ -355,11 +358,11 @@ ${state.fields.notes ?? ''}</textarea>`;
         <div class="cl-toolbar">
           <span class="cl-save" id="cl-save" data-state="saved"><i></i><span>Saved</span></span>
           <div class="cl-tr">
-            <button class="btn" data-act="next">↓ Next incomplete</button>
-            ${canFill ? html`<button class="btn" data-act="reset">↺ Reset day</button>` : ''}
-            <button class="btn" data-act="preview">👁 Preview</button><button class="btn" data-act="copy">⧉ Copy</button>
-            <button class="btn" data-act="print">🖶 Print</button><button class="btn" data-act="email">✉ Email</button>
-            ${gmailAvailable() ? html`<button class="btn btn-primary" data-act="gmail">✉ Send via Gmail</button>` : ''}
+            <button class="btn" data-act="next">Next incomplete</button>
+            ${canFill ? html`<button class="btn" data-act="reset">Reset day</button>` : ''}
+            <button class="btn" data-act="preview">Preview</button><button class="btn" data-act="copy">Copy</button>
+            <button class="btn" data-act="print">Print</button><button class="btn" data-act="email">Email</button>
+            ${gmailAvailable() ? html`<button class="btn btn-primary" data-act="gmail">Send via Gmail</button>` : ''}
           </div>
         </div>
         <p class="note note-error" id="cl-conflict" role="alert" hidden>
@@ -367,7 +370,16 @@ ${state.fields.notes ?? ''}</textarea>`;
           this device will be dropped).
         </p>
         <div class="cl-progress">
-          <div class="cl-track"><div class="cl-fill" id="cl-fill"></div></div>
+          <div
+            class="cl-track"
+            role="progressbar"
+            aria-label="Sections complete"
+            aria-valuemin="0"
+            aria-valuemax="${sections.length}"
+            aria-valuenow="0"
+          >
+            <div class="cl-fill" id="cl-fill"></div>
+          </div>
           <div class="cl-plabel" id="cl-plabel"></div>
         </div>
         <div class="cl-meta">

@@ -236,7 +236,7 @@ export async function mount(el) {
             }
             <div class="actions">
               <button class="btn btn-primary" data-act="build" ${state.busy ? 'disabled' : ''}>Show report</button
-              ><button class="btn" data-act="print" ${state.content ? '' : 'disabled'}>🖶 Print / Save as PDF</button>
+              ><button class="btn" data-act="print" ${state.content ? '' : 'disabled'}>Print / Save as PDF</button>
             </div>
           </div>
         </section>

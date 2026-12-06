@@ -30,7 +30,7 @@ export async function mount(el) {
       el,
       html` ${hero({ label: 'Settings', title: 'Sales Targets', sub: 'Enter a target for each month. The Sale Report card, Index and Dashboard use these.' })}
         <section class="card">
-          <table class="table">
+          <table class="table sl-targets">
             <thead>
               <tr>
                 <th>Month</th>
@@ -44,9 +44,9 @@ export async function mount(el) {
                 const sold = months.get(k) ?? 0;
                 const p = targetProgress(targets.get(k), sold);
                 return html`<tr>
-                  <td>${monthLabel(`${k}-01`)}</td>
-                  <td class="num">${sold ? money(sold) : '–'}</td>
-                  <td>
+                  <td data-label="Month">${monthLabel(`${k}-01`)}</td>
+                  <td class="num" data-label="Sold">${sold ? money(sold) : '–'}</td>
+                  <td data-label="Target (₨)">
                     <input
                       class="tg-in"
                       inputmode="numeric"
@@ -56,7 +56,7 @@ export async function mount(el) {
                       aria-label="Target for ${monthLabel(`${k}-01`)}"
                     />
                   </td>
-                  <td class="num ${p ? `tg-${p.tone}` : ''}">${p ? `${p.pct}%` : '–'}</td>
+                  <td class="num ${p ? `tg-${p.tone}` : ''}" data-label="Reached">${p ? (p.pct >= 100 ? 'Met' : `${p.pct}%`) : '–'}</td>
                 </tr>`;
               })}
             </tbody>

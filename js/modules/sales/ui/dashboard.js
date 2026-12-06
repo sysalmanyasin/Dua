@@ -1,10 +1,9 @@
 // Sales Dashboard: headline numbers, insights, charts, tables and a calendar of the year.
 import { html, render } from '../../../shared/html.js';
-import { money, monthLabel, shortDate, signed, todayPkt, weekday } from '../../../shared/format.js';
-import { PALETTE, chartTheme, loadChartJs } from '../../../shared/chartjs.js';
+import { money, monthLabel, shortDate, todayPkt, weekday } from '../../../shared/format.js';
+import { chartTheme, loadChartJs } from '../../../shared/chartjs.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
-import { BRAND } from '../../../core/config.js';
 import { buildLifetimeSales } from '../domain/lifetime.js';
 import {
   PRESETS,
@@ -26,9 +25,43 @@ import {
   yearsOf,
   yoyChart,
 } from '../domain/dashboard.js';
-import { errorCard, loadingCard } from './parts.js';
+import { diffText, errorCard, loadingCard } from './parts.js';
 
-const arrow = (v) => (v === null ? '' : `${v >= 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(1)}%`);
+// A change as a ledger figure: +3.1% for a gain, (4.6%) for a loss. No arrows: colour and sign already say which way.
+const pct = (v) => (v === null ? '' : v > 0 ? `+${v.toFixed(1)}%` : v < 0 ? `(${Math.abs(v).toFixed(1)}%)` : '0.0%');
+
+// Chart colours come from the page tokens, read when the chart is drawn so Light and Dark each get their own.
+function chartColors() {
+  const css = getComputedStyle(document.documentElement);
+  const v = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+  const primary = v('--primary', '#0a7279');
+  return {
+    primary,
+    muted: v('--text-muted', '#4a6361'),
+    rule: v('--control-border', '#76908c'),
+    // Ten categories (credit clients): teal first, then the other token colours; the legend names every slice.
+    slices: [
+      primary,
+      v('--chart-info', '#087e9a'),
+      v('--attention', '#e8a317'),
+      v('--ok', '#1e7b4f'),
+      v('--text-muted', '#4a6361'),
+      v('--teal-500', '#2aa5a3'),
+      v('--control-border', '#76908c'),
+      v('--teal-400', '#55c6c1'),
+      v('--chart-warning', '#b7791f'),
+      v('--border', '#d5dedc'),
+    ],
+  };
+}
+// Year-on-year lines: the latest year is the solid teal one; earlier years step back in colour and dash, so they differ without colour.
+const YEAR_LINES = [
+  { dash: [], width: 2.5 },
+  { dash: [6, 4], width: 1.5 },
+  { dash: [2, 3], width: 1.5 },
+  { dash: [10, 3, 2, 3], width: 1.5 },
+  { dash: [1, 4], width: 1.5 },
+];
 const tone = (v) => (v === null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '');
 const MONTH_WORD = (key) => monthLabel(`${key}-01`);
 
@@ -63,29 +96,12 @@ export async function mount(el) {
   const kpi = computeKpis(months, days, targets, today);
   const lifetime = buildLifetimeSales(lifetimeRows, today);
   const lifetimeHero = lifetime
-    ? html`<section class="home-lifetime-hero" aria-label="All-time cumulative sales">
-        <div class="home-lifetime-top">
-          <div class="home-lifetime-brand">
-            <span class="home-lifetime-mark" aria-hidden="true">D</span>
-            <span class="home-lifetime-brand-copy">
-              <strong>${BRAND.title}</strong>
-              <small>${BRAND.branch} · SALES INTELLIGENCE</small>
-            </span>
-          </div>
-          <span class="home-lifetime-pill"><i aria-hidden="true"></i> ALL-TIME</span>
-        </div>
-        <div class="home-lifetime-main">
-          <span class="home-lifetime-label">TOTAL CUMULATIVE SALES</span>
-          <h2>Your business at a glance</h2>
-          <strong class="home-lifetime-amount">₨ ${money(lifetime.total)}</strong>
-          <p>Every month. Every sale. One story.</p>
-        </div>
-        <div class="home-lifetime-foot">
-          <span>Since April 2020</span>
-          <span>${lifetime.months} months · ${lifetime.recordedDays.toLocaleString('en-US')} recorded days</span>
-        </div>
-        <span class="home-lifetime-orbit home-lifetime-orbit-one" aria-hidden="true"></span>
-        <span class="home-lifetime-orbit home-lifetime-orbit-two" aria-hidden="true"></span>
+    ? html`<section class="sl-lifetime" aria-label="All-time cumulative sales">
+        <span class="sl-lifetime-label">Total cumulative sales</span>
+        <strong class="sl-lifetime-amount">₨ ${money(lifetime.total)}</strong>
+        <span class="sl-lifetime-foot"
+          >Since April 2020 · ${lifetime.months} months · ${lifetime.recordedDays.toLocaleString('en-US')} recorded days</span
+        >
       </section>`
     : '';
   const years = yearsOf(months);
@@ -96,7 +112,7 @@ export async function mount(el) {
     html`<div class="dk">
       <span class="kl">${label}</span
       ><strong class="kv">${value}</strong
-      >${sub ? html`<span class="ks">${sub}</span>` : ''}${vs === undefined || vs === null ? '' : html`<span class="kchip ${tone(vs)}">${arrow(vs)} ${vsLabel ?? ''}</span>`}
+      >${sub ? html`<span class="ks">${sub}</span>` : ''}${vs === undefined || vs === null ? '' : html`<span class="kchip ${tone(vs)}">${pct(vs)} ${vsLabel ?? ''}</span>`}
     </div>`;
 
   function kpiRow() {
@@ -113,7 +129,7 @@ export async function mount(el) {
       ${kpi.target ? kpiCard('Forecast vs target', `₨ ${money(kpi.forecastTotal)}`, `target ₨ ${money(kpi.target)}`, kpi.forecastVsTarget, 'of target') : kpiCard('Forecast', `₨ ${money(kpi.forecastTotal)}`, 'no target set for this month')}
       ${kpiCard('Growth per year (CAGR)', kpi.cagr === null ? '–' : `${kpi.cagr.toFixed(1)}%`, 'first 12 months to latest 12')}
       ${kpiCard('Branch score', `${kpi.score}/100`, 'target, last year and customers')}
-      ${kpiCard('Cumulative difference', signed(kpi.cumDiff), 'Total − COMP SALE, all months')}
+      ${kpiCard('Cumulative difference', diffText(kpi.cumDiff), 'Total less COMP SALE, all months')}
       ${kpiCard('All-time sales', `₨ ${money(kpi.grandTotal)}`, `${kpi.recordedDays.toLocaleString('en-US')} recorded days`)}
     </section>`;
   }
@@ -174,7 +190,7 @@ export async function mount(el) {
                 <td class="num">${money(m.banks)}</td>
                 <td class="num">${money(m.credit)}</td>
                 <td class="num">${money(m.comp)}</td>
-                <td class="num ${tone(m.diff)}">${m.diff === null ? '–' : signed(m.diff)}</td>
+                <td class="num ${tone(m.diff)}">${diffText(m.diff)}</td>
                 <td class="num">${money(m.customers)}</td>
               </tr>`,
           )}
@@ -252,29 +268,31 @@ export async function mount(el) {
         </div>
         <section class="card">
           <h2>Best and worst month of each year</h2>
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Year</th>
-                <th>Best</th>
-                <th class="num">Total</th>
-                <th>Worst</th>
-                <th class="num">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${bw.map(
-                (r) =>
-                  html`<tr>
-                    <td>${r.year}</td>
-                    <td>${MONTH_WORD(r.best.key).split(' ')[0]}</td>
-                    <td class="num pos">${money(r.best.total)}</td>
-                    <td>${MONTH_WORD(r.worst.key).split(' ')[0]}</td>
-                    <td class="num neg">${money(r.worst.total)}</td>
-                  </tr>`,
-              )}
-            </tbody>
-          </table>
+          <div class="month-body">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Year</th>
+                  <th>Best</th>
+                  <th class="num">Total</th>
+                  <th>Worst</th>
+                  <th class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${bw.map(
+                  (r) =>
+                    html`<tr>
+                      <td>${r.year}</td>
+                      <td>${MONTH_WORD(r.best.key).split(' ')[0]}</td>
+                      <td class="num pos">${money(r.best.total)}</td>
+                      <td>${MONTH_WORD(r.worst.key).split(' ')[0]}</td>
+                      <td class="num neg">${money(r.worst.total)}</td>
+                    </tr>`,
+                )}
+              </tbody>
+            </table>
+          </div>
         </section>
         <section class="card">
           <div class="chead">
@@ -313,6 +331,7 @@ export async function mount(el) {
       return;
     }
     const th = chartTheme();
+    const col = chartColors();
     const scales = (stacked = false, money$ = true) => ({
       x: { stacked, ticks: { color: th.text, font: { size: 10 } }, grid: { color: 'transparent' } },
       y: {
@@ -332,8 +351,8 @@ export async function mount(el) {
         datasets: t.datasets.map((d, i) => ({
           label: d.label,
           data: d.data,
-          backgroundColor: i ? 'rgba(148,163,184,.55)' : 'rgba(14,128,116,.7)',
-          borderColor: i ? '#94a3b8' : '#0e8074',
+          backgroundColor: `${i ? col.muted : col.primary}${i ? '66' : 'b3'}`,
+          borderColor: i ? col.muted : col.primary,
           borderWidth: 1.5,
           borderRadius: 3,
         })),
@@ -358,8 +377,8 @@ export async function mount(el) {
       data: {
         labels: cb.labels,
         datasets: [
-          { ...cb.datasets[0], backgroundColor: 'rgba(217,119,6,.7)', borderRadius: 3 },
-          { ...cb.datasets[1], backgroundColor: 'rgba(37,99,235,.7)', borderRadius: 3 },
+          { ...cb.datasets[0], backgroundColor: col.primary, borderRadius: 3 },
+          { ...cb.datasets[1], backgroundColor: col.muted, borderRadius: 3 },
         ],
       },
       options: { ...base, scales: scales(true) },
@@ -372,7 +391,7 @@ export async function mount(el) {
         datasets: [
           {
             data: cl.data,
-            backgroundColor: PALETTE,
+            backgroundColor: col.slices,
             borderWidth: 2,
             borderColor: getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#fff',
           },
@@ -390,7 +409,7 @@ export async function mount(el) {
       data: {
         labels: cu.labels,
         datasets: [
-          { ...cu.datasets[0], borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,.1)', tension: 0.4, fill: true, pointRadius: 2 },
+          { ...cu.datasets[0], borderColor: col.primary, backgroundColor: `${col.primary}22`, tension: 0.4, fill: true, pointRadius: 2 },
         ],
       },
       options: {
@@ -405,13 +424,19 @@ export async function mount(el) {
       type: 'line',
       data: {
         labels: yoy.labels,
-        datasets: yoy.datasets.map((d, i) => ({
-          ...d,
-          borderColor: PALETTE[i % PALETTE.length],
-          tension: 0.4,
-          pointRadius: 2,
-          spanGaps: true,
-        })),
+        datasets: yoy.datasets.map((d, i) => {
+          const back = yoy.datasets.length - 1 - i; // 0 = the latest year
+          const line = YEAR_LINES[Math.min(back, YEAR_LINES.length - 1)];
+          return {
+            ...d,
+            borderColor: back === 0 ? col.primary : back === 1 ? col.muted : col.rule,
+            borderDash: line.dash,
+            borderWidth: line.width,
+            tension: 0.4,
+            pointRadius: back === 0 ? 2 : 0,
+            spanGaps: true,
+          };
+        }),
       },
       options: { ...base, scales: scales() },
     });
@@ -433,4 +458,18 @@ export async function mount(el) {
   });
 
   draw();
+
+  // Charts paint with colours read from the tokens, so they are redrawn when the person switches theme (or the system does).
+  const redraw = () => {
+    if (!el.isConnected) {
+      themeWatch.disconnect();
+      media?.removeEventListener?.('change', redraw);
+      return;
+    }
+    drawCharts(filterYear(months, state.year));
+  };
+  const themeWatch = new MutationObserver(redraw);
+  themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+  media?.addEventListener?.('change', redraw);
 }

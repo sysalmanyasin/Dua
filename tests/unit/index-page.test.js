@@ -32,7 +32,7 @@ describe('Index page', () => {
     expect(years).toEqual(['2026', '2025', '2021']);
     const nov = el.querySelector('.month-card[data-month="2026-11"]');
     expect(nov.textContent).toContain('1,600');
-    expect(nov.textContent).toContain('▲ 60.0% vs last year');
+    expect(nov.textContent).toContain('+60.0% vs last year');
     expect(nov.textContent).toContain('80% of target');
     expect(nov.querySelector('.kpfill').style.width).toBe('80%');
   });
