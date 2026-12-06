@@ -35,13 +35,13 @@ describe('slot names and amounts', () => {
     expect([slotName('night', 10), slotName('morning', 20), slotName('evening', 9999)]).toEqual(['Night', 'Morning', 'Evening']);
     expect([slotName('handover', 30), slotName('handover', 40)]).toEqual(['Handover 1', 'Handover 2']);
   });
-  it('writes amounts as Rs. with commas, paisa only when there are some', () => {
-    expect(rs(19872)).toBe('Rs. 19,872');
-    expect(rs('455000.00')).toBe('Rs. 455,000');
-    expect(rs(1234.5)).toBe('Rs. 1,234.50');
-    expect(rs(0)).toBe('Rs. 0');
-    expect(rs(null)).toBe('Rs. 0');
-    expect(rs(-250)).toBe('−Rs. 250');
+  it('writes amounts as ₨ with commas, a loss in brackets, paisa only when there are some', () => {
+    expect(rs(19872)).toBe('₨ 19,872');
+    expect(rs('455000.00')).toBe('₨ 455,000');
+    expect(rs(1234.5)).toBe('₨ 1,234.50');
+    expect(rs(0)).toBe('₨ 0');
+    expect(rs(null)).toBe('₨ 0');
+    expect(rs(-250)).toBe('(₨ 250)');
   });
 });
 
@@ -56,11 +56,11 @@ describe('buildClosingSummary', () => {
     expect(v.state).toBe('ready');
     expect(v.title).toBe('2026-11-22 — Closing 1 — Night');
     expect(v.cards.map((c) => [c.label, c.value])).toEqual([
-      ['Carried CC', 'Rs. 19,872'],
-      ['Total Deposits', 'Rs. 455,000'],
-      ['Book Bills', 'Rs. 27,725'],
-      ['Manual Returns', 'Rs. 69,648'],
-      ['MEDIQ Collected', 'Rs. 0'],
+      ['Carried CC', '₨ 19,872'],
+      ['Total Deposits', '₨ 455,000'],
+      ['Book Bills', '₨ 27,725'],
+      ['Manual Returns', '₨ 69,648'],
+      ['MEDIQ Collected', '₨ 0'],
     ]);
   });
   it('says which period the totals cover', () => {
@@ -78,8 +78,8 @@ describe('buildClosingSummary', () => {
   });
   it('treats odd values as zero instead of showing NaN', () => {
     const v = buildClosingSummary(raw({ book_bills: 'abc', deposits: null }));
-    expect(v.cards.find((c) => c.id === 'book-bills').value).toBe('Rs. 0');
-    expect(v.cards.find((c) => c.id === 'deposits').value).toBe('Rs. 0');
+    expect(v.cards.find((c) => c.id === 'book-bills').value).toBe('₨ 0');
+    expect(v.cards.find((c) => c.id === 'deposits').value).toBe('₨ 0');
   });
 });
 
@@ -116,9 +116,9 @@ describe('the section on Home', () => {
     expect(t).toContain('Latest closing summary');
     expect(t).toContain('2026-11-22 — Closing 1 — Night');
     expect(t).toContain('Carried CC');
-    expect(t).toContain('Rs. 19,872');
+    expect(t).toContain('₨ 19,872');
     expect(t).toContain('Book Bills');
-    expect(t).toContain('Rs. 27,725');
+    expect(t).toContain('₨ 27,725');
     expect(host.querySelectorAll('.cs-cell')).toHaveLength(5);
     expect(host.querySelector('a[href="#/closing"]')).not.toBeNull();
   });
@@ -147,7 +147,7 @@ describe('the section on Home', () => {
     api.opsClosingSummary.mockRejectedValue(new Error('network'));
     await refresher.refresh();
     await flush();
-    expect(host.textContent).toContain('Rs. 455,000');
+    expect(host.textContent).toContain('₨ 455,000');
     expect(host.textContent).toContain('Could not refresh');
   });
 
@@ -161,7 +161,7 @@ describe('the section on Home', () => {
     await vi.advanceTimersByTimeAsync(1500);
     await flush();
     expect(api.opsClosingSummary).toHaveBeenCalledTimes(2);
-    expect(host.textContent).toContain('Rs. 500,000');
+    expect(host.textContent).toContain('₨ 500,000');
   });
 
   it('escapes what it shows', async () => {

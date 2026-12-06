@@ -113,3 +113,14 @@ describe('Home takings are styled by home.css alone', () => {
     expect(fixes).not.toMatch(/\.home-kpis/);
   });
 });
+
+describe('Home: closing summary and stock row', () => {
+  for (const selector of ['.cs-grid', '.cs-cell', '.cs-value', '.home-stock', '.home-stock-chip'])
+    it(`defines ${selector} once`, () => expect(ruleCount(css, selector)).toBe(1));
+  it('sets the closing figures in the mono face', () => expect(bodyOf(css, '.cs-value')).toContain('var(--mono)'));
+  it('has no coloured dots, shadows or radii above the token scale on the closing figures', () => {
+    expect(css).not.toMatch(/\.cs-label::before/);
+    expect(css).not.toMatch(/\.cs-cell:nth-child\((2|3|4|5)\)\s*\{/);
+    expect(bodyOf(css, '.cs-grid')).not.toContain('box-shadow');
+  });
+});

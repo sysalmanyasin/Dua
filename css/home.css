@@ -177,7 +177,7 @@
 .home-sheet > :empty {
   display: none;
 }
-.home-sheet > .home-section {
+.home-sheet .home-section {
   margin: 0;
   padding: var(--space-4);
 }
@@ -239,15 +239,19 @@
 /* Stock: a plain row of figures; a negative one is red and in brackets. */
 .home-stock {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .home-stock-chip {
   display: grid;
   gap: 2px;
   min-width: 0;
+  padding-right: var(--space-3);
   color: var(--text);
   text-decoration: none;
+}
+.home-stock-chip + .home-stock-chip {
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border);
 }
 .home-stock-chip:hover .kl {
   color: var(--primary);
@@ -600,51 +604,61 @@
   align-items: center;
   cursor: pointer;
 }
-/* Owner: Latest closing summary (js/modules/home/ui/closing-summary.js) */
+/* Latest closing summary: five figures in one ledger row, hairlines between; two columns on a phone, an odd last figure spans both. */
 .cs-title {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-3);
   font-weight: 600;
 }
 .cs-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--border, rgb(127 127 127 / 25%));
-  border-radius: 14px;
-  overflow: hidden;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
+  border-top: 1px solid var(--border);
 }
 .cs-cell {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
+  gap: var(--space-1);
   min-width: 0;
-  border-right: 1px solid var(--border, rgb(127 127 127 / 25%));
-  border-bottom: 1px solid var(--border, rgb(127 127 127 / 25%));
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
 }
 .cs-cell:nth-child(2n) {
-  border-right: 0;
-}
-.cs-cell:last-child {
-  border-bottom: 0;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border);
 }
 .cs-cell:last-child:nth-child(odd) {
   grid-column: 1 / -1;
-  border-right: 0;
-}
-.cs-cell:nth-last-child(2):nth-child(odd) {
-  border-bottom: 0;
 }
 .cs-label {
-  font-size: 0.85rem;
-  color: var(--text-muted, inherit);
-  opacity: 0.9;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-weight: 600;
 }
 .cs-value {
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 1.05rem;
-  font-weight: 700;
   overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: var(--fs-4);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 900px) {
+  .cs-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .cs-cell {
+    padding: var(--space-3);
+    border-bottom: 0;
+  }
+  .cs-cell:first-child {
+    padding-left: 0;
+  }
+  .cs-cell + .cs-cell {
+    border-left: 1px solid var(--border);
+  }
+  .cs-cell:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
 }
 
 /* ───────── Home 3.0 overrides for the section modules (ops, staff, tasks, messages) ───────── */
@@ -729,12 +743,6 @@
   background: var(--primary);
   outline: 0;
 }
-.cs-grid {
-  background: var(--surface);
-}
-.cs-value {
-  color: var(--h-sales);
-}
 .staff-slip-net td {
   color: var(--h-pay);
 }
@@ -790,48 +798,6 @@
 }
 .ops-issue.ops-sev-info {
   background: color-mix(in srgb, var(--h-sales) 7%, var(--surface));
-}
-
-/* Latest closing summary: one coloured dot per figure, stronger numbers. */
-.cs-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-.cs-grid {
-  border-radius: 20px;
-  box-shadow: var(--shadow);
-}
-.cs-label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 650;
-}
-.cs-label::before {
-  content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 3px;
-  background: var(--dot, var(--h-sales));
-}
-.cs-cell:nth-child(2) {
-  --dot: var(--h-pay);
-}
-.cs-cell:nth-child(3) {
-  --dot: var(--h-cust);
-}
-.cs-cell:nth-child(4) {
-  --dot: var(--h-stock);
-}
-.cs-cell:nth-child(5) {
-  --dot: var(--h-msg);
-}
-.cs-value {
-  color: var(--text);
-  font-size: 1.2rem;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Business intelligence */
