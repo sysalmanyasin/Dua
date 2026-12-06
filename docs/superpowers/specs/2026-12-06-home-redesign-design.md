@@ -1,6 +1,6 @@
 # Home redesign: design
 
-Status: proposed, waiting for Kanwal's approval. Branch `redesign/dispensary-register`. No code written.
+Status: approved by Kanwal, 6 Dec 2026. Branch `redesign/dispensary-register`.
 
 ## Intent
 
