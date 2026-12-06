@@ -43,7 +43,16 @@ Helpers (all in `js/shared/format.js` unless noted):
 
 - `ledgerMoney(value, { symbol, decimals })` returns the figure as text: whole rupees by default, paisa only with `decimals: true`, brackets for a negative, `₨` only with `symbol: true`.
 - `moneyClass(value, { decimals })` returns `neg` when the figure shows as negative (after rounding, so `-0.4` shows `0` and is not red) and an empty string otherwise.
+- `ledgerSigned(value)` writes a *change* between two figures: `+64,792` for a gain, `(1,287)` for a loss, `0` for none. Sales wraps it as `diffText(v)` in `js/modules/sales/ui/parts.js` (a dash when there is nothing to compare) and colours it with `diffClass(v)` (`pos` or `neg`). Percentages follow the same form: `+15.4%`, `(7.8%)`, never an arrow.
 - Manager screens use the short forms in `js/modules/manager/ui/parts.js`, which show paisa only when the amount has them: `m(v)` is the figure text, `mc(v)` is its class (`neg` or empty), and `setFigure(node, v)` sets the text and the `neg` class together.
+
+## Pinned totals under the page tabs
+
+The header and the module's page tabs are both sticky, so a total that pins itself to `top: 0` hides behind them. The shell publishes the height of the two as `--stick-top` (`js/core/stickTop.js`, wired in `js/core/shell.js`; it follows the tabs wrapping to two rows). Anything that sticks to the top of the content uses `top: var(--stick-top, 0)`: the register total (`.card.total-card`), the Deposit selection bar, the Check List rail. A bar that sticks to the bottom on a phone clears the fixed bottom bar with `bottom: calc(64px + env(safe-area-inset-bottom, 0px))`.
+
+## Paper regions in a stylesheet
+
+A stylesheet that also styles printed paper fences it with `/* paper:begin … */` and `/* paper:end */`; `@media print` and `@page` blocks are frozen too. A test copies those parts to `tests/fixtures/*-paper-blocks.css` and fails if they change (`sales-css-tokens` for `css/sales.css`, `checklist-look` for `css/checklist.css`). Everything outside them must use tokens only: no colour literals, gradients or all-caps labels.
 
 ## Theme
 

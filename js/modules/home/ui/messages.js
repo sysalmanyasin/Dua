@@ -29,7 +29,6 @@ export function startMessages({ host, perms }) {
       html`<section class="home-section ops-section" aria-label="Messages">
         <div class="home-section-head">
           <div>
-            <span class="home-kicker">INBOX</span>
             <h2>Messages</h2>
           </div>
           <a class="home-text-link" href="#/inbox">Open inbox</a>
