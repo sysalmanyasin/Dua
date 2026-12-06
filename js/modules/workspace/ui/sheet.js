@@ -15,6 +15,7 @@ import { askText, confirmAction } from './panel.js';
 import { createSheetManager } from './sheetManager.js';
 import { createSheetTabs } from './sheetTabs.js';
 import { createClipboardControl } from './clipboardControl.js';
+import { createFillControl } from './fillControl.js';
 import { createHistory } from './undoHistory.js';
 import { createToolbar } from './toolbar.js';
 import { clearContents, formatPatch } from '../domain/toolbarOps.js';
@@ -168,6 +169,10 @@ export async function mount(el, { measure = null } = {}) {
     // typing a formula: a click or tap on a cell puts its reference in, instead of moving (see domain/pointMode.js)
     isPointing: () => editor.pointing(),
     onPoint: ({ at, extend }) => editor.pointTo(at, extend),
+    // the small square at the corner of the selection: drag to fill, double-click to fill down to the end of the data beside it
+    canFill: () => canEdit() && !editor.hasUnsaved() && !editor.pointing(),
+    onFill: ({ dir, count }) => fillControl.fill(dir, count),
+    onFillAuto: () => fillControl.auto(),
   });
 
   inCellBox = grid.inCell;
@@ -219,6 +224,15 @@ export async function mount(el, { measure = null } = {}) {
     if (plan.ops.length === 0) return { kind: 'applied', message: '' };
     return runBatch(plan.ops);
   }
+  const fillControl = createFillControl({
+    act: toolbarAct,
+    canEdit,
+    notify(text) {
+      s.notice = text;
+      drawBanner();
+    },
+    selectRect: (r1, c1, r2, c2) => grid.selectRect(r1, c1, r2, c2),
+  });
   // Copy, cut and paste (the frame around what was copied belongs to one sheet and goes away when the sheet is not shown)
   let copyMark = null;
   const applyMark = () => grid.setCopyRect(copyMark && copyMark.sheetId === activeSheet()?.id ? copyMark : null);
@@ -262,6 +276,7 @@ export async function mount(el, { measure = null } = {}) {
   toolbar = createToolbar($('#ws-toolbar'), {
     act: toolbarAct,
     clipboard,
+    fill: fillControl,
     history: historyControl,
     ask: askText,
     confirm: confirmAction,
@@ -279,9 +294,21 @@ export async function mount(el, { measure = null } = {}) {
   clipboard.attach($('#ws-grid')); // Ctrl or Cmd + C, X, V on the grid
   // Ctrl+B, Ctrl+I, Ctrl+U (Cmd on a Mac): bold, italic, underline, as in a spreadsheet (from the grid; while typing in a cell the browser's own shortcut is left alone)
   $('#ws-grid').addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'TEXTAREA' || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.target.tagName === 'TEXTAREA') return;
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === '=' || e.key === '+')) {
+      e.preventDefault(); // Alt+= is AutoSum, as in Excel and Google Sheets
+      fillControl.autoSum();
+      return;
+    }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
-    if (key === 'z' && !e.shiftKey) historyControl.undo();
+    if (key === 'd' && !e.shiftKey) {
+      e.preventDefault();
+      fillControl.copy('down');
+    } else if (key === 'r' && !e.shiftKey) {
+      e.preventDefault();
+      fillControl.copy('right');
+    } else if (key === 'z' && !e.shiftKey) historyControl.undo();
     else if (key === 'y' || (key === 'z' && e.shiftKey)) historyControl.redo();
     else if (key === 'b') toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { weight: ctx.state.bold ? null : 'bold' }, ctx.baseSeq));
     else if (key === 'i') toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { italic: ctx.state.italic ? null : true }, ctx.baseSeq));

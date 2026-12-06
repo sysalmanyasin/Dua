@@ -256,3 +256,27 @@ refused too only when the layout also changed; otherwise they are written. Closi
 
 Not tested (too big to build in a test): the 50,000 filled cell check of `restore_sheet`, and the 10,000 row and 100 column limits of `restore_rows` and `restore_cols`
 (the text of both checks is the same as for insert and add).
+
+## Fill and AutoSum (feature 3, 4 Dec 2026)
+
+Code: `domain/fill.js` (pure rules), `ui/fillControl.js` (what the buttons and keys do), the fill handle in `ui/gridView.js`, the Fill and
+Σ buttons in `ui/toolbar.js`. Tests: `workspace-fill.test.js` (rules, against the JS reference model), `workspace-grid-fill.test.js` (the
+handle), `workspace-fill-ui.test.js` (the screen). No database change: a fill is ordinary `set_cells` (2,000 cells per operation) plus
+`set_styles`, so Undo covers it with no extra code.
+
+**Fill.** The selected cells are the pattern; it is carried on one column at a time (down or up) or one row at a time (right or left).
+- A formula is copied with its references moved by the distance, as in paste (`=A1+B1` filled down is `=A2+B2`; `$` parts stay).
+- Numbers continue the straight-line trend through them (1, 2 gives 3, 4; any straight line works). One number is copied, not counted (as Excel does).
+- Text that ends in a number counts: `Item 1` gives `Item 2`; one such cell counts by 1; two set the step; leading zeros stay (`A007` gives `A008`).
+- Day and month names, short or long, in the capitals the first has, go round and round (`Nov, Dec` gives `Jan, Feb`).
+- Dates written `yyyy-mm-dd` continue by the same number of days (one date steps by 1 day). Dates held as numbers with a date format are just numbers and continue like numbers. (How dates are read from CSV is still open; see the note in `domain/grid.js`.)
+- Anything else, or a mix, repeats in turn. A column that has formulas in it never makes a series.
+- Filling up or left goes backwards (one `Item 5` gives `Item 4`, `Item 3`).
+- Each new cell takes the format of the cell it repeats. A blank in the pattern clears the cell it lands on.
+- Refused whole, with a sentence and nothing written: a fill past the first or last row or column (it says how many are missing), over 20,000 cells, or past 50,000 filled cells. Cells whose new state equals the old one are not sent.
+
+**Ways to fill.** Drag the small square at the corner of the selection (a finger can drag it too; it is bigger on a phone; the sheet scrolls when the drag nears an edge). The longer way wins; a frame shows where it would go. Double-click the square to fill down as far as the data goes in the column to the left (else the column to the right). Ctrl or Cmd + D copies the top row of the selection down, Ctrl+R the left column to the right (one row selected copies the row above into it; one cell, the cell above or to the left). These two never make a series. The Fill buttons do the same for a phone. After a drag or a double-click the filled block is selected.
+
+**AutoSum** (the Σ button, or Alt+=): one cell gets `=SUM(...)` over the numbers just above it (else just to its left; a formula counts as a number when its answer is one); one row of cells gets its total to the right; a block of rows gets a total under each column. It says so when there is nothing to add or no room for the total.
+
+**Not yet:** AutoFill options (the little menu after a fill); fill with a series by a custom list; growth (multiplying) series; fill by a long press on a phone (the buttons and the drag cover it); double-click to the right.

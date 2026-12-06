@@ -15,6 +15,7 @@ import { rectContains, rectKind, rectLabel, rectOf, step } from '../domain/selec
 import { REF_COLOURS } from '../domain/pointMode.js';
 
 const COPY_COLOUR = '#0f766e'; // the frame around copied cells
+const FILL_COLOUR = '#b45309'; // the frame that shows where a fill would go
 
 const el = (tag, className, parent) => {
   const node = document.createElement(tag);
@@ -38,6 +39,9 @@ const schedule = (fn) => (globalThis.requestAnimationFrame ? globalThis.requestA
 // measure() may be passed to override the size of the viewport (tests; a hidden tab reports 0).
 // onRange(info | null) tells the toolbar what is selected: { r1, c1, r2, c2, rowIds, colIds, count, label, kind } (indexes are 0-based).
 // canExtend() -> false while the editor holds unsaved text (a range cannot grow then).
+// canFill() -> true when the small square (the fill handle) may be shown at the corner of the selection. Dragging it calls
+// onFill({ dir, count }) (dir: 'down' | 'up' | 'right' | 'left'; count: rows or columns beyond the selection); double-clicking it calls
+// onFillAuto().
 // isPointing() -> true while a formula is being typed where a reference is allowed: a click then calls onPoint({ at: { row, col }, extend })
 // (indexes) instead of selecting. Headers are ignored then.
 export function createGridView(
@@ -50,6 +54,9 @@ export function createGridView(
     canExtend = () => true,
     isPointing = () => false,
     onPoint = () => {},
+    canFill = () => false,
+    onFill = () => {},
+    onFillAuto = () => {},
     measure = null,
   } = {},
 ) {
@@ -87,6 +94,7 @@ export function createGridView(
   let alive = true;
   let pointRefs = []; // references of the formula being edited, drawn as coloured borders: [{ r1, c1, r2, c2, colour }]
   let pointKey = '';
+  let fillIdx = null; // where a fill being dragged would go, in indexes: { r1, c1, r2, c2 }
   let copyRect = null; // the frame around what was copied: { rowIds, colIds } or null
 
   const viewport = () => {
@@ -208,6 +216,10 @@ export function createGridView(
           cell.style.boxShadow = edges;
         }
         if (d.text !== '') el('span', 'ws-cell-text', cell).textContent = d.text;
+        if (rect && j === rect.r2 && i === rect.c2 && canFill()) {
+          cell.classList.add('has-fill-handle');
+          el('span', 'ws-fill-handle', cell).setAttribute('aria-hidden', 'true');
+        }
       }
     }
     // headers, drawn last so they sit on top
@@ -247,8 +259,15 @@ export function createGridView(
 
   // The coloured border of the cell at row index j, column index i, for every formula reference that covers it (as box-shadow text).
   function pointEdges(j, i) {
-    if (pointRefs.length === 0 && !copyIdx) return '';
+    if (pointRefs.length === 0 && !copyIdx && !fillIdx) return '';
     const shadows = [];
+    if (fillIdx && j >= fillIdx.r1 && j <= fillIdx.r2 && i >= fillIdx.c1 && i <= fillIdx.c2) {
+      const c = FILL_COLOUR;
+      if (j === fillIdx.r1) shadows.push(`inset 0 2px 0 0 ${c}`);
+      if (j === fillIdx.r2) shadows.push(`inset 0 -2px 0 0 ${c}`);
+      if (i === fillIdx.c1) shadows.push(`inset 2px 0 0 0 ${c}`);
+      if (i === fillIdx.c2) shadows.push(`inset -2px 0 0 0 ${c}`);
+    }
     if (copyIdx && j >= copyIdx.r1 && j <= copyIdx.r2 && i >= copyIdx.c1 && i <= copyIdx.c2) {
       const c = COPY_COLOUR;
       if (j === copyIdx.r1) shadows.push(`inset 0 2px 0 0 ${c}`);
@@ -391,7 +410,33 @@ export function createGridView(
   // takes the click handler below: a finger that moves is scrolling, not selecting.
   let drag = null; // { start: {row, col}, moved, again }
   let mouseHandled = false;
+  let swallowClick = false; // a finger on the fill handle must not also select the cell under it
+  const fillOf = (to) => {
+    // from the cell under the pointer to what a fill would do: the longer way wins; nothing if it is inside the selection
+    const r = drag.range;
+    const dr = to.row > r.r2 ? to.row - r.r2 : to.row < r.r1 ? to.row - r.r1 : 0;
+    const dc = to.col > r.c2 ? to.col - r.c2 : to.col < r.c1 ? to.col - r.c1 : 0;
+    if (dr === 0 && dc === 0) return null;
+    if (Math.abs(dr) >= Math.abs(dc)) {
+      return dr > 0
+        ? { dir: 'down', count: dr, rect: { r1: r.r2 + 1, r2: r.r2 + dr, c1: r.c1, c2: r.c2 } }
+        : { dir: 'up', count: -dr, rect: { r1: r.r1 + dr, r2: r.r1 - 1, c1: r.c1, c2: r.c2 } };
+    }
+    return dc > 0
+      ? { dir: 'right', count: dc, rect: { r1: r.r1, r2: r.r2, c1: r.c2 + 1, c2: r.c2 + dc } }
+      : { dir: 'left', count: -dc, rect: { r1: r.r1, r2: r.r2, c1: r.c1 + dc, c2: r.c1 - 1 } };
+  };
   stage.addEventListener('pointerdown', (e) => {
+    const handle = sheet && e.target.closest?.('.ws-fill-handle');
+    if (handle && canFill() && (e.pointerType !== 'mouse' || e.button === 0)) {
+      e.preventDefault();
+      host.focus({ preventScroll: true });
+      drag = { fill: true, range: rangeIdx(), plan: null };
+      swallowClick = true;
+      mouseHandled = e.pointerType === 'mouse';
+      stage.setPointerCapture?.(e.pointerId);
+      return;
+    }
     mouseHandled = e.pointerType === 'mouse' && e.button === 0;
     if (!mouseHandled || !sheet) return;
     const target = e.target.closest?.('.ws-cell, .ws-head');
@@ -432,6 +477,21 @@ export function createGridView(
   });
   stage.addEventListener('pointermove', (e) => {
     if (!drag || (e.buttons & 1) === 0) return;
+    if (drag.fill) {
+      const to = cellIdxAt(e.clientX, e.clientY);
+      const plan = to ? fillOf(to) : null;
+      if ((plan?.dir ?? null) !== (drag.plan?.dir ?? null) || (plan?.count ?? 0) !== (drag.plan?.count ?? 0)) {
+        drag.plan = plan;
+        fillIdx = plan ? plan.rect : null;
+        draw();
+      }
+      const box = scroller.getBoundingClientRect(); // near an edge: keep scrolling, so a long fill can be dragged
+      if (e.clientY > box.bottom - 24) scroller.scrollTop += 24;
+      else if (e.clientY < box.top + GRID.headerHeight + 24) scroller.scrollTop -= 24;
+      if (e.clientX > box.right - 24) scroller.scrollLeft += 24;
+      else if (e.clientX < box.left + GRID.headerWidth + 24) scroller.scrollLeft -= 24;
+      return;
+    }
     if (drag.point) {
       const to = cellIdxAt(e.clientX, e.clientY);
       if (to && (to.row !== drag.last.row || to.col !== drag.last.col)) {
@@ -453,13 +513,31 @@ export function createGridView(
   const endDrag = () => {
     const d = drag;
     drag = null;
+    if (d?.fill) {
+      fillIdx = null;
+      draw();
+      if (d.plan) onFill({ dir: d.plan.dir, count: d.plan.count });
+      return;
+    }
     if (d && !d.point && !d.moved && d.again) onActivate(); // clicking the selected cell again starts editing it
   };
   stage.addEventListener('pointerup', endDrag);
   stage.addEventListener('pointercancel', () => {
+    if (drag?.fill) {
+      fillIdx = null;
+      draw();
+    }
     drag = null;
   });
+  stage.addEventListener('dblclick', (e) => {
+    if (sheet && canFill() && e.target.closest?.('.ws-fill-handle')) onFillAuto();
+  });
   stage.addEventListener('click', (e) => {
+    if (swallowClick) {
+      swallowClick = false;
+      mouseHandled = false;
+      return;
+    }
     if (mouseHandled) {
       mouseHandled = false;
       return;
@@ -594,6 +672,12 @@ export function createGridView(
     setCopyRect(rect) {
       copyRect = rect;
       draw();
+    },
+    // Selects the block r1..r2 by c1..c2 (positions on the sheet shown), e.g. after a fill, so it can be seen and copied on.
+    selectRect(r1, c1, r2, c2) {
+      if (rows.ids[r1] === undefined || cols.ids[c1] === undefined || rows.ids[r2] === undefined || cols.ids[c2] === undefined) return;
+      select(rows.ids[r1], cols.ids[c1], { reveal: false });
+      if (r1 !== r2 || c1 !== c2) select(rows.ids[r2], cols.ids[c2], { reveal: false, extend: true });
     },
     // How many rows and columns the sheet shows (for keyboard pointing).
     size: () => ({ rows: rows.ids.length, cols: cols.ids.length }),

@@ -262,6 +262,31 @@ export function createToolbar(host, deps) {
     { self: true },
   );
 
+  // ── fill and AutoSum (a phone has no Ctrl key; the square at the corner of the selection can also be dragged) ──
+  const fillGroup = group('Fill');
+  const fillDown = button(fillGroup, {
+    label: 'Fill down',
+    title: 'Copy the top row of the selection down (Ctrl+D)',
+    text: 'Fill ↓',
+    wideText: true,
+    onClick: () => deps.fill.copy('down'),
+  });
+  const fillRight = button(fillGroup, {
+    label: 'Fill right',
+    title: 'Copy the left column of the selection to the right (Ctrl+R)',
+    text: 'Fill →',
+    wideText: true,
+    onClick: () => deps.fill.copy('right'),
+  });
+  const autoSumBtn = button(fillGroup, {
+    label: 'AutoSum',
+    title: 'Add up the numbers above or to the left (Alt+=)',
+    text: 'Σ Sum',
+    wideText: true,
+    onClick: () => deps.fill.autoSum(),
+  });
+  for (const b of [fillDown, fillRight, autoSumBtn]) reg(b, () => {});
+
   // ── clipboard (a phone has no Ctrl key) ──
   const clip = group('Clipboard');
   const copyBtn = button(clip, {
