@@ -1039,3 +1039,24 @@ textarea.ws-incell[hidden] {
   font-size: 0.8rem;
   color: var(--muted, inherit);
 }
+
+/* ── a document row: delete, archive, restore ── */
+.ws-doc-actions {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+.ws-doc-actions .btn {
+  min-height: 40px;
+}
+.ws-owner-actions {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.ws-owner-actions .btn {
+  min-height: 40px;
+}
+.ws-owner-actions[hidden] {
+  display: none;
+}

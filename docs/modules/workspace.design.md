@@ -256,3 +256,16 @@ refused too only when the layout also changed; otherwise they are written. Closi
 
 Not tested (too big to build in a test): the 50,000 filled cell check of `restore_sheet`, and the 10,000 row and 100 column limits of `restore_rows` and `restore_cols`
 (the text of both checks is the same as for insert and add).
+
+## Deleting a workbook, archiving and the Trash (4 Dec 2026)
+
+Code: `ui/home.js` (the list), `ui/sheet.js` (`deleteWorkbook`). Tests: `workspace-home-actions.test.js`, `workspace-sheet-delete-workbook.test.js`.
+No database change: `workspace_document_state` (migration 1100) already had `archive`, `unarchive`, `delete` and `undelete`, owner only; the screen simply never offered them
+for a workbook, and the list never offered a way back from the Trash.
+
+- **In the list** each document the person owns shows **Archive** (or **Unarchive**) and **Delete**; in the Trash tab it shows **Restore** instead. Someone a document is shared with sees none of these.
+- **Delete** asks first (what it is, that people it is shared with can no longer open it, that it can be brought back from the Trash tab or with Undo), then sends `delete`
+  with a new operation key each time. The row leaves the list and a message with **Undo** (`undelete`) appears. Archive needs no question (nothing is lost) and also offers Undo.
+- **Inside a workbook** the owner has "Delete this workbook" at the bottom. It says how many sheets are in it, is refused while text is typed and not saved or a change is still waiting to be sent
+  (so nothing typed is lost), and on success returns to the list. The database refuses anyone who is not the owner.
+- **Not built:** deleting forever. A deleted document stays in the Trash (the database has no purge); that needs a migration and a retention decision, which is the owner's to make.
