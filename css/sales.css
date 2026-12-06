@@ -465,8 +465,25 @@ details.year > summary .m-name {
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
 }
-.sr-buttons .btn:first-child {
+.sr-buttons .btn {
+  white-space: nowrap;
+  min-height: 44px;
+}
+.sr-buttons .btn:first-child,
+.sr-buttons .btn:last-child {
   grid-column: 1 / -1;
+}
+/* The monthly target: a ruled box with a flat bar; the bar and the percentage take the same status colour. */
+.sl-target p {
+  margin: var(--space-1) 0;
+}
+.sl-target .tg {
+  font-size: var(--fs-4);
+  font-variant-numeric: tabular-nums;
+}
+.sl-target .kpbar {
+  height: 8px;
+  margin: var(--space-2) 0;
 }
 .sr-card {
   padding: var(--space-4) var(--space-3);
@@ -608,7 +625,7 @@ details.year > summary .m-name {
   color: var(--ok);
 }
 .tg-a {
-  color: #b7791f;
+  color: var(--attention-text);
 }
 .tg-r {
   color: var(--danger);
@@ -617,14 +634,18 @@ details.year > summary .m-name {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 7px 2px;
+  gap: var(--space-3);
+  padding: var(--space-2) 2px;
+  min-height: 44px;
   border-bottom: 1px solid var(--border);
-  font-size: 0.92rem;
+  font-size: var(--fs-2);
   cursor: pointer;
 }
 .rm-row input {
-  width: auto;
+  width: 20px;
+  height: 20px;
   min-height: auto;
+  accent-color: var(--primary);
 }
 @media (max-width: 820px) {
   .sr-layout {
@@ -1007,6 +1028,19 @@ a.kpi:hover {
   margin: 0;
   min-width: 180px;
 }
+@media (max-width: 640px) {
+  .rp-controls .field {
+    flex: 1 1 100%;
+  }
+  .rp-controls .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    flex: 1 1 100%;
+  }
+  .rp-controls .actions .btn {
+    white-space: nowrap;
+  }
+}
 /* paper:begin Sale Book preview: the printed book. Frozen. */
 .bk-preview {
   overflow-x: auto;
@@ -1104,7 +1138,8 @@ a.kpi:hover {
     print-color-adjust: exact;
   }
 }
-.row.off {
+.row.off .sl-fname strong,
+.row.off .sl-fname .small {
   opacity: 0.6;
 }
 .rm-row.inline {
@@ -1116,6 +1151,86 @@ a.kpi:hover {
   max-width: 160px;
   text-align: right;
   font-family: var(--mono);
+}
+/* Manage Fields: a ruled row per field; on a phone the name, the switch and the buttons each get a line. */
+.sl-frow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.sl-frow .rm-row.inline {
+  justify-content: flex-start;
+  min-height: 44px;
+}
+.sl-fbtns {
+  flex-wrap: nowrap;
+}
+.sl-fbtns .btn {
+  min-height: 44px;
+  min-width: 44px;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .sl-frow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sl-fbtns {
+    display: grid;
+    grid-template-columns: 52px 52px 1fr 1.4fr;
+  }
+}
+/* Targets: a table on a desk; on a phone each month is two ruled lines (month and reached, then sold and the target box). */
+@media (max-width: 640px) {
+  .sl-targets thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sl-targets,
+  .sl-targets tbody {
+    display: block;
+  }
+  .sl-targets tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .sl-targets td {
+    border: 0;
+    padding: 0;
+  }
+  .sl-targets td:nth-child(1) {
+    font-weight: 600;
+  }
+  .sl-targets td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1;
+    font-weight: 600;
+  }
+  .sl-targets td:nth-child(2)::before {
+    content: attr(data-label) ' ';
+    color: var(--text-muted);
+    font-family: var(--font);
+  }
+  .sl-targets td:nth-child(2) {
+    text-align: left;
+    font-size: var(--fs-2);
+  }
+  .sl-targets td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .sl-targets .tg-in {
+    width: 150px;
+    max-width: none;
+    min-height: 44px;
+  }
 }
 
 /* ── Add Entry: money fields sit two to a row on a phone, labels above, figures right-aligned in mono ── */

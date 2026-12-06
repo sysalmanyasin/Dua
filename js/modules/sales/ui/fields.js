@@ -25,18 +25,22 @@ export async function mount(el) {
               <h2>${g.section}</h2>
               ${g.items.map(
                 (m) =>
-                  html`<div class="row ${m.active ? '' : 'off'}">
-                    <div>
+                  html`<div class="row sl-frow ${m.active ? '' : 'off'}">
+                    <div class="sl-fname">
                       <strong>${m.label}</strong> ${m.active ? '' : html`<span class="chip">switched off</span>`}<br /><span
                         class="muted small"
                         >${SIGN_LABEL[m.sign]} · ${m.code.startsWith('c_') ? 'your own field' : 'built in'}</span
                       >
                     </div>
-                    <div class="actions">
-                      <label class="rm-row inline"
-                        ><span>On entry page</span
-                        ><input type="checkbox" data-show="${m.code}" ${m.show_in_entry ? 'checked' : ''} ${m.active ? '' : 'disabled'}
-                      /></label>
+                    <label class="rm-row inline sl-fshow"
+                      ><input
+                        type="checkbox"
+                        data-show="${m.code}"
+                        ${m.show_in_entry ? 'checked' : ''}
+                        ${m.active ? '' : 'disabled'}
+                      /><span>On entry page</span></label
+                    >
+                    <div class="actions sl-fbtns">
                       <button class="btn btn-sm" data-act="up" data-code="${m.code}" aria-label="Move ${m.label} up">↑</button
                       ><button class="btn btn-sm" data-act="down" data-code="${m.code}" aria-label="Move ${m.label} down">↓</button>
                       <button class="btn btn-sm" data-act="edit" data-code="${m.code}">Edit</button>
