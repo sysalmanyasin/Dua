@@ -179,6 +179,28 @@ details.year > summary .m-name {
   color: var(--text-muted);
   text-align: right;
 }
+.m-name .m-days {
+  margin-left: var(--space-2);
+  font-weight: 400;
+}
+.m-name .m-days {
+  white-space: nowrap;
+  text-align: left;
+}
+.month-body .table td:first-child {
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .m-name .m-days {
+    display: block;
+    margin-left: 0;
+  }
+}
+.m-sub.pos,
+.m-sub.neg {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
 .month-body {
   padding: 0 var(--space-3) var(--space-3);
   overflow-x: auto;
@@ -208,6 +230,13 @@ details.year > summary .m-name {
 .month-card:disabled {
   cursor: default;
 }
+.sl-mc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
 .mc-name {
   font-family: var(--font-display);
   font-size: var(--fs-3);
@@ -230,15 +259,51 @@ details.year > summary .m-name {
 .mc-line.neg {
   color: var(--danger);
 }
-/* A selection total that stays under the page tabs while a long list scrolls. */
+.mc-line.tg-g {
+  color: var(--ok);
+  font-weight: 600;
+}
+.mc-line.tg-a {
+  color: var(--attention-text);
+  font-weight: 600;
+}
+.mc-line.tg-r {
+  color: var(--danger);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .month-cards {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  .month-card {
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-3);
+    align-items: baseline;
+  }
+  .month-card .sl-mc-head,
+  .month-card .kpbar {
+    grid-column: 1 / -1;
+  }
+  .month-card .mc-line:nth-of-type(2n) {
+    text-align: right;
+  }
+}
+/* A selection total that stays under the page tabs while a long list scrolls: a flat ruled bar, not a card. */
 .sticky-sum {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-5);
   flex-wrap: wrap;
   position: sticky;
   top: var(--stick-top, 0);
   z-index: 3;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: 4px double var(--control-border);
+  border-radius: var(--r-2);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-3);
 }
 .sticky-sum > div {
   display: grid;
@@ -251,6 +316,55 @@ details.year > summary .m-name {
   font-family: var(--mono);
   font-size: var(--fs-4);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sticky-sum .actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+/* Deposit rows: ruled, with the whole first cell a 44 px tick target. */
+.sl-ruled td.sl-tick {
+  width: 44px;
+  padding: 0;
+}
+.sl-check {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.sl-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+.sl-ruled tbody tr:has(input:checked) {
+  background: var(--primary-soft);
+}
+/* The one figure on the Last Day page: a ruled register total. */
+.sl-register {
+  display: grid;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-bottom: 4px double var(--control-border);
+  border-radius: var(--r-2);
+  padding: var(--space-4);
+}
+.sl-register .label {
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.sl-register strong {
+  font-family: var(--mono);
+  font-size: var(--fs-7);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
 }
 .dlg {
   border: 1px solid var(--border);
@@ -466,6 +580,7 @@ details.year > summary .m-name {
 }
 /* paper:end */
 .kpbar {
+  display: block;
   height: 6px;
   border-radius: 99px;
   background: var(--surface-2);
@@ -473,6 +588,7 @@ details.year > summary .m-name {
   margin: 4px 0;
 }
 .kpfill {
+  display: block;
   height: 100%;
   border-radius: 99px;
 }
@@ -480,7 +596,7 @@ details.year > summary .m-name {
   background: var(--ok);
 }
 .kpfill.a {
-  background: var(--amber);
+  background: var(--attention);
 }
 .kpfill.r {
   background: var(--danger);

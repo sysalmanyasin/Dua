@@ -2,7 +2,7 @@
 // Tick days to see a combined total, a breakdown, and a 72 mm receipt.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { longDate, money, shortDate, todayPkt, weekday } from '../../../shared/format.js';
+import { ledgerMoney, longDate, money, shortDate, todayPkt, weekday } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { depositRows, summarizeSelection } from '../domain/deposit.js';
 import { errorCard, loadingCard, openDialog } from './parts.js';
@@ -23,8 +23,8 @@ export async function mount(el) {
 
   const summaryHtml = () => {
     const s = summarizeSelection(rows, selected);
-    return html`<div><span class="label">SELECTED</span><strong>${s.count} day${s.count === 1 ? '' : 's'}</strong></div>
-      <div><span class="label">TOTAL</span><strong>${money(s.total)}</strong></div>
+    return html`<div><span class="label">Selected</span><strong>${s.count} day${s.count === 1 ? '' : 's'}</strong></div>
+      <div><span class="label">Total</span><strong>${money(s.total)}</strong></div>
       <div class="actions">
         <button class="btn btn-primary" data-act="view" ${s.count ? '' : 'disabled'}>Breakdown</button>
         <button class="btn btn-ghost" data-act="clear" ${s.count ? '' : 'disabled'}>Clear</button>
@@ -35,10 +35,10 @@ export async function mount(el) {
   function draw() {
     render(
       el,
-      html`${hero({ label: 'Sales', title: 'Cash to be Deposited', sub: 'Cash Sale − Cash Returns + FDPP POS + FDPP Consumer. Worked out fresh for every day; separate from the figure typed on the entry page.' })}
-        <section class="card sticky-sum">${summaryHtml()}</section>
+      html`${hero({ label: 'Sales', title: 'Cash to be Deposited', sub: 'Cash sale, less cash returns, plus FDPP POS and FDPP Consumer. Worked out fresh for every day; separate from the figure typed on the entry page.' })}
+        <section class="sticky-sum sl-sel">${summaryHtml()}</section>
         <section class="card">
-          <table class="table">
+          <table class="table sl-ruled">
             <thead>
               <tr>
                 <th></th>
@@ -50,13 +50,15 @@ export async function mount(el) {
               ${rows.slice(0, shown).map(
                 (r) =>
                   html`<tr>
-                    <td>
-                      <input
-                        type="checkbox"
-                        data-day="${r.business_date}"
-                        aria-label="Select ${longDate(r.business_date)}"
-                        ${selected.has(r.business_date) ? 'checked' : ''}
-                      />
+                    <td class="sl-tick">
+                      <label class="sl-check">
+                        <input
+                          type="checkbox"
+                          data-day="${r.business_date}"
+                          aria-label="Select ${longDate(r.business_date)}"
+                          ${selected.has(r.business_date) ? 'checked' : ''}
+                        />
+                      </label>
                     </td>
                     <td>${weekday(r.business_date)} ${shortDate(r.business_date)}</td>
                     <td class="num">${money(r.deposit)}</td>
@@ -89,7 +91,7 @@ export async function mount(el) {
                 html`<tr>
                   <td>${shortDate(r.business_date).slice(0, 6)}</td>
                   <td class="num">${money(r.cash_sale)}</td>
-                  <td class="num">${money(-Math.abs(Number(r.cash_returns) || 0))}</td>
+                  <td class="num ${Number(r.cash_returns) ? 'neg' : ''}">${ledgerMoney(-Math.abs(Number(r.cash_returns) || 0))}</td>
                   <td class="num">${money((Number(r.fdpp_pos) || 0) + (Number(r.fdpp_consumer) || 0))}</td>
                   <td class="num">${money(r.deposit)}</td>
                 </tr>`,

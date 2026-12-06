@@ -1,13 +1,14 @@
 // Index: every month as a card, grouped by year, with growth against the same month a year earlier.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { money, monthName, signed } from '../../../shared/format.js';
+import { money, monthName } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { buildIndex, groupMonthsByYear } from '../domain/months.js';
 import { targetProgress } from '../domain/saleReport.js';
-import { diffClass, errorCard, loadingCard } from './parts.js';
+import { diffClass, diffText, errorCard, loadingCard } from './parts.js';
 
-const pct = (v) => (v === null ? '' : `${v > 0 ? '▲' : v < 0 ? '▼' : ''} ${Math.abs(v).toFixed(1)}%`);
+// Growth on screen: +15.4% for a gain, (7.8%) for a loss. No arrows, no minus sign.
+const pct = (v) => (v === null ? '' : v > 0 ? `+${v.toFixed(1)}%` : v < 0 ? `(${Math.abs(v).toFixed(1)}%)` : '0.0%');
 
 export async function mount(el) {
   render(el, loadingCard());
@@ -37,20 +38,21 @@ export async function mount(el) {
     )}`,
   );
 
+  // A month that reached its target says so once; otherwise the share reached, with a flat bar.
   function targetLine(m) {
     const p = targetProgress(targets.get(m.month), m.total);
-    return p
-      ? html`<span class="mc-line tg-${p.tone}">${p.pct}% of target</span
-          ><span class="kpbar"><span class="kpfill ${p.tone}" data-w="${p.pct}"></span></span>`
-      : '';
+    if (!p) return '';
+    return html`<span class="mc-line tg-${p.tone}">${p.pct >= 100 ? 'Target met' : `${p.pct}% of target`}</span
+      ><span class="kpbar"><span class="kpfill ${p.tone}" data-w="${p.pct}"></span></span>`;
   }
 
   function card(m) {
     return html`<button class="month-card" data-month="${m.month}" ${m.monthlyOnly ? 'disabled' : ''}>
-      <span class="mc-name">${monthName(Number(m.month.slice(5)))}</span>
-      <strong class="mc-total">${money(m.total)}</strong>
+      <span class="sl-mc-head"
+        ><span class="mc-name">${monthName(Number(m.month.slice(5)))}</span><strong class="mc-total">${money(m.total)}</strong></span
+      >
       <span class="mc-line">${m.monthlyOnly ? 'Monthly figures only' : `${m.days} days · avg ${money(m.avgPerDay)}`}</span>
-      ${m.diff === null ? '' : html`<span class="mc-line ${diffClass(m.diff)}">Diff ${signed(m.diff)}</span>`}
+      ${m.diff === null ? '' : html`<span class="mc-line ${diffClass(m.diff)}">Diff ${diffText(m.diff)}</span>`}
       ${m.vsLastYear === null ? '' : html`<span class="mc-line ${diffClass(m.vsLastYear)}">${pct(m.vsLastYear)} vs last year</span>`}
       ${targetLine(m)}
     </button>`;
