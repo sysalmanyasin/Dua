@@ -75,8 +75,8 @@ class Api {
   }
 
   static Future<Map?> detail(String code) async {
-    final r = await _rest('GET', 'inventory_products?code=eq.${Uri.encodeComponent(code)}&select=code,name,generic,company,supplier,qty,price,conversion_factor,creation_date,last_receive_date,last_sale_date&limit=1');
-    return (r as List).isEmpty ? null : r.first as Map;
+    final r = await _rest('POST', 'rpc/inventory_product_detail', {'p_code': code});
+    return r is Map ? r : null;
   }
 }
 
@@ -250,11 +250,35 @@ class DetailPage extends StatelessWidget {
   final String code, title;
   const DetailPage({super.key, required this.code, required this.title});
 
-  static const _fields = <List<String>>[
-    ['Code', 'code'], ['Generic', 'generic'], ['Company', 'company'], ['Supplier', 'supplier'],
-    ['Stock (qty)', 'qty'], ['Price', 'price'], ['Pack size / conversion', 'conversion_factor'],
-    ['Added on', 'creation_date'], ['Last received', 'last_receive_date'], ['Last sold', 'last_sale_date'],
-  ];
+  static const _sections = <String, List<List<String>>>{
+    'Product': [
+      ['Code', 'code'], ['Generic', 'generic'], ['Company', 'company'], ['Supplier', 'supplier'],
+      ['Pack size / conversion', 'conversion_factor'], ['Pack valid', 'pack_valid'],
+    ],
+    'Stock & price': [
+      ['Stock (qty)', 'qty'], ['Price', 'price'], ['Tax %', 'tax_percent'], ['Taxable', 'is_taxable'],
+    ],
+    'Dates': [
+      ['Added on', 'creation_date'], ['Last received', 'last_receive_date'], ['Last sold', 'last_sale_date'],
+    ],
+    'Net quantity sold': [
+      ['Today', 'net_qty_today'], ['30 days', 'net_qty_30_days'], ['60 days', 'net_qty_60_days'], ['90 days', 'net_qty_90_days'],
+    ],
+    'Sales value (incl. tax)': [
+      ['Today', 'sale_value_incl_tax_today'], ['30 days', 'sale_value_incl_tax_30_days'],
+      ['60 days', 'sale_value_incl_tax_60_days'], ['90 days', 'sale_value_incl_tax_90_days'],
+    ],
+    'Sales value (excl. tax)': [
+      ['Today', 'sale_value_excl_tax_today'], ['30 days', 'sale_value_excl_tax_30_days'],
+      ['60 days', 'sale_value_excl_tax_60_days'], ['90 days', 'sale_value_excl_tax_90_days'],
+    ],
+  };
+
+  String _fmt(dynamic v) {
+    if (v is bool) return v ? 'Yes' : 'No';
+    if (v is num) return n(v);
+    return '$v';
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -263,14 +287,23 @@ class DetailPage extends StatelessWidget {
           future: Api.detail(code),
           builder: (c, s) {
             if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-            if (s.hasError) return Center(child: Text('${s.error}'));
+            if (s.hasError) return Center(child: Padding(padding: const EdgeInsets.all(20), child: Text('${s.error}')));
             final d = s.data;
             if (d == null) return const Center(child: Text('Not found'));
-            return ListView(children: [
-              for (final f in _fields)
-                if (d[f[1]] != null && '${d[f[1]]}'.isNotEmpty)
-                  ListTile(dense: true, title: Text(f[0], style: Theme.of(c).textTheme.labelMedium), subtitle: Text((f[1].startsWith('last_') || f[1] == 'creation_date') ? '${d[f[1]]}' : n(d[f[1]]) == '${d[f[1]]}' ? '${d[f[1]]}' : n(d[f[1]]), style: Theme.of(c).textTheme.titleMedium)),
-            ]);
+            final t = Theme.of(c).textTheme;
+            final kids = <Widget>[];
+            _sections.forEach((name, fields) {
+              final shown = fields.where((f) => d[f[1]] != null && '${d[f[1]]}'.isNotEmpty).toList();
+              if (shown.isEmpty) return;
+              kids.add(Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
+                child: Text(name, style: t.titleSmall?.copyWith(color: Theme.of(c).colorScheme.primary)),
+              ));
+              for (final f in shown) {
+                kids.add(ListTile(dense: true, title: Text(f[0], style: t.labelMedium), subtitle: Text(_fmt(d[f[1]]), style: t.titleMedium)));
+              }
+            });
+            return ListView(children: kids);
           },
         ),
       );
