@@ -30,7 +30,7 @@ export async function mount(el) {
       </section>
       ${months.map(
         (m) =>
-          html`<details class="month" data-month="${m.month}">
+          html`<details class="month sl-dm" data-month="${m.month}">
             <summary>
               <span class="m-name">${monthLabel(`${m.month}-01`)}${m.monthlyOnly ? ' · Monthly figures only' : ''}</span
               ><span class="m-total ${diffClass(m.diff)}">${diffText(m.diff)}</span>

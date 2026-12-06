@@ -196,6 +196,16 @@ details.year > summary .m-name {
     margin-left: 0;
   }
 }
+@media (max-width: 640px) {
+  .sl-dm > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .sl-dm > summary .m-sub {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}
 .m-sub.pos,
 .m-sub.neg {
   font-family: var(--mono);

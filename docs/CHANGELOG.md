@@ -1,6 +1,14 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 6 Dec — Sales in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
+- **All 12 Sales pages restyled:** Add Entry, Dashboard, Index, Daily Data, Diff Report, Cash to Deposit, Last Day, Sale Report, Sale Book, Targets, Manage Fields, Daily Check List. Differences are written `+64,792` or `(1,287)` (red for a loss), growth `+15.4%` or `(7.8%)`, with no arrows or minus signs. Sentence-case labels, no gradients, no hex colours in Sales CSS (a test guards both stylesheets).
+- **Fixed:** the running total on Add Entry (and Manager's Petty total) was hidden behind the sticky page tabs; the shell now publishes the offset (`--stick-top`). The target bars on Index never drew; Dashboard no longer overflows a phone; Targets showed a clipped target box on a phone; Jazz Cash rows overlapped on a desktop after the owner-Edit change.
+- **Kept:** every figure, chart, rule and permission. Dashboard keeps all numbers and charts; the all-time total is one flat banner.
+- **Unchanged and pinned by tests:** the Sale Report card, Sale Book, thermal slip, the Check List report and every print rule.
+- **Still rough:** the Dashboard year-on-year legend swatches are small; the Index "(89.7%) vs last year" for a month that has only just started compares part of a month with a whole one (existing behaviour); Check List section titles show as stored in the template; the Cash to Deposit breakdown receipt and printed paper use a minus sign where the page uses brackets; the desktop page tabs wrap to two rows; the tablet icon rail is not built; several modules still share one icon.
+- **Tests:** `sales-lists`, `sales-settings`, `checklist-look`, `sales-entry-page`, `dashboard-page`, `stick-top`, `shell-stick-top` added or extended; `sales-css-tokens` now has no allow-list. 4,586 passing.
+
 ## 5 Dec — Manager in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
 - **All 12 Manager screens restyled:** Dashboard (each balance a ruled ledger card, a double-ruled total), Staff, Credit, Salary, Generic, Incentive, Petty, Ledgers, Balance Tally, Credit Inbox, Reports, Attendance. Money is written as ledger figures: `(1,200)` in red for a negative, never a minus sign on screen, `₨` only on grand totals. Sheets keep their grid on a phone (name column stays in view while you scroll across). Sentence case everywhere, no coloured gradients, no hex colours in Manager CSS (a test now guards this).
 - **Unchanged:** every figure, rule and permission; payslip, incentive statement, petty voucher and report printouts (a test compares their print CSS to a saved copy and fails if it changes).
