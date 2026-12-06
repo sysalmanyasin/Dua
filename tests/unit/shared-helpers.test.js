@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { one } from '../../js/shared/query.js';
-import { toast } from '../../js/shared/toast.js';
+import { initToasts, toast } from '../../js/shared/toast.js';
 import { addDays } from '../../js/shared/format.js';
 import { toast as salesToast } from '../../js/modules/sales/ui/parts.js';
 import { toast as auditToast } from '../../js/modules/audit/ui/parts.js';
@@ -38,12 +38,26 @@ describe('toast', () => {
     expect(bad.getAttribute('role')).toBe('alert');
     expect(bad.className).toBe('toast toast-error');
   });
-  it('removes itself: 3.5 s for a message, 6 s for an error', () => {
+  it('a message removes itself after 5 s; an error stays until it is dismissed', () => {
     toast('Saved');
     toast('Could not save', 'error');
-    vi.advanceTimersByTime(3500);
+    vi.advanceTimersByTime(5000);
     expect(document.querySelectorAll('.toast')).toHaveLength(1);
-    vi.advanceTimersByTime(2500);
+    vi.advanceTimersByTime(60_000);
+    expect(document.querySelectorAll('.toast-error')).toHaveLength(1);
+    document.querySelector('.toast-x').click();
+    expect(document.querySelectorAll('.toast')).toHaveLength(0);
+  });
+  it('the dismiss button has a name, and only the three newest errors are kept', () => {
+    for (let i = 1; i <= 4; i++) toast(`Problem ${i}`, 'error');
+    const errors = [...document.querySelectorAll('.toast-error')];
+    expect(errors).toHaveLength(3);
+    expect(errors[0].querySelector('.toast-text').textContent).toBe('Problem 2');
+    expect(errors[0].querySelector('.toast-x').getAttribute('aria-label')).toBe('Dismiss message');
+  });
+  it('the live region can exist before the first message', () => {
+    initToasts();
+    expect(document.getElementById('toasts').getAttribute('aria-live')).toBe('polite');
     expect(document.querySelectorAll('.toast')).toHaveLength(0);
   });
   it('is the same function in every module that used to keep its own copy (so Sales errors are announced too)', () => {

@@ -1,4 +1,5 @@
 // Sales Dashboard: headline numbers, insights, charts, tables and a calendar of the year.
+import { prefersReducedMotion } from '../../../shared/a11y.js';
 import { html, render } from '../../../shared/html.js';
 import { money, monthLabel, shortDate, todayPkt, weekday } from '../../../shared/format.js';
 import { chartTheme, loadChartJs } from '../../../shared/chartjs.js';
@@ -48,9 +49,9 @@ function chartColors() {
       v('--text-muted', '#4a6361'),
       v('--teal-500', '#2aa5a3'),
       v('--control-border', '#76908c'),
-      v('--teal-400', '#55c6c1'),
+      v('--attention-text', '#8a5a00'),
       v('--chart-warning', '#b7791f'),
-      v('--border', '#d5dedc'),
+      v('--text', '#0f2a2b'),
     ],
   };
 }
@@ -156,14 +157,63 @@ export async function mount(el) {
     ${list.length ? html`<section class="insights">${list.map((i) => html`<div class="insight ${i.tone}"><strong>${i.title}</strong><span>${i.text}</span></div>`)}</section>` : ''}`;
   };
 
-  const chartCard = (id, title, extra = '') =>
+  // A sentence that says what the chart shows, for the canvas: latest, highest and lowest value.
+  const peak = (labels, data, fmt) => {
+    const pts = data.map((v, i) => [labels[i], Number(v)]).filter(([, v]) => Number.isFinite(v));
+    if (!pts.length) return '';
+    const hi = pts.reduce((a, b) => (b[1] > a[1] ? b : a));
+    const lo = pts.reduce((a, b) => (b[1] < a[1] ? b : a));
+    const last = pts.at(-1);
+    return ` Latest ${last[0]}: ${fmt(last[1])}. Highest ${hi[0]}: ${fmt(hi[1])}. Lowest ${lo[0]}: ${fmt(lo[1])}.`;
+  };
+  const rupees = (v) => `₨ ${money(v)}`;
+  // The same figures as the chart, as a table: for screen readers and keyboards, and for anyone who wants the exact numbers.
+  // A row can carry a button that opens that month (what clicking the bar does).
+  const dataTable = (labels, series, { fmt = money, keys = null } = {}) =>
+    html`<details class="chart-data">
+      <summary>Show the figures</summary>
+      <div class="month-body">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>${keys ? 'Month' : 'Item'}</th>
+              ${series.map((d) => html`<th class="num">${d.label ?? 'Value'}</th>`)}
+            </tr>
+          </thead>
+          <tbody>
+            ${labels.map(
+              (l, i) =>
+                html`<tr>
+                  <th scope="row">${keys?.[i] ? html`<button type="button" class="link" data-drill="${keys[i]}">${l}</button>` : l}</th>
+                  ${series.map((d) => html`<td class="num">${d.data[i] === null || d.data[i] === undefined ? '–' : fmt(d.data[i])}</td>`)}
+                </tr>`,
+            )}
+          </tbody>
+        </table>
+      </div>
+    </details>`;
+  const chartCard = (id, title, extra = '', summary = '', figures = '') =>
     html`<section class="card">
       <div class="chead">
         <h2>${title}</h2>
         ${extra}
       </div>
-      <div class="chart-box"><canvas id="${id}" role="img" aria-label="${title}"></canvas></div>
+      <div class="chart-box"><canvas id="${id}" role="img" aria-label="${title}.${summary}"></canvas></div>
+      ${figures}
     </section>`;
+  // The chart models, built once per draw and used for the canvas, its sentence and its table.
+  const models = (yMonths) => {
+    const t = totalChart(months, state.preset, state.compare);
+    const offset = t.labels.length - (t.datasets[0].keys?.length ?? 0);
+    return {
+      t,
+      tKeys: t.labels.map((_, i) => t.datasets[0].keys?.[i - offset] ?? null),
+      cb: cashBankChart(yMonths),
+      cl: clientsChart(clients, 10),
+      cu: customersChart(yMonths),
+      yoy: yoyChart(months),
+    };
+  };
 
   const summaryTable = (rows) =>
     html`<div class="month-body">
@@ -198,6 +248,22 @@ export async function mount(el) {
       </table>
     </div>`;
 
+  // The calendar's days gathered into months, for the table that stands in for the picture.
+  function heatByMonth(cells) {
+    const by = new Map();
+    for (const c of cells) {
+      const key = String(c.date).slice(0, 7);
+      const r = by.get(key) ?? { month: MONTH_WORD(key), days: 0, total: 0, best: null };
+      if (c.total) {
+        r.days += 1;
+        r.total += Number(c.total);
+        if (!r.best || c.total > r.best.total) r.best = c;
+      }
+      by.set(key, r);
+    }
+    return [...by.values()];
+  }
+
   function heat() {
     const h = heatmapYear(days, state.heatYear);
     return html`<div class="heat-wrap">
@@ -205,6 +271,32 @@ export async function mount(el) {
           ${h.cells.map((c) => html`<i class="hm l${c.level}" data-c="${c.col}" data-r="${c.row}" title="${shortDate(c.date)}${c.total ? `: ₨ ${money(c.total)}` : ': no sale'}"></i>`)}
         </div>
       </div>
+      <details class="chart-data">
+        <summary>Show the figures by month</summary>
+        <div class="month-body">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th class="num">Sale days</th>
+                <th class="num">Total</th>
+                <th>Strongest day</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${heatByMonth(h.cells).map(
+                (r) =>
+                  html`<tr>
+                    <th scope="row">${r.month}</th>
+                    <td class="num">${r.days}</td>
+                    <td class="num">${money(r.total)}</td>
+                    <td>${r.best ? `${shortDate(r.best.date)}: ₨ ${money(r.best.total)}` : '–'}</td>
+                  </tr>`,
+              )}
+            </tbody>
+          </table>
+        </div>
+      </details>
       <p class="small muted">
         ${h.saleDays} sale days in ${state.heatYear}. Darker means a stronger day compared with that year's own days.
         <span class="heat-key"
@@ -226,14 +318,24 @@ export async function mount(el) {
     </div>`;
     const dow = dayOfWeek(days);
     const bw = bestWorst(months, today);
+    const cm = models(yMonths);
     render(
       el,
       html` ${hero({ label: 'Sales dashboard', title: 'Branch Overview', sub: kpi ? (kpi.isLive ? `${MONTH_WORD(kpi.lat.key)} is running: days 1–${kpi.D} have sales.` : `Latest month on record: ${MONTH_WORD(kpi.lat.key)}.`) : 'Not enough history yet.' })}
-        ${lifetimeHero} ${kpiRow()}${insightsBlock()} ${chartCard('ch-total', 'Monthly total', rangeBar)}
+        ${lifetimeHero} ${kpiRow()}${insightsBlock()}
+        ${chartCard('ch-total', 'Monthly total', rangeBar, peak(cm.t.labels, cm.t.datasets[0].data, rupees), dataTable(cm.t.labels, cm.t.datasets, { fmt: (v) => `₨ ${money(v)}`, keys: cm.tKeys }))}
         <div class="dgrid2">
-          ${chartCard('ch-cashbank', 'Cash vs banks', yearOpts)}${chartCard('ch-clients', 'Top credit clients (all time)')}
+          ${chartCard('ch-cashbank', 'Cash vs banks', yearOpts, peak(cm.cb.labels, cm.cb.datasets[0].data, rupees), dataTable(cm.cb.labels, cm.cb.datasets))}${chartCard('ch-clients', 'Top credit clients (all time)', '', cm.cl.labels[0] ? ` Largest: ${cm.cl.labels[0]}, ${rupees(cm.cl.data[0])}.` : '', dataTable(cm.cl.labels, [{ label: 'Credit sales', data: cm.cl.data }]))}
         </div>
-        <div class="dgrid2">${chartCard('ch-cust', 'Customers by month')}${chartCard('ch-yoy', 'Year on year')}</div>
+        <div class="dgrid2">
+          ${chartCard(
+            'ch-cust',
+            'Customers by month',
+            '',
+            peak(cm.cu.labels, cm.cu.datasets[0].data, (v) => money(v)),
+            dataTable(cm.cu.labels, cm.cu.datasets, { keys: yMonths.map((m) => m.key) }),
+          )}${chartCard('ch-yoy', 'Year on year', '', '', dataTable(cm.yoy.labels, cm.yoy.datasets))}
+        </div>
         <section class="card">
           <h2>Last 12 months</h2>
           ${summaryTable(summaryRows(yMonths.length ? yMonths : months, 12))}
@@ -242,6 +344,13 @@ export async function mount(el) {
           <section class="card">
             <h2>Top 10 days</h2>
             <table class="table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Day</th>
+                  <th class="num">Total</th>
+                </tr>
+              </thead>
               <tbody>
                 ${topDays(days, 10).map(
                   (d, i) =>
@@ -333,17 +442,20 @@ export async function mount(el) {
     const th = chartTheme();
     const col = chartColors();
     const scales = (stacked = false, money$ = true) => ({
-      x: { stacked, ticks: { color: th.text, font: { size: 10 } }, grid: { color: 'transparent' } },
+      x: { stacked, ticks: { color: th.text, font: { size: 12 } }, grid: { color: 'transparent' } },
       y: {
         stacked,
-        ticks: { color: th.text, font: { size: 10 }, callback: (v) => (money$ ? `₨${Number(v).toLocaleString('en-US')}` : v) },
+        ticks: { color: th.text, font: { size: 12 }, callback: (v) => (money$ ? `₨${Number(v).toLocaleString('en-US')}` : v) },
         grid: { color: th.grid },
       },
     });
-    const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: th.text, font: { size: 11 } } } } };
-    const make = (id, config) => charts.push(new Chart(el.querySelector(`#${id}`), config));
+    const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: th.text, font: { size: 12 } } } } };
+    const calm = prefersReducedMotion(); // no animated charts for someone who asked for less motion
+    const make = (id, config) =>
+      charts.push(new Chart(el.querySelector(`#${id}`), calm ? { ...config, options: { ...config.options, animation: false } } : config));
 
-    const t = totalChart(months, state.preset, state.compare);
+    const cmod = models(yMonths);
+    const { t } = cmod;
     make('ch-total', {
       type: 'bar',
       data: {
@@ -371,7 +483,7 @@ export async function mount(el) {
         },
       },
     });
-    const cb = cashBankChart(yMonths);
+    const cb = cmod.cb;
     make('ch-cashbank', {
       type: 'bar',
       data: {
@@ -383,7 +495,7 @@ export async function mount(el) {
       },
       options: { ...base, scales: scales(true) },
     });
-    const cl = clientsChart(clients, 10);
+    const cl = cmod.cl;
     make('ch-clients', {
       type: 'doughnut',
       data: {
@@ -400,10 +512,10 @@ export async function mount(el) {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { position: 'right', labels: { color: th.text, font: { size: 10 }, boxWidth: 10 } } },
+        plugins: { legend: { position: 'right', labels: { color: th.text, font: { size: 12 }, boxWidth: 10 } } },
       },
     });
-    const cu = customersChart(yMonths);
+    const cu = cmod.cu;
     make('ch-cust', {
       type: 'line',
       data: {
@@ -419,7 +531,7 @@ export async function mount(el) {
         onClick: (_e, els) => els?.[0] && drill(yMonths[els[0].index].key),
       },
     });
-    const yoy = yoyChart(months);
+    const yoy = cmod.yoy;
     make('ch-yoy', {
       type: 'line',
       data: {
@@ -443,6 +555,8 @@ export async function mount(el) {
   }
 
   el.addEventListener('click', (e) => {
+    const d = e.target.closest('[data-drill]');
+    if (d) return drill(d.dataset.drill);
     const p = e.target.closest('[data-preset]');
     if (p) {
       state.preset = p.dataset.preset;

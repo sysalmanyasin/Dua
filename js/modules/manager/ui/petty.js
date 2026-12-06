@@ -66,9 +66,23 @@ export async function mount(el, { ctx }) {
       ${g.lines.map(
         (l, li) =>
           html`<div class="mg-line">
-            <input data-d="${gi}:${li}" value="${l.description}" maxlength="120" placeholder="Description" ${canEdit ? '' : 'disabled'} />
-            <input data-a="${gi}:${li}" value="${l.amount}" inputmode="decimal" placeholder="Amount" ${canEdit ? '' : 'disabled'} />
-            ${canEdit ? html`<button type="button" class="btn btn-ghost btn-sm" data-act="delline" data-g="${gi}" data-l="${li}" aria-label="Remove line">×</button>` : ''}
+            <input
+              data-d="${gi}:${li}"
+              value="${l.description}"
+              maxlength="120"
+              placeholder="Description"
+              aria-label="Description, line ${li + 1}, voucher ${gi + 1}"
+              ${canEdit ? '' : 'disabled'}
+            />
+            <input
+              data-a="${gi}:${li}"
+              value="${l.amount}"
+              inputmode="decimal"
+              placeholder="Amount"
+              aria-label="Amount, line ${li + 1}, voucher ${gi + 1}"
+              ${canEdit ? '' : 'disabled'}
+            />
+            ${canEdit ? html`<button type="button" class="btn btn-ghost btn-sm" data-act="delline" data-g="${gi}" data-l="${li}" aria-label="Remove line ${li + 1}, voucher ${gi + 1}">×</button>` : ''}
           </div>`,
       )}
       <div class="mg-voucher-total">

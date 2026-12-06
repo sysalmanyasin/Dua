@@ -6,6 +6,7 @@
 //   Devices  the owner's iPhone list: setup codes, revoking, journals, iPhone distances
 // Permissions: attendance.check_in, attendance.view_all, attendance.manage.
 // Each tab loads only its own data when it is opened. The phone only reports where it is. The server measures the distance and decides (migration 0110).
+import { announce } from '../../../shared/a11y.js';
 import { html, render } from '../../../shared/html.js';
 import { hero, sectionLabel } from '../../../shared/ui.js';
 import { shortDate, todayPkt } from '../../../shared/format.js';
@@ -221,6 +222,7 @@ export async function mount(el, { ctx } = {}) {
     state.message = resultMessage(data, kind);
     state.loaded.delete('history');
     await load();
+    announce(state.message?.text ?? (kind === 'in' ? 'Checked in.' : 'Checked out.')); // the status strip is redrawn whole, so say it
   }
 
   // The time of a journal line, with its day underneath when it is not today (the journal can hold yesterday).
@@ -325,17 +327,10 @@ export async function mount(el, { ctx } = {}) {
   const rangeBar = () => {
     const ranges = historyRanges();
     if (ranges.length < 2) return '';
-    return html`<div class="tabs-seg" role="tablist" aria-label="History range">
+    return html`<div class="tabs-seg" role="group" aria-label="History range">
       ${ranges.map(
         (r) =>
-          html`<button
-            type="button"
-            role="tab"
-            class="tab"
-            aria-selected="${state.range === r ? 'true' : 'false'}"
-            data-act="range"
-            data-range="${r}"
-          >
+          html`<button type="button" class="tab" aria-pressed="${state.range === r ? 'true' : 'false'}" data-act="range" data-range="${r}">
             ${RANGE_LABEL[r]}
           </button>`,
       )}
@@ -802,14 +797,13 @@ export async function mount(el, { ctx } = {}) {
   const tabBar = (tabs) =>
     tabs.length < 2
       ? ''
-      : html`<div class="tabs-seg" role="tablist" aria-label="Attendance sections">
+      : html`<div class="tabs-seg" role="group" aria-label="Attendance sections">
           ${tabs.map(
             (t) =>
               html`<button
                 type="button"
-                role="tab"
                 class="tab"
-                aria-selected="${state.tab === t.id ? 'true' : 'false'}"
+                aria-pressed="${state.tab === t.id ? 'true' : 'false'}"
                 data-act="tab"
                 data-tab="${t.id}"
               >

@@ -137,10 +137,13 @@
   background: var(--border);
 }
 .cl-rail-link[data-p='done'] i {
+  width: 10px;
+  height: 10px;
   background: var(--ok);
 }
 .cl-rail-link[data-p='part'] i {
-  background: var(--attention);
+  border: 2px solid var(--attention-text);
+  background: transparent;
 }
 .cl-rail-link .rn {
   color: var(--text-muted);
@@ -268,9 +271,6 @@
   border-radius: 0;
   font-weight: 600;
   cursor: default;
-}
-.cl-stat.ro input:focus {
-  outline: none;
 }
 .cl-stat.ref label {
   color: var(--attention-text);
