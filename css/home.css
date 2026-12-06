@@ -5,8 +5,6 @@
   --h-sales: var(--teal-600);
   --h-month: var(--teal-500);
   --h-cust: var(--teal-800);
-  --h-stock: #b7791f;
-  --h-bad: var(--danger);
   --h-msg: #087e9a;
   --h-pay: var(--ok);
 }
@@ -275,21 +273,17 @@
   font-size: var(--fs-1);
 }
 
-/* Needs attention */
+/* Needs attention: a ledger list. A square marker in the status colour, the wording, an action on the right. */
 .home-attention-list {
-  margin-bottom: 10px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: var(--surface);
-  overflow: hidden;
+  margin: 0 0 var(--space-3);
 }
 .home-attention-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--border);
-  font-size: 0.86rem;
+  font-size: var(--fs-2);
 }
 .home-attention-row:first-child {
   border-top: 0;
@@ -299,23 +293,12 @@
 }
 .home-attention-dot {
   flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--amber);
-}
-/* Needs attention is closed by default; the badge in its title bar carries the count. */
-.home-priority {
-  background: var(--surface);
-  border-left: 4px solid var(--amber);
-}
-.home-priority > summary {
-  min-height: 52px;
-  padding: 0 14px 0 12px;
-  font-weight: 700;
+  width: 8px;
+  height: 8px;
+  background: var(--attention);
 }
 .home-priority-body {
-  padding: 0 12px 12px;
+  padding: 0 var(--space-4) var(--space-3);
 }
 /* The owner's Action Centre sits inside this block, so its own heading is not repeated. */
 .home-priority .ops-section {
@@ -326,7 +309,23 @@
 }
 .home-priority .ops-section .home-section-head {
   justify-content: flex-end;
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+/* The state shows before the block is opened: amber to act, red when something is critical, green when clear. */
+.home-priority > summary::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--attention);
+}
+.home-priority:has(.home-count.is-bad) > summary::before {
+  background: var(--danger);
+}
+.home-priority:has(.home-count.is-ok) > summary::before {
+  background: var(--ok);
 }
 
 /* Things read now and then fold away (and Needs attention shares the same panel). A fold with nothing inside it is not shown. */
@@ -416,83 +415,107 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-size: 0.85rem;
-  background: var(--surface-2, rgb(127 127 127 / 8%));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: var(--surface-2);
+  font-size: var(--fs-1);
 }
 .ops-status.ops-warn {
-  border-left: 4px solid #b7791f;
+  border-color: var(--attention);
 }
 .ops-status.ops-bad {
-  border-left: 4px solid #c53030;
+  border-color: var(--danger);
 }
+/* The header Refresh does the refreshing; this line only appears when something is wrong. */
+.ops-status:not(.ops-warn):not(.ops-bad) {
+  display: none;
+}
+/* The counts are plain text tabs; the filter dropdowns are not drawn on Home (the list is short). */
 .ops-counts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 0 0 10px;
-  font-size: 0.85rem;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.ops-counts b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 .ops-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0 0 12px;
-}
-.ops-filters label {
-  display: grid;
-  gap: 4px;
-  font-size: 0.8rem;
-  min-width: 140px;
-}
-.ops-filters select {
-  min-height: 44px;
+  display: none;
 }
 .ops-issues,
 .ops-activity {
   display: grid;
-  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .ops-issue {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--border, rgb(127 127 127 / 25%));
-  border-left-width: 5px;
-  border-radius: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'badge badge'
+    'body open';
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
 }
-.ops-issue.ops-sev-critical {
-  border-left-color: #c53030;
-}
-.ops-issue.ops-sev-warning {
-  border-left-color: #b7791f;
-}
-.ops-issue.ops-sev-info {
-  border-left-color: #2b6cb0;
+.ops-issue:first-child {
+  border-top: 0;
 }
 .ops-badge {
+  display: inline-flex;
+  grid-area: badge;
+  align-items: center;
+  gap: var(--space-2);
   justify-self: start;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: rgb(127 127 127 / 14%);
+  font-size: var(--fs-1);
+  font-weight: 700;
+}
+.ops-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: currentcolor;
+}
+.ops-badge [aria-hidden='true'] {
+  display: none;
+}
+.ops-sev-critical .ops-badge {
+  color: var(--danger);
+}
+.ops-sev-warning .ops-badge {
+  color: var(--attention-text);
+}
+.ops-sev-info .ops-badge {
+  color: var(--text-muted);
+}
+.ops-issue-body {
+  grid-area: body;
+  min-width: 0;
+}
+.ops-issue-body strong {
+  font-weight: 700;
 }
 .ops-issue-body p {
-  margin: 4px 0;
+  display: -webkit-box;
+  margin: var(--space-1) 0;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .ops-issue-body small {
-  opacity: 0.8;
+  color: var(--text-muted);
 }
 .ops-issue .btn {
-  justify-self: start;
+  grid-area: open;
+  align-self: center;
   min-height: 44px;
 }
 .ops-activity li {
@@ -508,16 +531,10 @@
   opacity: 0.8;
 }
 .ops-when {
-  font-size: 0.8rem;
-  opacity: 0.8;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
 }
-@media (min-width: 640px) {
-  .ops-issue {
-    grid-template-columns: auto 1fr auto;
-    align-items: start;
-  }
-}
-
 /* ───────── Operations: Business intelligence (Owner) and Staff sections ───────── */
 .bi-periods {
   display: flex;
@@ -666,45 +683,6 @@
 .ops-status:not(.ops-warn):not(.ops-bad) {
   display: none;
 }
-/* Priority filters were two dropdowns on Home; the coloured counts are the summary and the list is short. */
-.ops-filters {
-  display: none;
-}
-.ops-counts span {
-  padding: 3px 10px;
-  border-radius: 99px;
-  background: var(--surface-2);
-  font-size: 0.78rem;
-}
-.ops-counts span:nth-child(1) {
-  background: color-mix(in srgb, var(--h-bad) 14%, var(--surface));
-}
-.ops-counts span:nth-child(2) {
-  background: color-mix(in srgb, var(--h-stock) 18%, var(--surface));
-}
-.ops-counts span:nth-child(3) {
-  background: color-mix(in srgb, var(--h-sales) 14%, var(--surface));
-}
-.ops-issue {
-  background: var(--surface);
-}
-.ops-issue-body p {
-  display: -webkit-box;
-  margin: 2px 0;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-.ops-sev-critical .ops-badge {
-  color: #fff;
-  background: var(--h-bad);
-}
-.ops-sev-warning .ops-badge {
-  background: color-mix(in srgb, var(--h-stock) 30%, var(--surface));
-}
-.ops-sev-info .ops-badge {
-  background: color-mix(in srgb, var(--h-sales) 22%, var(--surface));
-}
 /* Inventory health repeated the stock row above (card 3 of 4 in this grid). */
 .bi-grid .bi-card:nth-child(3) {
   display: none;
@@ -750,56 +728,6 @@
 /* ───────── Home 4.0: visual polish ─────────
    Appearance only. Markup, permissions, navigation and the status bar are untouched.
    Selectors are prefixed with .home-section / .home-* so nothing outside Home changes. */
-/* Needs attention: the icon and border colour say the state before you open it (amber = act, red = critical, green = clear). */
-.home-priority {
-  border: 1px solid color-mix(in srgb, var(--amber) 60%, var(--border));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--amber) 11%, var(--surface)), var(--surface) 65%);
-}
-.home-priority:has(.home-count.is-bad) {
-  border-color: color-mix(in srgb, var(--h-bad) 55%, var(--border));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--h-bad) 8%, var(--surface)), var(--surface) 65%);
-}
-.home-priority:has(.home-count.is-ok) {
-  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 8%, var(--surface)), var(--surface) 65%);
-}
-.home-priority > summary::before {
-  content: '!';
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  color: #3b2a00;
-  background: var(--amber);
-  font-weight: 900;
-}
-.home-priority:has(.home-count.is-bad) > summary::before {
-  color: #fff;
-  background: var(--h-bad);
-}
-.home-priority:has(.home-count.is-ok) > summary::before {
-  content: '✓';
-  color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 18%, var(--surface));
-}
-.home-attention-list {
-  border-radius: 14px;
-}
-.ops-issue {
-  border-radius: 14px;
-}
-.ops-issue.ops-sev-critical {
-  background: color-mix(in srgb, var(--h-bad) 7%, var(--surface));
-}
-.ops-issue.ops-sev-warning {
-  background: color-mix(in srgb, var(--h-stock) 9%, var(--surface));
-}
-.ops-issue.ops-sev-info {
-  background: color-mix(in srgb, var(--h-sales) 7%, var(--surface));
-}
-
 /* Business intelligence */
 .bi-card {
   padding: 16px;
