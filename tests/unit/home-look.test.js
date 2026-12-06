@@ -124,3 +124,39 @@ describe('Home: closing summary and stock row', () => {
     expect(bodyOf(css, '.cs-grid')).not.toContain('box-shadow');
   });
 });
+
+describe('Home: Needs attention and the Action Centre', () => {
+  const once = [
+    '.home-priority-body',
+    '.home-attention-list',
+    '.home-attention-row',
+    '.home-attention-dot',
+    '.ops-status',
+    '.ops-counts',
+    '.ops-filters',
+    '.ops-issue',
+    '.ops-badge',
+    '.ops-when',
+  ];
+  for (const selector of once) it(`defines ${selector} once`, () => expect(ruleCount(css, selector)).toBe(1));
+  // .home-priority shares its panel rule with .home-fold, so on its own it may carry at most one rule (its marker is on > summary::before).
+  it('has no second stand-alone .home-priority rule', () => expect(ruleCount(css, '.home-priority')).toBeLessThanOrEqual(1));
+
+  it('lists issues as ledger rows: no left bar on a row, no tinted row', () => {
+    for (const selector of ['.ops-issue', '.home-attention-row']) expect(bodyOf(css, selector), selector).not.toContain('border-left');
+    const severity = topLevelRules(css).filter((r) => r.selectors.some((s) => /\.ops-sev-/.test(s)));
+    expect(severity.length).toBeGreaterThan(0);
+    for (const rule of severity) expect(rule.body, rule.selectors.join(',')).not.toContain('background');
+  });
+  it('writes the severity word in its status colour, and nothing else about the row', () => {
+    expect(bodyOf(css, '.ops-sev-critical .ops-badge')).toContain('color: var(--danger)');
+    expect(bodyOf(css, '.ops-sev-warning .ops-badge')).toContain('color: var(--attention-text)');
+  });
+  it('draws the marker as a square, not a dot', () => {
+    expect(bodyOf(css, '.home-attention-dot')).not.toContain('border-radius: 50%');
+    expect(bodyOf(css, '.home-attention-dot')).toContain('var(--attention)');
+  });
+  it('no longer uses the old per-area colours --h-bad and --h-stock', () => {
+    expect(css).not.toMatch(/--h-bad|--h-stock/);
+  });
+});
