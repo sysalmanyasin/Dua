@@ -82,7 +82,6 @@ export function startStaffSections({ payrollHost, activityHost, perms }) {
         html`<section class="home-section ops-section" aria-label="My payroll">
           <div class="home-section-head">
             <div>
-              <span class="home-kicker">PRIVATE</span>
               <h2>My payroll</h2>
             </div>
           </div>
@@ -115,7 +114,6 @@ export function startStaffSections({ payrollHost, activityHost, perms }) {
         html`<section class="home-section ops-section" aria-label="My recent activity">
           <div class="home-section-head">
             <div>
-              <span class="home-kicker">YOUR WORK</span>
               <h2>My recent activity</h2>
             </div>
           </div>

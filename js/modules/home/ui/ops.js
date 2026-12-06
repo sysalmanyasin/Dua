@@ -83,7 +83,6 @@ export function startOpsSections({ actionHost, biHost, activityHost }) {
       html`<section class="home-section ops-section" aria-label="Action Centre">
         <div class="home-section-head">
           <div>
-            <span class="home-kicker">PRIORITY</span>
             <h2>Action Centre</h2>
           </div>
           <span class="home-count">${part?.ok ? (all.length ? `${all.length} open` : 'All clear') : ''}</span>
@@ -206,7 +205,6 @@ export function startOpsSections({ actionHost, biHost, activityHost }) {
       html`<section class="home-section ops-section" aria-label="Business intelligence">
         <div class="home-section-head">
           <div>
-            <span class="home-kicker">INSIGHT</span>
             <h2>Business intelligence</h2>
           </div>
         </div>
@@ -224,7 +222,6 @@ export function startOpsSections({ actionHost, biHost, activityHost }) {
       html`<section class="home-section ops-section" aria-label="Recent activity">
         <div class="home-section-head">
           <div>
-            <span class="home-kicker">LATEST</span>
             <h2>Recent activity</h2>
           </div>
         </div>

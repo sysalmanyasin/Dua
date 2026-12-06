@@ -27,7 +27,6 @@ export function startClosingSummary({ host }) {
       html`<section class="home-section ops-section" aria-label="Latest closing summary">
         <div class="home-section-head">
           <div>
-            <span class="home-kicker">CLOSING</span>
             <h2>Latest closing summary</h2>
           </div>
           ${view.state === 'ready' ? html`<span class="home-count">${view.mode}</span>` : ''}

@@ -84,7 +84,6 @@ export function startTaskSections({ workHost, teamHost, perms }) {
       html`<section class="home-section ops-section" aria-label="My work">
         <div class="home-section-head">
           <div>
-            <span class="home-kicker">YOUR WORK</span>
             <h2>My work snapshot</h2>
           </div>
           <a class="home-text-link" href="#/tasks">All my tasks</a>
@@ -136,7 +135,6 @@ export function startTaskSections({ workHost, teamHost, perms }) {
       html`<section class="home-section ops-section" aria-label="Staff and team">
         <div class="home-section-head">
           <div>
-            <span class="home-kicker">TEAM</span>
             <h2>Staff &amp; team</h2>
           </div>
           <a class="home-text-link" href="#/tasks/team">Open Team</a>
