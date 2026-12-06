@@ -250,39 +250,59 @@ class DetailPage extends StatelessWidget {
   final String code, title;
   const DetailPage({super.key, required this.code, required this.title});
 
-  static const _sections = <String, List<List<String>>>{
-    'Product': [
-      ['Code', 'code'], ['Generic', 'generic'], ['Company', 'company'], ['Supplier', 'supplier'],
-      ['Pack size / conversion', 'conversion_factor'], ['Pack valid', 'pack_valid'],
-    ],
-    'Stock & price': [
-      ['Stock (qty)', 'qty'], ['Price', 'price'], ['Tax %', 'tax_percent'], ['Taxable', 'is_taxable'],
-    ],
-    'Dates': [
-      ['Added on', 'creation_date'], ['Last received', 'last_receive_date'], ['Last sold', 'last_sale_date'],
-    ],
-    'Net quantity sold': [
-      ['Today', 'net_qty_today'], ['30 days', 'net_qty_30_days'], ['60 days', 'net_qty_60_days'], ['90 days', 'net_qty_90_days'],
-    ],
-    'Sales value (incl. tax)': [
-      ['Today', 'sale_value_incl_tax_today'], ['30 days', 'sale_value_incl_tax_30_days'],
-      ['60 days', 'sale_value_incl_tax_60_days'], ['90 days', 'sale_value_incl_tax_90_days'],
-    ],
-    'Sales value (excl. tax)': [
-      ['Today', 'sale_value_excl_tax_today'], ['30 days', 'sale_value_excl_tax_30_days'],
-      ['60 days', 'sale_value_excl_tax_60_days'], ['90 days', 'sale_value_excl_tax_90_days'],
-    ],
-  };
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  String _fmt(dynamic v) {
-    if (v is bool) return v ? 'Yes' : 'No';
-    if (v is num) return n(v);
-    return '$v';
+  String _date(dynamic v) {
+    final d = DateTime.tryParse('$v');
+    return d == null ? '-' : '${d.day} ${_months[d.month - 1]} ${d.year}';
+  }
+
+  String _money(dynamic v) {
+    final d = num.tryParse('$v');
+    if (d == null) return '-';
+    final s = d.round().toString();
+    return s.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
+  }
+
+  Widget _row(BuildContext c, String k, String v) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(flex: 4, child: Text(k, style: Theme.of(c).textTheme.bodyMedium?.copyWith(color: Theme.of(c).colorScheme.onSurfaceVariant))),
+          Expanded(flex: 6, child: Text(v, textAlign: TextAlign.end, style: Theme.of(c).textTheme.bodyMedium)),
+        ]),
+      );
+
+  Widget _big(BuildContext c, String label, String value, {String? sub}) {
+    final t = Theme.of(c).textTheme;
+    return Expanded(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: t.labelMedium?.copyWith(color: Theme.of(c).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 2),
+        Text(value, style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+        if (sub != null) Text(sub, style: t.bodySmall?.copyWith(color: Theme.of(c).colorScheme.onSurfaceVariant)),
+      ]),
+    );
+  }
+
+  Widget _salesTable(BuildContext c, Map d) {
+    final t = Theme.of(c).textTheme;
+    final head = t.labelMedium?.copyWith(color: Theme.of(c).colorScheme.onSurfaceVariant);
+    const cols = ['today', '30_days', '60_days', '90_days'];
+    const names = ['Today', '30 days', '60 days', '90 days'];
+    Widget cell(String s, {TextStyle? st}) => Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Text(s, textAlign: TextAlign.end, style: st));
+    return Table(
+      columnWidths: const {0: FlexColumnWidth(1.1)},
+      children: [
+        TableRow(children: [cell('', st: head), for (final n in names) cell(n, st: head)]),
+        TableRow(children: [cell('Qty sold', st: head), for (final k in cols) cell(n(d['net_qty_$k']), st: t.titleMedium)]),
+        TableRow(children: [cell('Value', st: head), for (final k in cols) cell(_money(d['sale_value_incl_tax_$k']), st: t.titleMedium)]),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title, overflow: TextOverflow.ellipsis)),
+        appBar: AppBar(title: const Text('Product')),
         body: FutureBuilder<Map?>(
           future: Api.detail(code),
           builder: (c, s) {
@@ -291,19 +311,74 @@ class DetailPage extends StatelessWidget {
             final d = s.data;
             if (d == null) return const Center(child: Text('Not found'));
             final t = Theme.of(c).textTheme;
-            final kids = <Widget>[];
-            _sections.forEach((name, fields) {
-              final shown = fields.where((f) => d[f[1]] != null && '${d[f[1]]}'.isNotEmpty).toList();
-              if (shown.isEmpty) return;
-              kids.add(Padding(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
-                child: Text(name, style: t.titleSmall?.copyWith(color: Theme.of(c).colorScheme.primary)),
-              ));
-              for (final f in shown) {
-                kids.add(ListTile(dense: true, title: Text(f[0], style: t.labelMedium), subtitle: Text(_fmt(d[f[1]]), style: t.titleMedium)));
-              }
-            });
-            return ListView(children: kids);
+            final cs = Theme.of(c).colorScheme;
+            final qty = num.tryParse('${d['qty']}');
+            final pack = num.tryParse('${d['conversion_factor']}');
+            String? packs;
+            if (qty != null && pack != null && pack > 1) packs = '${(qty / pack).toStringAsFixed(1)} packs of ${n(pack)}';
+            final hasSales = d['net_qty_today'] != null;
+            final low = qty != null && qty <= 0;
+
+            return ListView(padding: const EdgeInsets.all(16), children: [
+              Text('${d['name']}', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text('${d['generic']}', style: t.bodyLarge),
+              Text('${d['company']}', style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              const SizedBox(height: 16),
+              Card(
+                elevation: 0,
+                color: low ? cs.errorContainer : cs.secondaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(children: [
+                    _big(c, 'In stock', n(d['qty']), sub: packs),
+                    _big(c, 'Price', 'Rs ${n(d['price'])}'),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 0,
+                color: cs.surfaceContainerHighest,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Column(children: [
+                    _row(c, 'Supplier', '${d['supplier']}'),
+                    _row(c, 'Last sold', _date(d['last_sale_date'])),
+                    _row(c, 'Last received', _date(d['last_receive_date'])),
+                  ]),
+                ),
+              ),
+              if (hasSales) ...[
+                const SizedBox(height: 8),
+                Card(
+                  elevation: 0,
+                  color: cs.surfaceContainerHighest,
+                  child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 8), child: _salesTable(c, d)),
+                ),
+              ],
+              const SizedBox(height: 4),
+              Theme(
+                data: Theme.of(c).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+                  title: const Text('More details'),
+                  children: [
+                    _row(c, 'Code', '${d['code']}'),
+                    _row(c, 'Pack size', n(d['conversion_factor'])),
+                    _row(c, 'Pack valid', d['pack_valid'] == true ? 'Yes' : 'No'),
+                    _row(c, 'Tax %', n(d['tax_percent'])),
+                    _row(c, 'Taxable', d['is_taxable'] == true ? 'Yes' : 'No'),
+                    _row(c, 'Added on', _date(d['creation_date'])),
+                    if (hasSales) ...[
+                      const Divider(),
+                      for (final e in const [['Today', 'today'], ['30 days', '30_days'], ['60 days', '60_days'], ['90 days', '90_days']])
+                        _row(c, 'Sales excl. tax (${e[0]})', _money(d['sale_value_excl_tax_${e[1]}'])),
+                    ],
+                  ],
+                ),
+              ),
+            ]);
           },
         ),
       );
