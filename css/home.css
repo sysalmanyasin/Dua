@@ -160,81 +160,115 @@
   font-weight: 600;
 }
 
-/* Number tiles: one accent each, tinted, with the target bar inside "This month". */
-.home-kpis {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: 12px;
-}
-.home-kpis .kpi {
-  display: grid;
-  gap: 5px;
-  align-content: start;
-  min-height: 0;
-  padding: 15px 16px;
+/* The sheet: takings, the closing summary, stock and business intelligence on one ruled page. A sheet with nothing on it is not drawn. */
+.home-sheet {
+  margin: var(--space-4) 0;
   border: 1px solid var(--border);
-  border-top: 4px solid var(--accent, var(--primary));
-  border-radius: 14px;
-  color: var(--text);
-  background: color-mix(in srgb, var(--accent, var(--primary)) 6%, var(--surface));
-  box-shadow: var(--shadow);
-  text-decoration: none;
+  border-radius: var(--r-2);
+  background: var(--surface);
+  overflow: hidden;
 }
-.home-kpis a.kpi:hover {
-  border-color: var(--accent, var(--primary));
+.home-sheet:not(:has(.home-section)) {
+  display: none;
 }
-.home-kpis .kpi-latest {
-  --accent: var(--h-sales);
+.home-sheet > * + * {
+  border-top: 1px solid var(--border);
 }
-.home-kpis .kpi-mtd {
-  --accent: var(--h-month);
+.home-sheet > :empty {
+  display: none;
 }
-.home-kpis .kpi-customers {
-  --accent: var(--h-cust);
+.home-sheet > .home-section {
+  margin: 0;
+  padding: var(--space-4);
 }
 
-/* Stock: one slim row, shown once (the same four figures used to appear twice). */
+/* Takings: figures set flat on the sheet. The day's total is the ledger total: a hairline above, a double rule below. */
+.home-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-5);
+  margin: 0;
+}
+.home-kpis .kpi {
+  gap: var(--space-1);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.home-kpis a.kpi:hover .kl {
+  color: var(--primary);
+}
+.home-kpis .kl {
+  color: var(--text-muted);
+  font-size: var(--fs-2);
+}
+.home-kpis .kv {
+  font-size: var(--fs-6);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.home-kpis .kv.is-long {
+  font-size: var(--fs-5);
+}
+.home-kpis .kpi-latest .kv {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--control-border);
+  border-bottom: 4px double var(--control-border);
+}
+.home-kpis .kpbar {
+  height: 8px;
+  margin: var(--space-2) 0 var(--space-1);
+  border-radius: var(--r-1);
+}
+.home-kpis .kpfill {
+  border-radius: var(--r-1);
+  background: var(--primary);
+  transition: width 0.4s ease;
+}
+.home-kpis .kpfill.g {
+  background: var(--ok);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-kpis .kpfill {
+    transition: none;
+  }
+}
+
+/* Stock: a plain row of figures; a negative one is red and in brackets. */
 .home-stock {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-  gap: 10px;
+  gap: var(--space-4);
 }
 .home-stock-chip {
   display: grid;
   gap: 2px;
   min-width: 0;
-  padding: 11px 13px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--accent, var(--primary));
-  border-radius: 12px;
   color: var(--text);
-  background: var(--surface);
   text-decoration: none;
 }
-.home-stock-chip:hover {
-  background: var(--surface-2);
+.home-stock-chip:hover .kl {
+  color: var(--primary);
 }
 .home-stock-chip .kl {
   color: var(--text-muted);
-  font-size: 0.75rem;
-  font-weight: 650;
+  font-size: var(--fs-1);
+  font-weight: 600;
 }
 .home-stock-chip strong {
   overflow-wrap: anywhere;
   font-family: var(--mono);
-  font-size: 0.98rem;
+  font-size: var(--fs-3);
+  font-variant-numeric: tabular-nums;
+}
+.home-stock-chip strong.neg {
+  color: var(--danger);
 }
 .home-stock-chip small {
   color: var(--text-muted);
-  font-size: 0.72rem;
-}
-.s-stock {
-  --accent: var(--h-sales);
-}
-.s-negative {
-  --accent: var(--h-bad);
-}
-.s-negative strong {
-  color: var(--danger);
+  font-size: var(--fs-1);
 }
 
 /* Needs attention */
@@ -708,127 +742,6 @@
 /* ───────── Home 4.0: visual polish ─────────
    Appearance only. Markup, permissions, navigation and the status bar are untouched.
    Selectors are prefixed with .home-section / .home-* so nothing outside Home changes. */
-:root {
-  --h-hero-a: var(--teal-950);
-  --h-hero-b: var(--teal-800);
-  --h-hero-c: var(--teal-700);
-}
-
-/* The two big numbers become hero cards: latest sale (navy) and this month (teal), one per row on a phone. */
-.home-section .home-kpis {
-  grid-template-columns: 1fr;
-  gap: 14px;
-}
-@media (min-width: 720px) {
-  .home-section .home-kpis {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.home-section .home-kpis .kpi {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  gap: 6px;
-  min-height: 0;
-  padding: 20px;
-  border: 0;
-  border-radius: 24px;
-  color: #fff;
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgb(45 212 191 / 36%), transparent 55%), linear-gradient(145deg, var(--h-hero-a), var(--h-hero-b));
-  box-shadow: 0 12px 28px rgb(11 47 79 / 26%);
-}
-.home-section .home-kpis .kpi-mtd {
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgb(253 230 138 / 26%), transparent 55%), linear-gradient(145deg, var(--h-hero-b), var(--h-hero-c));
-}
-.home-section .home-kpis .kpi::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: -80px;
-  right: -60px;
-  width: 180px;
-  height: 180px;
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: 50%;
-  box-shadow: 0 0 0 26px rgb(255 255 255 / 4%);
-  pointer-events: none;
-}
-.home-section .home-kpis .kl {
-  color: rgb(255 255 255 / 74%);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-}
-.home-section .home-kpis .kv {
-  color: #fff;
-  font-size: clamp(1.9rem, 8.5vw, 2.6rem);
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.home-section .home-kpis .ks {
-  color: rgb(255 255 255 / 78%);
-  font-size: 0.85rem;
-}
-.home-section .home-kpis .kchip {
-  padding: 4px 11px;
-  color: #fff;
-  background: rgb(255 255 255 / 16%);
-  font-size: 0.78rem;
-  font-weight: 800;
-}
-.home-section .home-kpis .kchip.pos {
-  color: #14532d;
-  background: #bbf7d0;
-}
-.home-section .home-kpis .kchip.neg {
-  color: #7f1d1d;
-  background: #fecaca;
-}
-.home-section .home-kpis .kpbar {
-  height: 9px;
-  margin: 8px 0 2px;
-  background: rgb(255 255 255 / 20%);
-}
-.home-section .home-kpis .kpfill {
-  background: linear-gradient(90deg, var(--teal-400), #f2d28a);
-  transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.home-section .home-kpis .kpfill.g {
-  background: linear-gradient(90deg, #34d399, #bef264);
-}
-.home-section .home-kpis .kpfill.r {
-  background: linear-gradient(90deg, #fb923c, #fca5a5);
-}
-
-/* Stock: two soft tinted tiles, blue for value and red for negative stock. */
-.home-stock {
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.home-stock-chip {
-  gap: 4px;
-  padding: 14px 15px;
-  border: 1px solid color-mix(in srgb, var(--accent, var(--primary)) 24%, var(--border));
-  border-radius: 18px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--accent, var(--primary)) 14%, var(--surface)), var(--surface) 78%);
-  box-shadow: var(--shadow);
-}
-.home-stock-chip .kl {
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.home-stock-chip strong {
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
 /* Needs attention: the icon and border colour say the state before you open it (amber = act, red = critical, green = clear). */
 .home-priority {
   border: 1px solid color-mix(in srgb, var(--amber) 60%, var(--border));
@@ -997,24 +910,6 @@
   color: var(--text-muted);
   font-size: 0.8rem;
   text-align: left;
-}
-
-/* The two hero cards and the stock tiles rise in once on load (they are not redrawn by the 60-second refresh). */
-@media (prefers-reduced-motion: no-preference) {
-  .home-section .home-kpis .kpi,
-  .home-stock-chip {
-    animation: home-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-  .home-section .home-kpis .kpi:nth-child(2),
-  .home-stock-chip:nth-child(2) {
-    animation-delay: 0.07s;
-  }
-}
-@keyframes home-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
 }
 
 /* Quick product search on Home. Reads the same product copy as Inventory; only drawn for people with inventory.search. */

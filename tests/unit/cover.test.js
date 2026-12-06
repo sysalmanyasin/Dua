@@ -284,7 +284,7 @@ describe('Cover page', () => {
     await mount(el, { ctx: { ...ctx, permissions: [...ctx.permissions, 'inventory.view'] }, modules });
     const t = el.textContent.replace(/\s+/g, ' ');
     expect(t).toContain('Negative stock');
-    expect(t).toContain('₨ −123,456');
+    expect(t).toContain('(₨ 123,456)');
     expect(t).toContain('7 products');
   });
   it('does not ask for or show stock numbers without inventory.view', async () => {

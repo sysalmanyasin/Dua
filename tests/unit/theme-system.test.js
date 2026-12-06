@@ -34,10 +34,10 @@ describe('application-wide teal theme', () => {
     expect(paths.indexOf('css/responsive-fixes.css')).toBeGreaterThan(paths.indexOf('css/home.css'));
   });
 
-  it('uses teal Home hero and KPI accents', () => {
+  it('keeps Home accents teal and has no hero gradient card', () => {
     expect(home).toContain('--h-sales: var(--teal-600)');
     expect(home).toContain('--h-cust: var(--teal-800)');
-    expect(home).toContain('--h-hero-a: var(--teal-950)');
+    expect(home).not.toContain('--h-hero');
     expect(home).not.toContain('--h-sales: #2563eb');
     expect(home).not.toContain('--h-cust: #7c3aed');
     expect(home).not.toContain('--h-hero-a: #0b2f4f');

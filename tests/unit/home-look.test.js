@@ -79,3 +79,37 @@ describe('page frame and shared pieces', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*\.home-skel\s*\{[^}]*animation:\s*none/);
   });
 });
+
+// Task 4: the sheet and takings. Home's own rules are scoped by .home-kpis (the bare .kpi/.kv are shared with Sales).
+describe('the sheet and takings', () => {
+  it.each(['.home-sheet', '.home-kpis .kpi', '.home-kpis .kv', '.home-kpis .kpfill'])('%s is defined once', (selector) => {
+    expect(ruleCount(css, selector)).toBe(1);
+  });
+  it('a sheet with no section in it is not drawn (an empty frame would be noise)', () => {
+    expect(bodyOf(css, '.home-sheet:not(:has(.home-section))')).toMatch(/display:\s*none/);
+  });
+  it('the day total is ruled like a register total: a hairline above, a double rule below', () => {
+    const body = bodyOf(css, '.home-kpis .kpi-latest .kv');
+    expect(body).toMatch(/border-top:\s*1px solid/);
+    expect(body).toMatch(/border-bottom:\s*4px double/);
+  });
+  it('a long figure steps down one size', () => {
+    expect(bodyOf(css, '.home-kpis .kv.is-long')).toMatch(/font-size:\s*var\(--fs-/);
+  });
+  it('the target bar is teal below 100% and green at 100%: no red or amber by percentage', () => {
+    expect(css).not.toMatch(/\.kpfill\.(r|a)\b/);
+    expect(bodyOf(css, '.home-kpis .kpfill')).toMatch(/background:\s*var\(--primary\)/);
+    expect(bodyOf(css, '.home-kpis .kpfill.g')).toMatch(/background:\s*var\(--ok\)/);
+  });
+  it('no hero card is left: no ring, no rising animation, no hero colours', () => {
+    expect(css).not.toMatch(/--h-hero|home-rise|\.kpi::after/);
+  });
+});
+
+// The older responsive layer must not reach back into Home's takings: it squeezed them to two columns on a phone.
+describe('Home takings are styled by home.css alone', () => {
+  it('responsive-fixes.css has no .home-kpis rule', () => {
+    const fixes = readFileSync(new URL('../../css/responsive-fixes.css', import.meta.url), 'utf8');
+    expect(fixes).not.toMatch(/\.home-kpis/);
+  });
+});
