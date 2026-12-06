@@ -63,7 +63,7 @@ class Api {
       final r = method == 'POST' ? await http.post(u, headers: h, body: jsonEncode(body)) : await http.get(u, headers: h);
       if (r.statusCode == 401 && attempt == 0 && await _refreshSession()) continue;
       if (r.statusCode == 401) { await logout(); throw AuthExpired(); }
-      if (r.statusCode == 403 || r.statusCode == 400 && r.body.contains('42501')) throw 'You do not have inventory access.';
+      if (r.statusCode == 403) throw 'Not permitted: ${r.body}';
       if (r.statusCode >= 400) throw 'Error ${r.statusCode}';
       return jsonDecode(r.body);
     }
@@ -75,7 +75,7 @@ class Api {
   }
 
   static Future<Map?> detail(String code) async {
-    final r = await _rest('GET', 'inventory_products?code=eq.${Uri.encodeComponent(code)}&select=*&limit=1');
+    final r = await _rest('GET', 'inventory_products?code=eq.${Uri.encodeComponent(code)}&select=code,name,generic,company,supplier,qty,price,conversion_factor,creation_date,last_receive_date,last_sale_date&limit=1');
     return (r as List).isEmpty ? null : r.first as Map;
   }
 }
@@ -253,9 +253,7 @@ class DetailPage extends StatelessWidget {
   static const _fields = <List<String>>[
     ['Code', 'code'], ['Generic', 'generic'], ['Company', 'company'], ['Supplier', 'supplier'],
     ['Stock (qty)', 'qty'], ['Price', 'price'], ['Pack size / conversion', 'conversion_factor'],
-    ['Tax %', 'tax_percent'], ['Last received', 'last_receive_date'], ['Last sold', 'last_sale_date'],
-    ['Net sold today', 'net_qty_today'], ['Net sold 30 days', 'net_qty_30_days'],
-    ['Net sold 60 days', 'net_qty_60_days'], ['Net sold 90 days', 'net_qty_90_days'],
+    ['Added on', 'creation_date'], ['Last received', 'last_receive_date'], ['Last sold', 'last_sale_date'],
   ];
 
   @override
@@ -271,7 +269,7 @@ class DetailPage extends StatelessWidget {
             return ListView(children: [
               for (final f in _fields)
                 if (d[f[1]] != null && '${d[f[1]]}'.isNotEmpty)
-                  ListTile(dense: true, title: Text(f[0], style: Theme.of(c).textTheme.labelMedium), subtitle: Text(f[1].startsWith('last_') ? '${d[f[1]]}' : n(d[f[1]]) == '${d[f[1]]}' ? '${d[f[1]]}' : n(d[f[1]]), style: Theme.of(c).textTheme.titleMedium)),
+                  ListTile(dense: true, title: Text(f[0], style: Theme.of(c).textTheme.labelMedium), subtitle: Text((f[1].startsWith('last_') || f[1] == 'creation_date') ? '${d[f[1]]}' : n(d[f[1]]) == '${d[f[1]]}' ? '${d[f[1]]}' : n(d[f[1]]), style: Theme.of(c).textTheme.titleMedium)),
             ]);
           },
         ),
