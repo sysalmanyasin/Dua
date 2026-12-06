@@ -69,3 +69,35 @@ export function toast(message, kind = 'ok') {
   b.append(t);
   raise(b);
 }
+
+// A message that stays until it is dismissed or its one button is pressed (used for "a newer version is ready"). Returns a function that removes it.
+export function actionToast(message, label, onAction) {
+  const b = box();
+  const t = document.createElement('div');
+  t.className = 'toast toast-ok';
+  const text = document.createElement('span');
+  text.className = 'toast-text';
+  text.textContent = message;
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.className = 'btn btn-sm';
+  go.textContent = label;
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'toast-x';
+  x.setAttribute('aria-label', 'Dismiss message');
+  x.textContent = '×';
+  const remove = () => {
+    t.remove();
+    hideIfEmpty(b);
+  };
+  go.addEventListener('click', () => {
+    remove();
+    onAction();
+  });
+  x.addEventListener('click', remove);
+  t.append(text, go, x);
+  b.append(t);
+  raise(b);
+  return remove;
+}

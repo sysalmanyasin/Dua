@@ -56,6 +56,8 @@ async function boot() {
     if (event === 'SIGNED_OUT') route();
   });
   await route();
+  // After the first screen is up: keep a saved copy of the app so the next visit opens fast (and Emergency Billing opens offline). Never blocks or breaks start-up.
+  import('./swRegister.js').then((m) => m.registerWorkerWhenIdle()).catch(() => {});
 }
 
 boot().catch((e) => {

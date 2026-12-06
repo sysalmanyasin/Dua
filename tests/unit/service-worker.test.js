@@ -70,6 +70,7 @@ function load({ files = {}, net } = {}) {
     keys: async () => [...stores.keys()],
     delete: async (n) => stores.delete(n),
   };
+  const pages = [{ postMessage: vi.fn() }];
   const fetched = [];
   const fetch = vi.fn(async (r) => {
     fetched.push(typeof r === 'string' ? r : r.url);
@@ -87,7 +88,7 @@ function load({ files = {}, net } = {}) {
     location: { origin: 'https://dua.test' },
     addEventListener: (t, f) => (handlers[t] = f),
     skipWaiting: vi.fn(async () => {}),
-    clients: { claim: vi.fn(async () => {}) },
+    clients: { claim: vi.fn(async () => {}), matchAll: vi.fn(async () => pages) },
   };
   new Function('self', 'caches', 'fetch', 'Request', 'URL', 'setTimeout', 'Promise', SW)(
     self,
@@ -114,7 +115,7 @@ function load({ files = {}, net } = {}) {
     return e;
   };
   const req = (path, init = {}) => new Req(path, init);
-  return { handlers, stores, caches, fetch, fetched, event, req, self };
+  return { handlers, stores, caches, fetch, fetched, event, req, self, pages };
 }
 // a real same-origin response has type "basic"; the fake one does not, so say so
 const basic = (r) => Object.defineProperty(r, 'type', { value: 'basic' });
@@ -154,14 +155,71 @@ describe('service worker behaviour', () => {
     w.handlers.fetch(e);
     await expect(e.response).rejects.toThrow('Failed to fetch');
   });
-  it('a slow connection does not hold the page up when a saved copy exists', async () => {
+  it('a slow connection does not hold the page itself up for long when a saved copy exists', async () => {
     vi.useFakeTimers();
+    const w = load({ net: () => new Promise(() => {}), files: { 'index.html': 'saved' } });
+    const e = w.event({ request: w.req('index.html', { mode: 'navigate' }) });
+    w.handlers.fetch(e);
+    await vi.advanceTimersByTimeAsync(2600);
+    expect(await text(e.response)).toBe('saved');
+    vi.useRealTimers();
+  });
+  it('a script with a saved copy opens at once, without waiting for the network', async () => {
     const w = load({ net: () => new Promise(() => {}), files: { 'js/app.js': 'saved' } });
     const e = w.event({ request: w.req('js/app.js') });
     w.handlers.fetch(e);
-    await vi.advanceTimersByTimeAsync(6100);
+    expect(await text(e.response)).toBe('saved'); // the network never answers, and the page still gets its file
+  });
+  it('a saved script is checked in the background and the newer copy is kept for next time', async () => {
+    const w = load({ net: ok('newer'), files: { 'js/app.js': 'saved' } });
+    const e = w.event({ request: w.req('js/app.js') });
+    w.handlers.fetch(e);
     expect(await text(e.response)).toBe('saved');
+    await Promise.all(e.waits);
+    const c = await w.caches.open(CACHE);
+    expect(await text(c.match('js/app.js'))).toBe('newer');
+    expect(w.fetch.mock.calls[0][0].cache).toBe('no-cache'); // a cheap "has it changed?" question, not a full download
+  });
+  it('checks one saved file against the server at most every few minutes', async () => {
+    vi.useFakeTimers();
+    const w = load({ net: ok('x'), files: { 'js/app.js': 'saved' } });
+    for (let i = 0; i < 3; i++) {
+      const e = w.event({ request: w.req('js/app.js') });
+      w.handlers.fetch(e);
+      await e.response;
+      await Promise.all(e.waits);
+    }
+    expect(w.fetched.filter((u) => u.endsWith('js/app.js')).length).toBe(1);
+    await vi.advanceTimersByTimeAsync(5 * 60_000 + 1000);
+    const again = w.event({ request: w.req('js/app.js') });
+    w.handlers.fetch(again);
+    await again.response;
+    await Promise.all(again.waits);
+    expect(w.fetched.filter((u) => u.endsWith('js/app.js')).length).toBe(2);
     vi.useRealTimers();
+  });
+  it('a file that turned out newer brings the whole list up to date once and tells the open pages', async () => {
+    const list = currentList(SW);
+    const w = load({ net: async () => basic(new Response('new', { headers: { etag: '"2"' } })) });
+    w.stores.set(CACHE, new Map([[new URL('js/app.js', BASE).href, new Response('old', { headers: { etag: '"1"' } })]]));
+    const e = w.event({ request: w.req('js/app.js') });
+    w.handlers.fetch(e);
+    expect(await text(e.response)).toBe('old'); // this page still gets the saved copy
+    await Promise.all(e.waits);
+    expect(w.fetched.length).toBeGreaterThan(list.length); // the file itself, then the whole list
+    expect(w.fetch.mock.calls.slice(1).every(([r]) => r.cache === 'no-cache')).toBe(true);
+    expect(w.pages[0].postMessage).toHaveBeenCalledTimes(1);
+    expect(w.pages[0].postMessage).toHaveBeenCalledWith({ type: 'UPDATED' });
+  });
+  it('an unchanged file does not trigger a full update or a notice', async () => {
+    const w = load({ net: async () => basic(new Response('same', { headers: { etag: '"1"' } })) });
+    w.stores.set(CACHE, new Map([[new URL('js/app.js', BASE).href, new Response('same', { headers: { etag: '"1"' } })]]));
+    const e = w.event({ request: w.req('js/app.js') });
+    w.handlers.fetch(e);
+    await e.response;
+    await Promise.all(e.waits);
+    expect(w.fetched.length).toBe(1);
+    expect(w.pages[0].postMessage).not.toHaveBeenCalled();
   });
   it('does not keep a failing response (404/500) over a good saved copy', async () => {
     const w = load({ net: async () => new Response('nope', { status: 404 }), files: { 'js/app.js': 'saved' } });
@@ -195,13 +253,13 @@ describe('service worker behaviour', () => {
     expect(await c.match('./')).toBeTruthy(); // the bare address opens the shell too
     expect(await c.match('js/core/app.js')).toBeUndefined();
   });
-  it('a REFRESH message re-fetches the list bypassing the browser cache', async () => {
+  it('a REFRESH message re-checks the whole list with a cheap "has it changed?" question, not a full download', async () => {
     const w = load({ net: ok('new') });
     const e = w.event({ data: { type: 'REFRESH' } });
     w.handlers.message(e);
     await Promise.all(e.waits);
     expect(w.fetched.length).toBeGreaterThan(100);
-    expect(w.fetch.mock.calls.every(([r]) => r.cache === 'reload')).toBe(true);
+    expect(w.fetch.mock.calls.every(([r]) => r.cache === 'no-cache')).toBe(true);
   });
   it('activate removes old Dua caches only, then claims the open pages', async () => {
     const w = load({ net: ok() });
