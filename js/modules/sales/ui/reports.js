@@ -1,5 +1,6 @@
 // Reports: the monthly report (summary plus day-by-day table) and the Sale Book (a year, or all time).
 // Printed on landscape A4; "Save as PDF" in the print window gives a PDF.
+import { announce } from '../../../shared/a11y.js';
 import { html, render } from '../../../shared/html.js';
 import { money, monthLabel, shortDate, signed, weekday } from '../../../shared/format.js';
 import { BRAND } from '../../../core/config.js';
@@ -208,6 +209,7 @@ export async function mount(el) {
     }
     state.busy = false;
     draw();
+    announce(state.content ? 'The report is ready below.' : 'No report could be built.');
   }
 
   function draw() {
@@ -241,7 +243,7 @@ export async function mount(el) {
           </div>
         </section>
         <section class="card bk-preview" id="bk-preview">
-          ${state.busy ? html`<p class="muted">Building…</p>` : (state.content ?? html`<p class="muted">Choose a report and press <b>Show report</b>. Nothing is recorded for that period yet if it stays empty.</p>`)}
+          ${state.busy ? html`<p class="muted" role="status">Building…</p>` : (state.content ?? html`<p class="muted">Choose a report and press <b>Show report</b>. Nothing is recorded for that period yet if it stays empty.</p>`)}
         </section>`,
     );
   }

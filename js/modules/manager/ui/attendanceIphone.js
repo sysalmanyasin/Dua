@@ -146,9 +146,10 @@ export function createIphoneCard({ api, state, can, reload, origin = () => locat
               : html`<p class="err">The QR code could not be drawn. Use Copy link instead.</p>`
           }
         </div>
-        <p id="ios-state" role="status">
+        <p id="ios-state">
           <b>Runs out in <span id="ios-left"></span></b>
         </p>
+        <p class="sr-only" id="ios-say" role="status"></p>
         <p class="muted small">
           Ask ${first} to open the Camera on their iPhone and point it at this code, then follow the steps on the page that opens. The code
           cannot add the shortcuts or switch anything on by itself: ${first} still taps a few buttons.
@@ -163,8 +164,14 @@ export function createIphoneCard({ api, state, can, reload, origin = () => locat
     const left = dlg.querySelector('#ios-left');
     const status = dlg.querySelector('#ios-state');
     let finished = false;
+    const say = dlg.querySelector('#ios-say');
+    const milestones = new Set(); // the countdown changes every second on screen; it is only spoken at a few points
+    const speak = (text) => {
+      if (say) say.textContent = text;
+    };
     const finish = (text) => {
       finished = true;
+      speak(text);
       dlg.querySelector('#ios-qr')?.remove();
       dlg.querySelector('[data-copy]')?.remove();
       dlg.querySelector('[data-cancel-code]')?.remove();
@@ -178,6 +185,13 @@ export function createIphoneCard({ api, state, can, reload, origin = () => locat
       const t = countdownText(made.expires_at);
       if (t === 'expired') finish('This code has run out. Make a new one if it is still needed.');
       else left.textContent = t;
+      const secs = Math.round((Date.parse(made.expires_at) - Date.now()) / 1000);
+      for (const m of [60, 30, 10]) {
+        if (secs <= m && secs > 0 && !milestones.has(m)) {
+          milestones.add(m);
+          speak(`The code runs out in ${m} seconds.`);
+        }
+      }
     };
     tick();
     const clock = setInterval(tick, 1000);

@@ -133,6 +133,7 @@ export async function mount(el) {
               b.dataset.act,
             ),
           ),
+          `Moved ${m.label} ${b.dataset.act === 'up' ? 'up' : 'down'}`,
         );
       default:
     }

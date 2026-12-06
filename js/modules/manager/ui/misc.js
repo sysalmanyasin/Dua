@@ -69,16 +69,18 @@ export async function mount(el, { ctx } = {}) {
         ${rows.map(
           (r, i) =>
             html`<div class="mg-line">
-              <input data-n="${i}" value="${r.name}" maxlength="40" placeholder="Category name" />
-              <select data-d="${i}">
+              <input data-n="${i}" value="${r.name}" maxlength="40" placeholder="Category name" aria-label="Category name ${i + 1}" />
+              <select data-d="${i}" aria-label="Category ${i + 1} adds or reduces">
                 <option value="1" ${r.direction === '1' ? 'selected' : ''}>Adds</option>
                 <option value="-1" ${r.direction === '-1' ? 'selected' : ''}>Reduces</option>
               </select>
-              <button type="button" class="btn btn-ghost btn-sm" data-act="delrow" data-i="${i}" aria-label="Remove category">×</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-act="delrow" data-i="${i}" aria-label="Remove category ${i + 1}">
+                ×
+              </button>
             </div>`,
         )}
         <p class="small"><button type="button" class="link" data-act="addrow">+ Add category</button></p>
-        <small class="err" id="sec-err" hidden></small>
+        <small class="err" id="sec-err" role="alert" hidden></small>
         <div class="actions">
           <button type="button" class="btn btn-ghost" data-close>Cancel</button
           ><button type="button" class="btn btn-primary" data-ok>Create section</button>

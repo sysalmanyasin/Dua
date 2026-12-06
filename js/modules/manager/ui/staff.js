@@ -317,8 +317,8 @@ ${card.f.private[key] ?? ''}</textarea>`
       return html`<h2>${card.f.full_name || 'New person'}</h2>
         ${
           tabs.length > 1
-            ? html`<div class="tabs-seg" role="tablist">
-                ${tabs.map((t) => html`<button type="button" role="tab" class="tab" aria-selected="${card.tab === t.id}" data-tab="${t.id}">${t.label}</button>`)}
+            ? html`<div class="tabs-seg" role="group" aria-label="Staff card section">
+                ${tabs.map((t) => html`<button type="button" class="tab" aria-pressed="${card.tab === t.id}" data-tab="${t.id}">${t.label}</button>`)}
               </div>`
             : ''
         }

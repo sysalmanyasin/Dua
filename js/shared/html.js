@@ -1,5 +1,7 @@
 // Safe HTML templating. Everything interpolated is escaped unless wrapped with raw().
 // This is the ONLY file allowed to touch the DOM parser (see eslint.config.js).
+import { captureFocus, enhanceTables, restoreFocus } from './a11y.js';
+
 class SafeHtml {
   constructor(value) {
     this.value = value;
@@ -30,5 +32,19 @@ export function html(strings, ...values) {
 
 export function render(el, safe) {
   if (!(safe instanceof SafeHtml)) throw new TypeError('render() needs html`...` output');
+  // A redraw must not throw away where the person is: the focused control (and its caret) is found again in the new content.
+  // The accessibility steps never stop a page from drawing.
+  let mem = null;
+  try {
+    mem = captureFocus(el);
+  } catch {
+    mem = null;
+  }
   el.replaceChildren(document.createRange().createContextualFragment(safe.value));
+  try {
+    enhanceTables(el);
+    restoreFocus(el, mem);
+  } catch {
+    /* ignore */
+  }
 }
