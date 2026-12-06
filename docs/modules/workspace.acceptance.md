@@ -40,4 +40,14 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 5c. Insert a row, have a second person type in it, then Undo: it is refused, nothing is removed.
 6. As a viewer: the Undo button is greyed out.
 
+## Fill and AutoSum (feature 3)
+1. Type 1 in A1 and 2 in A2. Select both. Drag the small square at the corner of the selection down 4 rows: A3 to A6 hold 3, 4, 5, 6. (Phone: put your finger on the square, it is bigger on a phone, and drag.)
+2. Type Mon in B1 and drag its square down: Tue, Wed, Thu... Type Item 1 in C1 and drag down: Item 2, Item 3...
+3. Put =A1*2 in D1. Drag its square down: D2 reads =A2*2.
+4. Double-click the square of D1 while column C (to its left) has 6 rows of data: D fills down 6 rows.
+5. Select A1:A5 and press Ctrl+D (phone: the Fill down button): A2 to A5 become copies of A1. Select A1:C1 and press Ctrl+R (phone: Fill right).
+6. Type 5, 6, 7 in F1:F3. Select F4 and press Alt+= (phone: the Σ Sum button): F4 shows =SUM(F1:F3), 18.
+7. Press Undo after each: the fill goes back in one step.
+8. As a viewer: no square shows, and the Fill and Σ buttons are greyed out.
+
 (Not yet in this script: everything after these.)

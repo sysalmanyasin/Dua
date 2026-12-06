@@ -7,6 +7,11 @@ Dates are 2026. Counts are as of the end of each step.
 - **Still rough:** Salary on a phone shows only the first money columns without scrolling; the Attendance tab "Today (2)" wraps to two lines at 390 px; on a desktop the module's page tabs can wrap to two rows; several modules still share the same icon; the tablet icon rail is not built; the staff-code chip and Designation column are hidden on phone sheets; dialogs and printed figures use a minus sign while the page uses brackets.
 - **Tests:** `manager-dashboard`, `manager-print-frozen` and `manager-css-tokens` added; format, tables, incentive, pages, petty, ledgers and inbox tests updated. 4,465 passing.
 
+## 4 Dec — Workspace Sheets: fill and AutoSum (branch `workspace/fill-autosum`; web only, no database change)
+- **Fill:** drag the small square at the corner of the selection (also by finger), double-click it to fill down to the end of the data beside it, Ctrl/Cmd+D and Ctrl+R, and Fill down / Fill right buttons. Formulas move along; numbers, `Item 1`, days, months and `yyyy-mm-dd` dates continue as a series; formats come along. Too big or past the sheet: refused whole, with a sentence.
+- **AutoSum:** the Σ button or Alt+= adds up the numbers above or to the left; a block gets totals under each column.
+- Undo covers both.
+
 ## 4 Dec — Workspace Sheets: undo of rows, columns and sheets (branch `workspace/undo-structure-main`; migration `1114` applied live 4 Dec)
 - **Migration `1114_workspace_undo_structure.sql`** (tested on PostgreSQL 16, applied live 4 Dec): remembers deleted row and column ids, adds `restore_rows`, `restore_cols`, `restore_sheet`, and `only_if_blank` for deletes.
 - **Undo and Redo** now also cover inserting and deleting rows and columns, and deleting a sheet. Undoing an insert never removes somebody's typing: it is refused if the new rows are no longer blank.
