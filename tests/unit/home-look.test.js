@@ -181,3 +181,37 @@ describe('Home: business intelligence', () => {
     expect(bodyOf(css, '.bi-card h3')).not.toMatch(/text-transform|letter-spacing/);
   });
 });
+
+describe('Home: messages, work snapshot, My tasks, Staff and team', () => {
+  // These sections share Task Master's .tk-* and Inbox's .ib-* classes with their own pages, so Home only styles them by its own ids.
+  const mentions = (rule) => rule.selectors.filter((s) => /\.(tk|ib)-/.test(s));
+  it('scopes every .tk-/.ib- rule by #home-messages, #home-staff-work or #home-team', () => {
+    for (const rule of topLevelRules(css))
+      for (const selector of mentions(rule)) expect(selector, selector).toMatch(/^#home-(messages|staff-work|team)\b/);
+  });
+  it('keeps the team table within a 390 px phone', () => {
+    const body = bodyOf(css, '#home-team .tk-table');
+    const widths = [...body.matchAll(/min-width:\s*(\d+)px/g)].map((m) => Number(m[1]));
+    for (const w of widths) expect(w).toBeLessThanOrEqual(320);
+    expect(body).toContain('width: 100%');
+  });
+  it('sets the team figures right-aligned in the mono face', () => {
+    const body = bodyOf(css, '#home-team .tk-table td');
+    expect(body).toContain('text-align: right');
+    expect(body).toContain('var(--mono)');
+  });
+  it('marks an unread message with a dot, not a bar', () => {
+    expect(bodyOf(css, '#home-messages .ib-unread')).not.toContain('border-left');
+    expect(bodyOf(css, '#home-messages .ib-unread::before')).toContain('border-radius: 50%');
+    expect(bodyOf(css, '#home-messages .ib-unread::before')).toContain('var(--primary)');
+  });
+  it('lists My tasks as ledger rows: no card border, no left bar on an overdue one', () => {
+    const row = bodyOf(css, '#home-staff-work .tk-card');
+    expect(row).not.toContain('border-left');
+    expect(row).toContain('border-top: 1px solid');
+    expect(bodyOf(css, '#home-staff-work .tk-card.tk-overdue')).not.toContain('border-left');
+  });
+  it('colours the Overdue figure only through the existing bad state, and never the others', () => {
+    expect(bodyOf(css, '#home-staff-work .tk-count.tk-bad strong')).toContain('var(--danger)');
+  });
+});

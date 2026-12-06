@@ -712,46 +712,152 @@
 /* ───────── Home 4.0: visual polish ─────────
    Appearance only. Markup, permissions, navigation and the status bar are untouched.
    Selectors are prefixed with .home-section / .home-* so nothing outside Home changes. */
-/* Staff & team table: calm header, soft rows, overdue stands out. */
-.home-section .tk-table-wrap {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+/* Messages, My work and Staff and team reuse Task Master's and the Inbox's classes, so they are styled here only by Home's own ids. */
+/* Messages: an unread dot, the title and text, the time on the right. */
+#home-messages .tk-cards {
+  gap: 0;
 }
-.home-section .tk-table {
+#home-messages .tk-card {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+#home-messages .tk-card:first-child {
+  border-top: 0;
+}
+#home-messages .ib-unread::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-top: 0.45em;
+  border-radius: 50%;
+  background: var(--primary);
+}
+#home-messages .ib-when {
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* My work snapshot: one ruled strip of numbers; the Overdue figure is red only when there is something overdue. */
+#home-staff-work .tk-counts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+#home-staff-work .tk-count {
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#home-staff-work .tk-count:not(:nth-child(3n + 1)) {
+  padding-left: var(--space-3);
+}
+#home-staff-work .tk-count strong {
+  font-family: var(--mono);
+  font-size: var(--fs-5);
+  font-variant-numeric: tabular-nums;
+}
+#home-staff-work .tk-count.tk-bad strong {
+  color: var(--danger);
+}
+@media (min-width: 640px) {
+  #home-staff-work .tk-counts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #home-staff-work .tk-count {
+    border-left: 1px solid var(--border);
+  }
+  #home-staff-work .tk-count:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  #home-staff-work .tk-count:nth-child(3n + 1):not(:first-child) {
+    padding-left: var(--space-3);
+  }
+}
+/* My tasks: ledger rows. A task that is overdue says so in its due line. */
+#home-staff-work .tk-cards {
+  gap: 0;
+}
+#home-staff-work .tk-card {
+  padding: var(--space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+#home-staff-work .tk-card:first-child {
+  border-top: 0;
+}
+#home-staff-work .tk-card.tk-overdue .tk-sub {
+  color: var(--danger);
+}
+
+/* Staff and team: a right-aligned grid of figures that fits a 390 px phone; the rate is a percentage over what stands behind it. */
+#home-team .tk-table-wrap {
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+}
+#home-team .tk-table {
   width: 100%;
   margin: 0;
   border-collapse: collapse;
+  table-layout: auto;
+  background: transparent;
 }
-.home-section .tk-table thead th {
-  padding: 10px 12px;
-  border: 0;
+#home-team .tk-table thead th {
+  background: transparent;
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-bottom: 1px solid var(--control-border);
   color: var(--text-muted);
-  background: var(--surface-2);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  text-align: right;
+  vertical-align: bottom;
 }
-.home-section .tk-table tbody th,
-.home-section .tk-table tbody td {
-  padding: 11px 12px;
-  border-top: 1px solid var(--border);
+#home-team .tk-table thead th:first-child {
+  text-align: left;
+}
+#home-team .tk-table tbody th {
+  padding: var(--space-3) var(--space-2) var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+  text-align: left;
+  vertical-align: top;
+}
+#home-team .tk-table td {
+  padding: var(--space-3) var(--space-2) var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  vertical-align: top;
 }
-.home-section .tk-table tbody tr:hover {
-  background: var(--surface-2);
-}
-.home-section .tk-table td.tk-bad {
+#home-team .tk-table td.tk-bad {
   color: var(--danger);
-  font-weight: 800;
+  font-weight: 700;
 }
-.home-section .tk-caption {
-  padding: 0 2px 8px;
+#home-team .home-rate-pct,
+#home-team .home-rate-detail {
+  display: block;
+}
+#home-team .home-rate-detail {
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-family: var(--font);
+  font-size: var(--fs-0);
+}
+#home-team .tk-caption {
+  padding: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
   text-align: left;
 }
 

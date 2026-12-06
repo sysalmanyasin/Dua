@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normaliseMyClosings, normalisePayslips } from '../../js/modules/home/domain/staff.js';
+import { normaliseMyClosings, normalisePayslips, rateParts } from '../../js/modules/home/domain/staff.js';
 
 describe('normalisePayslips', () => {
   const slip = (o = {}) => ({
@@ -76,5 +76,18 @@ describe('normaliseMyClosings', () => {
   it('ignores superseded or malformed rows', () => {
     expect(normaliseMyClosings([row({ status: 'superseded' }), row({ business_date: 'bad' }), null])).toEqual([]);
     expect(normaliseMyClosings(null)).toEqual([]);
+  });
+});
+
+describe('rateParts', () => {
+  it('splits a completion rate into the percentage and what stands behind it', () => {
+    expect(rateParts({ rateDue: 4, rateOnTime: 3 })).toEqual({ pct: '75%', detail: '3 of 4 on time' });
+    expect(rateParts({ rateDue: 10, rateOnTime: 9 })).toEqual({ pct: '90%', detail: '9 of 10 on time' });
+  });
+  it('says so plainly when nothing was due, with a dash and never a percentage', () => {
+    expect(rateParts({ rateDue: 0, rateOnTime: 0 })).toEqual({ pct: '–', detail: 'No tasks were due' });
+  });
+  it('shows what the database sent, even when on-time is more than due', () => {
+    expect(rateParts({ rateDue: 4, rateOnTime: 5 })).toEqual({ pct: '125%', detail: '5 of 4 on time' });
   });
 });
