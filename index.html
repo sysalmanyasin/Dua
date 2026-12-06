@@ -13,6 +13,8 @@
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#ffffff" />
     <script src="js/theme-boot.js"></script>
+    <link rel="preconnect" href="https://sdsynzsflubdxnelgthh.supabase.co" crossorigin />
+    <link rel="modulepreload" href="js/core/app.js" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="stylesheet" href="css/fonts.css" />
     <link rel="stylesheet" href="css/tokens.css" />
@@ -42,7 +44,7 @@
   <body>
     <div id="app"><p class="boot">Loading…</p></div>
     <noscript>This app needs JavaScript.</noscript>
-    <script src="vendor/supabase-js-2.45.4.umd.js"></script>
+    <script defer src="vendor/supabase-js-2.45.4.umd.js"></script>
     <script type="module" src="js/core/app.js"></script>
   </body>
 </html>
