@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 // Sales paper (the Sale Report card, the Sale Book, the thermal slip and every print rule) is frozen: it is what staff print, copy and e-mail.
 // tests/fixtures/sales-paper-blocks.css is a copy of those parts of css/sales.css taken before the redesign.
-// Everything else in the Sales stylesheets uses the shared tokens only. ALLOWED lists files not converted yet; each Sales task removes its file.
+// Everything else in the Sales stylesheets uses the shared tokens only. ALLOWED lists files not converted yet; it is empty now that the whole module is on tokens.
 const FILES = ['css/sales.css', 'css/checklist.css'];
-const ALLOWED = ['css/sales.css', 'css/checklist.css'];
+const ALLOWED = [];
 
 function balanced(css, from) {
   let depth = 0;

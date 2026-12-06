@@ -1,0 +1,127 @@
+/* paper:begin Check List report: the preview and what is printed, copied and e-mailed. Frozen. */
+/* ── the report: on screen (preview) and on paper ── */
+.rpt {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000;
+  background: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  padding: 4px;
+  max-width: 700px;
+}
+.rpt-banner {
+  background: var(--hero-from);
+  color: #f3f6f2;
+  padding: 18px;
+  text-align: center;
+  border-radius: 0 0 14px 14px;
+  margin-bottom: 14px;
+}
+.rpt-brand {
+  font-size: 20px;
+  font-weight: 700;
+}
+.rpt-kicker {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b9c9be;
+}
+.rpt-line {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.rpt-h1 {
+  font-size: 14px;
+  font-weight: bold;
+  margin: 0 0 6px;
+  line-height: 20px;
+}
+.rpt-h3 {
+  font-size: 13px;
+  font-weight: bold;
+  margin: 22px 0 6px;
+  line-height: 18px;
+}
+.rpt-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border: 1px solid #1b1b1b;
+}
+.rpt-table.narrow {
+  width: 520px;
+  max-width: 100%;
+}
+.rpt-table th {
+  background: var(--teal-800);
+  color: #fff;
+  text-align: left;
+  padding: 7px 8px;
+  border: 1px solid #1b1b1b;
+}
+.rpt-table.light th {
+  background: #a8d08d;
+  color: #000;
+}
+.rpt-table td {
+  border: 1px solid #1b1b1b;
+  padding: 5px 8px;
+  vertical-align: middle;
+}
+.rpt-table .w-no {
+  width: 50px;
+}
+.rpt-table .w-rem {
+  width: 260px;
+}
+.rpt-table .c {
+  text-align: center;
+}
+.rpt-table .b {
+  font-weight: bold;
+}
+.rpt-table tr.even td {
+  background: #f4f8f6;
+}
+.rpt-table tr.odd td {
+  background: #fff;
+}
+.rpt-table tr.grp td,
+.rpt-table tr.tint td {
+  background: #e3eee8;
+}
+.rpt-table .ul {
+  text-decoration: underline;
+  font-size: 14px;
+}
+.rpt-neg {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.rpt-notes {
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+/* paper:end */
+
+@media print {
+  body.printing-report > *:not(#print-root) {
+    display: none !important;
+  }
+  body.printing-report #print-root {
+    display: block;
+  }
+  body.printing-report .rpt {
+    max-width: none;
+    padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.printing-report .rpt-table {
+    page-break-inside: auto;
+  }
+  body.printing-report .rpt-table tr {
+    page-break-inside: avoid;
+  }
+}
