@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 // Home has no printed paper (no @media print in css/home.css), so nothing is exempt.
 // ALLOWED lists the files not converted yet; the last Home task empties it.
 const FILES = ['css/home.css'];
-const ALLOWED = ['css/home.css'];
+const ALLOWED = [];
 
 describe('Home CSS uses tokens only', () => {
   for (const file of FILES) {

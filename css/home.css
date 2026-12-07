@@ -1,13 +1,4 @@
-/* Home 3.0 — styles are scoped to the Home module. */
-
-/* ───────── Home 3.0: quiet header, one colour per area, one Refresh ───────── */
-:root {
-  --h-sales: var(--teal-600);
-  --h-month: var(--teal-500);
-  --h-cust: var(--teal-800);
-  --h-msg: #087e9a;
-  --h-pay: var(--ok);
-}
+/* Home: the cover page. Shared tokens only: no colour literals, no fades, no all-caps labels (tests/unit/home-css-tokens.test.js). */
 
 .home-top {
   display: flex;
@@ -67,7 +58,7 @@
   flex: none;
   align-items: center;
   border: 1px solid var(--control-border);
-  border-radius: var(--r-2);
+  border-radius: var(--r-1);
   background: var(--surface);
 }
 .home-chip a {
@@ -84,7 +75,7 @@
   width: 36px;
   height: 40px;
   border: 0;
-  border-radius: var(--r-2);
+  border-radius: var(--r-1);
   color: var(--text-muted);
   background: transparent;
   font-size: var(--fs-4);
@@ -345,6 +336,8 @@
   justify-content: space-between;
   min-height: 50px;
   padding: 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
   font-weight: 700;
   cursor: pointer;
   list-style: none;
@@ -410,7 +403,7 @@
   white-space: nowrap;
   border: 0;
 }
-/* ───────── Operations: Action Centre and Recent Activity (Owner only) ───────── */
+/* Operations: Action Centre and Recent Activity (Owner only) */
 .ops-status {
   display: flex;
   align-items: center;
@@ -521,21 +514,21 @@
 .ops-activity li {
   display: grid;
   grid-template-columns: 84px 1fr auto;
-  gap: 10px;
+  gap: var(--space-3);
   align-items: start;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border, rgb(127 127 127 / 18%));
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
 }
 .ops-activity small {
   display: block;
-  opacity: 0.8;
+  color: var(--text-muted);
 }
 .ops-when {
   color: var(--text-muted);
   font-size: var(--fs-1);
   font-variant-numeric: tabular-nums;
 }
-/* ───────── Operations: Business intelligence (Owner) and Staff sections ───────── */
+/* Business intelligence (Owner) and the Staff sections */
 /* Business intelligence: three plain panels in a row (one column on a phone), the trend as bars on a hairline baseline. */
 .bi-periods {
   display: inline-flex;
@@ -616,17 +609,17 @@
 .staff-slip {
   width: 100%;
   border-collapse: collapse;
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-3);
 }
 .staff-slip caption {
   text-align: left;
   font-weight: 700;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 .staff-slip th,
 .staff-slip td {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border, rgb(127 127 127 / 18%));
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
   text-align: left;
   font-weight: 400;
 }
@@ -700,18 +693,10 @@
   }
 }
 
-/* ───────── Home 3.0 overrides for the section modules (ops, staff, tasks, messages) ───────── */
-/* Every section had its own "Updated … Refresh" bar. Now it only shows when something is wrong; the header Refresh does the rest. */
-.ops-status:not(.ops-warn):not(.ops-bad) {
-  display: none;
-}
 .staff-slip-net td {
-  color: var(--h-pay);
+  color: var(--ok);
 }
 
-/* ───────── Home 4.0: visual polish ─────────
-   Appearance only. Markup, permissions, navigation and the status bar are untouched.
-   Selectors are prefixed with .home-section / .home-* so nothing outside Home changes. */
 /* Messages, My work and Staff and team reuse Task Master's and the Inbox's classes, so they are styled here only by Home's own ids. */
 /* Messages: an unread dot, the title and text, the time on the right. */
 #home-messages .tk-cards {
@@ -868,12 +853,12 @@
 .qs-input {
   width: 100%;
   min-height: 52px;
-  padding: 12px 16px;
-  font-size: 1.05rem;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-3);
   color: var(--text);
   background: var(--surface);
-  border: 2px solid var(--primary-soft-border);
-  border-radius: var(--radius-lg);
+  border: 2px solid var(--control-border);
+  border-radius: var(--r-2);
   box-sizing: border-box;
 }
 .qs-input:focus {
@@ -884,32 +869,32 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: 28px;
-  margin: 6px 2px;
-  font-size: 0.8rem;
+  margin: var(--space-2) 0;
+  font-size: var(--fs-1);
 }
 .qs-list {
   list-style: none;
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-3);
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .qs-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
   min-height: 48px;
-  padding: 10px 12px;
+  padding: var(--space-3);
   text-align: left;
   font: inherit;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--r-2);
   cursor: pointer;
 }
 .qs-item:hover,
@@ -918,7 +903,7 @@
 }
 .qs-item-main {
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
 }
 .qs-item-main strong {
@@ -933,7 +918,7 @@
 }
 .qs-item-qty span,
 .qs-figure span {
-  font-size: 0.72rem;
+  font-size: var(--fs-0);
   color: var(--text-muted);
 }
 .qs-item-qty.zero b,
@@ -946,13 +931,13 @@
 }
 .qs-detail {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .qs-detail-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .qs-detail-head h3 {
   margin: 0;
@@ -960,23 +945,23 @@
 }
 .qs-figures {
   display: flex;
-  gap: 24px;
+  gap: var(--space-5);
 }
 .qs-figure {
   justify-items: start;
 }
 .qs-figure b {
-  font-size: 1.3rem;
+  font-size: var(--fs-4);
 }
 .qs-facts {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
 }
 .qs-fact {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .qs-fact dt {
   color: var(--text-muted);
@@ -987,6 +972,6 @@
   overflow-wrap: anywhere;
 }
 .qs-sales {
-  padding-top: 10px;
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }

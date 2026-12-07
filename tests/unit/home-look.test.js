@@ -215,3 +215,24 @@ describe('Home: messages, work snapshot, My tasks, Staff and team', () => {
     expect(bodyOf(css, '#home-staff-work .tk-count.tk-bad strong')).toContain('var(--danger)');
   });
 });
+
+describe('Home: folds, favourites, quick search, and tokens only', () => {
+  for (const selector of ['.home-chips', '.home-chip', '.home-unpin', '.qs-box', '.qs-input', '.qs-item', '.qs-list', '.qs-status'])
+    it(`defines ${selector} once`, () => expect(ruleCount(css, selector)).toBe(1));
+  it('declares no per-area --h- colour variables any more', () => {
+    expect(css).not.toMatch(/--h-[a-z]+\s*:/);
+    expect(css).not.toMatch(/var\(--h-/);
+  });
+  it('gives favourite chips the small radius, and folds and panels a serif heading', () => {
+    expect(bodyOf(css, '.home-chip')).toContain('var(--r-1)');
+    expect(bodyOf(css, '.home-fold > summary')).toContain('var(--font-display)');
+  });
+  it('sets quick search on the type scale and radius tokens, with no raw rem or px sizes on text', () => {
+    for (const selector of ['.qs-input', '.qs-status', '.qs-figure b', '.qs-item-qty span, .qs-figure span'])
+      expect(bodyOf(css, selector), selector).not.toMatch(/font-size:\s*[\d.]+(rem|px)/);
+    expect(bodyOf(css, '.qs-input')).toContain('var(--r-2)');
+  });
+  it('has no leftover "Home 3.0" or "Home 4.0" layering', () => {
+    expect(css).not.toMatch(/Home [34]\.0/);
+  });
+});
