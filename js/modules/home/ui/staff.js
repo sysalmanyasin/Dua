@@ -3,9 +3,9 @@
 // (My Work Snapshot, My Tasks, My Attendance and My Reminders arrive with Task Master and the Android app.)
 import { html, render } from '../../../shared/html.js';
 import { createRefresher } from '../../../shared/refresh.js';
-import { money } from '../../../shared/format.js';
 import { myPayslips, myRecentClosings } from '../data/api.js';
 import { clockTime, freshness, timeAgo } from '../../../shared/ops.js';
+import { homeMoney } from '../domain/cover.js';
 import { normaliseMyClosings, normalisePayslips } from '../domain/staff.js';
 
 const REFRESH_MS = 5 * 60_000;
@@ -51,10 +51,11 @@ export function startStaffSections({ payrollHost, activityHost, perms }) {
     </div>`;
   };
 
-  const slipLine = (label, value, sign = '') =>
+  // A deduction is written in brackets, an addition plainly; never a minus or plus sign (Home writes money one way).
+  const slipLine = (label, value, deduction = false) =>
     html`<tr>
       <th scope="row">${label}</th>
-      <td>${sign}Rs ${money(Math.abs(value))}</td>
+      <td>${deduction ? homeMoney(-Math.abs(value)) : homeMoney(Math.abs(value))}</td>
     </tr>`;
   const slip = (s) =>
     html`<table class="staff-slip">
@@ -62,12 +63,11 @@ export function startStaffSections({ payrollHost, activityHost, perms }) {
         ${s.label}
       </caption>
       <tbody>
-        ${slipLine('Salary', s.base)} ${s.advance ? slipLine('Advance deducted', s.advance, '−') : ''}
-        ${s.incentive ? slipLine('Incentive', s.incentive, '+') : ''}
-        ${s.other.map((o) => slipLine(o.name, o.amount, o.sign < 0 ? '−' : '+'))}
+        ${slipLine('Salary', s.base)} ${s.advance ? slipLine('Advance deducted', s.advance, true) : ''}
+        ${s.incentive ? slipLine('Incentive', s.incentive) : ''} ${s.other.map((o) => slipLine(o.name, o.amount, o.sign < 0))}
         <tr class="staff-slip-net">
           <th scope="row">Take-home</th>
-          <td>Rs ${money(s.net)}</td>
+          <td>${homeMoney(s.net)}</td>
         </tr>
       </tbody>
     </table>`;

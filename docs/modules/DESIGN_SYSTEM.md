@@ -46,6 +46,18 @@ Helpers (all in `js/shared/format.js` unless noted):
 - `ledgerSigned(value)` writes a *change* between two figures: `+64,792` for a gain, `(1,287)` for a loss, `0` for none. Sales wraps it as `diffText(v)` in `js/modules/sales/ui/parts.js` (a dash when there is nothing to compare) and colours it with `diffClass(v)` (`pos` or `neg`). Percentages follow the same form: `+15.4%`, `(7.8%)`, never an arrow.
 - Manager screens use the short forms in `js/modules/manager/ui/parts.js`, which show paisa only when the amount has them: `m(v)` is the figure text, `mc(v)` is its class (`neg` or empty), and `setFigure(node, v)` sets the text and the `neg` class together.
 
+## The ledger total, and Home's figures
+
+A day's total (Home takings) is written as a ledger total: a hairline above (`1px solid var(--control-border)`) and a double rule below (`4px double var(--control-border)`), the same double rule as the page header. One figure per total; do not add a second rule or a tint.
+
+Home writes money one way, with three helpers in `js/modules/home/domain/cover.js`:
+
+- `homeMoney(value)` returns `₨ 614,758` (whole rupees, `₨` before the figure) and `(₨ 48,210)` for a loss; unreadable input is `₨ 0`. Always spelled `₨`, never `Rs` or `Rs.`.
+- `pctChange(value)` returns `+58.6%`, `(7.8%)`, `0%`, or an empty string when there is nothing to compare with.
+- `figureClass(text)` returns `is-long` for a figure of more than 10 characters, which steps its font down one size so a 9-digit amount fits a 390 px phone.
+
+No arrows (`▲ ▼`), no minus signs, no coloured dots beside money. A change is green for a gain and red for a loss; one that rounds to zero has no colour. Where Task Master's and the Inbox's classes are reused on Home, Home styles them only through its own ids (`#home-messages`, `#home-staff-work`, `#home-team`).
+
 ## Pinned totals under the page tabs
 
 The header and the module's page tabs are both sticky, so a total that pins itself to `top: 0` hides behind them. The shell publishes the height of the two as `--stick-top` (`js/core/stickTop.js`, wired in `js/core/shell.js`; it follows the tabs wrapping to two rows). Anything that sticks to the top of the content uses `top: var(--stick-top, 0)`: the register total (`.card.total-card`), the Deposit selection bar, the Check List rail. A bar that sticks to the bottom on a phone clears the fixed bottom bar with `bottom: calc(64px + env(safe-area-inset-bottom, 0px))`.

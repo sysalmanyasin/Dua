@@ -63,3 +63,19 @@ Not in 2a (still planned): the Staff dashboard variant, Business Intelligence pe
 - **Partial failures:** each list keeps its last good content, marked stale with a warning, when only that list fails to refresh.
 - Database: `0220_closing_ops_period`, `0702_ops_bi_summary`, `0109_mgmt_my_payslips` (applied live 23 Nov 2026: `docs/ops/f9-stage2b-apply-and-rollback.md`). The Manager exposure guard test (`0199`) now lists `mgmt_my_payslips` as an intentionally browser-callable function.
 - **Latest closing summary (27 Nov 2026, Owner only):** a card above the Action Centre with the latest submitted closing's Carried CC, Total Deposits, Book Bills, Manual Returns and MEDIQ Collected. Book Bills, Manual Returns and MEDIQ are added up since the last Final Closing (the Final's own figures included, as on the Final page); a Final as the latest closing shows only its own. Database: `0227_closing_ops_summary` (Closing's internal read) and `0704_ops_closing_summary` (Owner door, `ops.view`). Own realtime channel `home-closing-summary`; keeps the last figures if a refresh fails.
+
+## Home restyle, Dispensary Register (7 Dec 2026; branch `redesign/dispensary-register`; web only, no database change)
+
+What changed (appearance and wording only; every figure, rule, permission and feature is kept):
+- **One ruled sheet** holds the money sections: takings, the latest closing summary, stock and business intelligence. A sheet with nothing on it is not drawn (a person with less access gets a smaller sheet, never an empty frame).
+- **Takings as a ledger total:** the day's figure has a hairline above and a `4px double` rule below. Hero gradient cards, rings and the rise animation are gone. Changes read `+64,792 vs COMP` / `(24,977) vs COMP` and `+58.6%` / `(7.8%)`; a change that rounds to nothing is plain `0`. Amounts on Home read `₨ 614,758`, a loss `(₨ 48,210)`. No arrows, no minus signs, no coloured dots on the money figures. A 9-digit figure steps down one size (`is-long`) so it fits a 390 px phone.
+- **Needs attention and the Action Centre** are a ledger list: a square marker and the severity word in the status colour, the wording, the Open button on the right. No tinted rows and no left bars.
+- **Business intelligence:** three panels (Sales, Transactions, Operations; Inventory health stays hidden because the stock row repeats it) in a row on a wide screen and one column on a phone; trend bars on a hairline baseline; wording without arrows ("20% above the previous 30 days").
+- **Messages, My work, My tasks, Staff and team:** an unread dot with the time on the right; a ruled strip of numbers (Overdue red only above zero); ledger-row tasks; the team table is a right-aligned grid that fits 390 px, with the completion rate as a percentage over "3 of 4 on time" (`rateParts`). The heading reads "Staff and team".
+- **Tokens only:** `css/home.css` has no colour literal, no fade, no all-caps label and no per-area `--h-*` variable; `tests/unit/home-css-tokens.test.js` has an empty allow-list. A legacy rule in `responsive-fixes.css` that squeezed the takings into two columns on a phone was removed.
+- **Kept on purpose:** `rateText` in Tasks (the Tasks page still uses its one-line wording), every realtime channel, refresh behaviour and permission gate.
+
+Tests: `home-look` (CSS read as text: each selector defined once, ledger device, no tints, scoped selectors), `home-figures` (`homeMoney`, `pctChange`, `figureClass`), `home-sheet-page`, `shell-notice-position`, and updated `home-closing-summary`, `home-bi`, `home-bi-page`, `home-staff`, `home-tasks-sections`, `home-messages`, `cover`, `theme-system`.
+
+Rulings made while building are in the final message of the session that built this and in `docs/superpowers/plans/2026-12-06-home-redesign.md`'s review focus.
+

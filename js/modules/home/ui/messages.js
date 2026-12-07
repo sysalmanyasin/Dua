@@ -55,9 +55,9 @@ export function startMessages({ host, perms }) {
                             (m) =>
                               html`<li class="tk-card ib-unread">
                                 <div class="tk-main">
-                                  <strong class="tk-title">${m.title}</strong
-                                  >${m.body ? html`<span class="ib-body">${m.body}</span>` : ''}<span class="tk-sub">${ago(m.at)}</span>
+                                  <strong class="tk-title">${m.title}</strong>${m.body ? html`<span class="ib-body">${m.body}</span>` : ''}
                                 </div>
+                                <span class="tk-sub ib-when">${ago(m.at)}</span>
                               </li>`,
                           )}
                         </ul>

@@ -79,8 +79,8 @@ describe('normaliseBi', () => {
 
 describe('compareAverages', () => {
   it('words an increase and a decrease against the previous period', () => {
-    expect(compareAverages(120, 100, 30, 30, 30).text).toBe('▲ 20% above the previous 30 days');
-    expect(compareAverages(80, 100, 30, 30, 30).text).toBe('▼ 20% below the previous 30 days');
+    expect(compareAverages(120, 100, 30, 30, 30).text).toBe('20% above the previous 30 days');
+    expect(compareAverages(80, 100, 30, 30, 30).text).toBe('20% below the previous 30 days');
   });
   it('calls a tiny change "about the same"', () => {
     const c = compareAverages(100.2, 100, 30, 30, 30);

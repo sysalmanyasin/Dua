@@ -1,6 +1,13 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 7 Dec — Home in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
+- **Home restyled:** the money sections sit on one ruled sheet; the day's takings are a ledger total (hairline above, double rule below); changes read `+64,792` / `(24,977)` and `+58.6%` / `(7.8%)`, amounts `₨ 614,758` / `(₨ 48,210)`; no arrows, minus signs or coloured dots on money. Needs attention and the Action Centre are a ledger list; Business intelligence is three plain panels; messages, My work, My tasks and Staff and team are ruled rows and a grid that fits a phone.
+- **Fixed:** an older stylesheet squeezed the takings into two cramped columns on a phone; the Staff and team table overflowed a 390 px phone; the shell's new-message notice sat in the wrong place.
+- **Kept:** every figure, rule, permission, realtime channel and refresh; Tasks' own wording for the completion rate; no printed paper on Home.
+- **Still rough:** the Home quick search was not seen in a screenshot (it is covered by the token guard and tests only); Recent activity and the payroll slip were moved onto the tokens (the slip now reads `₨ 36,900` and `(₨ 5,000)`) but not redesigned; the Business intelligence Transactions panel has no chart, so the three panels differ in height; the Staff and team table keeps a two-line person name at 390 px.
+- **Tests:** `home-look`, `home-figures`, `home-sheet-page`, `shell-notice-position` added; `home-css-tokens` has no allow-list. 4,686 passing.
+
 ## 6 Dec — Sales in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
 - **All 12 Sales pages restyled:** Add Entry, Dashboard, Index, Daily Data, Diff Report, Cash to Deposit, Last Day, Sale Report, Sale Book, Targets, Manage Fields, Daily Check List. Differences are written `+64,792` or `(1,287)` (red for a loss), growth `+15.4%` or `(7.8%)`, with no arrows or minus signs. Sentence-case labels, no gradients, no hex colours in Sales CSS (a test guards both stylesheets).
 - **Fixed:** the running total on Add Entry (and Manager's Petty total) was hidden behind the sticky page tabs; the shell now publishes the offset (`--stick-top`). The target bars on Index never drew; Dashboard no longer overflows a phone; Targets showed a clipped target box on a phone; Jazz Cash rows overlapped on a desktop after the owner-Edit change.
