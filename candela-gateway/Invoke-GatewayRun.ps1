@@ -16,6 +16,8 @@ param(
     [switch]$AllowBillingHours
 )
 . (Join-Path $PSScriptRoot 'Gateway.ps1')
+# Task Scheduler (-File) hands a comma list over as ONE string; accept both forms.
+if ($Queries) { $Queries = @($Queries | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
 
 $cfg = $null
 try {
@@ -138,6 +140,7 @@ try {
         $partial = Join-Path $out ("partial-$stamp.json")
         Move-Item -LiteralPath $assembled -Destination $partial
         Write-GwLog $cfg 'INFO' "Partial run saved as $([System.IO.Path]::GetFileName($partial)); the last good snapshot was not touched."
+        Remove-GwOldPartials $cfg
     }
     $health['ok'] = $true
     }

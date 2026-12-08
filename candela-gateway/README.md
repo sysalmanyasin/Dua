@@ -29,6 +29,9 @@ The shop never closes, so `heavyBlockedWindows` cannot protect anything and may 
 ## Using a powerful account (owner's decision, 7 Dec 2026)
 SERVER16's `fdpp` account is sysadmin, so the access check cannot say PASS. The owner chose to use it, without creating a new login. That is accepted by setting `"allowElevatedAccount": true` in `config.json` (the example file keeps it `false`). Then: the access check ends with ACCEPTED BY OWNER and every run logs a WARN line; with the setting `false` the client refuses to run with such an account. What still protects the data: only the five hash-locked `.sql` files can run, each is checked to hold nothing but DECLARE/SET/WITH/SELECT, and nothing in DUA can send SQL text. What no longer protects it: the account itself. So keep this folder writable only by administrators (right-click the folder, Properties, Security), and never let anything outside this folder choose what SQL runs.
 
+## Scheduling (small queries only)
+`Install-GatewayTask.ps1` (elevated PowerShell) creates the task `CandelaGateway-Small`: the four small queries every 15 minutes, unattended, no new instance while one is running, 10 minute limit, catch up after a missed start. Windows asks for the run-as password in its own box. The heavy product query is not scheduled yet; it is run by hand until the measured plan (see design doc) is agreed. Only the newest `keepPartialFiles` (20) partial result files are kept. Remove the task: `Unregister-ScheduledTask -TaskName CandelaGateway-Small -Confirm:$false`.
+
 ## Dropbox credentials
 The client has no Dropbox code and never reads your old script's secrets. Your old script keeps its App Secret in plain text in the file; that secret has now appeared in two chats. **Rotate it in the Dropbox App Console** and update only the old script. When the gateway replaces Dropbox, delete the old script's credentials and the refresh-token cache file.
 

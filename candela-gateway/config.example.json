@@ -11,5 +11,6 @@
   "minProductsPercentOfPrevious": 80,
   "logMaxBytes": 1048576,
   "logKeepFiles": 5,
-  "allowElevatedAccount": false
+  "allowElevatedAccount": false,
+  "keepPartialFiles": 20
 }
