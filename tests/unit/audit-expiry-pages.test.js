@@ -137,6 +137,24 @@ describe('Expiry: register', () => {
     expect(root().querySelector('[data-act="reopen"]')).toBeNull();
     expect(root().querySelector('[data-act="delete"]')).toBeNull();
   });
+  it('writes each entry status as a coloured status word, not loose text', async () => {
+    api.searchExpiry.mockResolvedValue([
+      entry({ id: 'e1', status: 'Near Expiry' }),
+      entry({ id: 'e2', status: 'Sold' }),
+      entry({ id: 'e3', status: 'Returned to Warehouse' }),
+      entry({ id: 'e4', status: 'Discarded' }),
+    ]);
+    await expiry.mount(root(), logger);
+    click('[data-tab="register"]');
+    await until(() => root().textContent.includes('Alpha one'));
+    const words = [...root().querySelectorAll('td .aud-badge')].map((b) => [b.textContent.trim(), b.className]);
+    expect(words).toEqual([
+      ['Near Expiry', 'aud-badge aud-badge-near'],
+      ['Sold', 'aud-badge aud-badge-sold'],
+      ['Returned to Warehouse', 'aud-badge aud-badge-returned'],
+      ['Discarded', 'aud-badge aud-badge-discarded'],
+    ]);
+  });
   it('filters by month and status through the database', async () => {
     await expiry.mount(root(), logger);
     click('[data-tab="register"]');

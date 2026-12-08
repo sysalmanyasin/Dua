@@ -153,8 +153,7 @@
 }
 
 /* A status is a plain word in a thin box; colour only where it means something. */
-.aud .aud-badge,
-.aud .aud-chip {
+.aud .aud-badge {
   display: inline-block;
   padding: 0 var(--space-2);
   border: 1px solid var(--border);
@@ -174,7 +173,8 @@
 .aud .aud-badge-submitted,
 .aud .aud-badge-verified,
 .aud .aud-badge-approved,
-.aud .aud-chip-full {
+.aud .aud-badge-full,
+.aud .aud-badge-sold {
   color: var(--ok);
   border-color: var(--ok);
 }
@@ -182,13 +182,15 @@
 .aud .aud-badge-locked,
 .aud .aud-badge-counting,
 .aud .aud-badge-unverified,
-.aud .aud-chip-partial {
+.aud .aud-badge-partial,
+.aud .aud-badge-near {
   color: var(--attention-text);
   border-color: var(--attention);
 }
 .aud .aud-badge-conflict,
 .aud .aud-badge-rejected,
-.aud .aud-badge-disabled {
+.aud .aud-badge-disabled,
+.aud .aud-badge-discarded {
   color: var(--danger);
   border-color: var(--danger);
 }

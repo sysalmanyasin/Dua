@@ -7,6 +7,7 @@ import { friendlyError } from '../domain/errors.js';
 import { checkEntry, monthLabel, monthOptions, newKey, STATUSES } from '../domain/expiry.js';
 import { errorCard, loadingCard, toast } from './parts.js';
 
+const STATUS_CLASS = { 'Near Expiry': 'near', Sold: 'sold', 'Returned to Warehouse': 'returned', Discarded: 'discarded' };
 const PAGE = 50;
 const SEARCH_DELAY = 250;
 
@@ -155,7 +156,7 @@ export async function mount(el, { ctx } = {}) {
       <td>${monthLabel(r.expiry_month)}</td>
       <td>${r.rack_location}</td>
       <td>
-        ${r.status}${
+        <span class="aud-badge aud-badge-${STATUS_CLASS[r.status] ?? 'near'}">${r.status}</span>${
           owner
             ? html`<div class="aud-actions no-print">
                   ${

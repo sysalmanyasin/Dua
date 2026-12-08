@@ -127,3 +127,21 @@ describe('Audit Review, Final and Reports', () => {
     expect(phone).toMatch(/\.aud \.aud-stack td::before \{[^}]*content:\s*attr\(data-label\)/);
   });
 });
+
+describe('Audit people, expiry and team pages', () => {
+  const open = outsideFrozen(readFileSync('css/audit.css', 'utf8'));
+  it('has one status-word style: no chip rules remain', () => {
+    expect(open).not.toMatch(/\.aud-chip(?![a-z-]*s\b)/);
+  });
+  it('colours the expiry and access status words by what they mean', () => {
+    expect(open).toMatch(/\.aud \.aud-badge-near[^{]*\{[^}]*attention/);
+    expect(open).toMatch(/\.aud \.aud-badge-sold[^{]*\{[^}]*--ok/);
+    expect(open).toMatch(/\.aud \.aud-badge-discarded[^{]*\{[^}]*--danger/);
+    expect(open).toMatch(/\.aud \.aud-badge-full[^{]*\{[^}]*--ok/);
+    expect(open).toMatch(/\.aud \.aud-badge-partial[^{]*\{[^}]*attention/);
+  });
+  it('has no .aud-chip class in any Audit screen file', () => {
+    for (const f of readdirSync('js/modules/audit/ui'))
+      expect(readFileSync(`js/modules/audit/ui/${f}`, 'utf8'), f).not.toMatch(/aud-chip(?!s)/);
+  });
+});
