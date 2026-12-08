@@ -3,10 +3,11 @@
 // Cell text and formulas can be edited (ui/cellEditor.js); formulas are calculated by domain/formulas. Sheets can be added,
 // renamed, reordered and deleted (ui/sheetManager.js). Formatting and row/column structure arrive in later increments.
 import { html, render } from '../../../shared/html.js';
-import { OPEN_KEY, relativeWhen } from '../domain/documents.js';
+import { newId, OPEN_KEY, relativeWhen } from '../domain/documents.js';
 import { can, roleLabel } from '../domain/permissions.js';
 import { findLiveSheet, liveSheets } from '../domain/spreadsheet.js';
 import { addSheetOp, readBatch } from '../domain/sheetManage.js';
+import { setDocumentState } from '../data/documents.js';
 import { createOperationSender, openWorkbookFull, pullAndApply } from '../data/workbooks.js';
 import { createCellEditor } from './cellEditor.js';
 import { createSheetCalc } from '../domain/formulas/sheetCalc.js';
@@ -62,6 +63,32 @@ export async function mount(el, { measure = null } = {}) {
   };
   const canEdit = () => can(s.info.role, 'edit', { archived: !!s.info.archived });
 
+  // Delete the whole workbook (it goes to the Trash; the owner can restore it from the Workspace list). Not while anything typed or sent is waiting.
+  async function deleteWorkbook() {
+    if (s.info.role !== 'owner') return;
+    if (editor.hasUnsaved() || sender.pendingCount() > 0 || s.pendingSheet || s.busy) {
+      s.notice = 'Save or cancel what you are typing, and wait for waiting changes to be sent, before deleting this workbook.';
+      drawBanner();
+      return;
+    }
+    const sheets = liveSheets(s.wb).length;
+    const yes = await confirmAction({
+      title: `Delete ${s.info.title}?`,
+      message: `This workbook (${sheets} sheet${sheets === 1 ? '' : 's'}) moves to the Trash. People it is shared with can no longer open it. You can bring it back from the Trash tab on the Workspace page.`,
+      confirmLabel: 'Delete workbook',
+      danger: true,
+    });
+    if (!yes) return;
+    try {
+      await setDocumentState(id, 'delete', newId());
+      sessionStorage.removeItem(OPEN_KEY);
+      location.hash = '#/workspace';
+    } catch (e) {
+      s.notice = `The workbook was not deleted. ${e.message}`;
+      drawBanner();
+    }
+  }
+
   render(
     el,
     html`<div class="ws-sheet">
@@ -81,6 +108,9 @@ export async function mount(el, { measure = null } = {}) {
         <button class="btn btn-sm" type="button" data-act="manage-sheets">Sheets</button>
       </div>
       <p class="muted ws-sheet-foot" id="ws-foot"></p>
+      <div class="ws-owner-actions" id="ws-owner-actions" hidden>
+        <button class="btn btn-sm btn-ghost ws-danger-text" type="button" data-act="delete-workbook">Delete this workbook</button>
+      </div>
     </div>`,
   );
   const $ = (sel) => el.querySelector(sel);
@@ -321,6 +351,7 @@ export async function mount(el, { measure = null } = {}) {
   function drawHead() {
     $('#ws-sheet-title').textContent = s.info.title;
     $('#ws-role').textContent = roleLabel(s.info.role);
+    $('#ws-owner-actions').hidden = s.info.role !== 'owner';
     const when = `Updated ${relativeWhen(new Date(s.syncedAt).toISOString())}.`;
     $('#ws-foot').textContent = s.info.archived
       ? `Archived, so it cannot be changed. ${when}`
@@ -525,6 +556,7 @@ export async function mount(el, { measure = null } = {}) {
     const b = e.target.closest('button');
     if (!b || !el.contains(b)) return;
     if (b.dataset.act === 'refresh') sync();
+    else if (b.dataset.act === 'delete-workbook') deleteWorkbook();
     else if (b.dataset.act === 'add-sheet') addFirstSheet();
     else if (b.dataset.act === 'add-sheet-quick') manager.addSheet();
     else if (b.dataset.act === 'manage-sheets') manager.open();

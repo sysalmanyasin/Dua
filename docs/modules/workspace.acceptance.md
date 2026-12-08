@@ -40,6 +40,13 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 5c. Insert a row, have a second person type in it, then Undo: it is refused, nothing is removed.
 6. As a viewer: the Undo button is greyed out.
 
+## Delete, archive and restore a workbook
+1. In the Workspace list, find a workbook you made. Tap **Delete**. It asks, saying the workbook moves to the Trash. Confirm: it leaves the list and a line says it is in the Trash, with **Undo**. Tap Undo: it is back.
+2. Delete it again. Open the **Trash** tab: it is there, with **Restore** (and no Delete). Tap Restore, go back to **All**: it is back.
+3. Tap **Archive** on a workbook: it says it is archived. Open it: you can read it, not change it. Tap **Unarchive**.
+4. Open a workbook. At the bottom tap **Delete this workbook**. With text half-typed in a cell it refuses and says so. Press Enter, then try again: it asks, then returns you to the list, and the workbook is in the Trash.
+5. As someone a workbook is shared with (not the owner): no Delete, Archive or Restore buttons show.
+
 ## Fill and AutoSum (feature 3)
 1. Type 1 in A1 and 2 in A2. Select both. Drag the small square at the corner of the selection down 4 rows: A3 to A6 hold 3, 4, 5, 6. (Phone: put your finger on the square, it is bigger on a phone, and drag.)
 2. Type Mon in B1 and drag its square down: Tue, Wed, Thu... Type Item 1 in C1 and drag down: Item 2, Item 3...
