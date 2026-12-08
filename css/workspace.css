@@ -300,7 +300,8 @@ input.ws-title:focus {
 .ws-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  /* Above the sticky header (60), the phone bottom bar (70) and the side drawer (90), so a dialog's buttons are never covered. */
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;
