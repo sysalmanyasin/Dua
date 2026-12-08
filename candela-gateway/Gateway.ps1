@@ -22,7 +22,7 @@ function Get-GwConfig([string]$path) {
     if (-not (Test-Path -LiteralPath $path)) { throw "File not found: $path" }
     $cfg = [System.IO.File]::ReadAllText($path) | ConvertFrom-Json
     $defaults = [ordered]@{ trustServerCertificate = $true; applicationName = ''; heavyBlockedWindows = @(); delayBetweenQueriesMs = 3000; lockTimeoutMs = 5000;
-        retries = 2; allowElevatedAccount = $false; minProductsPercentOfPrevious = 80; logMaxBytes = 1048576; logKeepFiles = 5 }
+        retries = 2; allowElevatedAccount = $false; keepPartialFiles = 20; minProductsPercentOfPrevious = 80; logMaxBytes = 1048576; logKeepFiles = 5 }
     foreach ($k in $defaults.Keys) { if (-not ($cfg.PSObject.Properties.Name -contains $k)) { $cfg | Add-Member -NotePropertyName $k -NotePropertyValue $defaults[$k] } }
     foreach ($k in @('sqlServer', 'database', 'workDir')) { if (-not ($cfg.PSObject.Properties.Name -contains $k) -or [string]::IsNullOrWhiteSpace([string]$cfg.$k)) { throw "config.json: '$k' is required" } }
     return $cfg
@@ -185,4 +185,12 @@ function Assert-GwAccountPolicy($conn, $cfg) {
         throw 'ACCOUNT: this Windows account can write to the database and the owner has not accepted that (allowElevatedAccount in config.json). Refusing to run.'
     }
     if ($elevated) { Write-GwLog $cfg 'WARN' 'Running with a powerful account (accepted by the owner). Safety rests on the hash-locked queries and the read-only guard.' }
+}
+
+# Keeps only the newest N partial result files (scheduled small runs would otherwise pile up). Never touches snapshot.json.
+function Remove-GwOldPartials($cfg) {
+    $dir = Join-Path $cfg.workDir 'out'
+    Get-ChildItem -LiteralPath $dir -Filter 'partial-*.json' -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -Skip ([int]$cfg.keepPartialFiles) |
+        Remove-Item -Force -ErrorAction SilentlyContinue
 }
