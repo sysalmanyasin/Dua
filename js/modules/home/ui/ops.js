@@ -4,7 +4,7 @@ import { html, render } from '../../../shared/html.js';
 import { createRefresher } from '../../../shared/refresh.js';
 import { opsActionItems, opsBiSummary, opsRecentActivity, watchClosings } from '../data/api.js';
 import { money } from '../../../shared/format.js';
-import { homeMoney } from '../domain/cover.js';
+import { homeMoney, rupeeText } from '../domain/cover.js';
 import { DEFAULT_PERIOD, PERIODS, compareAverages, completeness, normaliseBi, trendBars } from '../domain/bi.js';
 import {
   CATEGORY_LABELS,
@@ -59,6 +59,9 @@ export function startOpsSections({ actionHost, biHost, activityHost }) {
     </div>`;
   };
 
+  // A list that could not refresh keeps its last figures; it says so where it is shown, not only in the Action Centre's status line.
+  const staleNote = html`<p class="note note-warn" role="status" data-stale>This could not be refreshed and may be out of date.</p>`;
+
   const issueRow = (i) =>
     html`<li class="ops-issue ops-sev-${i.severity}">
       <span class="ops-badge" title="${PRIORITIES[i.severity].label}"
@@ -66,7 +69,7 @@ export function startOpsSections({ actionHost, biHost, activityHost }) {
       >
       <div class="ops-issue-body">
         <strong>${i.title}</strong>
-        <p>${i.detail}</p>
+        <p>${rupeeText(i.detail)}</p>
         <small>${CATEGORY_LABELS[i.category]} · Responsible: ${i.responsible}${i.deadline ? ` · Due ${i.deadline}` : ''}</small>
       </div>
       ${i.href ? html`<a class="btn btn-sm" href="${i.href}">Open</a>` : ''}
@@ -209,7 +212,7 @@ export function startOpsSections({ actionHost, biHost, activityHost }) {
             <h2>Business intelligence</h2>
           </div>
         </div>
-        ${periodButtons} ${body}
+        ${state.data?.bi?.stale ? staleNote : ''} ${periodButtons} ${body}
       </section>`,
     );
   }
@@ -227,6 +230,7 @@ export function startOpsSections({ actionHost, biHost, activityHost }) {
           </div>
         </div>
         ${part && !part.ok ? html`<p class="note note-error" role="status">Recent activity could not be loaded.</p>` : ''}
+        ${part?.stale ? staleNote : ''}
         ${
           rows.length
             ? html`<ul class="ops-activity">
@@ -234,7 +238,7 @@ export function startOpsSections({ actionHost, biHost, activityHost }) {
                   (e) =>
                     html`<li>
                       <span class="ops-when">${timeAgo(e.at, Date.now())}</span>
-                      <span><strong>${e.title}</strong><small>${e.detail}</small></span>
+                      <span><strong>${rupeeText(e.title)}</strong><small>${rupeeText(e.detail)}</small></span>
                       ${e.href ? html`<a class="home-text-link" href="${e.href}">Open</a>` : ''}
                     </li>`,
                 )}

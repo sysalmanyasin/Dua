@@ -155,6 +155,43 @@ describe('Business intelligence', () => {
     await flush();
     expect(biHost.textContent).toContain('₨ 600,000');
     expect(actionHost.querySelector('.ops-status').textContent).toMatch(/out of date/);
+    // the warning is also where the stale figures are, not only inside the (closed) Needs attention fold
+    expect(biHost.querySelector('[data-stale]').textContent).toMatch(/out of date/);
+    expect(activityHost.querySelector('[data-stale]')).toBeNull();
+  });
+
+  it('marks stale recent activity where it is shown', async () => {
+    api.opsRecentActivity.mockResolvedValueOnce({
+      events: [{ at: '2026-11-21T10:00:00Z', category: 'closing', title: 'Closing saved', detail: 'Draft', href: '/closing' }],
+    });
+    await start();
+    api.opsRecentActivity.mockRejectedValue(new Error('network'));
+    actionHost.querySelector('[data-ops-refresh]').click();
+    await flush();
+    expect(activityHost.textContent).toContain('Closing saved');
+    expect(activityHost.querySelector('[data-stale]').textContent).toMatch(/out of date/);
+    expect(biHost.querySelector('[data-stale]')).toBeNull();
+  });
+
+  it('writes the rupee sign in an action item sent with Rs', async () => {
+    api.opsActionItems.mockResolvedValue({
+      items: [
+        {
+          rule_key: 'deposit_mismatch',
+          category: 'closing',
+          severity: 'critical',
+          title: 'Deposits differ from cash sale',
+          detail: '20 Nov: deposits recorded in Closing differ from the cash sale by Rs 12,345.',
+          responsible: 'Owner',
+          deadline: null,
+          href: '/closing',
+          ref: '',
+        },
+      ],
+    });
+    await start();
+    expect(actionHost.textContent).toContain('by ₨ 12,345.');
+    expect(actionHost.textContent).not.toMatch(/\bRs /);
   });
 
   it('refreshes at once when a closing changes, without waiting for the timer', async () => {
