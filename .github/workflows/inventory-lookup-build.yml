@@ -8,11 +8,11 @@ name: Inventory Lookup APK
 # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. No Firebase secret is needed.
 on:
   push:
-    branches: ["**"]
+    branches: ['**']
     paths:
-      - "inventory-lookup/**"
-      - ".github/workflows/inventory-lookup-build.yml"
-    tags: ["inventory-v*"]
+      - 'inventory-lookup/**'
+      - '.github/workflows/inventory-lookup-build.yml'
+    tags: ['inventory-v*']
   workflow_dispatch:
 
 permissions:
@@ -37,12 +37,12 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
 
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: "3.35.x"
+          flutter-version: '3.35.x'
           cache: true
 
       - name: Version
