@@ -1,0 +1,189 @@
+{
+  "reports": [
+    {
+      "id": "sales_range",
+      "file": "reports/sales_range.sql",
+      "sha256": "faf1233b1ae8e2e9cf7b17e57ef5cf33036587c6311d7c9795bdf988951ab1fc",
+      "jsonKey": "rows",
+      "schemaVersion": 1,
+      "timeoutSec": 60,
+      "permission": "candela.view",
+      "params": {
+        "from": {
+          "type": "date",
+          "required": true
+        },
+        "to": {
+          "type": "date",
+          "required": true
+        }
+      },
+      "maxDays": 366,
+      "rowCap": 400,
+      "columns": [
+        {
+          "sql": "SaleDay",
+          "json": "saleDay",
+          "type": "string"
+        },
+        {
+          "sql": "Receipts",
+          "json": "receipts",
+          "type": "int"
+        },
+        {
+          "sql": "CashSale",
+          "json": "cashSale",
+          "type": "double"
+        },
+        {
+          "sql": "CardSale",
+          "json": "cardSale",
+          "type": "double"
+        },
+        {
+          "sql": "CreditSale",
+          "json": "creditSale",
+          "type": "double"
+        },
+        {
+          "sql": "TotalSale",
+          "json": "totalSale",
+          "type": "double"
+        }
+      ]
+    },
+    {
+      "id": "returns_by_date",
+      "file": "reports/returns_by_date.sql",
+      "sha256": "cde912c547808d7c6eaba0eda048da6df3b066772e9844da5aaa6a513aa425a7",
+      "jsonKey": "rows",
+      "schemaVersion": 1,
+      "timeoutSec": 60,
+      "permission": "candela.view",
+      "params": {
+        "from": {
+          "type": "date",
+          "required": true
+        },
+        "to": {
+          "type": "date",
+          "required": true
+        }
+      },
+      "maxDays": 31,
+      "rowCap": 5000,
+      "columns": [
+        {
+          "sql": "ReturnedAt",
+          "json": "returnedAt",
+          "type": "string"
+        },
+        {
+          "sql": "InvoiceNo",
+          "json": "invoiceNo",
+          "type": "string"
+        },
+        {
+          "sql": "ProductCode",
+          "json": "productCode",
+          "type": "string"
+        },
+        {
+          "sql": "ProductName",
+          "json": "productName",
+          "type": "string"
+        },
+        {
+          "sql": "Qty",
+          "json": "qty",
+          "type": "double"
+        },
+        {
+          "sql": "Value",
+          "json": "value",
+          "type": "double"
+        },
+        {
+          "sql": "Reason",
+          "json": "reason",
+          "type": "string"
+        },
+        {
+          "sql": "UserName",
+          "json": "userName",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "product_ledger",
+      "file": "reports/product_ledger.sql",
+      "sha256": "591ced74fb46ff27c1062f57b668ef438c0c3381894f7f3f59cdf9f9bebfb570",
+      "jsonKey": "rows",
+      "schemaVersion": 1,
+      "timeoutSec": 60,
+      "permission": "candela.view",
+      "params": {
+        "code": {
+          "type": "text",
+          "required": true,
+          "min": 1,
+          "max": 50
+        },
+        "from": {
+          "type": "date",
+          "required": true
+        },
+        "to": {
+          "type": "date",
+          "required": true
+        }
+      },
+      "maxDays": 92,
+      "rowCap": 5000,
+      "columns": [
+        {
+          "sql": "MovedAt",
+          "json": "movedAt",
+          "type": "string"
+        },
+        {
+          "sql": "MoveType",
+          "json": "moveType",
+          "type": "string"
+        },
+        {
+          "sql": "Branch",
+          "json": "branch",
+          "type": "string"
+        },
+        {
+          "sql": "RefNo",
+          "json": "refNo",
+          "type": "string"
+        },
+        {
+          "sql": "Comments",
+          "json": "comments",
+          "type": "string"
+        },
+        {
+          "sql": "Change",
+          "json": "change",
+          "type": "double"
+        },
+        {
+          "sql": "Balance",
+          "json": "balance",
+          "type": "double"
+        },
+        {
+          "sql": "CurrentStock",
+          "json": "currentStock",
+          "type": "double"
+        }
+      ]
+    }
+  ]
+}
