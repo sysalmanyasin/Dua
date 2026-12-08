@@ -1075,3 +1075,44 @@ textarea.ws-incell[hidden] {
     inset: -10px;
   }
 }
+
+/* ── hidden rows and columns: a small marker on the header next to them shows them again ── */
+.ws-unhide {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  min-height: 18px;
+  color: var(--accent, #0f766e);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ws-head-col .ws-unhide {
+  top: 0;
+  bottom: 0;
+}
+.ws-head-col .ws-unhide-before {
+  left: -2px;
+}
+.ws-head-col .ws-unhide-after {
+  right: -2px;
+}
+.ws-head-row .ws-unhide {
+  left: 0;
+  right: 0;
+}
+.ws-head-row .ws-unhide-before {
+  top: -2px;
+}
+.ws-head-row .ws-unhide-after {
+  bottom: -2px;
+}
+.ws-unhide::before {
+  content: '';
+  position: absolute;
+  inset: -12px; /* a finger-sized target */
+}

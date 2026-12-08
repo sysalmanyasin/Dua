@@ -11,7 +11,9 @@ import {
   formatPatch,
   freezeAxes,
   insertAxis,
+  hideAxis,
   resizeAxis,
+  showAxis,
 } from '../domain/toolbarOps.js';
 import { FONT_SIZES, FONTS, NUMBER_FORMATS, PALETTE, stepDecimals, toolbarState } from '../domain/toolbarState.js';
 import { FONT_STACKS } from '../domain/grid.js';
@@ -701,6 +703,19 @@ export function createToolbar(host, deps) {
         };
         menuItem(menu, 'Row height…', resize('row'));
         menuItem(menu, 'Column width…', resize('col'));
+        const hide = (axis) => () => {
+          close();
+          run((ctx) => hideAxis(ctx.sheet, axis, axis === 'row' ? ctx.range.rowIds : ctx.range.colIds));
+        };
+        const show = (axis) => () => {
+          close();
+          run((ctx) => showAxis(ctx.sheet, axis, null));
+        };
+        menuHeading(menu, 'Hide and show');
+        menuItem(menu, 'Hide selected rows', hide('row'));
+        menuItem(menu, 'Hide selected columns', hide('col'));
+        menuItem(menu, 'Show all hidden rows', show('row'));
+        menuItem(menu, 'Show all hidden columns', show('col'));
       }),
   });
   const clear = button(cells, {

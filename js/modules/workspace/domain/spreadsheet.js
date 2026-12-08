@@ -81,6 +81,8 @@ export const IMPLEMENTED_TYPES = Object.freeze([
   'restore_rows',
   'restore_cols',
   'restore_sheet',
+  'sort_range',
+  'duplicate_sheet',
 ]);
 
 // ───────── errors ─────────
@@ -418,6 +420,8 @@ function applyOne(wb, seq, type, payload, trusted) {
 
   if (type === 'set_styles') return setStyles(sh, payload);
   if (type === 'set_cells') return setCells(wb, sh, sid, seq, payload, trusted);
+  if (type === 'sort_range') return sortRange(wb, sh, sid, seq, payload, trusted);
+  if (type === 'duplicate_sheet') return duplicateSheet(wb, sh, sid, seq, payload, trusted);
   if (type === 'restore_rows' || type === 'restore_cols') return restoreAxis(wb, sh, sid, seq, type, payload, trusted);
   if (['insert_rows', 'delete_rows', 'insert_cols', 'delete_cols'].includes(type))
     return structure(wb, sh, sid, seq, type, payload, trusted);
@@ -425,6 +429,57 @@ function applyOne(wb, seq, type, payload, trusted) {
   if (type === 'set_freeze') return setFreeze(sh, payload);
   reject(`the operation ${type} is not available yet`);
   return null;
+}
+
+// Sort (1115): the new contents of a block of cells, all or nothing. See migration 1115.
+function sortRange(wb, sh, sid, seq, payload, trusted) {
+  const list = (v, hi) => Array.isArray(v) && between(v.length, 1, hi);
+  if (!list(payload.rows, LIMITS.rows) || !list(payload.cols, LIMITS.cols)) reject('rows and cols must list the ids of the block');
+  const blockRows = payload.rows.map(jsonInt);
+  const blockCols = payload.cols.map(jsonInt);
+  if (blockRows.includes(null) || blockCols.includes(null)) reject('rows and cols must be ids');
+  if (!Array.isArray(payload.cells)) reject('cells must be a list of 1 to 5000 cells');
+  for (const cell of payload.cells) {
+    if (!isObj(cell) || !blockRows.includes(jsonInt(cell.r)) || !blockCols.includes(jsonInt(cell.c)))
+      reject('every cell must lie inside the block');
+  }
+  return setCells(wb, sh, sid, seq, { ...payload, atomic: true }, trusted);
+}
+
+// Duplicate a sheet (1115): a copy at the end of the tabs with its sizes, frozen panes, formats and filled cells.
+function duplicateSheet(wb, sh, sid, seq, payload, trusted) {
+  const newId = uuidOrNull(payload.new_id);
+  if (newId === null) reject('new_id must be a uuid');
+  const name = typeof payload.name === 'string' ? trimSpaces(payload.name) : '';
+  if (typeof payload.name !== 'string' || !between(charLength(name), 1, LIMITS.sheetName))
+    reject('a sheet name must be 1 to 31 characters');
+  if (findSheet(wb, newId)) reject('that sheet id is already used');
+  const live = liveSheets(wb);
+  const position =
+    trusted && jsonInt(payload.position) !== null ? payload.position : live.length ? Math.max(...live.map((x) => x.position)) + 1 : 0;
+  if (live.length >= LIMITS.sheets) reject('a workbook can have at most 20 sheets');
+  if (live.some((x) => x.name.toLowerCase() === name.toLowerCase())) reject('a sheet with that name already exists');
+  if (!trusted && liveFilled(wb) + sh.filled > LIMITS.filledCells) reject('a workbook can hold at most 50,000 filled cells');
+  const copy = newSheet(wb, {
+    id: newId,
+    name,
+    position,
+    row_order: sh.row_order,
+    col_order: sh.col_order,
+    row_sizes: sh.row_sizes,
+    col_sizes: sh.col_sizes,
+    frozen_rows: sh.frozen_rows,
+    frozen_cols: sh.frozen_cols,
+  });
+  copy.deleted_rows = [...sh.deleted_rows];
+  copy.deleted_cols = [...sh.deleted_cols];
+  for (const [id, style] of sh.styles) copy.styles.set(id, JSON.parse(JSON.stringify(style)));
+  for (const [key, cell] of sh.cells) {
+    if (!isFilled(cell)) continue;
+    copy.cells.set(key, { ...cell, last_seq: seq });
+    copy.filled += 1;
+  }
+  return { status: 'applied', effective: { sheet_id: newId, source: sid, name, position } };
 }
 
 function setStyles(sh, payload) {
@@ -447,6 +502,7 @@ function setCells(wb, sh, sid, seq, payload, trusted) {
   const cells = payload.cells;
   if (!Array.isArray(cells) || !between(cells.length, 1, LIMITS.cellsPerOperation)) reject('cells must be a list of 1 to 5000 cells');
   const baseDefault = jsonInt(payload.base_seq);
+  const atomic = payload.atomic === true; // all or nothing (sort_range, and any set_cells that asks)
   const rows = new Set(sh.row_order);
   const cols = new Set(sh.col_order);
   const pending = new Map(); // writes of this operation; nothing reaches the sheet unless every cell is valid
@@ -523,6 +579,16 @@ function setCells(wb, sh, sid, seq, payload, trusted) {
     pending.set(key, { r, c, value: nv, formula: nf, style_id: ns, last_seq: seq });
     effective.push({ r, c, value: nv, formula: nf, style_id: ns });
     applied += 1;
+  }
+
+  if (atomic && conflicts.length > 0) {
+    // nothing is written and nothing is recorded: what is left is the answer, naming the cells that were in the way
+    return {
+      status: 'conflict',
+      applied_cells: 0,
+      conflicts: conflicts.map(({ conflict_id: _gone, ...rest }) => rest),
+      effective: { sheet_id: sid, cells: [] },
+    };
   }
 
   let delta = 0;
@@ -734,9 +800,9 @@ function resize(sh, payload) {
     for (const [key, val] of Object.entries(v)) {
       if (!/^[0-9]{1,10}$/.test(key)) reject('a size is keyed by a row or column id');
       if (val === null) delete sizes[key];
-      else if (jsonInt(val) !== null && between(val, 10, 2000)) {
+      else if (jsonInt(val) !== null && (val === 0 || between(val, 10, 2000))) {
         if (order.has(Number(key))) sizes[key] = val;
-      } else reject('a size is 10 to 2000 (or null to reset)');
+      } else reject('a size is 0 (hidden), 10 to 2000 (or null to reset)');
     }
     next[k] = sizes;
   }

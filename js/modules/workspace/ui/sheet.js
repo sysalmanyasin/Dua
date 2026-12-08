@@ -17,6 +17,7 @@ import { createSheetTabs } from './sheetTabs.js';
 import { createClipboardControl } from './clipboardControl.js';
 import { createFillControl } from './fillControl.js';
 import { createHistory } from './undoHistory.js';
+import { showAxis } from '../domain/toolbarOps.js';
 import { createToolbar } from './toolbar.js';
 import { clearContents, formatPatch } from '../domain/toolbarOps.js';
 import { toolbarState } from '../domain/toolbarState.js';
@@ -170,6 +171,7 @@ export async function mount(el, { measure = null } = {}) {
     isPointing: () => editor.pointing(),
     onPoint: ({ at, extend }) => editor.pointTo(at, extend),
     // the small square at the corner of the selection: drag to fill, double-click to fill down to the end of the data beside it
+    onUnhide: ({ axis, ids }) => showHidden(axis, ids),
     canFill: () => canEdit() && !editor.hasUnsaved() && !editor.pointing(),
     onFill: ({ dir, count }) => fillControl.fill(dir, count),
     onFillAuto: () => fillControl.auto(),
@@ -223,6 +225,14 @@ export async function mount(el, { measure = null } = {}) {
     if (!plan.ok) return { kind: 'failed', message: plan.error };
     if (plan.ops.length === 0) return { kind: 'applied', message: '' };
     return runBatch(plan.ops);
+  }
+  // The small marker on a header next to hidden rows or columns
+  async function showHidden(axis, ids) {
+    const out = await toolbarAct((ctx) => showAxis(ctx.sheet, axis, ids));
+    if (out.kind !== 'applied' && out.message) {
+      s.notice = out.message;
+      drawBanner();
+    }
   }
   const fillControl = createFillControl({
     act: toolbarAct,

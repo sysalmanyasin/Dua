@@ -327,7 +327,7 @@ describe('answers and the log', () => {
 
   it('operations the database has not built yet are rejected, not lost', () => {
     const wb = withSheet();
-    for (const type of ['move_rows', 'move_cols', 'duplicate_sheet', 'sort_range']) {
+    for (const type of ['move_rows', 'move_cols']) {
       expect(one(wb, type, { sheet_id: SHEET })).toMatchObject({
         status: 'rejected',
         reason: `the operation ${type} is not available yet`,
