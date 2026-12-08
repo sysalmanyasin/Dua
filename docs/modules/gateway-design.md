@@ -29,7 +29,7 @@ Order from here: owner housekeeping (RUNBOOK §8, Candela gateway) → schedulin
 Candela script (hourly, on SERVER16) → Dropbox `/inventory.json` → cron `inventory-hourly-sync` → `sync-inventory-from-dropbox` → `inventory_apply_sync_body(jsonb)` (0307). The apply function treats the payload as the full truth: missing products become inactive, payment/credit/STR landing tables are replaced, history triggers (0900) copy payment and credit rows in the same transaction. Guards: 20% removal refusal, advisory lock (409), failure rows in `inventory_sync_log` (`source` is free text, so `'gateway'` needs no schema change).
 Constraint: the 6.7 MB body must stay a single unnamed jsonb parameter (statement limit 8 s).
 
-## 3. Phase 1: direct ingest to Supabase (written and tested locally, not applied)
+## 3. Phase 1: direct ingest to Supabase (applied live on 8 Dec 2026 by the GitHub integration at merge; shadow mode, no device registered)
 ### 3.1 Supabase pieces
 | Piece | What it is |
 |---|---|
