@@ -98,3 +98,16 @@ describe('Audit Overview and Tools', () => {
     expect(open).toMatch(/\.aud \.aud-pending li br \{[^}]*display:\s*none/);
   });
 });
+
+describe('Audit set-up pages', () => {
+  const open = outsideFrozen(readFileSync('css/audit.css', 'utf8'));
+  it('keeps a row status word and its button on one line, right-aligned', () => {
+    expect(open).toMatch(/\.aud \.aud-list li > \.aud-actions \{[^}]*flex-wrap:\s*nowrap/);
+  });
+  it('writes engagement and round status as a state-coloured word, not a pill', () => {
+    for (const f of ['engagements.js', 'engagement.js']) {
+      expect(readFileSync(`js/modules/audit/ui/${f}`, 'utf8'), f).toMatch(/class="aud-badge aud-badge-\$\{/);
+    }
+    expect(open).not.toMatch(/border-radius:\s*999px/);
+  });
+});

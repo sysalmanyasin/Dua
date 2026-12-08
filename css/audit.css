@@ -28,6 +28,12 @@
 .aud .aud-pending li br {
   display: none;
 }
+.aud .aud-list li > .aud-actions {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+}
 .aud .aud-link {
   display: flex;
   flex-direction: column;
