@@ -1,6 +1,13 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+
+## 7 Dec — Candela Gateway: client on SERVER16, Phase 1 Supabase pieces written (branch `gateway/phase1`; nothing applied or deployed; no change to the app)
+- **Client (`candela-gateway/`, PowerShell):** runs the five approved read-only queries on SERVER16 as `fdpp` and writes `snapshot.json`. Queries are hash-locked and identical to the old Dropbox script; output matches the old file except rows that changed in between. Measured: four small queries about 2 s, product query 18 to 19 s, full run about 35 s. Not scheduled, nothing sent anywhere.
+- **Supabase side, local only:** migrations `1500`–`1502` (`gw_devices`, `gw_status`, `gw_shadow_report`; token, status and shadow-comparison functions, service role only), Edge Function `ingest-candela-snapshot` (shadow or live by the server secret `GATEWAY_INGEST_MODE`, default shadow), shared `_shared/inventory-payload.ts` and `_shared/gateway.ts`. Dropbox sync untouched.
+- **Decisions and issues:** D-74 (client on SERVER16 as `fdpp`), D-75 (mode is a server decision); KI-13 (over-powered account, owner-accepted), KI-14 (old Dropbox App Secret still to rotate).
+- **Tests:** `gateway-queries` (26), `edge-ingest-candela-snapshot` (55, including a parity test against the Dropbox function), database test `1500_gw_test.sql` (90 checks).
+
 ## 7 Dec — Home in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
 - **Home restyled:** the money sections sit on one ruled sheet; the day's takings are a ledger total (hairline above, double rule below); changes read `+64,792` / `(24,977)` and `+58.6%` / `(7.8%)`, amounts `₨ 614,758` / `(₨ 48,210)`; no arrows, minus signs or coloured dots on money. Needs attention and the Action Centre are a ledger list; Business intelligence is three plain panels; messages, My work, My tasks and Staff and team are ruled rows and a grid that fits a phone.
 - **Fixed:** an older stylesheet squeezed the takings into two cramped columns on a phone; the Staff and team table overflowed a 390 px phone; the shell's new-message notice sat in the wrong place.

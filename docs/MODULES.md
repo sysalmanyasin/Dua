@@ -184,8 +184,9 @@ Migrations are applied in filename order, on a clean database, by CI (`supabase/
 | `1200`–`1299` | Task Master (prefix `task_`) — reserved 21 Nov 2026, owner delegated the choice of ranges |
 | `1300`–`1399` | Notifications & Reminders for staff (prefix `ntf_`) — reserved 21 Nov 2026 |
 | `1400`–`1499` | Android app: devices, push rules, home-screen widget (prefix `app_`) — reserved 25 Nov 2026 by the owner's request |
+| `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request |
 
-Attendance has no range of its own: it lives in Manager's range (`0100`–`0199`) with its own permissions (§8.3; migration `0110`, built 25 Nov 2026). The Android app's devices, push rules and widget live in `1400`–`1499` (`docs/ANDROID_ARCHITECTURE.md`). Ranges `1500` and above are unassigned; the owner (or a session the owner has delegated to) reserves them here before using them. `tests/unit/migration-ranges.test.js` fails if a migration file falls outside every range above or two ranges overlap.
+Attendance has no range of its own: it lives in Manager's range (`0100`–`0199`) with its own permissions (§8.3; migration `0110`, built 25 Nov 2026). The Android app's devices, push rules and widget live in `1400`–`1499` (`docs/ANDROID_ARCHITECTURE.md`). Ranges `1600` and above are unassigned; the owner (or a session the owner has delegated to) reserves them here before using them. `tests/unit/migration-ranges.test.js` fails if a migration file falls outside every range above or two ranges overlap.
 
 File name: `<4-digit number>_<module>_<what>.sql`, e.g. `0201_closing_tables.sql`. Test name: `<same number>_<module>_<what>_test.sql` (the runner picks up every `*_test.sql`).
 
