@@ -236,3 +236,9 @@ describe('Home: folds, favourites, quick search, and tokens only', () => {
     expect(css).not.toMatch(/Home [34]\.0/);
   });
 });
+
+describe('Home: findings of the whole-branch review', () => {
+  it('draws the target bar with a visible track, not only a pale fill behind the sheet', () => {
+    expect(bodyOf(css, '.home-kpis .kpbar')).toContain('border: 1px solid var(--control-border)');
+  });
+});

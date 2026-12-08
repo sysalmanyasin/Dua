@@ -207,7 +207,8 @@
   border-bottom: 4px double var(--control-border);
 }
 .home-kpis .kpbar {
-  height: 8px;
+  height: 10px;
+  border: 1px solid var(--control-border);
   margin: var(--space-2) 0 var(--space-1);
   border-radius: var(--r-1);
 }

@@ -53,8 +53,9 @@ A day's total (Home takings) is written as a ledger total: a hairline above (`1p
 Home writes money one way, with three helpers in `js/modules/home/domain/cover.js`:
 
 - `homeMoney(value)` returns `₨ 614,758` (whole rupees, `₨` before the figure) and `(₨ 48,210)` for a loss; unreadable input is `₨ 0`. Always spelled `₨`, never `Rs` or `Rs.`.
+- `rupeeText(text)` rewrites `Rs 12,345` in text the database sends to `₨ 12,345`.
 - `pctChange(value)` returns `+58.6%`, `(7.8%)`, `0%`, or an empty string when there is nothing to compare with.
-- `figureClass(text)` returns `is-long` for a figure of more than 10 characters, which steps its font down one size so a 9-digit amount fits a 390 px phone.
+- `figureClass(text)` returns `is-long` for a figure of more than 12 characters, which steps its font down one size so a 9-digit amount fits a 390 px phone.
 
 No arrows (`▲ ▼`), no minus signs, no coloured dots beside money. A change is green for a gain and red for a loss; one that rounds to zero has no colour. Where Task Master's and the Inbox's classes are reused on Home, Home styles them only through its own ids (`#home-messages`, `#home-staff-work`, `#home-team`).
 

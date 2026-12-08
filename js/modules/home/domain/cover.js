@@ -35,8 +35,12 @@ export function pctChange(v) {
   return r > 0 ? `+${r.toFixed(1)}%` : r < 0 ? `(${Math.abs(r).toFixed(1)}%)` : '0%';
 }
 
-// A figure of more than 10 characters steps down one size so a 9-digit amount fits a 390 px phone.
-export const figureClass = (text) => (String(text).length > 10 ? 'is-long' : '');
+// A figure of more than 12 characters steps down one size, so a 9-digit amount (or a bracketed 8-digit one) still fits a 390 px phone
+// while an ordinary month total (₨ 3,171,201) is never set smaller than the day's figure beside it.
+export const figureClass = (text) => (String(text).length > 12 ? 'is-long' : '');
+
+// Text the database writes ("... by Rs 12,345.") is shown with the rupee sign Home uses everywhere else.
+export const rupeeText = (text) => String(text ?? '').replace(/\bRs\.? (?=\d)/g, '₨ ');
 
 // Cards appear only when the database summary contains data for this person's permissions.
 export function buildKpis(summary, perms = []) {
