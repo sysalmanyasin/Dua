@@ -268,3 +268,11 @@ Audit 3.0 is complete. **PHONE 5, 5b, 6, 7, 8, 9 and 10 were done on real phones
 - `supabase/migrations/0422_audit_recount_many.sql`: `audit_round_recount_many(key, rounds[], assignee)` takes every item that differs in the latest compile of each chosen compiled Individual round (same month) and makes ONE new plain numbered round (the next number, not a letter), given to one named person. It has no single base round (`base_round_id` empty); each item points to its source item, so the earlier count and difference still show. A product that differs in more than one round appears once, from the round compiled most recently (the number merged is returned and logged). Same permissions, `individual-self-pick` assignment, one-open-round rule, stock refresh, notification and idempotent key as 0421. The chosen rounds are not changed.
 - Rounds & progress (`ui/individuals.js`): a checkbox on each compiled round that has differences; a panel with the person picker and "Give for recount".
 - Tests: `supabase/tests/0422_audit_recount_many_test.sql`, `tests/unit/audit-recount-many-page.test.js`.
+
+## Audit in the Dispensary Register look — 8 Dec 2026
+- Branch `redesign/dispensary-register`, built from the approved design `docs/superpowers/specs/2026-12-08-audit-redesign-design.md` and plan `docs/superpowers/plans/2026-12-08-audit-redesign.md`. Web only, no database change. **Not merged to main.**
+- All 20 pages redrawn on the shared tokens; `css/audit.css` rewritten with no colour literals outside the frozen paper blocks (a test guards it). Crimson retired (AUD-12 reversed). Counting: uncounted figures muted, shortfall red only once counted, running net a ledger total.
+- New `domain/figures.js` (`auditMoney`, `auditMoneyClass`, `qty`, `diffQty`, `diffClass`) is the one way screen figures are written; printed/CSV/Excel/PDF code (`print.js`, `exports.js`, `domain/export.js`, `report.js`, `xlsx.js`) is unchanged and checked against the 3 Dec commit.
+- Status words use `.aud-badge` with a state class everywhere (`.aud-chip` removed). Review, Final and Reports tables stack on a phone.
+- Tests: `audit-look`, `audit-figures`, `audit-team-access` added; 4,730 passing. Checked in a browser at 390 and 1280 px, light and dark, all 20 routes, no console errors, no page-wide overflow.
+- Not done: a real-phone check; paper still writes a loss with `-Rs`.

@@ -1,6 +1,17 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
+## 8 Dec — Audit in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change; not merged to main)
+- **All 20 Audit pages redrawn on the shared tokens:** Overview, Tools, Engagements, Engagement, Round, Counting, Review, Corrections, Final, Reports, Individual audits (monthly overview, rounds and progress, review, reports, start), Templates, Expiry, Racks, Barcode, Team access. Same pages, tabs and routes; no navigation change.
+- **Crimson retired** (owner decision AUD-12 reversed): Audit uses the app's teal like every other module. Red now only means money is wrong, green means confirmed, amber means attention.
+- **Money and quantities, one way on screen:** `₨ 1,234,567.50`, a loss as `(₨ 301.50)`, a difference as `+1,234` or `(3)`; thousands separators on every count. A new helper, `domain/figures.js`, does this; a total is a ledger total (hairline above, double rule below) on counting, Review, Final and the individual result.
+- **Counting:** figures not yet counted are muted, not red; a shortfall turns red only once it is counted; the running net is a ledger total.
+- **Status words:** one thin-boxed word coloured by state (open, counting, compiled, final, verified, rejected, near expiry, sold, discarded, has all, has some). The old chips and the small "Audit" label above page titles are gone.
+- **Tables:** Review, Final and Reports tables stack into labelled lines on a phone (they did not fit before). The printed pages, CSV, Excel and PDF are untouched and pinned by a saved copy of the print CSS.
+- **Kept:** every figure, rule, permission and feature; the counting calculator, offline outbox and live popup.
+- **Still rough:** printed and exported paper still writes a loss as `-Rs 567` while the screen writes `(₨ 567)`; the tab strip and the pipeline step bar scroll sideways on a phone (by design, but the last tab is partly hidden until you scroll); the Individual audit staff list has its status word centred between two text lines; the Team access `◐` glyph depends on the phone's font; several small buttons are under 44 px tall; not yet checked on a real phone.
+- **Tests:** `audit-look`, `audit-figures` and `audit-team-access` added; count, compile, final, expiry and history tests extended. 4,730 passing.
+
 ## 7 Dec — Home in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
 - **Home restyled:** the money sections sit on one ruled sheet; the day's takings are a ledger total (hairline above, double rule below); changes read `+64,792` / `(24,977)` and `+58.6%` / `(7.8%)`, amounts `₨ 614,758` / `(₨ 48,210)`; no arrows, minus signs or coloured dots on money. Needs attention and the Action Centre are a ledger list; Business intelligence is three plain panels; messages, My work, My tasks and Staff and team are ruled rows and a grid that fits a phone.
 - **Fixed:** an older stylesheet squeezed the takings into two cramped columns on a phone; the Staff and team table overflowed a 390 px phone; the shell's new-message notice sat in the wrong place.

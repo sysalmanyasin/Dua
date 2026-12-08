@@ -59,6 +59,12 @@ Home writes money one way, with three helpers in `js/modules/home/domain/cover.j
 
 No arrows (`▲ ▼`), no minus signs, no coloured dots beside money. A change is green for a gain and red for a loss; one that rounds to zero has no colour. Where Task Master's and the Inbox's classes are reused on Home, Home styles them only through its own ids (`#home-messages`, `#home-staff-work`, `#home-team`).
 
+## Audit: ledger totals and status words
+
+Audit follows the same register look with no accent of its own (crimson was retired on 8 Dec). `domain/figures.js` writes every screen figure: `auditMoney(v)` is `₨ 1,234,567.50`, a loss `(₨ 301.50)`, paisa only when there are some, `–` when unreadable; `diffQty(n)` is `+1,234`, `(3)` or `0`; `auditMoneyClass(v)` returns `neg` (red) for a loss. A sum is a ledger total, `.aud-total` (hairline above, `4px double` below, mono figure), with the words in `.aud-total-label`.
+
+A status is `.aud-badge` plus a state class: a thin-boxed word coloured by what it means (green: compiled, final, submitted, verified, approved, sold, has all; amber: draft, locked, counting, unverified, near expiry, has some; red: conflict, rejected, disabled, discarded; teal: open; grey: anything else). Do not add a second status style. A wide table gets `aud-stack` and a `data-label` on each cell, so it becomes labelled lines under 520 px. Printed, CSV and PDF paper is never restyled.
+
 ## Pinned totals under the page tabs
 
 The header and the module's page tabs are both sticky, so a total that pins itself to `top: 0` hides behind them. The shell publishes the height of the two as `--stick-top` (`js/core/stickTop.js`, wired in `js/core/shell.js`; it follows the tabs wrapping to two rows). Anything that sticks to the top of the content uses `top: var(--stick-top, 0)`: the register total (`.card.total-card`), the Deposit selection bar, the Check List rail. A bar that sticks to the bottom on a phone clears the fixed bottom bar with `bottom: calc(64px + env(safe-area-inset-bottom, 0px))`.

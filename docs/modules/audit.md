@@ -116,7 +116,7 @@ Existing in core (`0001_core.sql`): `audit.count`, `audit.manage`, `audit.review
 
 ## 6. Screens (layout)
 
-Phone first; touch targets ≥ 44 px, text ≥ 0.8 rem, status never colour-only. Styles in `css/audit.css`, keeping the old layout and crimson accent (AUD-12). Money shown as `₨ 12,345`.
+Phone first; touch targets ≥ 44 px, text ≥ 0.8 rem, status never colour-only. Styles in `css/audit.css`, in the Dispensary Register look on the app's tokens (AUD-12 was reversed on 8 Dec 2026: the crimson accent is retired). Money on screen is `₨ 12,345`, a loss `(₨ 12,345)`.
 
 | Route | Replaces | Who (any of) |
 |---|---|---|
@@ -167,7 +167,7 @@ Phone first; touch targets ≥ 44 px, text ≥ 0.8 rem, status never colour-only
 | AUD-9 | Signing out with unsent counts is blocked until synced; discard allowed after confirmation | Accepted (default) |
 | AUD-10 | Username + 6-digit PIN replaces phone + 4-digit PIN; staff request access again | Accepted (default) |
 | AUD-11 | Drop legacy Verify Stock; keep the Counting Calculator inside the counting screen | Accepted (default) |
-| AUD-12 | Keep the old layout and crimson accent, scoped in `css/audit.css` (as CLS-15 for Closing) | Accepted (default) |
+| AUD-12 | Keep the old layout and crimson accent, scoped in `css/audit.css` (as CLS-15 for Closing) | Accepted (default); **reversed 8 Dec 2026**: Audit uses the app's teal, red only for wrong money |
 | AUD-13 | Start the brief and the database and domain slices now; real round creation waits for `inventory_products_for_scope` | Accepted (default) |
 | AUD-14 | Individual Audit rounds compile automatically on submit so the person can start the next without waiting for the main auditor; no cross-round conflicts are raised between individual rounds (same product on another day or by another person is a normal difference). Other rounds keep manual compile and conflicts. The `audit.compiled` owner alert is not sent for individual rounds | Accepted (owner, 22 Nov 2026) |
 | AUD-15 | Exports: both CSV and Excel files | Accepted (owner, 22 Nov 2026, "Excel reports too needed"); Excel written by the app itself, no library |
