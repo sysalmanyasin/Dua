@@ -1,0 +1,459 @@
+{
+  "schemaVersion": 1,
+  "source": "candela-gateway",
+  "shopId": 10,
+  "notes": "Queries are ported verbatim from the existing Candela export script (hash-locked). Column output types follow that script's casts exactly: double/int turn NULL into 0, strings turn NULL into an empty string, dates are yyyy-MM-dd, dispatch/receive/netDispatch quantities stay null.",
+  "tablesUsed": [
+    "tblShopProductInventory",
+    "tblProductItem",
+    "tblDefProducts",
+    "tblDefPackagingCodes",
+    "tblDefSuppliers",
+    "cboProductGender",
+    "tblDefProductPriceShopBased",
+    "tblDefProductPrice",
+    "tblStrItems",
+    "tblStrs",
+    "tblSalesLineItems",
+    "tblSales",
+    "tblDefShops",
+    "TblSecurityUser"
+  ],
+  "queries": [
+    {
+      "id": "products_inventory",
+      "description": "Stock, prices, 30/60/90-day and today sales per product (shop 10)",
+      "file": "queries/products_inventory.sql",
+      "sha256": "a9d465b4e4430cfd477a20424b02cd91046c5ea02e7c57d25831326f5ff10e0d",
+      "dataset": "products",
+      "jsonKey": "products",
+      "heavy": true,
+      "schedule": "scheduled",
+      "rowCap": 20000,
+      "timeoutSec": 60,
+      "parameters": [],
+      "requiredPermission": "gateway.scheduled",
+      "schemaVersion": 1,
+      "columns": [
+        {
+          "sql": "code",
+          "json": "code",
+          "type": "string"
+        },
+        {
+          "sql": "name",
+          "json": "name",
+          "type": "string"
+        },
+        {
+          "sql": "stock",
+          "json": "stock",
+          "type": "int"
+        },
+        {
+          "sql": "unitPrice",
+          "json": "unitPrice",
+          "type": "double"
+        },
+        {
+          "sql": "generic",
+          "json": "generic",
+          "type": "string"
+        },
+        {
+          "sql": "company",
+          "json": "company",
+          "type": "string"
+        },
+        {
+          "sql": "supplier",
+          "json": "supplier",
+          "type": "string"
+        },
+        {
+          "sql": "conversionFactor",
+          "json": "conversionFactor",
+          "type": "double"
+        },
+        {
+          "sql": "CreationDate",
+          "json": "creationDate",
+          "type": "date"
+        },
+        {
+          "sql": "LastReceiveDate",
+          "json": "lastReceiveDate",
+          "type": "date"
+        },
+        {
+          "sql": "LastSaleDate",
+          "json": "lastSaleDate",
+          "type": "date"
+        },
+        {
+          "sql": "NetQty30Days",
+          "json": "netQty30Days",
+          "type": "double"
+        },
+        {
+          "sql": "NetQty60Days",
+          "json": "netQty60Days",
+          "type": "double"
+        },
+        {
+          "sql": "NetQty90Days",
+          "json": "netQty90Days",
+          "type": "double"
+        },
+        {
+          "sql": "SaleValueInclTax30Days",
+          "json": "saleValueInclTax30Days",
+          "type": "double"
+        },
+        {
+          "sql": "SaleValueInclTax60Days",
+          "json": "saleValueInclTax60Days",
+          "type": "double"
+        },
+        {
+          "sql": "SaleValueInclTax90Days",
+          "json": "saleValueInclTax90Days",
+          "type": "double"
+        },
+        {
+          "sql": "SaleValueExclTax30Days",
+          "json": "saleValueExclTax30Days",
+          "type": "double"
+        },
+        {
+          "sql": "SaleValueExclTax60Days",
+          "json": "saleValueExclTax60Days",
+          "type": "double"
+        },
+        {
+          "sql": "SaleValueExclTax90Days",
+          "json": "saleValueExclTax90Days",
+          "type": "double"
+        },
+        {
+          "sql": "NetQtyToday",
+          "json": "netQtyToday",
+          "type": "double"
+        },
+        {
+          "sql": "SaleValueInclTaxToday",
+          "json": "saleValueInclTaxToday",
+          "type": "double"
+        },
+        {
+          "sql": "SaleValueExclTaxToday",
+          "json": "saleValueExclTaxToday",
+          "type": "double"
+        },
+        {
+          "sql": "TaxPercent",
+          "json": "taxPercent",
+          "type": "double"
+        },
+        {
+          "sql": "IsTaxable",
+          "json": "isTaxable",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "id": "payment_summary",
+      "description": "Cash/card/credit totals per day, today and previous 3 days",
+      "file": "queries/payment_summary.sql",
+      "sha256": "9e04e52479f414f4ecb3ceb958b7995faa6aa9d7209877ddab7e113de5febe5b",
+      "dataset": "paymentSummaryLast4Days",
+      "jsonKey": "paymentSummaryLast4Days",
+      "heavy": false,
+      "schedule": "scheduled",
+      "rowCap": 50,
+      "timeoutSec": 60,
+      "parameters": [],
+      "requiredPermission": "gateway.scheduled",
+      "schemaVersion": 1,
+      "columns": [
+        {
+          "sql": "SaleDay",
+          "json": "saleDay",
+          "type": "date"
+        },
+        {
+          "sql": "CashSale",
+          "json": "cashSale",
+          "type": "double"
+        },
+        {
+          "sql": "CardSale",
+          "json": "cardSale",
+          "type": "double"
+        },
+        {
+          "sql": "CreditSale",
+          "json": "creditSale",
+          "type": "double"
+        },
+        {
+          "sql": "TotalSale",
+          "json": "totalSale",
+          "type": "double"
+        }
+      ]
+    },
+    {
+      "id": "credit_by_customer",
+      "description": "Credit sales by customer per day, today and previous 3 days",
+      "file": "queries/credit_by_customer.sql",
+      "sha256": "b376632356b030aec90b955c701882da42e7c9395401c6d683b5db495f0058d6",
+      "dataset": "creditByCustomerLast4Days",
+      "jsonKey": "creditByCustomerLast4Days",
+      "heavy": false,
+      "schedule": "scheduled",
+      "rowCap": 5000,
+      "timeoutSec": 60,
+      "parameters": [],
+      "requiredPermission": "gateway.scheduled",
+      "schemaVersion": 1,
+      "columns": [
+        {
+          "sql": "SaleDay",
+          "json": "saleDay",
+          "type": "date"
+        },
+        {
+          "sql": "CustomerName",
+          "json": "customerName",
+          "type": "string"
+        },
+        {
+          "sql": "CreditAmount",
+          "json": "creditAmount",
+          "type": "double"
+        },
+        {
+          "sql": "ReceiptCount",
+          "json": "receiptCount",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": "str_headers",
+      "description": "Stock transfer headers, last 7 days, either side shop 10",
+      "file": "queries/str_headers.sql",
+      "sha256": "d37b2442cdee7836100aac4e9d4177ec9d291d20b3f02a7b968f3031a7bd1e2d",
+      "dataset": "strLast7Days",
+      "jsonKey": "strLast7Days",
+      "heavy": false,
+      "schedule": "scheduled",
+      "rowCap": 5000,
+      "timeoutSec": 60,
+      "parameters": [],
+      "requiredPermission": "gateway.scheduled",
+      "schemaVersion": 1,
+      "columns": [
+        {
+          "sql": "str_id",
+          "json": "strId",
+          "type": "int"
+        },
+        {
+          "sql": "StrNumber",
+          "json": "strNumber",
+          "type": "string"
+        },
+        {
+          "sql": "MasterStrId",
+          "json": "masterStrId",
+          "type": "string"
+        },
+        {
+          "sql": "RefNo",
+          "json": "refNo",
+          "type": "string"
+        },
+        {
+          "sql": "Media",
+          "json": "media",
+          "type": "string"
+        },
+        {
+          "sql": "StrStatus",
+          "json": "strStatus",
+          "type": "string"
+        },
+        {
+          "sql": "StrDate",
+          "json": "strDate",
+          "type": "date"
+        },
+        {
+          "sql": "IssuedBy",
+          "json": "issuedBy",
+          "type": "string"
+        },
+        {
+          "sql": "DispatchedDate",
+          "json": "dispatchedDate",
+          "type": "date"
+        },
+        {
+          "sql": "DispatchStatus",
+          "json": "dispatchStatus",
+          "type": "string"
+        },
+        {
+          "sql": "DispatchedBy",
+          "json": "dispatchedBy",
+          "type": "string"
+        },
+        {
+          "sql": "ReceiveDate",
+          "json": "receiveDate",
+          "type": "date"
+        },
+        {
+          "sql": "ReceiveStatus",
+          "json": "receiveStatus",
+          "type": "string"
+        },
+        {
+          "sql": "ReceivedBy",
+          "json": "receivedBy",
+          "type": "string"
+        },
+        {
+          "sql": "Comments",
+          "json": "comments",
+          "type": "string"
+        },
+        {
+          "sql": "DispatchShopId",
+          "json": "dispatchShopId",
+          "type": "int"
+        },
+        {
+          "sql": "DispatchBranch",
+          "json": "dispatchBranch",
+          "type": "string"
+        },
+        {
+          "sql": "ReceiveShopId",
+          "json": "receiveShopId",
+          "type": "int"
+        },
+        {
+          "sql": "ReceiveBranch",
+          "json": "receiveBranch",
+          "type": "string"
+        },
+        {
+          "sql": "Direction",
+          "json": "direction",
+          "type": "string"
+        },
+        {
+          "sql": "DriverName",
+          "json": "driverName",
+          "type": "string"
+        },
+        {
+          "sql": "VehicleNumber",
+          "json": "vehicleNumber",
+          "type": "string"
+        },
+        {
+          "sql": "ConsignmentNo",
+          "json": "consignmentNo",
+          "type": "string"
+        },
+        {
+          "sql": "NoOfBoxes",
+          "json": "noOfBoxes",
+          "type": "string"
+        },
+        {
+          "sql": "WeightofShipment",
+          "json": "weightOfShipment",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "str_line_items",
+      "description": "Stock transfer line items, same 7-day window",
+      "file": "queries/str_line_items.sql",
+      "sha256": "65f8d69cf1b18813781c24678a35d4d68489adc47a1177087174da4162ce35b1",
+      "dataset": "strLineItemsLast7Days",
+      "jsonKey": "strLineItemsLast7Days",
+      "heavy": false,
+      "schedule": "scheduled",
+      "rowCap": 50000,
+      "timeoutSec": 60,
+      "parameters": [],
+      "requiredPermission": "gateway.scheduled",
+      "schemaVersion": 1,
+      "columns": [
+        {
+          "sql": "str_id",
+          "json": "strId",
+          "type": "int"
+        },
+        {
+          "sql": "str_item_id",
+          "json": "strItemId",
+          "type": "int"
+        },
+        {
+          "sql": "ProductCode",
+          "json": "productCode",
+          "type": "string"
+        },
+        {
+          "sql": "ProductName",
+          "json": "productName",
+          "type": "string"
+        },
+        {
+          "sql": "carton_no",
+          "json": "cartonNo",
+          "type": "string"
+        },
+        {
+          "sql": "str_quantity",
+          "json": "strQty",
+          "type": "double"
+        },
+        {
+          "sql": "dispatch_quantity",
+          "json": "dispatchQty",
+          "type": "double_or_null"
+        },
+        {
+          "sql": "receive_quantity",
+          "json": "receiveQty",
+          "type": "double_or_null"
+        },
+        {
+          "sql": "Net_Dispatch_qty",
+          "json": "netDispatchQty",
+          "type": "double_or_null"
+        },
+        {
+          "sql": "product_price",
+          "json": "productPrice",
+          "type": "double"
+        },
+        {
+          "sql": "cost_price",
+          "json": "costPrice",
+          "type": "double"
+        }
+      ]
+    }
+  ]
+}

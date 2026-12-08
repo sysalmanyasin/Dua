@@ -1,0 +1,15 @@
+{
+  "sqlServer": "SERVER16",
+  "database": "CandelaFdpp",
+  "trustServerCertificate": true,
+  "applicationName": "",
+  "workDir": "D:\\file\\gateway",
+  "heavyBlockedWindows": ["10:00-23:00"],
+  "delayBetweenQueriesMs": 3000,
+  "lockTimeoutMs": 5000,
+  "retries": 2,
+  "minProductsPercentOfPrevious": 80,
+  "logMaxBytes": 1048576,
+  "logKeepFiles": 5,
+  "allowElevatedAccount": false
+}
