@@ -28,14 +28,18 @@ if ($rc -ne 0) {
     exit $rc
 }
 
-& $send -ConfigPath $ConfigPath
-$rc = $LASTEXITCODE
-if ($rc -ne 0) {
-    Write-GwLog $cfg 'WARN' ("Cycle: the send failed (exit {0}); trying once more in 30 s." -f $rc)
-    Start-Sleep -Seconds 30
+# Up to 3 tries (waits of 30 s and 60 s): the server's database cancels any request over 8 seconds, so an occasional timeout is possible.
+# A cancelled apply changes nothing (previous data is kept), so trying again is safe.
+$waits = @(30, 60)
+$attempt = 0
+while ($true) {
+    $attempt++
     & $send -ConfigPath $ConfigPath
     $rc = $LASTEXITCODE
-    if ($rc -ne 0) { Write-GwLog $cfg 'ERROR' ("Cycle: the send failed twice (exit {0})." -f $rc); exit $rc }
+    if ($rc -eq 0) { break }
+    if ($rc -eq 4 -or $attempt -gt $waits.Count) { Write-GwLog $cfg 'ERROR' ("Cycle: the send failed (exit {0}) after {1} attempt(s)." -f $rc, $attempt); exit $rc }
+    Write-GwLog $cfg 'WARN' ("Cycle: the send failed (exit {0}); trying again in {1} s." -f $rc, $waits[$attempt - 1])
+    Start-Sleep -Seconds $waits[$attempt - 1]
 }
 Write-GwLog $cfg 'INFO' 'Cycle done.'
 exit 0
