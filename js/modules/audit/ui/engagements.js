@@ -27,7 +27,7 @@ export async function mount(el, { ctx } = {}) {
     render(
       el,
       html`<div class="aud">
-        ${hero({ label: 'Audit', title: 'Audits', sub: 'One audit holds the rounds and the counting team for one piece of work.' })}
+        ${hero({ title: 'Audits', sub: 'One audit holds the rounds and the counting team for one piece of work.' })}
         ${canManage ? html`<div data-wizard-host></div>` : ''}
         <section class="card aud-card" aria-label="All audits">
           <h2>All audits</h2>

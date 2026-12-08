@@ -274,7 +274,6 @@ export async function mount(el, { ctx } = {}) {
           { label: s.final ? 'Final' : 'Final snapshot' },
         ])}
         ${hero({
-          label: 'Audit',
           title: `${roundLabel(round)} · ${s.final ? 'final' : 'final snapshot'}`,
           sub: s.final ? 'Kept as it was on the day it was made final' : 'Make a compiled round final',
           actions: html`<a class="btn btn-ghost btn-sm" href="#/audit/compile">Review</a>`,

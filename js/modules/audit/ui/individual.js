@@ -63,7 +63,7 @@ export async function mount(el, { ctx } = {}) {
     render(
       el,
       html`<div class="aud">
-        ${hero({ label: 'Audit', title: 'Individual Audit', sub: 'Pick products yourself and count them.' })}
+        ${hero({ title: 'Individual Audit', sub: 'Pick products yourself and count them.' })}
         ${
           open
             ? html`<section class="card aud-card" aria-label="Open audit">

@@ -40,7 +40,7 @@ export async function mount(el, { ctx } = {}) {
     render(
       el,
       html`<div class="aud">
-        ${hero({ label: 'Audit', title: 'Templates', sub: 'Saved lists of product codes for repeat audits.' })}
+        ${hero({ title: 'Templates', sub: 'Saved lists of product codes for repeat audits.' })}
         ${s.error ? html`<p class="note note-error" role="alert">${s.error}</p>` : ''}
         <section class="card aud-card" aria-label="Templates">
           <h2>Saved templates</h2>

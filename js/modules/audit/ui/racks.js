@@ -21,7 +21,7 @@ export async function mount(el) {
     render(
       el,
       html`<div class="aud">
-        ${hero({ label: 'Audit', title: 'Racks', sub: 'Who checks which rack each month', actions: html`<a class="btn btn-ghost btn-sm" href="#/audit/expiry">Back</a>` })}
+        ${hero({ title: 'Racks', sub: 'Who checks which rack each month', actions: html`<a class="btn btn-ghost btn-sm" href="#/audit/expiry">Back</a>` })}
         ${s.error ? html`<p class="note note-error" role="alert">${s.error}</p>` : ''}
         <section class="card aud-card" aria-label="Add a rack">
           <h2>Add a rack</h2>

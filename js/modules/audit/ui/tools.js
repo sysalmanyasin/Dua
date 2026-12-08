@@ -11,7 +11,7 @@ export async function mount(el, { ctx } = {}) {
   render(
     el,
     html`<div class="aud aud-tools">
-      ${hero({ label: 'Audit', title: 'Tools', sub: 'Expiry, barcodes, templates and administration' })}
+      ${hero({ title: 'Tools', sub: 'Expiry, barcodes, templates and administration' })}
       ${
         groups.length === 0
           ? html`<div class="card aud-card"><p class="aud-empty">No Audit tools are available for your current permissions.</p></div>`

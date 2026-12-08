@@ -46,7 +46,6 @@ export async function mount(el, { ctx } = {}) {
       html`<div class="aud">
         ${crumbs([{ label: 'Audits', href: '#/audit/engagements' }, { label: g.name }])}
         ${hero({
-          label: 'Audit',
           title: g.name,
           sub: `${scopeLabel(g)} · ${g.status === 'open' ? 'Open' : g.status}`,
         })}
