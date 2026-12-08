@@ -22,7 +22,7 @@ function Get-GwConfig([string]$path) {
     if (-not (Test-Path -LiteralPath $path)) { throw "File not found: $path" }
     $cfg = [System.IO.File]::ReadAllText($path) | ConvertFrom-Json
     $defaults = [ordered]@{ trustServerCertificate = $true; applicationName = ''; heavyBlockedWindows = @(); delayBetweenQueriesMs = 3000; lockTimeoutMs = 5000;
-        retries = 2; allowElevatedAccount = $false; keepPartialFiles = 20; minProductsPercentOfPrevious = 80; logMaxBytes = 1048576; logKeepFiles = 5 }
+        retries = 2; allowElevatedAccount = $false; keepPartialFiles = 20; ingestUrl = 'https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/ingest-candela-snapshot'; minProductsPercentOfPrevious = 80; logMaxBytes = 1048576; logKeepFiles = 5 }
     foreach ($k in $defaults.Keys) { if (-not ($cfg.PSObject.Properties.Name -contains $k)) { $cfg | Add-Member -NotePropertyName $k -NotePropertyValue $defaults[$k] } }
     foreach ($k in @('sqlServer', 'database', 'workDir')) { if (-not ($cfg.PSObject.Properties.Name -contains $k) -or [string]::IsNullOrWhiteSpace([string]$cfg.$k)) { throw "config.json: '$k' is required" } }
     return $cfg

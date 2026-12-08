@@ -12,5 +12,6 @@
   "logMaxBytes": 1048576,
   "logKeepFiles": 5,
   "allowElevatedAccount": false,
-  "keepPartialFiles": 20
+  "keepPartialFiles": 20,
+  "ingestUrl": "https://sdsynzsflubdxnelgthh.supabase.co/functions/v1/ingest-candela-snapshot"
 }

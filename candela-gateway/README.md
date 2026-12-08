@@ -32,6 +32,9 @@ SERVER16's `fdpp` account is sysadmin, so the access check cannot say PASS. The 
 ## Scheduling (small queries only)
 `Install-GatewayTask.ps1` (elevated PowerShell) creates the task `CandelaGateway-Small`: the four small queries every 15 minutes, unattended, no new instance while one is running, 10 minute limit, catch up after a missed start. Windows asks for the run-as password in its own box. The heavy product query is not scheduled yet; it is run by hand until the measured plan (see design doc) is agreed. Only the newest `keepPartialFiles` (20) partial result files are kept. Remove the task: `Unregister-ScheduledTask -TaskName CandelaGateway-Small -Confirm:$false`.
 
+## Upload to Supabase (shadow mode first)
+`New-GatewayToken.ps1` makes the device token once, as the account that runs the task: 64 random hex characters, protected with Windows DPAPI under `<workDir>\secrets`, never shown; it prints only the SHA-256 hash and the one SQL line that registers the hash. `Send-Snapshot.ps1` gzips `out\snapshot.json` and posts it (outbound HTTPS, token in the `x-gateway-token` header). `Send-Snapshot.ps1 -ConnectivityTest` sends a dummy token and expects 401: it proves the server is reachable and stores nothing. While the server is in shadow mode an upload only produces a comparison report; nothing live changes. The token is never logged; only the HTTP status and the server's short answer are.
+
 ## Dropbox credentials
 The client has no Dropbox code and never reads your old script's secrets. Your old script keeps its App Secret in plain text in the file; that secret has now appeared in two chats. **Rotate it in the Dropbox App Console** and update only the old script. When the gateway replaces Dropbox, delete the old script's credentials and the refresh-token cache file.
 
