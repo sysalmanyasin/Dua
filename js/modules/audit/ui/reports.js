@@ -3,6 +3,7 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { rupees, toPaisa } from '../domain/count.js';
+import { auditMoney } from '../domain/figures.js';
 import { friendlyError } from '../domain/errors.js';
 import { getView, setView } from '../domain/nav.js';
 import { actionText } from '../domain/report.js';
@@ -17,9 +18,14 @@ const TRAIL_PAGE = 50;
 const money = (v) => (v === null || v === undefined ? '–' : rupees(toPaisa(v)));
 const when = (iso) => (iso ? new Date(iso).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
-const roundsTable = (rounds, links = false) =>
+// screen = the register look (brackets for a loss, rows that stack on a phone); the printed report keeps its paper wording.
+const screenMoney = (v) => (v === null || v === undefined ? '–' : auditMoney(Number(v)));
+const cell = (screen, label, cls, v) =>
+  screen ? html`<td class="${cls}" data-label="${label}">${v}</td>` : html`<td class="${cls}">${v}</td>`;
+
+const roundsTable = (rounds, links = false, screen = false) =>
   html`<div class="aud-scroll">
-    <table class="aud-table">
+    <table class="aud-table${screen ? ' aud-stack' : ''}">
       <thead>
         <tr>
           <th>Round</th>
@@ -35,12 +41,11 @@ const roundsTable = (rounds, links = false) =>
         ${rounds.map((r) => {
           const fin = r.state === 'final';
           return html`<tr>
-            <td><strong>${r.label}</strong></td>
-            <td>${STATE[r.state] ?? r.state}${r.forced ? ` · ${r.forced} forced` : ''}</td>
-            <td class="num">${r.items}</td>
-            <td class="num">${r.people}</td>
-            <td class="num">${(fin ? r.final_variance_count : r.variance_count) ?? '–'}</td>
-            <td class="num">${money(fin ? r.final_variance_value : r.variance_value)}</td>
+            ${screen ? html`<td data-label="Round"><strong>${r.label}</strong></td>` : html`<td><strong>${r.label}</strong></td>`}
+            ${cell(screen, 'State', '', `${STATE[r.state] ?? r.state}${r.forced ? ` · ${r.forced} forced` : ''}`)}
+            ${cell(screen, 'Items', 'num', r.items)} ${cell(screen, 'People', 'num', r.people)}
+            ${cell(screen, 'Differ', 'num', (fin ? r.final_variance_count : r.variance_count) ?? '–')}
+            ${cell(screen, 'Net', 'num', (screen ? screenMoney : money)(fin ? r.final_variance_value : r.variance_value))}
             ${
               links
                 ? html`<td>
@@ -143,7 +148,7 @@ export async function mount(el, { ctx } = {}) {
     return html` <section class="card aud-card" aria-label="Rounds">
         <h2>${e.name}</h2>
         <p class="muted small">Started ${when(e.created_at)}</p>
-        ${rounds.length ? roundsTable(rounds, true) : html`<p class="muted">No rounds yet.</p>`}
+        ${rounds.length ? roundsTable(rounds, true, true) : html`<p class="muted">No rounds yet.</p>`}
         <div class="aud-actions no-print"><button type="button" class="btn btn-sm" data-act="print">Print / Save as PDF</button></div>
       </section>
       ${exportCard()} ${s.combined ? html`<div data-combined-host></div>` : ''}

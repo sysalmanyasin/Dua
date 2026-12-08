@@ -861,6 +861,50 @@
   .aud .aud-start {
     flex-wrap: wrap;
   }
+  /* A wide table becomes one ruled block per row: the label sits left, the figure right. Screen only; paper tables are never stacked. */
+  .aud .aud-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .aud .aud-stack,
+  .aud .aud-stack tbody,
+  .aud .aud-stack tr,
+  .aud .aud-stack td {
+    display: block;
+  }
+  .aud .aud-stack tr {
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--control-border);
+  }
+  .aud .aud-stack td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: 2px 0;
+    border-top: 0;
+    text-align: right;
+  }
+  .aud .aud-stack td:first-child {
+    display: block;
+    text-align: left;
+    padding-bottom: var(--space-1);
+  }
+  .aud .aud-stack td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--text-muted);
+    font-size: var(--fs-1);
+    font-family: var(--font);
+    font-weight: 600;
+    text-align: left;
+  }
+  .aud .aud-stack td:first-child::before {
+    content: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .aud .aud-progress span {

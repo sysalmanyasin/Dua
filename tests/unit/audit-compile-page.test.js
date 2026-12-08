@@ -139,11 +139,19 @@ describe('review screen', () => {
     expect(t).toContain('Count Two');
     expect(t).toContain('forced by the owner');
     expect(t).toContain('2 of 6 items differ');
-    expect(t).toContain('-Rs 301.50');
+    expect(t).toContain('(₨ 301.50)');
     expect(t).toContain('Two boxes were damaged');
     expect(t).toContain('Earlier compiles (1)');
-    expect(t).toContain('-3 (-Rs 301.50)');
+    expect(t).toContain('(3) (₨ 301.50)');
     expect(api.compiledRows).toHaveBeenCalledWith(expect.objectContaining({ compilationId: 'c1', mode: 'diff', from: 0, to: 49 }));
+  });
+
+  it('writes the result as a ledger total, a loss in brackets, with no -Rs left on the page', async () => {
+    await mount(root(), owner);
+    const total = root().querySelector('.aud-total');
+    expect(total.textContent).toContain('(₨ 301.50)');
+    expect(total.classList.contains('neg')).toBe(true);
+    expect(root().textContent).not.toMatch(/-Rs|\bRS\b/);
   });
 
   it('refuses to compile with people missing until the owner chooses to, then sends the version it saw', async () => {

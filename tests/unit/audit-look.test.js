@@ -119,3 +119,11 @@ describe('Audit counting screen', () => {
     expect(open).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) 2\.4rem 4\.9rem minmax\(4\.6rem, max-content\)/);
   });
 });
+
+describe('Audit Review, Final and Reports', () => {
+  const open = outsideFrozen(readFileSync('css/audit.css', 'utf8'));
+  it('stacks a table row into labelled lines on a phone', () => {
+    const phone = open.match(/@media \(max-width: 520px\) \{[\s\S]*?\.aud \.aud-stack[\s\S]*?\n\}/)?.[0] ?? '';
+    expect(phone).toMatch(/\.aud \.aud-stack td::before \{[^}]*content:\s*attr\(data-label\)/);
+  });
+});

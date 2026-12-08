@@ -195,6 +195,25 @@ describe('Final Snapshot screen: after the final', () => {
     expect(t).toContain('Alpha one');
     expect(t).toContain('first count');
   });
+  it('writes the net as a ledger total and the lines with brackets and separators on screen', async () => {
+    await final.mount(root(), owner);
+    expect(root().querySelector('.aud-total').textContent).toContain('(₨ 567)');
+    expect(root().textContent).not.toMatch(/-Rs|\bRS\b/);
+    expect(root().querySelector('.aud-table.aud-stack')).not.toBeNull();
+    expect(root().querySelector('.aud-stack td[data-label="Value"]').textContent).toBe('(₨ 402)');
+  });
+  it('keeps the printed page exactly as it was: -Rs, no ledger total, no stacked table', async () => {
+    window.print = vi.fn();
+    api.finalLinesAll.mockResolvedValue(lines());
+    await final.mount(root(), owner);
+    click('[data-act="print"]');
+    await until(() => window.print.mock.calls.length === 1);
+    const paper = document.getElementById('aud-print-root');
+    expect(paper.textContent).toContain('-Rs 567');
+    expect(paper.querySelector('.aud-total')).toBeNull();
+    expect(paper.querySelector('.aud-stack, [data-label]')).toBeNull();
+    window.dispatchEvent(new Event('afterprint'));
+  });
   it('shows no way to change anything', async () => {
     await final.mount(root(), owner);
     expect(root().querySelector('[data-act="finalize"]')).toBeNull();
@@ -274,6 +293,14 @@ describe('Reports screen', () => {
     expect(t).toContain('Count One');
     expect(t).toContain('Final snapshot created');
     expect(api.reportEngagement).toHaveBeenCalledWith('e1');
+  });
+  it('writes the round net in brackets on screen and stacks the table on a phone', async () => {
+    api.reportEngagement.mockResolvedValue(rep());
+    api.auditTrail.mockResolvedValue(trail());
+    await reports.mount(root(), owner);
+    expect(root().textContent).toContain('(₨ 567)');
+    expect(root().textContent).not.toMatch(/-Rs|\bRS\b/);
+    expect(root().querySelector('.aud-table.aud-stack td[data-label="Net"]')).not.toBeNull();
   });
   it('does not ask for the trail without report or review', async () => {
     api.reportEngagement.mockResolvedValue(rep());

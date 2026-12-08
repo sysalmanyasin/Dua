@@ -3,7 +3,8 @@
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
-import { parseQty, rupees, toPaisa } from '../domain/count.js';
+import { parseQty } from '../domain/count.js';
+import { auditMoney, auditMoneyClass, diffQty } from '../domain/figures.js';
 import { friendlyError } from '../domain/errors.js';
 import { getView, newKey, setView } from '../domain/nav.js';
 import { roundLabel } from './engagement.js';
@@ -16,7 +17,7 @@ const ASG = { assigned: 'Not started', counting: 'Counting', submitted: 'Submitt
 const PAGE = 50;
 const q = (n) => String(Number(n));
 const when = (iso) => (iso ? new Date(iso).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' }) : '');
-const money = (v) => rupees(toPaisa(v));
+const money = auditMoney;
 
 // The review page serves three ways: the whole page (no `screen`, as before), the Compile & Review screen, or the Corrections screen.
 const PARTS = {
@@ -230,10 +231,11 @@ export async function mount(el, { ctx, screen = null } = {}) {
     if (!c) return '';
     return html`<section class="card aud-card" aria-label="Result">
       <h2>Result · revision ${c.revision}</h2>
-      <p>
-        <strong>${c.variance_count}</strong> of ${c.item_count} items differ · net <strong>${money(c.variance_value)}</strong>
-        <span class="muted small"> · compiled ${when(c.compiled_at)}</span>
+      <p class="aud-total ${auditMoneyClass(c.variance_value)}">
+        <span class="aud-total-label">${c.variance_count} of ${c.item_count} items differ · net</span>
+        ${money(c.variance_value)}
       </p>
+      <p class="muted small">Compiled ${when(c.compiled_at)}</p>
       ${c.with_missing ? html`<p class="note" role="status">Incomplete: ${c.missing_assignment_ids.length} ${c.missing_assignment_ids.length === 1 ? 'person had' : 'people had'} not submitted.</p>` : ''}
       ${
         c.auditor_notes.length
@@ -308,7 +310,7 @@ export async function mount(el, { ctx, screen = null } = {}) {
             <span class="small"
               >System ${q(r.system_qty)} · counted ${q(r.counted_qty)} ·
               <strong class="${Number(r.variance) === 0 ? 'aud-diff-ok' : 'aud-diff-bad'}"
-                >${Number(r.variance) > 0 ? '+' : ''}${q(r.variance)} (${money(r.variance_value)})</strong
+                >${diffQty(r.variance)} ${money(r.variance_value)}</strong
               ></span
             >
             <span class="muted small"
@@ -404,7 +406,7 @@ export async function mount(el, { ctx, screen = null } = {}) {
               >System ${q(c.system_qty)} → proposed count <strong>${q(c.counted_qty)}</strong> by ${c.proposed_by} · ${c.reason}</span
             ><br />
             ${c.status === 'proposed' ? html`${liveLine(c.code, c.system_qty)}<br />` : ''}
-            <span class="aud-badge aud-badge-${c.status === 'approved' ? 'compiled' : c.status === 'rejected' ? 'draft' : 'counting'}"
+            <span class="aud-badge aud-badge-${c.status === 'approved' ? 'compiled' : c.status === 'rejected' ? 'rejected' : 'counting'}"
               >${c.status === 'proposed' ? 'Waiting' : c.status === 'approved' ? 'Approved' : 'Rejected'}</span
             >
             ${c.status === 'approved' ? html`<span class="muted small"> applies at the next compile${c.decided_by ? ` · by ${c.decided_by}` : ''}</span>` : ''}
