@@ -128,7 +128,7 @@ describe('follow-up round: last round and "Matched"', () => {
       row('i2', 'Acme', 'Bravo', { prev_counted: 10, prev_variance: 0 }),
     ]);
     await mount(root(), { ctx: {} });
-    expect(root().querySelector('[data-prev="i1"]').textContent).toBe('Last round: counted 6 · difference -4');
+    expect(root().querySelector('[data-prev="i1"]').textContent).toBe('Last round: counted 6 · difference (4)');
     expect(root().querySelector('[data-prev="i2"]').textContent).toBe('Last round: counted 10 · difference 0');
     const btn = root().querySelector('button[data-same="i1"]');
     expect(btn.textContent.replace(/\s+/g, ' ').trim()).toBe('Matched: same as last (6)');

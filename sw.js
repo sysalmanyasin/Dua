@@ -71,6 +71,7 @@ const PRECACHE = [
   "js/modules/audit/domain/errors.js",
   "js/modules/audit/domain/expiry.js",
   "js/modules/audit/domain/export.js",
+  "js/modules/audit/domain/figures.js",
   "js/modules/audit/domain/finalChecks.js",
   "js/modules/audit/domain/history.js",
   "js/modules/audit/domain/nav.js",

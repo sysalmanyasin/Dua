@@ -111,3 +111,11 @@ describe('Audit set-up pages', () => {
     expect(open).not.toMatch(/border-radius:\s*999px/);
   });
 });
+
+describe('Audit counting screen', () => {
+  const open = outsideFrozen(readFileSync('css/audit.css', 'utf8'));
+  it('keeps a value such as (₨ 1,237.50) on one line and lets its column grow for a huge one', () => {
+    expect(open).toMatch(/\.aud \.aud-diff-rs \{[^}]*white-space:\s*nowrap/);
+    expect(open).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) 2\.4rem 4\.9rem minmax\(4\.6rem, max-content\)/);
+  });
+});

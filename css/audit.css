@@ -474,7 +474,7 @@
 .aud .aud-cols,
 .aud .aud-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 2.4rem 4.9rem 4.6rem;
+  grid-template-columns: minmax(0, 1fr) 2.4rem 4.9rem minmax(4.6rem, max-content);
   gap: 0.4rem;
   align-items: start;
 }
@@ -543,10 +543,11 @@
   color: var(--text-muted);
 }
 .aud .aud-diff-rs {
+  font-family: var(--font);
   font-size: var(--fs-0);
   font-weight: 500;
+  white-space: nowrap;
   color: var(--text-muted);
-  overflow-wrap: anywhere;
 }
 .aud .aud-diff-hint {
   font-family: var(--font);

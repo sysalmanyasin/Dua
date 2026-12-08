@@ -15,13 +15,13 @@ import {
   impactPaisa,
   nextOpenAssignment,
   parseQty,
-  rupees,
   soleOpenAssignment,
   summarize,
   varianceView,
 } from '../domain/count.js';
 import { friendlyError } from '../domain/errors.js';
 import { getView, newKey, setView } from '../domain/nav.js';
+import { auditMoney, auditMoneyClass, diffQty } from '../domain/figures.js';
 import { flushOutbox, latestByItem, makeEvent, timing } from '../domain/outbox.js';
 import { openCalculator } from './calculator.js';
 import { errorCard, loadingCard, toast } from './parts.js';
@@ -226,11 +226,11 @@ async function mountCounting(el, assignmentId, ctx) {
     window.removeEventListener('online', onOnline);
   };
   const companies = [...new Set(s.items.map((i) => i.company))].sort();
-  const signedRs = (delta, value) => `${delta > 0 ? '+' : '-'}${rupees(Math.abs(value))}`;
+  const signedRs = (delta, value) => (delta > 0 ? `+${auditMoney(Math.abs(value) / 100)}` : auditMoney(-Math.abs(value) / 100));
   const diffHtml = (it) => {
     const v = varianceView(it, s.entries[it.round_item_id]);
     const cls = v.delta === 0 ? 'aud-diff-ok' : v.delta > 0 ? 'aud-diff-over' : 'aud-diff-bad';
-    return html`<span class="aud-diff-qty ${cls}${v.hint ? ' aud-dim' : ''}">${v.delta > 0 ? '+' : ''}${q(v.delta)}</span
+    return html`<span class="aud-diff-qty ${cls}${v.hint ? ' aud-dim' : ''}">${diffQty(v.delta)}</span
       >${v.delta !== 0 ? html`<span class="aud-diff-rs">${signedRs(v.delta, v.value)}</span>` : ''}${v.hint ? html`<span class="aud-diff-hint">${v.hint}</span>` : ''}`;
   };
 
@@ -241,9 +241,9 @@ async function mountCounting(el, assignmentId, ctx) {
     const id = it.round_item_id;
     const e = s.entries[id];
     const prev = it.prev_counted !== null && it.prev_counted !== undefined;
-    const meta = `${it.code ? it.code : 'No SKU'} · Rs ${q(Number(it.retail_price))}${companies.length > 1 && !s.group ? ` · ${it.company}` : ''}`;
+    const meta = `${it.code ? it.code : 'No SKU'} · ${auditMoney(Number(it.retail_price))}${companies.length > 1 && !s.group ? ` · ${it.company}` : ''}`;
     const pv = Number(it.prev_variance ?? 0);
-    const prevText = `Last round: counted ${q(it.prev_counted)} · difference ${pv > 0 ? '+' : ''}${q(pv)}`;
+    const prevText = `Last round: counted ${q(it.prev_counted)} · difference ${diffQty(pv)}`;
     const prevCls = pv === 0 ? 'aud-diff-ok' : pv > 0 ? 'aud-diff-over' : 'aud-diff-bad';
     return html`<div class="aud-row ${s.pinned === id ? 'aud-row-scanned' : ''}" data-item="${id}">
       <div class="aud-grid">
@@ -312,14 +312,17 @@ async function mountCounting(el, assignmentId, ctx) {
   };
   const impactText = (all) => {
     const v = impactPaisa(all, s.entries);
-    return v === 0 ? 'Rs 0' : `${v < 0 ? '-' : '+'}${rupees(Math.abs(v))}`;
+    return v === 0 ? auditMoney(0) : v < 0 ? auditMoney(v / 100) : `+${auditMoney(v / 100)}`;
   };
+  // a company total is only coloured once something in it has been counted; before that it is an assumption, not a finding
+  const anyCounted = (all) => all.some((i) => !varianceView(i, s.entries[i.round_item_id]).hint);
   const refreshImpacts = () => {
     for (const node of el.querySelectorAll('[data-impact]')) {
       const all = s.items.filter((i) => i.company === node.dataset.impact);
       const v = impactPaisa(all, s.entries);
       node.textContent = impactText(all);
-      node.className = `aud-group-impact${v < 0 ? ' aud-diff-bad' : v > 0 ? ' aud-diff-over' : ''}`;
+      const counted = anyCounted(all);
+      node.className = `aud-group-impact${counted && v < 0 ? ' aud-diff-bad' : counted && v > 0 ? ' aud-diff-over' : ''}`;
     }
   };
 
@@ -357,9 +360,9 @@ async function mountCounting(el, assignmentId, ctx) {
     if (!box) return;
     render(
       box,
-      html`<p>
-          <strong>${t.counted} of ${t.total}</strong> counted · ${t.left} to count · ${t.different} different · net
-          <strong>${rupees(t.value)}</strong>
+      html`<p class="aud-total ${auditMoneyClass(t.value / 100)}">
+          <span class="aud-total-label">${t.counted} of ${t.total} counted · ${t.left} to count · ${t.different} different · net</span>
+          ${auditMoney(t.value / 100)}
         </p>
         <p class="small ${s.waiting ? 'aud-diff-bad' : 'muted'}" role="status">
           ${s.waiting ? `${s.waiting} ${s.waiting === 1 ? 'count' : 'counts'} waiting to send.` : 'Everything is sent.'}
@@ -414,8 +417,7 @@ async function mountCounting(el, assignmentId, ctx) {
                 ${
                   s.result
                     ? html`<p>
-                        ${s.result.item_count} items · ${s.result.variance_count} different ·
-                        ${rupees(Math.round(Number(s.result.variance_value) * 100))}
+                        ${s.result.item_count} items · ${s.result.variance_count} different · ${auditMoney(Number(s.result.variance_value))}
                       </p>`
                     : html`<p class="muted">Your count is saved.</p>`
                 }
