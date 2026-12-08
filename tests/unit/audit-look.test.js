@@ -84,3 +84,17 @@ describe('Audit shell and shared parts', () => {
     }
   });
 });
+
+describe('Audit Overview and Tools', () => {
+  const open = outsideFrozen(readFileSync('css/audit.css', 'utf8'));
+  it('makes only the count in progress a teal row', () => {
+    expect(open).toMatch(/\.aud \.aud-action\[data-live\] \{[^}]*background:\s*var\(--primary\)/);
+    expect(open).not.toMatch(/\.aud-action-(individual|count|expiry)/);
+  });
+  it('leaves the colour of buttons inside section heads to the button', () => {
+    expect(open).not.toMatch(/\.aud-section-head\s*>\s*a\s*\{[^}]*color/);
+  });
+  it('does not stack a line break under a pending item title', () => {
+    expect(open).toMatch(/\.aud \.aud-pending li br \{[^}]*display:\s*none/);
+  });
+});

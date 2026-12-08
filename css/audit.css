@@ -25,6 +25,9 @@
   flex-direction: column;
   min-width: 0;
 }
+.aud .aud-pending li br {
+  display: none;
+}
 .aud .aud-link {
   display: flex;
   flex-direction: column;
