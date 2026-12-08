@@ -226,7 +226,6 @@ export async function mount(el, { ctx, screen = 'rounds' } = {}) {
       html`<div class="aud">
         ${crumbs([{ label: 'Individual audits', href: '#/audit/individuals' }, { label: overview ? 'Monthly overview' : 'Rounds & progress' }])}
         ${hero({
-          label: 'Audit',
           title: overview ? 'Monthly overview' : 'Rounds & progress',
           sub: overview ? 'Who took part this month and what is still outstanding.' : 'Each person’s rounds, and how they are going.',
         })}

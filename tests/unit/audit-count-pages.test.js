@@ -116,19 +116,43 @@ describe('counting screen', () => {
     await mountCount(root(), { ctx: { permissions: ['audit.count'] } });
     expect(root().textContent).toContain('Alpha one');
     expect(root().querySelector('[data-item="i1"] .aud-sys').textContent).toBe('10');
-    expect(root().textContent).toContain('A1 · Rs 100.5');
+    expect(root().textContent).toContain('A1 · ₨ 100.50');
     expect(root().textContent).toContain('0 of 3 counted');
     // uncounted items read as zero in stock: the full shortage shows, marked as assumed, and the company total starts there
-    expect(root().querySelector('[data-diff="i1"]').textContent).toBe('-10-Rs 1,005assumed');
-    expect(root().querySelector('[data-impact="Acme"]').textContent).toBe('-Rs 1,105');
-    expect(root().querySelector('[data-impact="Beta"]').textContent).toBe('-Rs 440');
+    expect(root().querySelector('[data-diff="i1"]').textContent).toBe('(10)(₨ 1,005)assumed');
+    expect(root().querySelector('[data-impact="Acme"]').textContent).toBe('(₨ 1,105)');
+    expect(root().querySelector('[data-impact="Beta"]').textContent).toBe('(₨ 440)');
+  });
+
+  it('does not colour a shortfall red until something is counted (a muted, assumed figure stays muted)', async () => {
+    await mountCount(root(), { ctx: { permissions: ['audit.count'] } });
+    expect(root().querySelector('[data-diff="i1"] .aud-diff-qty').classList.contains('aud-dim')).toBe(true);
+    expect(root().querySelector('[data-impact="Acme"]').classList.contains('aud-diff-bad')).toBe(false);
+    type('i1', '7');
+    expect(root().querySelector('[data-diff="i1"] .aud-diff-qty').classList.contains('aud-dim')).toBe(false);
+    expect(root().querySelector('[data-diff="i1"] .aud-diff-qty').classList.contains('aud-diff-bad')).toBe(true);
+    expect(root().querySelector('[data-impact="Acme"]').classList.contains('aud-diff-bad')).toBe(true);
+  });
+
+  it('writes the running net as a ledger total with the loss in brackets', async () => {
+    await mountCount(root(), { ctx: {} });
+    type('i1', '7');
+    const total = root().querySelector('#aud-summary .aud-total');
+    expect(total.textContent).toContain('(₨ 301.50)');
+    expect(total.classList.contains('neg')).toBe(true);
+  });
+
+  it('writes a nine-digit count with thousands separators', async () => {
+    await mountCount(root(), { ctx: {} });
+    type('i1', '123456789');
+    expect(root().querySelector('[data-diff="i1"] .aud-diff-qty').textContent).toBe('+123,456,779');
   });
 
   it('shows the difference and its value at once, and sends the count in the background', async () => {
     await mountCount(root(), { ctx: {} });
     type('i1', '7');
-    expect(root().querySelector('[data-diff="i1"]').textContent).toBe('-3-Rs 301.50');
-    expect(root().querySelector('[data-impact="Acme"]').textContent).toBe('-Rs 401.50'); // i1 counted, i2 still assumed
+    expect(root().querySelector('[data-diff="i1"]').textContent).toBe('(3)(₨ 301.50)');
+    expect(root().querySelector('[data-impact="Acme"]').textContent).toBe('(₨ 401.50)'); // i1 counted, i2 still assumed
     expect(root().textContent).toContain('1 of 3 counted');
     expect(await store.count('asg1')).toBe(1); // saved on the device before anything is sent
     await until(() => api.countBatch.mock.calls.length === 1);
@@ -315,7 +339,7 @@ describe('the calculator on the counting screen', () => {
     expect(sheet()).not.toBeNull(); // a side panel: it stays open for the next item, with a fresh sum
     expect(sheet().querySelector('[data-main]').textContent).toBe('0');
     expect(root().querySelector('input[data-qty="i1"]').value).toBe('64');
-    expect(root().querySelector('[data-diff="i1"]').textContent).toBe('+54+Rs 5,427'); // 54 over, at Rs 100.5
+    expect(root().querySelector('[data-diff="i1"]').textContent).toBe('+54+₨ 5,427'); // 54 over, at ₨ 100.50
     expect(await store.count('asg1')).toBe(1); // kept on the device first, like any count
     await until(() => api.countBatch.mock.calls.length === 1);
     expect(api.countBatch.mock.calls[0][1][0]).toMatchObject({ item: 'i1', qty: 64, auto: false });
@@ -428,7 +452,7 @@ describe('follow-up round items', () => {
     list[1] = { ...list[1], is_new: true };
     api.myItems.mockResolvedValue(list);
     await mountCount(root(), { ctx: {} });
-    expect(root().querySelector('[data-prev="i1"]').textContent).toBe('Last round: counted 7 · difference -3');
+    expect(root().querySelector('[data-prev="i1"]').textContent).toBe('Last round: counted 7 · difference (3)');
     expect(root().textContent).toContain('New product since the last round');
     expect(root().querySelector('button[data-same="i2"]')).toBeNull(); // nothing to repeat for a new product
     click('button[data-same="i1"]');

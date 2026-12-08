@@ -193,7 +193,7 @@ export async function mount(el, { ctx } = {}) {
     render(
       el,
       html`<div class="aud">
-        ${hero({ label: 'Audit', title: 'Reports', sub: 'Rounds, results, people and the audit trail', actions: html`<a class="btn btn-ghost btn-sm" href="#/audit">Back</a>` })}
+        ${hero({ title: 'Reports', sub: 'Rounds, results, people and the audit trail', actions: html`<a class="btn btn-ghost btn-sm" href="#/audit">Back</a>` })}
         ${s.error ? html`<p class="note note-error" role="alert">${s.error}</p>` : ''} ${picker()} ${report()}
       </div>`,
     );

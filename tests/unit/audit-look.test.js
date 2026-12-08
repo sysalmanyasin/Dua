@@ -1,11 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // Audit paper (the print root and every print rule) is frozen: it is what people print from Review, Final and Reports.
 // tests/fixtures/audit-paper-blocks.css is a copy of those parts of css/audit.css taken before the redesign.
 // Everything else in css/audit.css uses the shared tokens only. ALLOWED lists files not converted yet; the last Audit task empties it.
 const FILES = ['css/audit.css'];
-const ALLOWED = ['css/audit.css'];
+const ALLOWED = [];
 
 function balanced(css, from) {
   let depth = 0;
@@ -56,4 +56,66 @@ describe('Audit CSS uses tokens only', () => {
     run(`${file} has no gradients`, () => expect(css).not.toMatch(/linear-gradient|radial-gradient/));
     run(`${file} has no colour literals`, () => expect(css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) ?? []).toEqual([]));
   }
+});
+
+describe('Audit shell and shared parts', () => {
+  const full = readFileSync('css/audit.css', 'utf8');
+  const open = outsideFrozen(full);
+  it('has no module accent colour left', () => expect(full).not.toMatch(/--aud-/));
+  it('keeps the ledger total ruled with a hairline above and a double rule below', () => {
+    const body = open.match(/\.aud \.aud-total \{([^}]*)\}/)?.[1] ?? '';
+    expect(body).toMatch(/border-top:\s*1px solid var\(--control-border\)/);
+    expect(body).toMatch(/border-bottom:\s*4px double var\(--control-border\)/);
+  });
+  it('defines each tab-frame and status selector once', () => {
+    for (const sel of [".aud .aud-wtab[aria-current='page']", ".aud .aud-screen[aria-current='page']"]) {
+      expect(open.split(sel + ' {').length - 1).toBe(1);
+    }
+  });
+  it('pins the step bar under the page tabs', () => {
+    expect(open).toMatch(/\.aud-stepbar \{[^}]*top:\s*var\(--stick-top, 0px\)/);
+  });
+  it('mutes a figure nobody has counted yet instead of colouring it', () => {
+    expect(open).toMatch(/\.aud \.aud-dim\.aud-diff-bad[^{]*\{[^}]*color:\s*var\(--text-muted\)/);
+  });
+  it('no Audit page passes a label to the page header', () => {
+    for (const f of readdirSync('js/modules/audit/ui')) {
+      if (f.endsWith('.js')) expect(readFileSync(`js/modules/audit/ui/${f}`, 'utf8'), f).not.toMatch(/hero\(\{[^}]*label:/s);
+    }
+  });
+});
+
+describe('Audit Overview and Tools', () => {
+  const open = outsideFrozen(readFileSync('css/audit.css', 'utf8'));
+  it('makes only the count in progress a teal row', () => {
+    expect(open).toMatch(/\.aud \.aud-action\[data-live\] \{[^}]*background:\s*var\(--primary\)/);
+    expect(open).not.toMatch(/\.aud-action-(individual|count|expiry)/);
+  });
+  it('leaves the colour of buttons inside section heads to the button', () => {
+    expect(open).not.toMatch(/\.aud-section-head\s*>\s*a\s*\{[^}]*color/);
+  });
+  it('does not stack a line break under a pending item title', () => {
+    expect(open).toMatch(/\.aud \.aud-pending li br \{[^}]*display:\s*none/);
+  });
+});
+
+describe('Audit set-up pages', () => {
+  const open = outsideFrozen(readFileSync('css/audit.css', 'utf8'));
+  it('keeps a row status word and its button on one line, right-aligned', () => {
+    expect(open).toMatch(/\.aud \.aud-list li > \.aud-actions \{[^}]*flex-wrap:\s*nowrap/);
+  });
+  it('writes engagement and round status as a state-coloured word, not a pill', () => {
+    for (const f of ['engagements.js', 'engagement.js']) {
+      expect(readFileSync(`js/modules/audit/ui/${f}`, 'utf8'), f).toMatch(/class="aud-badge aud-badge-\$\{/);
+    }
+    expect(open).not.toMatch(/border-radius:\s*999px/);
+  });
+});
+
+describe('Audit counting screen', () => {
+  const open = outsideFrozen(readFileSync('css/audit.css', 'utf8'));
+  it('keeps a value such as (₨ 1,237.50) on one line and lets its column grow for a huge one', () => {
+    expect(open).toMatch(/\.aud \.aud-diff-rs \{[^}]*white-space:\s*nowrap/);
+    expect(open).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) 2\.4rem 4\.9rem minmax\(4\.6rem, max-content\)/);
+  });
 });

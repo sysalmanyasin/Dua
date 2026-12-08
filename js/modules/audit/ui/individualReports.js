@@ -102,7 +102,7 @@ export async function mount(el) {
       el,
       html`<div class="aud">
         ${crumbs([{ label: 'Individual audits', href: '#/audit/individuals' }, { label: 'Reports' }])}
-        ${hero({ label: 'Audit', title: 'Individual audit reports', sub: 'Each round, each person, and the whole month, round by round.' })}
+        ${hero({ title: 'Individual audit reports', sub: 'Each round, each person, and the whole month, round by round.' })}
         <section class="card aud-card" aria-label="Month">
           <label
             ><span>Month</span>

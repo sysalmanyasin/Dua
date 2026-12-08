@@ -25,7 +25,6 @@ export async function mount(el) {
       el,
       html`<div class="aud">
         ${hero({
-          label: 'Audit',
           title: 'Team access',
           sub: 'Only you are the Main Auditor. Give trusted people a set of audit permissions, or switch single ones.',
         })}

@@ -83,7 +83,6 @@ export async function mount(el, { ctx } = {}) {
       html`<div class="aud">
         ${crumbs([{ label: 'Audits', href: '#/audit/engagements' }, { label: 'This audit', href: '#/audit/engagement' }, { label: roundLabel(round) }])}
         ${hero({
-          label: 'Audit',
           title: roundLabel(round),
           sub: `${STATE[round.state] ?? round.state} · ${round.items} items · by ${round.unit}`,
         })}
