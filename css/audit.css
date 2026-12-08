@@ -207,6 +207,7 @@
   text-align: right;
   white-space: nowrap;
 }
+/* paper:begin Audit print root: what a person prints from Review, Final and Reports */
 #aud-print-root {
   display: none;
 }
@@ -247,6 +248,7 @@
     break-inside: avoid;
   }
 }
+/* paper:end */
 
 /* Expiry tracking */
 .aud .aud-tabs {
