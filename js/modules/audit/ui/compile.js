@@ -645,7 +645,6 @@ export async function mount(el, { ctx, screen = null } = {}) {
               ],
         )}
         ${hero({
-          label: 'Audit',
           title: `${roundLabel(round)} · ${individual ? 'review & corrections' : screen === 'corrections' ? 'corrections' : 'review'}`,
           sub: `${STATE[round.state] ?? round.state} · ${round.items} items`,
           actions: html`${

@@ -77,7 +77,7 @@ async function mountList(el, ctx, auto = true) {
   render(
     el,
     html`<div class="aud">
-      ${hero({ label: 'Audit', title: 'Counting', sub: 'The items given to you to count.' })}
+      ${hero({ title: 'Counting', sub: 'The items given to you to count.' })}
       ${offline ? html`<p class="note" role="status">No connection. Showing the last list saved on this device.</p>` : ''}
       <section class="card aud-card" aria-label="Your assignments">
         <h2>Your assignments</h2>
@@ -395,7 +395,6 @@ async function mountCounting(el, assignmentId, ctx) {
       el,
       html`<div class="aud">
         ${hero({
-          label: 'Audit',
           title: label(s.a),
           sub: `${s.items.length} items${s.a.template_name ? ` · ${s.a.template_name}` : ''} · Round ${ROUND[s.a.round_state] ?? s.a.round_state}`,
           actions: html`<button type="button" class="btn btn-ghost btn-sm" data-act="back">All assignments</button>`,

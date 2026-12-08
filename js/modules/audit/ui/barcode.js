@@ -266,7 +266,7 @@ export async function mount(el, { ctx } = {}) {
     render(
       el,
       html`<div class="aud">
-        ${hero({ label: 'Audit', title: 'Barcodes', sub: 'Find, register and verify product barcodes.' })}
+        ${hero({ title: 'Barcodes', sub: 'Find, register and verify product barcodes.' })}
         <div id="bc-top"></div>
         <div class="aud-tabs" role="tablist" aria-label="Barcode sections">
           ${tabs.map(

@@ -238,7 +238,6 @@ export async function mount(el, { ctx } = {}) {
       el,
       html`<div class="aud">
         ${hero({
-          label: 'Audit',
           title: 'Expiry tracking',
           sub: 'Near-expiry stock, shared by everyone',
           actions: owner ? html`<a class="btn btn-ghost btn-sm" href="#/audit/expiry/racks">Racks</a>` : '',

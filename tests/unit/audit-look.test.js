@@ -1,11 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // Audit paper (the print root and every print rule) is frozen: it is what people print from Review, Final and Reports.
 // tests/fixtures/audit-paper-blocks.css is a copy of those parts of css/audit.css taken before the redesign.
 // Everything else in css/audit.css uses the shared tokens only. ALLOWED lists files not converted yet; the last Audit task empties it.
 const FILES = ['css/audit.css'];
-const ALLOWED = ['css/audit.css'];
+const ALLOWED = [];
 
 function balanced(css, from) {
   let depth = 0;
@@ -56,4 +56,31 @@ describe('Audit CSS uses tokens only', () => {
     run(`${file} has no gradients`, () => expect(css).not.toMatch(/linear-gradient|radial-gradient/));
     run(`${file} has no colour literals`, () => expect(css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) ?? []).toEqual([]));
   }
+});
+
+describe('Audit shell and shared parts', () => {
+  const full = readFileSync('css/audit.css', 'utf8');
+  const open = outsideFrozen(full);
+  it('has no module accent colour left', () => expect(full).not.toMatch(/--aud-/));
+  it('keeps the ledger total ruled with a hairline above and a double rule below', () => {
+    const body = open.match(/\.aud \.aud-total \{([^}]*)\}/)?.[1] ?? '';
+    expect(body).toMatch(/border-top:\s*1px solid var\(--control-border\)/);
+    expect(body).toMatch(/border-bottom:\s*4px double var\(--control-border\)/);
+  });
+  it('defines each tab-frame and status selector once', () => {
+    for (const sel of [".aud .aud-wtab[aria-current='page']", ".aud .aud-screen[aria-current='page']"]) {
+      expect(open.split(sel + ' {').length - 1).toBe(1);
+    }
+  });
+  it('pins the step bar under the page tabs', () => {
+    expect(open).toMatch(/\.aud-stepbar \{[^}]*top:\s*var\(--stick-top, 0px\)/);
+  });
+  it('mutes a figure nobody has counted yet instead of colouring it', () => {
+    expect(open).toMatch(/\.aud \.aud-dim\.aud-diff-bad[^{]*\{[^}]*color:\s*var\(--text-muted\)/);
+  });
+  it('no Audit page passes a label to the page header', () => {
+    for (const f of readdirSync('js/modules/audit/ui')) {
+      if (f.endsWith('.js')) expect(readFileSync(`js/modules/audit/ui/${f}`, 'utf8'), f).not.toMatch(/hero\(\{[^}]*label:/s);
+    }
+  });
 });
