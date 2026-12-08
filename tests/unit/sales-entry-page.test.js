@@ -66,6 +66,35 @@ describe('Add Entry page', () => {
     expect(el.querySelector('#pv-diff').textContent).toBe('+14,803');
   });
 
+  it('writes a loss in brackets and never with a minus sign, and keeps labels in sentence case', async () => {
+    await open();
+    type(el.querySelector('[data-code="cash_sale"]'), '100000');
+    type(el.querySelector('[data-hdr="comp_sale"]'), '101287');
+    expect(el.querySelector('#pv-diff').textContent).toBe('(1,287)');
+    expect(el.querySelector('#pv-diff').classList.contains('neg')).toBe(true);
+    expect(el.querySelector('.total-card').textContent).not.toContain('−');
+    expect([...el.querySelectorAll('.total-card .label')].map((l) => l.textContent.trim())).toEqual(['Total sale', 'Diff']);
+  });
+
+  it('keeps an untouched diff as a dash', async () => {
+    await open();
+    expect(el.querySelector('#pv-diff').textContent).toBe('–');
+  });
+
+  it('lays every amount field out in the two-column money grid', async () => {
+    await open();
+    const fields = [...el.querySelectorAll('[data-code], [data-hdr="comp_sale"]')];
+    expect(fields.length).toBeGreaterThan(3);
+    expect(fields.every((f) => f.closest('.fields.sl-fields'))).toBe(true);
+  });
+
+  it('puts the short Low sale reason on its own full-width line', async () => {
+    await open();
+    const reason = el.querySelector('[data-hdr="low_sale_reason"]').closest('.field');
+    expect(reason.classList.contains('span-all')).toBe(true);
+    expect(reason.textContent).toContain('Low sale reason');
+  });
+
   it('hides rarely-used fields until asked', async () => {
     await open();
     expect(el.querySelector('[data-code="pso_returns"]')).toBeNull();

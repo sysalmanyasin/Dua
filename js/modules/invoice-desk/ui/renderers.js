@@ -156,7 +156,7 @@ export function renderBsMart(invoice) {
           <td colspan="4" class="s12 wrap">for any kind of complaint please contact</td>
         </tr>
         <tr class="h39">
-          <td colspan="4" class="ctr s11 urdu wrap">کسی بھی شکایات کے لیے اس نمبر پے رابطہ کرے</td>
+          <td colspan="4" class="ctr s11 urdu wrap" lang="ur" dir="rtl">کسی بھی شکایات کے لیے اس نمبر پے رابطہ کرے</td>
         </tr>
         <tr class="h15">
           <td colspan="4" class="ctr s11 ul">0320-0450158</td>

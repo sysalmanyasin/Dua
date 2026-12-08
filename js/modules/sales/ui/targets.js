@@ -30,23 +30,23 @@ export async function mount(el) {
       el,
       html` ${hero({ label: 'Settings', title: 'Sales Targets', sub: 'Enter a target for each month. The Sale Report card, Index and Dashboard use these.' })}
         <section class="card">
-          <table class="table">
-            <thead>
-              <tr>
+          <table class="table sl-targets" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
                 <th>Month</th>
                 <th class="num">Sold</th>
                 <th>Target (₨)</th>
                 <th class="num">Reached</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               ${keys.map((k) => {
                 const sold = months.get(k) ?? 0;
                 const p = targetProgress(targets.get(k), sold);
-                return html`<tr>
-                  <td>${monthLabel(`${k}-01`)}</td>
-                  <td class="num">${sold ? money(sold) : '–'}</td>
-                  <td>
+                return html`<tr role="row">
+                  <td role="cell" data-label="Month">${monthLabel(`${k}-01`)}</td>
+                  <td role="cell" class="num" data-label="Sold">${sold ? money(sold) : '–'}</td>
+                  <td role="cell" data-label="Target (₨)">
                     <input
                       class="tg-in"
                       inputmode="numeric"
@@ -56,7 +56,9 @@ export async function mount(el) {
                       aria-label="Target for ${monthLabel(`${k}-01`)}"
                     />
                   </td>
-                  <td class="num ${p ? `tg-${p.tone}` : ''}">${p ? `${p.pct}%` : '–'}</td>
+                  <td role="cell" class="num ${p ? `tg-${p.tone}` : ''}" data-label="Reached">
+                    ${p ? (p.pct >= 100 ? 'Met' : `${p.pct}%`) : '–'}
+                  </td>
                 </tr>`;
               })}
             </tbody>
@@ -73,6 +75,7 @@ export async function mount(el) {
     const v = parseAmount(i.value);
     if (Number.isNaN(v) || (v !== null && v <= 0)) {
       i.value = targets.get(key) ?? '';
+      i.setAttribute('aria-invalid', 'true');
       return toast('Enter a number above zero, or leave it empty.', 'error');
     }
     const { error } = await api.setTarget(`${key}-01`, v);

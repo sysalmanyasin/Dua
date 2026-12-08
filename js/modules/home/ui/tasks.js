@@ -12,9 +12,10 @@ import {
   normaliseSnapshot,
   normaliseTasks,
   normaliseTeam,
-  rateText,
   STATUS,
 } from '../../tasks/domain/tasks.js';
+
+import { rateParts } from '../domain/staff.js';
 
 const REFRESH_MS = 60_000;
 const SHOWN = 5;
@@ -32,6 +33,10 @@ const statusLine = (state) => {
       Refresh
     </button>
   </div>`;
+};
+const rateCell = (row) => {
+  const r = rateParts(row);
+  return html`<span class="home-rate-pct">${r.pct}</span><span class="home-rate-detail">${r.detail}</span>`;
 };
 const stat = (label, n, tone = '') =>
   html`<div class="tk-count ${n && tone ? `tk-${tone}` : ''}"><strong>${n}</strong><span>${label}</span></div>`;
@@ -84,7 +89,6 @@ export function startTaskSections({ workHost, teamHost, perms }) {
       html`<section class="home-section ops-section" aria-label="My work">
         <div class="home-section-head">
           <div>
-            <span class="home-kicker">YOUR WORK</span>
             <h2>My work snapshot</h2>
           </div>
           <a class="home-text-link" href="#/tasks">All my tasks</a>
@@ -136,8 +140,7 @@ export function startTaskSections({ workHost, teamHost, perms }) {
       html`<section class="home-section ops-section" aria-label="Staff and team">
         <div class="home-section-head">
           <div>
-            <span class="home-kicker">TEAM</span>
-            <h2>Staff &amp; team</h2>
+            <h2>Staff and team</h2>
           </div>
           <a class="home-text-link" href="#/tasks/team">Open Team</a>
         </div>
@@ -168,7 +171,7 @@ export function startTaskSections({ workHost, teamHost, perms }) {
                             <td>${s.open}</td>
                             <td class="${s.overdue ? 'tk-bad' : ''}">${s.overdue}</td>
                             <td>${s.verification}</td>
-                            <td>${rateText(s)}</td>
+                            <td>${rateCell(s)}</td>
                           </tr>`,
                       )}
                     </tbody>

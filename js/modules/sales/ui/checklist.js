@@ -1,5 +1,6 @@
 // Daily Check List: the branch inspection report. Autosaves to the database as you type, keeps a local copy
 // while offline, and can be copied, printed or e-mailed in the original layout.
+import { scrollBehavior } from '../../../shared/a11y.js';
 import { html, render } from '../../../shared/html.js';
 import { money, todayPkt } from '../../../shared/format.js';
 import { hero } from '../../../shared/ui.js';
@@ -227,25 +228,32 @@ export async function mount(el, { ctx }) {
       if (p >= 1) done++;
       el.querySelector(`#cl-sec-${sec.id}`)?.classList.toggle('done', p >= 1);
       const link = el.querySelector(`[data-jump="${sec.id}"]`);
-      if (link) link.dataset.p = p >= 1 ? 'done' : p > 0 ? 'part' : 'none';
+      if (link) {
+        link.dataset.p = p >= 1 ? 'done' : p > 0 ? 'part' : 'none';
+        const st = link.querySelector('[data-pstate]');
+        if (st) st.textContent = p >= 1 ? ', complete' : p > 0 ? ', in progress' : ', not started';
+      }
     }
     el.querySelector('#cl-fill').style.width = `${Math.round((done / sections.length) * 100)}%`;
     el.querySelector('#cl-plabel').textContent = `${done} of ${sections.length} sections complete`;
+    el.querySelector('.cl-track')?.setAttribute('aria-valuenow', String(done));
   }
 
   // ── markup ──
   const dis = canFill ? '' : 'disabled';
   const numInput = (key, label, extra = '') =>
     html`<div class="cl-stat ${extra}">
-      <label>${label}</label
-      ><input type="number" step="any" inputmode="decimal" data-f="${key}" value="${state.fields[key] ?? ''}" ${dis} />
+      <label for="cl-f-${key}">${label}</label
+      ><input id="cl-f-${key}" type="number" step="any" inputmode="decimal" data-f="${key}" value="${state.fields[key] ?? ''}" ${dis} />
     </div>`;
   const roInput = (id, label, extra = '') =>
-    html`<div class="cl-stat ro ${extra}"><label>${label}</label><input readonly data-ro="${id}" /></div>`;
+    html`<div class="cl-stat ro ${extra}">
+      <label for="cl-ro-${id}">${label}</label><input id="cl-ro-${id}" readonly aria-readonly="true" tabindex="-1" data-ro="${id}" />
+    </div>`;
   const textItem = (label, key, type = 'text', extra = '') =>
     html`<div class="cl-item">
-      <div class="cl-label">${label}</div>
-      <input type="${type}" data-f="${key}" value="${state.fields[key] ?? ''}" ${extra} ${dis} />
+      <label class="cl-label" for="cl-f-${key}">${label}</label>
+      <input id="cl-f-${key}" type="${type}" data-f="${key}" value="${state.fields[key] ?? ''}" ${extra} ${dis} />
     </div>`;
 
   function optionsFor(item, current) {
@@ -260,7 +268,7 @@ export async function mount(el, { ctx }) {
       return html`<div class="cl-item" data-key="${it.key}">
         ${label}
         <div class="cl-ddwrap">
-          <select data-a="${it.key}" aria-label="${it.label}" ${dis}>
+          <select data-a="${it.key}" aria-label="${it.no ? `${it.no} ` : ''}${it.label}" ${dis}>
             ${optionsFor(it, cur)}
           </select>
           ${canManage ? html`<button type="button" class="cl-ddedit" data-act="ddedit" data-dd="${it.dropdown_key}" title="Edit this list" aria-label="Edit list for ${it.label}">✎</button>` : ''}
@@ -268,11 +276,12 @@ export async function mount(el, { ctx }) {
       </div>`;
     }
     return html`<div class="cl-item" data-key="${it.key}">
-      ${label}<input type="text" data-a="${it.key}" value="${cur}" aria-label="${it.label}" ${dis} />
+      ${label}<input type="text" data-a="${it.key}" value="${cur}" aria-label="${it.no ? `${it.no} ` : ''}${it.label}" ${dis} />
     </div>`;
   }
   const itemsOf = (sec) => template.items.filter((i) => i.section_id === sec.id && i.active).sort((a, b) => a.sort - b.sort);
 
+  const COMP_HEADS = ['Pharmacy or medical store', 'Stock value', 'Average per day', 'Total monthly sales'];
   function compTable() {
     return html`<div class="cl-tscroll">
         <table class="cl-table">
@@ -288,7 +297,7 @@ export async function mount(el, { ctx }) {
             ${state.comp.map(
               (r, i) =>
                 html`<tr>
-                  ${r.map((c, j) => html`<td><input data-c="${i},${j}" value="${c}" aria-label="Row ${i + 1} column ${j + 1}" ${dis} /></td>`)}
+                  ${r.map((c, j) => html`<td><input data-c="${i},${j}" value="${c}" aria-label="${COMP_HEADS[j]}, competitor ${i + 1}" ${dis} /></td>`)}
                 </tr>`,
             )}
           </tbody>
@@ -355,11 +364,11 @@ ${state.fields.notes ?? ''}</textarea>`;
         <div class="cl-toolbar">
           <span class="cl-save" id="cl-save" data-state="saved"><i></i><span>Saved</span></span>
           <div class="cl-tr">
-            <button class="btn" data-act="next">↓ Next incomplete</button>
-            ${canFill ? html`<button class="btn" data-act="reset">↺ Reset day</button>` : ''}
-            <button class="btn" data-act="preview">👁 Preview</button><button class="btn" data-act="copy">⧉ Copy</button>
-            <button class="btn" data-act="print">🖶 Print</button><button class="btn" data-act="email">✉ Email</button>
-            ${gmailAvailable() ? html`<button class="btn btn-primary" data-act="gmail">✉ Send via Gmail</button>` : ''}
+            <button class="btn" data-act="next">Next incomplete</button>
+            ${canFill ? html`<button class="btn" data-act="reset">Reset day</button>` : ''}
+            <button class="btn" data-act="preview">Preview</button><button class="btn" data-act="copy">Copy</button>
+            <button class="btn" data-act="print">Print</button><button class="btn" data-act="email">Email</button>
+            ${gmailAvailable() ? html`<button class="btn btn-primary" data-act="gmail">Send via Gmail</button>` : ''}
           </div>
         </div>
         <p class="note note-error" id="cl-conflict" role="alert" hidden>
@@ -367,8 +376,17 @@ ${state.fields.notes ?? ''}</textarea>`;
           this device will be dropped).
         </p>
         <div class="cl-progress">
-          <div class="cl-track"><div class="cl-fill" id="cl-fill"></div></div>
-          <div class="cl-plabel" id="cl-plabel"></div>
+          <div
+            class="cl-track"
+            role="progressbar"
+            aria-label="Sections complete"
+            aria-valuemin="0"
+            aria-valuemax="${sections.length}"
+            aria-valuenow="0"
+          >
+            <div class="cl-fill" id="cl-fill"></div>
+          </div>
+          <div class="cl-plabel" id="cl-plabel" role="status"></div>
         </div>
         <div class="cl-meta">
           ${[
@@ -377,27 +395,36 @@ ${state.fields.notes ?? ''}</textarea>`;
             ['designation', 'Designation', 'text'],
           ].map(
             ([k, l, t]) =>
-              html`<div class="cl-mf"><label>${l}</label><input type="${t}" data-f="${k}" value="${state.fields[k] ?? ''}" ${dis} /></div>`,
+              html`<div class="cl-mf">
+                <label for="cl-m-${k}">${l}</label
+                ><input id="cl-m-${k}" type="${t}" data-f="${k}" value="${state.fields[k] ?? ''}" ${dis} />
+              </div>`,
           )}
-          <div class="cl-mf"><label>Date</label><input type="date" id="cl-date" value="${state.date}" max="${todayPkt()}" /></div>
           <div class="cl-mf">
-            <label>Time</label><input type="time" data-f="report_time" value="${state.fields.report_time ?? ''}" ${dis} />
+            <label for="cl-date">Date</label><input type="date" id="cl-date" value="${state.date}" max="${todayPkt()}" />
           </div>
-          <div class="cl-mf"><label>Contact</label><input type="text" data-f="contact" value="${state.fields.contact ?? ''}" ${dis} /></div>
+          <div class="cl-mf">
+            <label for="cl-m-report_time">Time</label
+            ><input id="cl-m-report_time" type="time" data-f="report_time" value="${state.fields.report_time ?? ''}" ${dis} />
+          </div>
+          <div class="cl-mf">
+            <label for="cl-m-contact">Contact</label
+            ><input id="cl-m-contact" type="text" data-f="contact" value="${state.fields.contact ?? ''}" ${dis} />
+          </div>
         </div>
         <div class="cl-wrap">
           <nav class="cl-rail" aria-label="Checklist sections">
             <div class="cl-rail-title">Jump to</div>
-            ${sections.map((s) => html`<button type="button" class="cl-rail-link" data-jump="${s.id}" data-p="none"><i></i><span class="rn">${s.number_label}</span><span>${s.title}</span></button>`)}
+            ${sections.map((s) => html`<button type="button" class="cl-rail-link" data-jump="${s.id}" data-p="none"><i></i><span class="rn">${s.number_label}</span><span>${s.title}</span><span class="sr-only" data-pstate></span></button>`)}
           </nav>
           <div class="cl-main">
             ${sections.map(
               (s) =>
-                html`<section class="cl-sec" id="cl-sec-${s.id}">
+                html`<section class="cl-sec" id="cl-sec-${s.id}" aria-labelledby="cl-sec-h-${s.id}">
                   <div class="cl-sec-head">
                     <span class="cl-num">${s.number_label}</span>
-                    <h2>${s.title}</h2>
-                    <span class="cl-tick">✓</span>
+                    <h2 id="cl-sec-h-${s.id}" tabindex="-1">${s.title}</h2>
+                    <span class="cl-tick" aria-hidden="true">✓</span>
                   </div>
                   <div class="cl-body">${bodyOf(s)}</div>
                 </section>`,
@@ -478,6 +505,7 @@ ${state.fields.notes ?? ''}</textarea>`;
     const dlg = openDialog(
       html`<h2>Edit list</h2>
         <p class="muted small">One option per line, at least 3. Shared by everyone who uses the check list.</p>
+        <label class="sr-only" for="dd-text">Options, one per line</label>
         <textarea id="dd-text" rows="8" class="cl-dd-text">${(template.dropdowns[key] ?? []).join('\n')}</textarea>
         <div class="actions-bar">
           <button class="btn btn-primary" data-dd-save>Save list</button><button class="btn" data-close>Cancel</button>
@@ -500,15 +528,23 @@ ${state.fields.notes ?? ''}</textarea>`;
     });
   }
 
+  // Scrolls to a section and puts focus on its heading, so the next Tab continues inside that section.
+  function goTo(id) {
+    const sec = el.querySelector(`#cl-sec-${id}`);
+    if (!sec) return;
+    sec.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    sec.querySelector('h2')?.focus({ preventScroll: true });
+  }
+
   el.addEventListener('click', async (e) => {
     const j = e.target.closest('[data-jump]');
-    if (j) return el.querySelector(`#cl-sec-${j.dataset.jump}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (j) return goTo(j.dataset.jump);
     const b = e.target.closest('[data-act]');
     if (!b) return;
     switch (b.dataset.act) {
       case 'next': {
         const s = sections.find((x) => sectionProgress(x, state, template) < 1);
-        if (s) el.querySelector(`#cl-sec-${s.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (s) goTo(s.id);
         else toast('Every section is complete.');
         break;
       }

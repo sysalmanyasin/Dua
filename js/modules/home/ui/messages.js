@@ -29,7 +29,6 @@ export function startMessages({ host, perms }) {
       html`<section class="home-section ops-section" aria-label="Messages">
         <div class="home-section-head">
           <div>
-            <span class="home-kicker">INBOX</span>
             <h2>Messages</h2>
           </div>
           <a class="home-text-link" href="#/inbox">Open inbox</a>
@@ -56,9 +55,9 @@ export function startMessages({ host, perms }) {
                             (m) =>
                               html`<li class="tk-card ib-unread">
                                 <div class="tk-main">
-                                  <strong class="tk-title">${m.title}</strong
-                                  >${m.body ? html`<span class="ib-body">${m.body}</span>` : ''}<span class="tk-sub">${ago(m.at)}</span>
+                                  <strong class="tk-title">${m.title}</strong>${m.body ? html`<span class="ib-body">${m.body}</span>` : ''}
                                 </div>
+                                <span class="tk-sub ib-when">${ago(m.at)}</span>
                               </li>`,
                           )}
                         </ul>

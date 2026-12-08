@@ -75,7 +75,7 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
     return html`<div class="mg-entry ${struck ? 'mg-struck' : ''} ${on ? 'mg-ticked' : ''}">
       <div class="mg-entry-top">
         <span class="mg-entry-lead">
-          ${canTick ? html`<button type="button" class="mg-tick" data-act="tick" data-id="${e.entry_id}" aria-pressed="${on}" aria-label="Verified">✓</button>` : ''}
+          ${canTick ? html`<button type="button" class="mg-tick" data-act="tick" data-id="${e.entry_id}" aria-pressed="${on}" aria-label="Verified: ${shortDate(e.entry_date)}, ${m(e.effect * e.amount)}">✓</button>` : ''}
           <span>${shortDate(e.entry_date)}${e.shift ? ` · ${e.shift}` : ''}</span>
         </span>
         <strong class="mg-amount ${mc(e.effect * e.amount)}">${m(e.effect * e.amount)} <small>${directionWord(e.effect)}</small></strong>
@@ -86,10 +86,10 @@ export async function mountLedgerPanel(host, { code = null, id = null, onLoaded 
       </div>
       ${e.reason ? html`<div class="small muted mg-reason">${e.reason}</div>` : ''}
       <div class="mg-entry-bottom">
-        <span class="small muted">Balance <b class="mg-bal ${mc(e.balance_after)}">${m(e.balance_after)}</b></span>
+        <span class="small muted mg-bal-line">Balance <b class="mg-bal ${mc(e.balance_after)}">${m(e.balance_after)}</b></span>
         ${
           !isRev && !e.reversed_by
-            ? html`<span
+            ? html`<span class="mg-actions"
                 >${canEdit ? html`<button type="button" class="btn btn-ghost btn-sm" data-act="edit" data-id="${e.entry_id}">Edit</button>` : ''}
                 <button type="button" class="btn btn-ghost btn-sm" data-act="reverse" data-id="${e.entry_id}">Reverse</button></span
               >`

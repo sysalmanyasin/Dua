@@ -13,6 +13,9 @@ import { signOutHidden } from './native.js';
 import { DEFAULT_LAYOUT, barSlots, groupNav, groupTabs } from '../shared/navLayout.js';
 import { LAYOUT_EVENT, cachedLayout } from '../shared/navLayoutStore.js';
 import { THEMES, THEME_LABEL, readTheme, setTheme } from '../shared/theme.js';
+import { watchStickTop } from './stickTop.js';
+import { focusPageHeading, statusRegion } from '../shared/a11y.js';
+import { initToasts } from '../shared/toast.js';
 const ROLE_LABEL = { admin: 'Owner / Manager', senior: 'Senior staff', junior: 'Junior staff' };
 const titled = (m) => m.routes.filter((r) => r.title);
 const moduleIcon = (m) =>
@@ -87,9 +90,17 @@ export function startShell(root, ctx, manifests, options = {}) {
   render(
     root,
     html`<div class="app app-shell">
+      <button class="skip-link" type="button" data-action="skip">Skip to main content</button>
       <div class="status-bar" id="status-bar"></div>
       <header class="hdr app-header">
-        <button class="mobile-menu-btn" type="button" data-action="menu" aria-label="Open navigation" aria-expanded="false">
+        <button
+          class="mobile-menu-btn"
+          type="button"
+          data-action="menu"
+          aria-label="Open navigation"
+          aria-expanded="false"
+          aria-controls="app-sidebar"
+        >
           ${icon('menu')}
         </button>
         <a class="brand-lockup" href="#/home" aria-label="Dua home"
@@ -126,15 +137,38 @@ export function startShell(root, ctx, manifests, options = {}) {
   const content = root.querySelector('#content'),
     subtabs = root.querySelector('#subtabs'),
     menuButton = root.querySelector('[data-action="menu"]');
+  const sidebar = root.querySelector('#app-sidebar');
+  const narrow = typeof matchMedia === 'function' ? matchMedia('(max-width: 850px)') : null;
+  let opener = null; // the button that opened the menu, so focus can go back to it
+  // A menu that slides off screen (the phone layout, or Emergency Billing) must not stay in the tab order or be read out while closed.
+  const syncSidebar = () => {
+    const open = root.querySelector('.app-shell').classList.contains('nav-open');
+    const offScreen = (narrow?.matches ?? false) || root.querySelector('.app-shell').classList.contains('ebill-mode');
+    sidebar.inert = offScreen && !open;
+  };
   const setMenu = (open) => {
-    root.querySelector('.app-shell').classList.toggle('nav-open', open);
+    const shell = root.querySelector('.app-shell');
+    if (shell.classList.contains('nav-open') === open) return syncSidebar();
+    shell.classList.toggle('nav-open', open);
     menuButton?.setAttribute('aria-expanded', String(open));
     menuButton?.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    syncSidebar();
+    if (open) sidebar.querySelector('.side-link.is-active, .side-link')?.focus({ preventScroll: true });
+    else if (sidebar.contains(document.activeElement) || document.activeElement === document.body) {
+      (opener ?? menuButton)?.focus({ preventScroll: true });
+      opener = null;
+    }
   };
+  narrow?.addEventListener?.('change', syncSidebar);
+  syncSidebar();
   root.onclick = (e) => {
     const action = e.target.closest('[data-action]')?.dataset.action;
     if (action === 'signout') signOut();
-    if (action === 'menu') setMenu(true);
+    if (action === 'skip') focusPageHeading(content);
+    if (action === 'menu') {
+      opener = e.target.closest('[data-action]');
+      setMenu(true);
+    }
     if (action === 'close-menu') setMenu(false);
     const pick = e.target.closest('[data-theme-set]');
     if (pick) {
@@ -155,7 +189,7 @@ export function startShell(root, ctx, manifests, options = {}) {
   const stopTracking = startTrackingBanner(root.querySelector('#tracking-banner'), ctx);
   // Draws the parts of the frame that depend on where the person is and on the menu layout: the side menu, the phone's bottom bar and
   // the page tabs (in labelled groups). It runs on every page change, and again when the shared layout arrives.
-  const drawChrome = (mod, route) => {
+  const paintChrome = (mod, route) => {
     render(root.querySelector('#global-nav'), navigation(modules, mod?.id ?? '', route?.path ?? '', layout));
     render(root.querySelector('#nl-bar'), bottomBar(modules, mod?.id ?? '', layout));
     if (!mod) return;
@@ -173,6 +207,12 @@ export function startShell(root, ctx, manifests, options = {}) {
     render(subtabs, html`${homeLink}${mod.hub ? hubBack : runs}`);
     subtabs.hidden = !(homeLink || hubBack || (!mod.hub && pages.length > 1));
     subtabs.querySelectorAll('.nav-sub[data-path]').forEach((l) => l.setAttribute('aria-current', String(l.dataset.path === route.path)));
+  };
+  // Pinned bars on a page (a running total) sit under the page tabs: the real offset is published as --stick-top, kept current as the tabs wrap.
+  const stick = watchStickTop(document, root.querySelector('.app-header'), subtabs);
+  const drawChrome = (mod, route) => {
+    paintChrome(mod, route);
+    stick.refresh();
   };
   if (options.loadLayout) {
     Promise.resolve()
@@ -192,6 +232,9 @@ export function startShell(root, ctx, manifests, options = {}) {
   };
   window.addEventListener(LAYOUT_EVENT, onLayout);
   let token = 0;
+  let firstPage = true; // the first page on screen is not a navigation, so it does not take focus
+  initToasts();
+  statusRegion();
   // Page cleanup contract: a page's mount() may return a function. The shell calls it exactly once, when the person leaves the page
   // (another route, not-found, or the shell stopping), so a page can switch off its timers and window listeners there. A page that
   // returns nothing is unaffected. Only a returned FUNCTION counts; anything else is ignored.
@@ -221,6 +264,7 @@ export function startShell(root, ctx, manifests, options = {}) {
       const appShell = root.querySelector('.app-shell');
       appShell.classList.toggle('ebill-mode', mod.id === 'ebill');
       setMenu(false);
+      syncSidebar();
       root.querySelector('#hdr-sub').textContent = mod.title;
       render(
         root.querySelector('#workspace-crumb'),
@@ -232,6 +276,7 @@ export function startShell(root, ctx, manifests, options = {}) {
       document.title = `${route.title ?? mod.title} · Dua`;
       bell.retitle();
       bell.refresh();
+      content.setAttribute('aria-busy', 'true');
       render(content, html`<p class="muted">Loading…</p>`);
       try {
         const page = await route.load();
@@ -240,12 +285,19 @@ export function startShell(root, ctx, manifests, options = {}) {
         host.className = 'page';
         content.replaceChildren(host);
         const cleanup = await page.mount(host, { ctx, route, modules });
+        if (mine === token) {
+          content.removeAttribute('aria-busy');
+          // After a navigation, a screen reader starts at the top of the new page (its heading).
+          if (!firstPage) focusPageHeading(host);
+          firstPage = false;
+        }
         if (typeof cleanup === 'function') {
           if (mine === token) keepCleanup(cleanup, mod.id);
           else runCleanup(cleanup, mod.id); // the person moved on while this page was still starting: it is already off screen
         }
       } catch (err) {
         log.error('module failed', { module: mod.id, message: String(err?.message ?? err) });
+        if (mine === token) content.removeAttribute('aria-busy');
         if (mine === token)
           render(
             content,
@@ -259,6 +311,8 @@ export function startShell(root, ctx, manifests, options = {}) {
     (path) => {
       endPage();
       token++; // a page still loading must not replace this message
+      content.removeAttribute('aria-busy');
+      firstPage = false;
       render(
         content,
         html`<div class="card">
@@ -278,5 +332,6 @@ export function startShell(root, ctx, manifests, options = {}) {
     stopStatus();
     stopTracking();
     bell.stop();
+    stick.stop();
   };
 }

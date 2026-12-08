@@ -34,13 +34,10 @@ describe('application-wide teal theme', () => {
     expect(paths.indexOf('css/responsive-fixes.css')).toBeGreaterThan(paths.indexOf('css/home.css'));
   });
 
-  it('uses teal Home hero and KPI accents', () => {
-    expect(home).toContain('--h-sales: var(--teal-600)');
-    expect(home).toContain('--h-cust: var(--teal-800)');
-    expect(home).toContain('--h-hero-a: var(--teal-950)');
-    expect(home).not.toContain('--h-sales: #2563eb');
-    expect(home).not.toContain('--h-cust: #7c3aed');
-    expect(home).not.toContain('--h-hero-a: #0b2f4f');
+  it('colours Home from the shared tokens only: no per-area variables, no hex, no hero gradient card', () => {
+    expect(home).not.toMatch(/--h-[a-z]+/);
+    expect(home).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(home).not.toMatch(/gradient/);
   });
 
   it('uses global tokens for shared surfaces and status bar', () => {

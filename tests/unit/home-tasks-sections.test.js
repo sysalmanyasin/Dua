@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Home: Task Master sections. Staff see My Work Snapshot and My Tasks; the Owner sees Staff & Team; nobody is asked for what they cannot hold.
+// Home: Task Master sections. Staff see My Work Snapshot and My Tasks; the Owner sees Staff and team; nobody is asked for what they cannot hold.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { card, flush, T } from './tasks-fixtures.js';
 
@@ -91,12 +91,15 @@ describe('staff sections', () => {
 });
 
 describe('Owner section', () => {
-  it('shows Staff & Team with each person and the period, and no attendance figures', async () => {
+  it('shows Staff and team with each person and the period, and no attendance figures', async () => {
     await start(['tasks.manage']);
     const t = team.textContent.replace(/\s+/g, ' ');
-    expect(t).toContain('Staff & team');
+    expect(team.querySelector('h2').textContent).toBe('Staff and team');
+    expect(team.querySelector('.tk-table-wrap .tk-table')).not.toBeNull();
     expect(t).toContain('Ayesha Khan');
-    expect(t).toContain('75% (3 of 4 on time)');
+    const cell = team.querySelector('tbody tr td:last-child');
+    expect(cell.querySelector('.home-rate-pct').textContent).toBe('75%');
+    expect(cell.querySelector('.home-rate-detail').textContent).toBe('3 of 4 on time');
     expect(t).toContain('last 30 days');
     expect(t).toContain('Attendance is not shown yet');
     expect(api.myTaskSnapshot).not.toHaveBeenCalled();

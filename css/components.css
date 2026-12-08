@@ -216,7 +216,8 @@ textarea:disabled {
   font: inherit;
   cursor: pointer;
 }
-.tab[aria-selected='true'] {
+.tab[aria-selected='true'],
+.tab[aria-pressed='true'] {
   background: var(--surface);
   color: var(--text);
   font-weight: 600;

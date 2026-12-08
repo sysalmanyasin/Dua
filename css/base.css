@@ -52,3 +52,46 @@ code {
   padding: var(--space-5);
   color: var(--text-muted);
 }
+/* Text for assistive technology only, and the link that jumps past the menus to the page. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: fixed;
+  z-index: 200;
+  top: env(safe-area-inset-top, 0);
+  left: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--focus);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+/* Focus moved to a heading or the page after a navigation is for screen readers; it needs no ring. */
+#content:focus,
+.page:focus,
+h1[tabindex='-1']:focus {
+  outline: none;
+}

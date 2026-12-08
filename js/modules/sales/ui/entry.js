@@ -1,11 +1,12 @@
 // Add Entry: enter or correct one day of sales. The preview uses the same rule as the database.
+import { announce } from '../../../shared/a11y.js';
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { addDays, longDate, money, signed, todayPkt } from '../../../shared/format.js';
+import { addDays, longDate, money, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { applyAutofill, buildAutofill, isNotAllowed } from '../domain/autofill.js';
 import { HEADER_FIELDS, emptyForm, formFromDay, friendlyError, parseForm, preview } from '../domain/entry.js';
-import { diffClass, errorCard, loadingCard, toast } from './parts.js';
+import { diffClass, diffText, errorCard, loadingCard, toast } from './parts.js';
 
 const SECTIONS = ['Cash', 'Banks', 'Credit Clients'];
 
@@ -100,6 +101,7 @@ export async function mount(el, { ctx }) {
     if (filled) state.key = crypto.randomUUID(); // changed data is a new save, not a retry
     state.pull = { status: 'done', result, hidden: false, filled };
     draw();
+    if (auto && filled) announce(`Filled ${filled} field${filled > 1 ? 's' : ''} from the closing and Candela. Check them, then save.`);
     if (!auto)
       toast(
         filled ? `Filled ${filled} field${filled > 1 ? 's' : ''}. Check them, then save.` : 'Nothing to fill for this day.',
@@ -136,8 +138,15 @@ export async function mount(el, { ctx }) {
     const bad = state.errors[m.code];
     return html`<label class="field amount ${bad ? 'bad' : ''}"
       ><span>${m.label}${m.sign === 'sub' ? html` <em>(deducts)</em>` : ''}</span>
-      <input inputmode="decimal" autocomplete="off" data-code="${m.code}" value="${state.form.values[m.code] ?? ''}" placeholder="0" />
-      ${bad ? html`<small class="err">${bad}</small>` : ''}</label
+      <input
+        inputmode="decimal"
+        autocomplete="off"
+        data-code="${m.code}"
+        value="${state.form.values[m.code] ?? ''}"
+        placeholder="0"
+        ${bad ? html`aria-invalid="true" aria-describedby="err-${m.code}"` : ''}
+      />
+      ${bad ? html`<small class="err" id="err-${m.code}">${bad}</small>` : ''}</label
     >`;
   }
 
@@ -160,26 +169,27 @@ export async function mount(el, { ctx }) {
           ${ex && !perms.has('sales.edit') ? html`<p class="note note-error">This day is already saved. You do not have permission to correct it.</p>` : ''}
         </section>
         ${pullCard()}
-        <section class="card total-card" aria-live="polite">
-          <div><span class="label">TOTAL SALE</span><strong id="pv-total">${money(p.total)}</strong></div>
+        <section class="card total-card">
+          <div><span class="label">Total sale</span><strong id="pv-total">${money(p.total)}</strong></div>
           <div>
-            <span class="label">DIFF</span
-            ><strong id="pv-diff" class="${diffClass(p.diff)}">${p.hasData || state.form.header.comp_sale ? signed(p.diff) : '–'}</strong>
+            <span class="label">Diff</span
+            ><strong id="pv-diff" class="${diffClass(p.diff)}">${p.hasData || state.form.header.comp_sale ? diffText(p.diff) : '–'}</strong>
           </div>
         </section>
+        <p class="sr-only" id="pv-status" role="status"></p>
         ${SECTIONS.map((sec) => {
           const list = methods.filter((m) => m.section === sec && visible(m));
           return list.length
             ? html`<section class="card">
                 <h2>${sec}</h2>
-                <div class="fields">${list.map(field)}</div>
+                <div class="fields sl-fields">${list.map(field)}</div>
               </section>`
             : '';
         })}
         ${hiddenCount() > 0 && !state.showAll ? html`<button class="btn btn-ghost" data-act="showall">Show ${hiddenCount()} more fields</button>` : ''}
         <section class="card">
           <h2>Summary</h2>
-          <div class="fields">
+          <div class="fields sl-fields">
             ${HEADER_FIELDS.map(
               (f) =>
                 html`<label class="field amount ${state.errors[f.key] ? 'bad' : ''}"
@@ -190,12 +200,13 @@ export async function mount(el, { ctx }) {
                     data-hdr="${f.key}"
                     value="${state.form.header[f.key] ?? ''}"
                     placeholder="0"
+                    ${state.errors[f.key] ? html`aria-invalid="true" aria-describedby="err-${f.key}"` : ''}
                   />
-                  ${state.errors[f.key] ? html`<small class="err">${state.errors[f.key]}</small>` : ''}</label
+                  ${state.errors[f.key] ? html`<small class="err" id="err-${f.key}">${state.errors[f.key]}</small>` : ''}</label
                 >`,
             )}
             <label class="field span-all"
-              ><span>Low Sale Reason</span
+              ><span>Low sale reason</span
               ><input data-hdr="low_sale_reason" maxlength="200" value="${state.form.header.low_sale_reason ?? ''}"
             /></label>
           </div>
@@ -205,7 +216,12 @@ export async function mount(el, { ctx }) {
             ? html`<section class="card">
                 <label class="field"
                   ><span>Reason for this correction (required)</span>
-                  <input id="reason" maxlength="200" value="${state.form.reason}" placeholder="e.g. typed the wrong cash amount"
+                  <input
+                    id="reason"
+                    maxlength="200"
+                    aria-required="true"
+                    value="${state.form.reason}"
+                    placeholder="e.g. typed the wrong cash amount"
                 /></label>
               </section>`
             : ''
@@ -236,12 +252,19 @@ export async function mount(el, { ctx }) {
     );
   }
 
+  let speakTimer = null;
   function refreshPreview() {
     const p = preview(state.form, methods);
     el.querySelector('#pv-total').textContent = money(p.total);
     const d = el.querySelector('#pv-diff');
-    d.textContent = p.hasData || state.form.header.comp_sale ? signed(p.diff) : '–';
+    d.textContent = p.hasData || state.form.header.comp_sale ? diffText(p.diff) : '–';
     d.className = diffClass(p.diff);
+    // Spoken once typing pauses, not on every keystroke.
+    clearTimeout(speakTimer);
+    speakTimer = setTimeout(() => {
+      const st = el.querySelector('#pv-status');
+      if (st) st.textContent = `Total sale ${money(p.total)}. Diff ${d.textContent}.`;
+    }, 900);
   }
 
   el.oninput = (e) => {
@@ -285,7 +308,8 @@ export async function mount(el, { ctx }) {
     state.errors = parsed.errors;
     if (!parsed.ok) {
       draw();
-      return toast('Please fix the highlighted numbers.', 'error');
+      el.querySelector('[aria-invalid="true"]')?.focus();
+      return toast('Please fix the numbers marked as wrong.', 'error');
     }
     if (state.existing && state.form.reason.trim().length < 3) {
       toast('Please write the reason for this correction.', 'error');

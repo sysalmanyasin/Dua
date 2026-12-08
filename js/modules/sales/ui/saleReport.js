@@ -65,7 +65,7 @@ export async function mount(el, { ctx }) {
 
   function targetCard() {
     const p = targetProgress(state.target, state.collected);
-    return html`<section class="card">
+    return html`<section class="card sl-target">
       <h2>Monthly target</h2>
       <p class="small muted">${monthLabel(`${state.date.slice(0, 7)}-01`)}</p>
       ${
@@ -73,7 +73,7 @@ export async function mount(el, { ctx }) {
           ? html`<p>Target: <strong>₨${money(state.target)}</strong></p>
               <p>Collected: <strong>₨${money(state.collected)}</strong></p>
               <p class="tg tg-${p.tone}">${p.pct}% achieved</p>
-              <div class="kpbar"><div class="kpfill ${p.tone}" data-w="${p.pct}"></div></div>
+              <div class="kpbar" aria-hidden="true"><div class="kpfill ${p.tone}" data-w="${p.pct}"></div></div>
               <p class="small muted">Remaining: ₨${money(p.remaining)}</p>`
           : html`<p class="muted">No target set for this month.</p>`
       }
@@ -101,10 +101,10 @@ export async function mount(el, { ctx }) {
                 ><span>Patty cash (manual entry)</span><input id="sr-patty" inputmode="decimal" placeholder="0" value="${state.patty}"
               /></label>
               <div class="sr-buttons">
-                <button class="btn btn-primary" data-act="print" ${have ? '' : 'disabled'}>🖶 Print Report</button>
-                <button class="btn" data-act="copy" ${have ? '' : 'disabled'}>⧉ Copy</button>
-                ${gmailAvailable() ? html`<button class="btn" data-act="gmail" ${have ? '' : 'disabled'}>✉ Send via Gmail</button>` : ''}
-                <button class="btn" data-act="rows">⚙ Customize Rows</button>
+                <button class="btn btn-primary" data-act="print" ${have ? '' : 'disabled'}>Print report</button>
+                <button class="btn" data-act="copy" ${have ? '' : 'disabled'}>Copy</button>
+                ${gmailAvailable() ? html`<button class="btn" data-act="gmail" ${have ? '' : 'disabled'}>Send via Gmail</button>` : ''}
+                <button class="btn btn-ghost" data-act="rows">Customize rows</button>
               </div>
             </section>
             ${targetCard()}

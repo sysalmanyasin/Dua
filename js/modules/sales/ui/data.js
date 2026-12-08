@@ -1,10 +1,11 @@
 // Daily Data: every day, grouped by month. Tap a day for its payment lines and correction history.
+import { scrollBehavior } from '../../../shared/a11y.js';
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { longDate, money, monthLabel, shortDate, signed, weekday } from '../../../shared/format.js';
+import { longDate, money, monthLabel, shortDate, weekday } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { groupDaysByMonth } from '../domain/months.js';
-import { diffClass, errorCard, loadingCard, openDialog, toast } from './parts.js';
+import { diffClass, diffText, errorCard, loadingCard, openDialog, toast } from './parts.js';
 
 const SECTION_ORDER = ['Cash', 'Banks', 'Credit Clients'];
 
@@ -37,14 +38,15 @@ export async function mount(el, { ctx }) {
       <tbody>
         ${g.days.map(
           (d) =>
-            html`<tr data-day="${d.business_date}" tabindex="0" role="button" aria-label="Open ${longDate(d.business_date)}">
+            html`<tr data-day="${d.business_date}">
               <td>
-                ${weekday(d.business_date)}
-                ${shortDate(d.business_date).slice(0, 6)}${d.low_sale_reason ? html` <span class="chip chip-warn" title="${d.low_sale_reason}">low</span>` : ''}
+                <button type="button" class="link day-open" data-day="${d.business_date}">
+                  <span class="sr-only">Open </span>${weekday(d.business_date)} ${shortDate(d.business_date).slice(0, 6)}</button
+                >${d.low_sale_reason ? html` <span class="chip chip-warn">low<span class="sr-only">: ${d.low_sale_reason}</span></span>` : ''}
               </td>
               <td class="num">${money(d.total)}</td>
               <td class="num">${money(d.comp_sale)}</td>
-              <td class="num ${diffClass(d.diff)}">${d.comp_sale === null ? '–' : signed(d.diff)}</td>
+              <td class="num ${diffClass(d.diff)}">${d.comp_sale === null ? '–' : diffText(d.diff)}</td>
               <td class="num">${money(d.customers)}</td>
             </tr>`,
         )}
@@ -58,8 +60,9 @@ export async function mount(el, { ctx }) {
       (g, i) =>
         html`<details class="month" data-month="${g.month}" ${g.month === focus || (!focus && i === 0) ? 'open' : ''}>
           <summary>
-            <span class="m-name">${monthLabel(`${g.month}-01`)}</span><span class="m-total">${money(g.total)}</span>
-            <span class="m-sub ${diffClass(g.diff)}">${g.comp_sale ? signed(g.diff) : ''}</span><span class="m-days">${g.count} days</span>
+            <span class="m-name">${monthLabel(`${g.month}-01`)}<span class="m-days">${g.count} days</span></span
+            ><span class="m-total">${money(g.total)}</span>
+            <span class="m-sub ${diffClass(g.diff)}">${g.comp_sale ? diffText(g.diff) : ''}</span>
           </summary>
           <div class="month-body" data-filled="0"></div>
         </details>`,
@@ -74,7 +77,7 @@ export async function mount(el, { ctx }) {
   }
   el.querySelectorAll('details.month[open]').forEach(fill);
   el.addEventListener('toggle', (e) => e.target.matches('details.month') && fill(e.target), true);
-  if (focus) el.querySelector(`details[data-month="${focus}"]`)?.scrollIntoView({ block: 'start' });
+  if (focus) el.querySelector(`details[data-month="${focus}"]`)?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
 
   async function openDay(date) {
     let detail;
@@ -94,10 +97,10 @@ export async function mount(el, { ctx }) {
     openDialog(
       html` <h2>${longDate(date)}</h2>
         <div class="total-card">
-          <div><span class="label">TOTAL SALE</span><strong>${money(day.total)}</strong></div>
+          <div><span class="label">Total sale</span><strong>${money(day.total)}</strong></div>
           <div>
-            <span class="label">DIFF</span
-            ><strong class="${diffClass(day.diff)}">${day.comp_sale === null ? '–' : signed(day.diff)}</strong>
+            <span class="label">Diff</span
+            ><strong class="${diffClass(day.diff)}">${day.comp_sale === null ? '–' : diffText(day.diff)}</strong>
           </div>
         </div>
         ${sections.map(
@@ -174,13 +177,7 @@ export async function mount(el, { ctx }) {
   }
 
   el.addEventListener('click', (e) => {
-    const r = e.target.closest('tr[data-day]');
-    if (r) openDay(r.dataset.day);
-  });
-  el.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-day]')) {
-      e.preventDefault();
-      openDay(e.target.dataset.day);
-    }
+    const r = e.target.closest('[data-day]');
+    if (r) openDay(r.dataset.day); // the row is clickable for the mouse; the button in it is the keyboard and screen reader way in
   });
 }

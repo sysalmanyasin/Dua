@@ -129,3 +129,9 @@ The Sheets toolbar (PR #152: italic, underline, strike, wrap, fonts, freeze pane
 - **Tests:** 20 new (14 for the list, 6 for the workbook screen). Mutation check on a copy: 12 changes, 12 caught (2 needed new tests first).
 - **Not verified:** a real browser or phone (how the row wraps on a 390 px screen with the extra buttons); the real database from the app (the function has been in use for notes since 1100).
 - **Not built:** deleting forever (see the design note).
+
+## 4 Dec 2026 — feature 3, fill and AutoSum (branch `workspace/fill-autosum`)
+
+- **Built:** the fill handle (drag, also by finger), double-click to fill down to the end of the neighbouring data, Ctrl/Cmd+D and Ctrl+R, Fill down / Fill right buttons, series (numbers, `Item 1`, days, months, `yyyy-mm-dd` dates), formula translation, formats, AutoSum (Σ button, Alt+=). Design in `workspace.design.md`, "Fill and AutoSum". No database change.
+- **Tests:** 52 new (31 rules against the reference model, 10 for the handle in the grid, 11 on the real screen). Mutation check on a copy: 21 changes, 20 caught; 1 survives and is equivalent (a formula cell has no value, which already stops every series).
+- **Not verified:** real browser and phone: where the handle sits, how big it feels under a finger, the drag with edge scrolling, a `touch-action` that stops the sheet scrolling under the finger. jsdom has no layout, so these are the owner's phone checks (see the acceptance script).

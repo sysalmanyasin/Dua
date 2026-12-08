@@ -1,10 +1,10 @@
 // Diff Report: Total Sale minus COMP SALE, by month with a running total. Tap a month for its details.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { longDate, money, monthLabel, signed } from '../../../shared/format.js';
+import { longDate, money, monthLabel } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { buildDiffReport } from '../domain/diff.js';
-import { diffClass, errorCard, loadingCard } from './parts.js';
+import { diffClass, diffText, errorCard, loadingCard } from './parts.js';
 
 export async function mount(el) {
   render(el, loadingCard());
@@ -20,23 +20,21 @@ export async function mount(el) {
 
   render(
     el,
-    html`${hero({ label: 'Sales', title: 'Diff Report', sub: 'DIFF = Total Sale − COMP SALE. The running total adds up month by month; inside a month it starts again at 0.' })}
-      <section class="card">
-        <div class="total-card">
-          <div>
-            <span class="label">CUMULATIVE DIFF</span
-            ><strong class="${diffClass(months[0]?.cumulative)}">${signed(months[0]?.cumulative ?? 0)}</strong>
-          </div>
-          <div><span class="label">MONTHS</span><strong>${months.length}</strong></div>
+    html`${hero({ label: 'Sales', title: 'Diff Report', sub: 'Diff is total sale less COMP SALE. The running total adds up month by month; inside a month it starts again at 0.' })}
+      <section class="total-card">
+        <div>
+          <span class="label">Cumulative diff</span
+          ><strong class="${diffClass(months[0]?.cumulative)}">${diffText(months[0]?.cumulative ?? 0)}</strong>
         </div>
+        <div><span class="label">Months</span><strong>${months.length}</strong></div>
       </section>
       ${months.map(
         (m) =>
-          html`<details class="month" data-month="${m.month}">
+          html`<details class="month sl-dm" data-month="${m.month}">
             <summary>
               <span class="m-name">${monthLabel(`${m.month}-01`)}${m.monthlyOnly ? ' · Monthly figures only' : ''}</span
-              ><span class="m-total ${diffClass(m.diff)}">${signed(m.diff)}</span>
-              <span class="m-sub">run ${signed(m.cumulative)}</span>
+              ><span class="m-total ${diffClass(m.diff)}">${diffText(m.diff)}</span>
+              <span class="m-sub ${diffClass(m.cumulative)}">running ${diffText(m.cumulative)}</span>
             </summary>
             <div class="month-body" data-filled="0"></div>
           </details>`,
@@ -72,15 +70,15 @@ export async function mount(el) {
                     <td>${longDate(x.date).slice(0, -5)}</td>
                     <td class="num">${money(x.total)}</td>
                     <td class="num">${money(x.comp_sale)}</td>
-                    <td class="num ${diffClass(x.diff)}">${signed(x.diff)}</td>
-                    <td class="num ${diffClass(x.running)}">${signed(x.running)}</td>
+                    <td class="num ${diffClass(x.diff)}">${diffText(x.diff)}</td>
+                    <td class="num ${diffClass(x.running)}">${diffText(x.running)}</td>
                   </tr>`,
               )}
               <tr class="sum">
                 <td>Month</td>
                 <td class="num">${money(m.total)}</td>
                 <td class="num">${money(m.comp_sale)}</td>
-                <td class="num ${diffClass(m.diff)}">${signed(m.diff)}</td>
+                <td class="num ${diffClass(m.diff)}">${diffText(m.diff)}</td>
                 <td></td>
               </tr>
             </tbody>

@@ -365,7 +365,7 @@ div.mg-note .btn {
 }
 @media (min-width: 760px) {
   .mg-ledger .mg-entry {
-    grid-template-columns: 15rem minmax(0, 1fr) 11rem 10rem 5.5rem;
+    grid-template-columns: 15rem minmax(0, 1fr) 11rem 10rem 9rem;
     align-items: center;
     column-gap: var(--space-4);
   }
@@ -386,14 +386,17 @@ div.mg-note .btn {
     grid-row: 1;
     text-align: right;
   }
-  .mg-ledger .mg-entry-bottom > span {
+  .mg-ledger .mg-entry-bottom > .mg-bal-line {
     grid-column: 4;
     grid-row: 1;
     text-align: right;
   }
-  .mg-ledger .mg-entry-bottom > .btn {
+  .mg-ledger .mg-entry-bottom > .mg-actions {
     grid-column: 5;
     grid-row: 1;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-1);
   }
   .mg-ledger .mg-reason {
     grid-column: 2 / -1;
