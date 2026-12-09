@@ -35,3 +35,26 @@ it('no report is in the hourly query list', () => {
   const hourly = JSON.parse(read('queries.json')).queries.map((q) => q.id);
   for (const r of reports) expect(hourly).not.toContain(r.id);
 });
+
+it('the database allow-list matches reports.json', () => {
+  const sql = readFileSync(new URL('../../supabase/migrations/1504_gw_reports.sql', import.meta.url), 'utf8');
+  const rows = [...sql.matchAll(/\('(\w+)', '[^']+', '([\w.]+)',\s*'(\{.*\})', (\d+), (\d+), (\d+), (\w+)\)/g)];
+  expect(rows.map((m) => m[1]).sort()).toEqual(reports.map((r) => r.id).sort());
+  for (const [, id, permission, params, maxDays, rowCap, version, enabled] of rows) {
+    const r = reports.find((x) => x.id === id);
+    expect({ permission, params: JSON.parse(params), maxDays: +maxDays, rowCap: +rowCap, schemaVersion: +version }).toEqual({
+      permission: r.permission,
+      params: r.params,
+      maxDays: r.maxDays,
+      rowCap: r.rowCap,
+      schemaVersion: r.schemaVersion,
+    });
+    expect(enabled).toBe('false');
+  }
+});
+
+it('a report never takes the lock of the hourly upload', () => {
+  for (const f of ['Invoke-GatewayPoller.ps1', 'Invoke-Report.ps1', 'ReportRunner.ps1']) {
+    expect(read(f), f).not.toMatch(/New-Object System\.Threading\.Mutex\([^)]*CandelaGatewaySnapshot/);
+  }
+});

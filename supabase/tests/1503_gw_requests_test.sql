@@ -27,7 +27,7 @@ insert into public.user_permissions(user_id, perm_key, effect) values ('00000000
 
 do $t$ declare t text; begin
   perform pg_temp.ok((select not requests_enabled from public.gw_settings), 'the switch is off after the migration');
-  perform pg_temp.ok((select count(*) from public.gw_report_types) = 0, 'no report type exists after the migration');
+  perform pg_temp.ok((select count(*) from public.gw_report_types where enabled) = 0, 'no report is enabled after the migrations');
   foreach t in array array['gw_settings', 'gw_report_types', 'gw_requests'] loop
     perform pg_temp.ok(not has_table_privilege('authenticated', 'public.' || t, 'select, insert, update, delete'), t || ': signed-in users have no table access');
   end loop;

@@ -7,10 +7,10 @@
 **Update, 2 Dec 2026:** `main` is at `5898da8` (PR #152, Workspace Sheets toolbar). The live Supabase project was re-read and migration `1113` was applied to it on 2 Dec (owner approved); the migration registry now has 153 rows, the same versions as the 153 files. Unit tests were re-run at `5898da8`: 235 files, 4,203 tests, plus lint, format, secret and vendor checks, all passing. The database suite, Deno checks, Gradle and the GitHub Pages deploy status were **not** re-run or read for this update. See "Live re-check (2 Dec 2026)" below.
 
 <!-- repo-facts -->
-- Migration files: 161
-- Database test files: 147
+- Migration files: 162
+- Database test files: 148
 - Registered modules: 15
-- Edge Functions: 10
+- Edge Functions: 11
 <!-- /repo-facts -->
 
 The block above is checked by `tests/unit/docs-consistency.test.js`. Update it when you add a migration, a database test file, a module or a function. The test runs in the Evidence table were measured at `e254a95`, when the repository had 143 migrations and 132 database test files; it now has 146 and 136, and the suite was not re-run for this update. "Edge Functions: 9" counts folders in the repository; 8 are deployed (`notify-ntfy` is retired and not deployed, see KI-9).

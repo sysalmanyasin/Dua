@@ -483,3 +483,8 @@ textarea:disabled {
   cursor: pointer;
   padding: var(--space-2) 0;
 }
+
+/* Wide report tables scroll inside their card, not the page. */
+.gw-scroll {
+  overflow-x: auto;
+}
