@@ -280,3 +280,31 @@ handle), `workspace-fill-ui.test.js` (the screen). No database change: a fill is
 **AutoSum** (the Σ button, or Alt+=): one cell gets `=SUM(...)` over the numbers just above it (else just to its left; a formula counts as a number when its answer is one); one row of cells gets its total to the right; a block of rows gets a total under each column. It says so when there is nothing to add or no room for the total.
 
 **Not yet:** AutoFill options (the little menu after a fill); fill with a series by a custom list; growth (multiplying) series; fill by a long press on a phone (the buttons and the drag cover it); double-click to the right.
+
+## Sort, hide and show, duplicate a sheet (feature 4, part 1; migration 1115, written and tested, NOT yet applied to the live database)
+
+Database (`supabase/migrations/1115_workspace_sort_hide_duplicate.sql`; tests `supabase/tests/1115_workspace_sort_hide_duplicate_test.sql`, 34 checks, plus 2 parity cases that
+the real database and the JS model answer identically). Fix-forward; two functions replaced with their 1114 text plus the change; no table or constraint changes (both operation names were
+already allowed).
+- **`sort_range`** replaces the contents of a block of cells ALL OR NOTHING. A sort moves cells about, so half a sort would scramble the block: if any cell of the block was changed by
+  somebody else since `base_seq`, nothing is written, nothing is recorded in the conflict list, and the answer is a conflict that names the cells in the way. Payload: `sheet_id`,
+  `base_seq`, `rows` and `cols` (the ids of the block), `cells` (the new state of the cells that change, each inside the block, 1 to 5,000). Any `set_cells` may also ask for the same
+  promise with `"atomic": true`. (Done with a sub-block inside the function that undoes its own writes.)
+- **`duplicate_sheet`** (payload `sheet_id`, `new_id`, `name`): a copy with its sizes, hidden rows and columns, frozen panes, formats and every filled cell, a free name (1 to 31
+  characters, unique ignoring capitals), at the end of the tabs, under the limits of adding a sheet (20 sheets, 50,000 filled cells). Cells of the copy carry the seq of the duplicate.
+- **`resize` accepts 0**: a row or column of size 0 is HIDDEN (it keeps its data and formulas). `null` shows it again at the standard size (a custom size is not remembered). At least one row
+  and one column must stay shown (the screen checks; the database does not).
+- `move_rows` and `move_cols` stay "not available yet": a sort covers what was asked for.
+
+Screen:
+- **Sort** (toolbar, "Sort"): A to Z or Z to A by the column the cursor is in, or "Sort range…" (up to three columns, each with its direction, and a header checkbox, guessed from the data). One cell
+  selected means the block of data around it (up to the first empty row and column); several cells means just those. Rules in `domain/sort.js`: ascending order is numbers, text (capitals and accents
+  do not matter), true/false, errors; empty cells are always last; descending reverses the rest; equal rows keep their order; a formula sorts by what it shows. The cells move with their formats;
+  a formula moves like a copy (its references shift by the distance, `=B2*2` moved from row 2 to row 5 becomes `=B5*2`); formulas outside the block that point into it do not change, as in Excel.
+  A sort may change at most 5,000 cells. It is one operation, so Undo is one step, and it is refused whole (with "Nothing was sorted.") if anybody changed the block meanwhile.
+- **Hide and show**: Size menu, "Hide selected rows / columns", "Show all hidden rows / columns"; a hidden row or column is not drawn and the arrow keys step over it; a small marker on the
+  header next to a hidden run shows it again (tap it; finger-sized target). Undo covers it (it is a resize).
+- **Duplicate** in the menu of a sheet tab: offers "<name> copy" (or "copy 2"...), the copy goes at the end; Undo removes it, Redo brings it back.
+- **Filter is NOT in this part.** Decision (written down as the brief asks): a filter is kept on the person's own screen, per workbook and sheet (in the browser's session storage), not in the
+  database. It hides rows for the person who set it, changes no data, and is not shared; storing it per person in the database would need a new table for little gain. It comes in the next part.
+- **Not built:** filter, move rows and columns, sort by colour, sort that changes more than 5,000 cells.

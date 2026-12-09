@@ -16,6 +16,8 @@ import { createSheetManager } from './sheetManager.js';
 import { createSheetTabs } from './sheetTabs.js';
 import { createClipboardControl } from './clipboardControl.js';
 import { createFillControl } from './fillControl.js';
+import { createSortControl } from './sortControl.js';
+import { askSort } from './sortDialog.js';
 import { createHistory } from './undoHistory.js';
 import { showAxis } from '../domain/toolbarOps.js';
 import { createToolbar } from './toolbar.js';
@@ -234,6 +236,16 @@ export async function mount(el, { measure = null } = {}) {
       drawBanner();
     }
   }
+  const sortControl = createSortControl({
+    act: toolbarAct,
+    getContext: makeContext,
+    canEdit,
+    ask: askSort,
+    notify(text) {
+      s.notice = text;
+      drawBanner();
+    },
+  });
   const fillControl = createFillControl({
     act: toolbarAct,
     canEdit,
@@ -287,6 +299,7 @@ export async function mount(el, { measure = null } = {}) {
     act: toolbarAct,
     clipboard,
     fill: fillControl,
+    sort: sortControl,
     history: historyControl,
     ask: askText,
     confirm: confirmAction,

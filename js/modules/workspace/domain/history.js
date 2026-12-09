@@ -53,6 +53,29 @@ export function captureInverse(wb, ops) {
         named(before.size === 1 ? 'a cell change' : `a change to ${before.size.toLocaleString('en-US')} cells`);
         break;
       }
+      case 'sort_range': {
+        // a sort is all or nothing, and so is its undo: the block is put back in one operation that is refused whole if anybody changed it since
+        if (!sheet) return { ok: false, reason: 'That sheet is not here any more.' };
+        const before = new Map();
+        for (const c of p.cells ?? []) {
+          const k = keyOf(c.r, c.c);
+          if (!before.has(k)) before.set(k, { r: c.r, c: c.c, ...stateOf(sheet.cells.get(k)), prev: sheet.cells.get(k)?.last_seq ?? 0 });
+        }
+        steps.push({
+          kind: 'cells',
+          sheetId: sheet.id,
+          opId: op.operation_id,
+          before,
+          atomic: true,
+          block: { rows: [...(p.rows ?? [])], cols: [...(p.cols ?? [])] },
+        });
+        named('a sort');
+        break;
+      }
+      case 'duplicate_sheet':
+        steps.push({ kind: 'added', sheetId: p.new_id, opId: op.operation_id }); // undoing it deletes the copy
+        named('duplicating a sheet');
+        break;
       case 'set_styles':
         break; // a format that nothing uses yet; nothing to undo
       case 'insert_rows':
@@ -156,7 +179,7 @@ export function settle(captured, byOpId) {
     const res = byOpId.get(step.opId);
     if (!res) continue;
     const outcome = res.status === 'duplicate' ? (res.original_status ?? 'applied') : res.status;
-    if (outcome !== 'applied' && !(outcome === 'conflict' && step.kind === 'cells')) continue;
+    if (outcome !== 'applied' && !(outcome === 'conflict' && step.kind === 'cells' && !step.atomic)) continue;
     if (step.kind === 'removed') {
       steps.push({ ...step, base: res.seq, cells: step.cells.map((c) => ({ ...c, base: res.seq })) });
       continue;
@@ -169,7 +192,8 @@ export function settle(captured, byOpId) {
     const refused = new Set((res.conflicts ?? []).map((x) => keyOf(x.r, x.c)));
     const cells = [];
     for (const [k, old] of step.before) if (!refused.has(k)) cells.push({ ...old, base: res.seq });
-    if (cells.length > 0) steps.push({ kind: 'cells', sheetId: step.sheetId, cells });
+    if (cells.length > 0)
+      steps.push({ kind: 'cells', sheetId: step.sheetId, cells, ...(step.atomic ? { atomic: true, block: step.block } : {}) });
   }
   if (steps.length === 0) return null;
   return { steps, label: captured.label, sheetId: steps[0].sheetId ?? null };
@@ -198,7 +222,23 @@ export function undoOps(entry) {
   }
   const kept = (sheetId, cells) => cells.filter((c) => !gone.get(`${sheetId}:rows`)?.has(c.r) && !gone.get(`${sheetId}:cols`)?.has(c.c));
   for (const step of [...entry.steps].reverse()) {
-    if (step.kind === 'cells') {
+    if (step.kind === 'cells' && step.atomic) {
+      data.push(
+        buildOp('sort_range', {
+          sheet_id: step.sheetId,
+          rows: step.block.rows,
+          cols: step.block.cols,
+          cells: kept(step.sheetId, step.cells).map((c) => ({
+            r: c.r,
+            c: c.c,
+            value: c.value,
+            formula: c.formula,
+            style_id: c.style_id,
+            base_seq: c.base,
+          })),
+        }),
+      );
+    } else if (step.kind === 'cells') {
       cellOps(step.sheetId, kept(step.sheetId, step.cells));
     } else if (step.kind === 'inserted') {
       const type = step.axis === 'rows' ? 'delete_rows' : 'delete_cols';

@@ -50,4 +50,13 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 7. Press Undo after each: the fill goes back in one step.
 8. As a viewer: no square shows, and the Fill and Σ buttons are greyed out.
 
+## Sort, hide and show, duplicate (feature 4, part 1; needs migration 1115 applied)
+1. In A1:B5 type a small table: A1 Name, B1 Qty; then pear 4, apple 1, fig 3, banana 2 under it. Select A1:B5. Tap **Sort**, then **Sort A to Z by this column**. The header stays; the fruit are in order and each quantity moved with its fruit. It says "Sorted 4 rows."
+2. Tap **Undo**: the old order is back in one step. **Redo** sorts again.
+3. **Sort**, **Sort range…**: tick "header row", sort by Qty Z to A, then by Name. Check the result.
+4. Put =B2*2 in C2, C3 and C4 and sort again: each formula still reads its own row.
+5. Select rows 3 and 4 (tap their numbers). Tap **Size**, **Hide selected rows**: they disappear, and a small marker shows on the next row number. Tap it: they come back. Do the same for a column.
+6. Right-click (phone: hold) a sheet tab, **Duplicate**: a copy with the same cells appears at the end, named "... copy". Undo removes it.
+7. On two phones/browsers: while one is open, change a cell inside the table on the other, then sort on the first: it says nothing was sorted, and nothing moved.
+
 (Not yet in this script: everything after these.)

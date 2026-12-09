@@ -136,6 +136,20 @@ describe('hidden rows and columns in the grid', () => {
     expect(selects).toHaveLength(1); // the press did not select a row
   });
 
+  it('pressing the marker with a mouse does not start a selection or a drag, only shows the rows', () => {
+    sheet.row_sizes = { 2: 0, 3: 0 };
+    mount();
+    const marker = host.querySelector('.ws-head-row[data-row="3"] .ws-unhide-before');
+    const before = selects.length;
+    const down = new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, clientX: 10, clientY: 60 });
+    Object.defineProperty(down, 'pointerType', { value: 'mouse' });
+    marker.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(false); // the header was not captured as a selection drag
+    marker.click();
+    expect(unhides).toHaveLength(1);
+    expect(selects).toHaveLength(before);
+  });
+
   it('a hidden run to the end of the sheet gets its marker on the last shown column', () => {
     sheet.col_sizes = Object.fromEntries(sheet.col_order.slice(5).map((id) => [id, 0]));
     mount();

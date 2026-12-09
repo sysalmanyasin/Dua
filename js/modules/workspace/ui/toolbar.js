@@ -264,6 +264,39 @@ export function createToolbar(host, deps) {
     { self: true },
   );
 
+  // ── sort (a phone has no right-click) ──
+  const sortGroup = group('Sorting');
+  const sortBtn = button(sortGroup, {
+    label: 'Sort',
+    title: 'Sort the rows by a column',
+    text: 'Sort ▾',
+    wideText: true,
+    menu: true,
+    onClick: (anchor) =>
+      showMenu(anchor, (menu, close) => {
+        const go = (fn) => () => {
+          close();
+          fn();
+        };
+        menuItem(
+          menu,
+          'Sort A to Z by this column',
+          go(() => deps.sort.quick('asc')),
+        );
+        menuItem(
+          menu,
+          'Sort Z to A by this column',
+          go(() => deps.sort.quick('desc')),
+        );
+        menuItem(
+          menu,
+          'Sort range…',
+          go(() => deps.sort.dialog()),
+        );
+      }),
+  });
+  reg(sortBtn, () => {});
+
   // ── fill and AutoSum (a phone has no Ctrl key; the square at the corner of the selection can also be dragged) ──
   const fillGroup = group('Fill');
   const fillDown = button(fillGroup, {
