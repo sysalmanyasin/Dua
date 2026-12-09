@@ -8,12 +8,15 @@
   Never logs the token or any row. Exit codes: 0 ok, 4 setup problem.
 #>
 param(
-    [string]$ConfigPath = (Join-Path $PSScriptRoot 'config.json'),
+    [string]$ConfigPath = '',
     [int]$RunSeconds = 55,
     [int]$EverySeconds = 12
 )
-. (Join-Path $PSScriptRoot 'Gateway.ps1')
-. (Join-Path $PSScriptRoot 'ReportRunner.ps1')
+# $PSScriptRoot can be empty inside a param block on Windows PowerShell 5.1, so find this folder here.
+$Here = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+if (-not $ConfigPath) { $ConfigPath = Join-Path $Here 'config.json' }
+. (Join-Path $Here 'Gateway.ps1')
+. (Join-Path $Here 'ReportRunner.ps1')
 try { $cfg = Get-GwConfig $ConfigPath; Initialize-GwDirs $cfg } catch { Write-Host "CONFIG ERROR: $($_.Exception.Message)"; exit 4 }
 if (-not $cfg.ingestUrl -or $cfg.ingestUrl -notmatch '^https://.+/ingest-candela-snapshot$') { Write-GwLog $cfg 'ERROR' 'ingestUrl in config.json is not the expected https address.'; exit 4 }
 $url = $cfg.ingestUrl -replace 'ingest-candela-snapshot$', 'gateway-requests'
@@ -43,9 +46,9 @@ function Invoke-GwJob($job) {
     $conn = $null
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     try {
-        $q = Get-GwReport $PSScriptRoot ([string]$job.query_id)
+        $q = Get-GwReport $Here ([string]$job.query_id)
         if ([int]$q.schemaVersion -ne [int]$job.schema_version) { throw 'VERSION: the shop computer has a different version of this report.' }
-        $sql = Get-ApprovedQuery $PSScriptRoot $q
+        $sql = Get-ApprovedQuery $Here $q
         $p = $job.params
         $code = $(if ($p.PSObject.Properties.Name -contains 'code') { [string]$p.code } else { '' })
         $values = Get-GwReportValues $q ([string]$p.from) ([string]$p.to) $code

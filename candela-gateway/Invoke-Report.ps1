@@ -14,16 +14,19 @@ param(
     [Parameter(Mandatory = $true)][string]$To,
     [string]$Code,
     [int]$Show = 25,
-    [string]$ConfigPath = (Join-Path $PSScriptRoot 'config.json'),
+    [string]$ConfigPath = '',
     [switch]$DryRun
 )
-. (Join-Path $PSScriptRoot 'Gateway.ps1')
-. (Join-Path $PSScriptRoot 'ReportRunner.ps1')
+# $PSScriptRoot can be empty inside a param block on Windows PowerShell 5.1, so find this folder here.
+$Here = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+if (-not $ConfigPath) { $ConfigPath = Join-Path $Here 'config.json' }
+. (Join-Path $Here 'Gateway.ps1')
+. (Join-Path $Here 'ReportRunner.ps1')
 try {
     $cfg = Get-GwConfig $ConfigPath
     Initialize-GwDirs $cfg
-    $q = Get-GwReport $PSScriptRoot $Report
-    $sql = Get-ApprovedQuery $PSScriptRoot $q
+    $q = Get-GwReport $Here $Report
+    $sql = Get-ApprovedQuery $Here $q
     $values = Get-GwReportValues $q $From $To $Code
 } catch { Write-Host "STOP: $($_.Exception.Message)"; exit 4 }
 if ($DryRun) { Write-GwLog $cfg 'INFO' "Report dry run ok: $Report. No connection was made."; exit 0 }
