@@ -20,9 +20,9 @@ function field(label, name, attrs = '') {
 }
 
 export function showLogin(root, { onDone, tab = 'staff', message = '', kind = 'error' } = {}) {
-  const tabs = html`<div class="tabs-seg" role="tablist">
-    <button type="button" role="tab" class="tab" aria-selected="${tab === 'staff'}" data-go="staff">Staff</button>
-    <button type="button" role="tab" class="tab" aria-selected="${tab === 'admin'}" data-go="admin">Owner / Manager</button>
+  const tabs = html`<div class="tabs-seg" role="group" aria-label="Sign in as">
+    <button type="button" class="tab" aria-pressed="${tab === 'staff'}" data-go="staff">Staff</button>
+    <button type="button" class="tab" aria-pressed="${tab === 'admin'}" data-go="admin">Owner / Manager</button>
   </div>`;
   const staffForm = html`<form data-form="staff" autocomplete="on">
       ${field('Username', 'username', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24"')}

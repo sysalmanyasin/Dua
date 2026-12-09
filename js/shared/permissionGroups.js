@@ -12,6 +12,7 @@ const GROUP_LABELS = {
   deposits: 'Deposits',
   ebill: 'E-Bill',
   field: 'Field',
+  gateway: 'Candela gateway',
   hs: 'HS',
   inventory: 'Inventory',
   invoice_desk: 'Invoice desk',

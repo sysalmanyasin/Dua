@@ -1,4 +1,5 @@
 // Daily Data: every day, grouped by month. Tap a day for its payment lines and correction history.
+import { scrollBehavior } from '../../../shared/a11y.js';
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { longDate, money, monthLabel, shortDate, weekday } from '../../../shared/format.js';
@@ -37,10 +38,11 @@ export async function mount(el, { ctx }) {
       <tbody>
         ${g.days.map(
           (d) =>
-            html`<tr data-day="${d.business_date}" tabindex="0" role="button" aria-label="Open ${longDate(d.business_date)}">
+            html`<tr data-day="${d.business_date}">
               <td>
-                ${weekday(d.business_date)}
-                ${shortDate(d.business_date).slice(0, 6)}${d.low_sale_reason ? html` <span class="chip chip-warn" title="${d.low_sale_reason}">low</span>` : ''}
+                <button type="button" class="link day-open" data-day="${d.business_date}">
+                  <span class="sr-only">Open </span>${weekday(d.business_date)} ${shortDate(d.business_date).slice(0, 6)}</button
+                >${d.low_sale_reason ? html` <span class="chip chip-warn">low<span class="sr-only">: ${d.low_sale_reason}</span></span>` : ''}
               </td>
               <td class="num">${money(d.total)}</td>
               <td class="num">${money(d.comp_sale)}</td>
@@ -75,7 +77,7 @@ export async function mount(el, { ctx }) {
   }
   el.querySelectorAll('details.month[open]').forEach(fill);
   el.addEventListener('toggle', (e) => e.target.matches('details.month') && fill(e.target), true);
-  if (focus) el.querySelector(`details[data-month="${focus}"]`)?.scrollIntoView({ block: 'start' });
+  if (focus) el.querySelector(`details[data-month="${focus}"]`)?.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
 
   async function openDay(date) {
     let detail;
@@ -175,13 +177,7 @@ export async function mount(el, { ctx }) {
   }
 
   el.addEventListener('click', (e) => {
-    const r = e.target.closest('tr[data-day]');
-    if (r) openDay(r.dataset.day);
-  });
-  el.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-day]')) {
-      e.preventDefault();
-      openDay(e.target.dataset.day);
-    }
+    const r = e.target.closest('[data-day]');
+    if (r) openDay(r.dataset.day); // the row is clickable for the mouse; the button in it is the keyboard and screen reader way in
   });
 }

@@ -1,6 +1,6 @@
 // The service worker is what lets the page itself open with no connection. It is registered when Emergency Billing is used.
 // Nothing here is needed for online billing; if it is unsupported or fails, billing simply stays online-only.
-const SW_CACHE = 'dua-shell-v1';
+const SW_CACHE = 'dua-shell-v3';
 const REFRESH_KEY = 'dua.ebill.swrefresh';
 const REFRESH_EVERY_MS = 6 * 3600_000;
 

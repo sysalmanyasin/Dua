@@ -14,7 +14,7 @@ Phone / shop PC (browser)
 Supabase project "DuaPharmaPlus"
   Postgres: tables + views + functions, row-level security on everything
   Auth:     owner (email + password + MFA), staff (hidden email + 4-digit PIN)
-  Edge Functions (9): staff-login · admin-users · sync-inventory-from-dropbox · notify-ntfy · notify-push · widget-today · attendance-event · attendance-health · attendance-enrol
+  Edge Functions (10 folders): staff-login · admin-users · sync-inventory-from-dropbox · notify-ntfy · notify-push · widget-today · attendance-event · attendance-health · attendance-enrol · ingest-candela-snapshot (written, not deployed)
       ▲
 GitHub: repository → Actions (lint, tests, database tests, function type-checks); Pages publishes the site from `main` separately (not gated by Actions)
 Google: only when someone presses "Send via Gmail" (sign-in window + Gmail send)
@@ -57,6 +57,10 @@ Add Entry page → `domain/entry.js` parses what was typed → `data/api.js` cal
 
 ## Inventory data flow
 The Candela → Dropbox → Edge Function feed is live and integrated. Every hour the function checks Dropbox's content hash and, only when the file changed, sends it to the database in one request body (`inventory_apply_sync_body`, migration 0307), which compares row hashes and writes only changed rows (migrations 0301–0307, Edge Function v23). Phones read a changed-rows feed into a local copy, never the products table. All six Inventory screens and the Stock row on Home are integrated. See `docs/PROJECT_STATUS.md`, `docs/modules/inventory.md` and `docs/modules/inventory-sync-design.md`.
+
+## Candela Gateway (7 Dec 2026; client built, Supabase side written but not applied)
+A PowerShell client in `candela-gateway/` runs on SERVER16 itself, as the Windows account `fdpp` (D-74). It runs the five approved, hash-locked, read-only queries (the same ones the old Dropbox script runs) and writes `snapshot.json` on SERVER16; it adds nothing inside SQL Server. It has been run by hand and its output matches the old Dropbox file. **Nothing is scheduled and nothing is sent to Supabase yet.**
+Planned path, Phase 1: client → (outbound HTTPS, gzip, per-device token) → Edge Function `ingest-candela-snapshot` → in **shadow mode** a read-only comparison saved in `gw_shadow_report`, in **live mode** the same `inventory_apply_sync_body` the Dropbox function uses (`meta.source = 'gateway'`). The mode is the function secret `GATEWAY_INGEST_MODE`, a server decision (D-75). Dropbox stays the only live writer until cut-over. Tables `gw_devices`, `gw_status`, `gw_shadow_report` (migrations `1500`–`1502`, prefix `gw_`) are closed to browsers. Design, phases and acceptance gates: `docs/modules/gateway-design.md`.
 
 ## Offline behaviour
 Several features keep working through a dropped connection by saving to the phone and retrying: the Daily Check List, Emergency Billing (`ebill/data/localDb.js`), Audit counting and barcode (`audit/data/outboxStore.js`, `barcodeStore.js`), the shared outbox (`js/shared/outbox.js`) and the Inventory local copy (`inventory/data/idbStore.js`). The service worker (`sw.js`) serves the app shell offline; it never caches Supabase or Google traffic. Other screens need a connection and say so. Drafts are removed at sign-out. Workspace offline editing is not built.

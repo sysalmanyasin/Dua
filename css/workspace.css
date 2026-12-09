@@ -300,7 +300,8 @@ input.ws-title:focus {
 .ws-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  /* Above the sticky header (60), the phone bottom bar (70) and the side drawer (90), so a dialog's buttons are never covered. */
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1038,4 +1039,61 @@ textarea.ws-incell[hidden] {
   margin: 0 var(--space-3) var(--space-1);
   font-size: 0.8rem;
   color: var(--muted, inherit);
+}
+
+/* ── a document row: delete, archive, restore ── */
+.ws-doc-actions {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+.ws-doc-actions .btn {
+  min-height: 40px;
+}
+.ws-owner-actions {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.ws-owner-actions .btn {
+  min-height: 40px;
+}
+.ws-owner-actions[hidden] {
+  display: none;
+}
+
+/* ── fill handle: the small square at the corner of the selection ── */
+.ws-cell.has-fill-handle {
+  overflow: visible;
+  z-index: 3;
+}
+.ws-fill-handle {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--surface, #fff);
+  background: var(--accent, #0f766e);
+  cursor: crosshair;
+  touch-action: none; /* a finger on it drags the fill instead of scrolling the sheet */
+  z-index: 4;
+}
+.ws-fill-handle::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+}
+@media (pointer: coarse) {
+  .ws-fill-handle {
+    right: -9px;
+    bottom: -9px;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+  }
+  .ws-fill-handle::before {
+    inset: -10px;
+  }
 }

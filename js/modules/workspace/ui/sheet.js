@@ -3,10 +3,11 @@
 // Cell text and formulas can be edited (ui/cellEditor.js); formulas are calculated by domain/formulas. Sheets can be added,
 // renamed, reordered and deleted (ui/sheetManager.js). Formatting and row/column structure arrive in later increments.
 import { html, render } from '../../../shared/html.js';
-import { OPEN_KEY, relativeWhen } from '../domain/documents.js';
+import { newId, OPEN_KEY, relativeWhen } from '../domain/documents.js';
 import { can, roleLabel } from '../domain/permissions.js';
 import { findLiveSheet, liveSheets } from '../domain/spreadsheet.js';
 import { addSheetOp, readBatch } from '../domain/sheetManage.js';
+import { setDocumentState } from '../data/documents.js';
 import { createOperationSender, openWorkbookFull, pullAndApply } from '../data/workbooks.js';
 import { createCellEditor } from './cellEditor.js';
 import { createSheetCalc } from '../domain/formulas/sheetCalc.js';
@@ -15,6 +16,7 @@ import { askText, confirmAction } from './panel.js';
 import { createSheetManager } from './sheetManager.js';
 import { createSheetTabs } from './sheetTabs.js';
 import { createClipboardControl } from './clipboardControl.js';
+import { createFillControl } from './fillControl.js';
 import { createHistory } from './undoHistory.js';
 import { createToolbar } from './toolbar.js';
 import { clearContents, formatPatch } from '../domain/toolbarOps.js';
@@ -61,6 +63,32 @@ export async function mount(el, { measure = null } = {}) {
   };
   const canEdit = () => can(s.info.role, 'edit', { archived: !!s.info.archived });
 
+  // Delete the whole workbook (it goes to the Trash; the owner can restore it from the Workspace list). Not while anything typed or sent is waiting.
+  async function deleteWorkbook() {
+    if (s.info.role !== 'owner') return;
+    if (editor.hasUnsaved() || sender.pendingCount() > 0 || s.pendingSheet || s.busy) {
+      s.notice = 'Save or cancel what you are typing, and wait for waiting changes to be sent, before deleting this workbook.';
+      drawBanner();
+      return;
+    }
+    const sheets = liveSheets(s.wb).length;
+    const yes = await confirmAction({
+      title: `Delete ${s.info.title}?`,
+      message: `This workbook (${sheets} sheet${sheets === 1 ? '' : 's'}) moves to the Trash. People it is shared with can no longer open it. You can bring it back from the Trash tab on the Workspace page.`,
+      confirmLabel: 'Delete workbook',
+      danger: true,
+    });
+    if (!yes) return;
+    try {
+      await setDocumentState(id, 'delete', newId());
+      sessionStorage.removeItem(OPEN_KEY);
+      location.hash = '#/workspace';
+    } catch (e) {
+      s.notice = `The workbook was not deleted. ${e.message}`;
+      drawBanner();
+    }
+  }
+
   render(
     el,
     html`<div class="ws-sheet">
@@ -80,6 +108,9 @@ export async function mount(el, { measure = null } = {}) {
         <button class="btn btn-sm" type="button" data-act="manage-sheets">Sheets</button>
       </div>
       <p class="muted ws-sheet-foot" id="ws-foot"></p>
+      <div class="ws-owner-actions" id="ws-owner-actions" hidden>
+        <button class="btn btn-sm btn-ghost ws-danger-text" type="button" data-act="delete-workbook">Delete this workbook</button>
+      </div>
     </div>`,
   );
   const $ = (sel) => el.querySelector(sel);
@@ -168,6 +199,10 @@ export async function mount(el, { measure = null } = {}) {
     // typing a formula: a click or tap on a cell puts its reference in, instead of moving (see domain/pointMode.js)
     isPointing: () => editor.pointing(),
     onPoint: ({ at, extend }) => editor.pointTo(at, extend),
+    // the small square at the corner of the selection: drag to fill, double-click to fill down to the end of the data beside it
+    canFill: () => canEdit() && !editor.hasUnsaved() && !editor.pointing(),
+    onFill: ({ dir, count }) => fillControl.fill(dir, count),
+    onFillAuto: () => fillControl.auto(),
   });
 
   inCellBox = grid.inCell;
@@ -219,6 +254,15 @@ export async function mount(el, { measure = null } = {}) {
     if (plan.ops.length === 0) return { kind: 'applied', message: '' };
     return runBatch(plan.ops);
   }
+  const fillControl = createFillControl({
+    act: toolbarAct,
+    canEdit,
+    notify(text) {
+      s.notice = text;
+      drawBanner();
+    },
+    selectRect: (r1, c1, r2, c2) => grid.selectRect(r1, c1, r2, c2),
+  });
   // Copy, cut and paste (the frame around what was copied belongs to one sheet and goes away when the sheet is not shown)
   let copyMark = null;
   const applyMark = () => grid.setCopyRect(copyMark && copyMark.sheetId === activeSheet()?.id ? copyMark : null);
@@ -262,6 +306,7 @@ export async function mount(el, { measure = null } = {}) {
   toolbar = createToolbar($('#ws-toolbar'), {
     act: toolbarAct,
     clipboard,
+    fill: fillControl,
     history: historyControl,
     ask: askText,
     confirm: confirmAction,
@@ -279,9 +324,21 @@ export async function mount(el, { measure = null } = {}) {
   clipboard.attach($('#ws-grid')); // Ctrl or Cmd + C, X, V on the grid
   // Ctrl+B, Ctrl+I, Ctrl+U (Cmd on a Mac): bold, italic, underline, as in a spreadsheet (from the grid; while typing in a cell the browser's own shortcut is left alone)
   $('#ws-grid').addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'TEXTAREA' || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.target.tagName === 'TEXTAREA') return;
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === '=' || e.key === '+')) {
+      e.preventDefault(); // Alt+= is AutoSum, as in Excel and Google Sheets
+      fillControl.autoSum();
+      return;
+    }
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
-    if (key === 'z' && !e.shiftKey) historyControl.undo();
+    if (key === 'd' && !e.shiftKey) {
+      e.preventDefault();
+      fillControl.copy('down');
+    } else if (key === 'r' && !e.shiftKey) {
+      e.preventDefault();
+      fillControl.copy('right');
+    } else if (key === 'z' && !e.shiftKey) historyControl.undo();
     else if (key === 'y' || (key === 'z' && e.shiftKey)) historyControl.redo();
     else if (key === 'b') toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { weight: ctx.state.bold ? null : 'bold' }, ctx.baseSeq));
     else if (key === 'i') toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { italic: ctx.state.italic ? null : true }, ctx.baseSeq));
@@ -294,6 +351,7 @@ export async function mount(el, { measure = null } = {}) {
   function drawHead() {
     $('#ws-sheet-title').textContent = s.info.title;
     $('#ws-role').textContent = roleLabel(s.info.role);
+    $('#ws-owner-actions').hidden = s.info.role !== 'owner';
     const when = `Updated ${relativeWhen(new Date(s.syncedAt).toISOString())}.`;
     $('#ws-foot').textContent = s.info.archived
       ? `Archived, so it cannot be changed. ${when}`
@@ -498,6 +556,7 @@ export async function mount(el, { measure = null } = {}) {
     const b = e.target.closest('button');
     if (!b || !el.contains(b)) return;
     if (b.dataset.act === 'refresh') sync();
+    else if (b.dataset.act === 'delete-workbook') deleteWorkbook();
     else if (b.dataset.act === 'add-sheet') addFirstSheet();
     else if (b.dataset.act === 'add-sheet-quick') manager.addSheet();
     else if (b.dataset.act === 'manage-sheets') manager.open();

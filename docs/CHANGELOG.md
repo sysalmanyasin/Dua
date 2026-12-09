@@ -1,7 +1,8 @@
 # Changelog (everything built so far)
 
 Dates are 2026. Counts are as of the end of each step.
-## 8 Dec — Audit in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change; not merged to main)
+
+## 8 Dec — Audit in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change; merged to main 9 Dec)
 - **All 20 Audit pages redrawn on the shared tokens:** Overview, Tools, Engagements, Engagement, Round, Counting, Review, Corrections, Final, Reports, Individual audits (monthly overview, rounds and progress, review, reports, start), Templates, Expiry, Racks, Barcode, Team access. Same pages, tabs and routes; no navigation change.
 - **Crimson retired** (owner decision AUD-12 reversed): Audit uses the app's teal like every other module. Red now only means money is wrong, green means confirmed, amber means attention.
 - **Money and quantities, one way on screen:** `₨ 1,234,567.50`, a loss as `(₨ 301.50)`, a difference as `+1,234` or `(3)`; thousands separators on every count. A new helper, `domain/figures.js`, does this; a total is a ledger total (hairline above, double rule below) on counting, Review, Final and the individual result.
@@ -11,6 +12,12 @@ Dates are 2026. Counts are as of the end of each step.
 - **Kept:** every figure, rule, permission and feature; the counting calculator, offline outbox and live popup.
 - **Still rough:** printed and exported paper still writes a loss as `-Rs 567` while the screen writes `(₨ 567)`; the tab strip and the pipeline step bar scroll sideways on a phone (by design, but the last tab is partly hidden until you scroll); the Individual audit staff list has its status word centred between two text lines; the Team access `◐` glyph depends on the phone's font; several small buttons are under 44 px tall; not yet checked on a real phone.
 - **Tests:** `audit-look`, `audit-figures` and `audit-team-access` added; count, compile, final, expiry and history tests extended. 4,730 passing.
+
+## 7 Dec — Candela Gateway: client on SERVER16, Phase 1 Supabase pieces written (branch `gateway/phase1`; nothing applied or deployed; no change to the app)
+- **Client (`candela-gateway/`, PowerShell):** runs the five approved read-only queries on SERVER16 as `fdpp` and writes `snapshot.json`. Queries are hash-locked and identical to the old Dropbox script; output matches the old file except rows that changed in between. Measured: four small queries about 2 s, product query 18 to 19 s, full run about 35 s. Not scheduled, nothing sent anywhere.
+- **Supabase side, local only:** migrations `1500`–`1502` (`gw_devices`, `gw_status`, `gw_shadow_report`; token, status and shadow-comparison functions, service role only), Edge Function `ingest-candela-snapshot` (shadow or live by the server secret `GATEWAY_INGEST_MODE`, default shadow), shared `_shared/inventory-payload.ts` and `_shared/gateway.ts`. Dropbox sync untouched.
+- **Decisions and issues:** D-74 (client on SERVER16 as `fdpp`), D-75 (mode is a server decision); KI-13 (over-powered account, owner-accepted), KI-14 (old Dropbox App Secret still to rotate).
+- **Tests:** `gateway-queries` (26), `edge-ingest-candela-snapshot` (55, including a parity test against the Dropbox function), database test `1500_gw_test.sql` (90 checks).
 
 ## 7 Dec — Home in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
 - **Home restyled:** the money sections sit on one ruled sheet; the day's takings are a ledger total (hairline above, double rule below); changes read `+64,792` / `(24,977)` and `+58.6%` / `(7.8%)`, amounts `₨ 614,758` / `(₨ 48,210)`; no arrows, minus signs or coloured dots on money. Needs attention and the Action Centre are a ledger list; Business intelligence is three plain panels; messages, My work, My tasks and Staff and team are ruled rows and a grid that fits a phone.
@@ -33,6 +40,11 @@ Dates are 2026. Counts are as of the end of each step.
 - **Unchanged:** every figure, rule and permission; payslip, incentive statement, petty voucher and report printouts (a test compares their print CSS to a saved copy and fails if it changes).
 - **Still rough:** Salary on a phone shows only the first money columns without scrolling; the Attendance tab "Today (2)" wraps to two lines at 390 px; on a desktop the module's page tabs can wrap to two rows; several modules still share the same icon; the tablet icon rail is not built; the staff-code chip and Designation column are hidden on phone sheets; dialogs and printed figures use a minus sign while the page uses brackets.
 - **Tests:** `manager-dashboard`, `manager-print-frozen` and `manager-css-tokens` added; format, tables, incentive, pages, petty, ledgers and inbox tests updated. 4,465 passing.
+
+## 4 Dec — Workspace Sheets: fill and AutoSum (branch `workspace/fill-autosum`; web only, no database change)
+- **Fill:** drag the small square at the corner of the selection (also by finger), double-click it to fill down to the end of the data beside it, Ctrl/Cmd+D and Ctrl+R, and Fill down / Fill right buttons. Formulas move along; numbers, `Item 1`, days, months and `yyyy-mm-dd` dates continue as a series; formats come along. Too big or past the sheet: refused whole, with a sentence.
+- **AutoSum:** the Σ button or Alt+= adds up the numbers above or to the left; a block gets totals under each column.
+- Undo covers both.
 
 ## 4 Dec — Workspace Sheets: undo of rows, columns and sheets (branch `workspace/undo-structure-main`; migration `1114` applied live 4 Dec)
 - **Migration `1114_workspace_undo_structure.sql`** (tested on PostgreSQL 16, applied live 4 Dec): remembers deleted row and column ids, adds `restore_rows`, `restore_cols`, `restore_sheet`, and `only_if_blank` for deletes.

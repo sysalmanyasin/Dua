@@ -33,3 +33,9 @@ verify_jwt = false
 # attendance-enrol is the iPhone setup shortcut's call with a one-time code (no user JWT: the employee has no Dua login on that phone).
 [functions.attendance-enrol]
 verify_jwt = false
+# ingest-candela-snapshot is called by the Candela gateway client with a per-device token (no user JWT); the function checks it against gw_devices.
+[functions.ingest-candela-snapshot]
+verify_jwt = false
+# gateway-requests is polled by the Candela gateway PC with the same per-device token (no user JWT).
+[functions.gateway-requests]
+verify_jwt = false

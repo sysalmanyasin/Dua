@@ -122,3 +122,16 @@ The Sheets toolbar (PR #152: italic, underline, strike, wrap, fonts, freeze pane
 - **Checked afterwards (read-only):** `md5(prosrc)` of both functions equals the repo (`543c0453...` and `524e6077...`); both keep `search_path = public, pg_temp` and are security definer; `anon` cannot execute either; `authenticated` can execute `workspace_apply_ops` only (as before); `deleted_rows` and `deleted_cols` exist (default `{}`); the operation-type check has the same checksum as a database built from the files; registry has `1114` and 156 rows = 156 files; 0 workspace tables without row-level security; 0 workspace functions callable by `anon`; 0 without a pinned `search_path`. No business data was touched (no sheet has remembered ids yet).
 - **Registry fix (bookkeeping only):** migration `0018` was applied live earlier through the tool that stamps a timestamp, so the registry held it as `20261203034745`. I renamed that row's version to `0018` (decision D-35). Registry and files now agree row for row.
 - **NOT done:** the Supabase security advisor (the approval prompt timed out); I have not compared its list with the known 292 "signed-in users can call SECURITY DEFINER functions" warnings. The undo of rows, columns and sheets has not been tried against the live database from the app: the screen change is in PR #170, which is not merged yet.
+
+## 4 Dec 2026 — delete any workbook (branch `workspace/delete-workbook`)
+
+- **Owner's request (4 Dec, with a phone screenshot of the list):** "build deleting any workbook". The list showed no way to delete a workbook, archive one, or restore from Trash; only a note could be deleted, from inside the note. **Built:** Archive, Delete and Restore on every row the person owns, with Undo; and "Delete this workbook" inside the workbook. Design: `workspace.design.md`, "Deleting a workbook, archiving and the Trash". No database change.
+- **Tests:** 20 new (14 for the list, 6 for the workbook screen). Mutation check on a copy: 12 changes, 12 caught (2 needed new tests first).
+- **Not verified:** a real browser or phone (how the row wraps on a 390 px screen with the extra buttons); the real database from the app (the function has been in use for notes since 1100).
+- **Not built:** deleting forever (see the design note).
+
+## 4 Dec 2026 — feature 3, fill and AutoSum (branch `workspace/fill-autosum`)
+
+- **Built:** the fill handle (drag, also by finger), double-click to fill down to the end of the neighbouring data, Ctrl/Cmd+D and Ctrl+R, Fill down / Fill right buttons, series (numbers, `Item 1`, days, months, `yyyy-mm-dd` dates), formula translation, formats, AutoSum (Σ button, Alt+=). Design in `workspace.design.md`, "Fill and AutoSum". No database change.
+- **Tests:** 52 new (31 rules against the reference model, 10 for the handle in the grid, 11 on the real screen). Mutation check on a copy: 21 changes, 20 caught; 1 survives and is equivalent (a formula cell has no value, which already stops every series).
+- **Not verified:** real browser and phone: where the handle sits, how big it feels under a finger, the drag with edge scrolling, a `touch-action` that stops the sheet scrolling under the finger. jsdom has no layout, so these are the owner's phone checks (see the acceptance script).

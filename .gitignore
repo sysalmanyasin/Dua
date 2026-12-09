@@ -12,3 +12,8 @@ supabase/.branches/
 tools/import/out/
 *.backup.json
 BT_backup_*.json
+
+# Candela gateway: local config and run output never go to Git
+candela-gateway/config.json
+candela-gateway/out/
+candela-gateway/logs/

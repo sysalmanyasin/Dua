@@ -1,0 +1,196 @@
+// Ask Candela: choose an approved report and dates, wait for the shop computer to read it, see the answer with the time it was read.
+// Answers are kept in memory only (never stored on the phone).
+import { html, render } from '../../../shared/html.js';
+import { hero } from '../../../shared/ui.js';
+import { addDays, shortDate, todayPkt } from '../../../shared/format.js';
+import * as api from '../data/api.js';
+import { ago, buildParams, COLUMNS, GIVE_UP_MS, isOnline, isStale, totals } from '../domain/ask.js';
+import { emptyCard, errorCard, loadingCard, m, stamp } from './parts.js';
+
+const POLL_MS = 2000;
+const WAITING = { queued: 'Waiting for the shop computer…', running: 'Reading Candela…' };
+
+export async function mount(el) {
+  const today = todayPkt();
+  const state = { info: null, loadError: false, queryId: '', from: addDays(today, -6), to: today, code: '', job: null, message: '' };
+  let timer = null;
+  let gone = false;
+
+  const report = () => state.info?.reports.find((r) => r.query_id === state.queryId);
+
+  async function load() {
+    try {
+      state.info = await api.reportsList();
+      state.queryId = state.info.reports[0]?.query_id ?? '';
+      state.loadError = false;
+    } catch {
+      state.loadError = true;
+    }
+    paint();
+  }
+
+  function later(fn, ms) {
+    clearTimeout(timer);
+    if (!gone) timer = setTimeout(fn, ms);
+  }
+
+  async function poll(job) {
+    if (gone || state.job !== job) return;
+    try {
+      const r = await api.getRequest(job.id);
+      if (state.job !== job) return;
+      Object.assign(job, { status: r.status, rows: r.result, extractedAt: r.extracted_at, error: r.error });
+    } catch {
+      // a dropped connection: keep asking until the time limit
+    }
+    if (job.status === 'queued' || job.status === 'running') {
+      if (Date.now() - job.startedAt > GIVE_UP_MS) job.status = 'expired';
+      else later(() => poll(job), POLL_MS);
+    } else if (job.status === 'done') {
+      later(paint, 60_000);
+    }
+    paint();
+  }
+
+  async function run() {
+    const chosen = report();
+    const built = buildParams(chosen, state, todayPkt());
+    state.message = built.error ?? '';
+    if (built.error) return paint();
+    const job = { id: crypto.randomUUID(), queryId: chosen.query_id, params: built.params, status: 'queued', startedAt: Date.now() };
+    state.job = job;
+    paint();
+    try {
+      await api.createRequest(job.id, job.queryId, job.params);
+    } catch (e) {
+      if (state.job !== job) return;
+      state.job = null;
+      state.message = ['55000', '53400', '22023'].includes(e?.code) ? e.message : 'Could not send the request. Check your connection.';
+      return paint();
+    }
+    later(() => poll(job), POLL_MS);
+  }
+
+  function answer(job) {
+    if (!job) return '';
+    if (WAITING[job.status]) return html`<div class="card" aria-busy="true"><p role="status">${WAITING[job.status]}</p></div>`;
+    if (job.status === 'expired')
+      return html`<div class="card">
+        <p class="note note-error" role="alert">The shop computer did not answer. Nothing was read. Try again.</p>
+      </div>`;
+    if (job.status === 'failed') return html`<div class="card"><p class="note note-error" role="alert">${job.error}</p></div>`;
+    if (!job.rows) return emptyCard('This answer is no longer kept. Run it again.');
+    const columns = COLUMNS[job.queryId];
+    const sums = totals(columns, job.rows);
+    const cell = (value, kind) =>
+      kind === 'money' ? m(value) : kind === 'qty' ? Number(value).toLocaleString('en-US') : kind === 'day' ? shortDate(value) : value;
+    const current = job.queryId === 'product_ledger' ? job.rows.at(-1)?.currentStock : undefined;
+    return html`<div class="card">
+      <p class="${isStale(job.extractedAt) ? 'note note-error' : 'note note-ok'}" role="status">
+        ${isStale(job.extractedAt) ? 'Old answer, run again. ' : ''}Read from Candela ${stamp(job.extractedAt)} (${ago(job.extractedAt)}) ·
+        ${job.rows.length} row${job.rows.length === 1 ? '' : 's'} · ${job.params.from} to
+        ${job.params.to}${job.params.code ? ` · ${job.params.code}` : ''}
+      </p>
+      ${current === undefined ? '' : html`<p>Stock when read: <b>${Number(current).toLocaleString('en-US')}</b></p>`}
+      ${
+        job.rows.length
+          ? html`<div class="gw-scroll">
+              <table class="table">
+                <thead>
+                  <tr>
+                    ${columns.map(([, label, kind]) => html`<th class="${kind === 'text' || kind === 'day' ? '' : 'num'}">${label}</th>`)}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${job.rows.map(
+                    (row) =>
+                      html`<tr>
+                        ${columns.map(([key, , kind]) => html`<td class="${kind === 'text' || kind === 'day' ? '' : 'num'}">${cell(row[key], kind)}</td>`)}
+                      </tr>`,
+                  )}
+                  ${
+                    Object.keys(sums).length
+                      ? html`<tr class="sum">
+                          ${columns.map(([key, , kind], i) => html`<td class="${kind === 'text' || kind === 'day' ? '' : 'num'}">${i === 0 ? 'Total' : key in sums ? cell(sums[key], kind) : ''}</td>`)}
+                        </tr>`
+                      : ''
+                  }
+                </tbody>
+              </table>
+            </div>`
+          : html`<p class="muted">Candela has nothing for this choice.</p>`
+      }
+    </div>`;
+  }
+
+  function paint() {
+    if (gone) return;
+    const header = hero({ label: 'Candela Sales', title: 'Ask Candela' });
+    if (state.loadError) {
+      render(el, html`${header}${errorCard()}`);
+    } else if (!state.info) {
+      render(el, html`${header}${loadingCard()}`);
+    } else if (!state.info.on || !state.info.reports.length) {
+      render(el, html`${header}${emptyCard('On-demand reports are switched off.')}`);
+    } else {
+      const busy = Boolean(WAITING[state.job?.status]);
+      const online = isOnline(state.info.last_seen_at);
+      render(
+        el,
+        html`${header}
+          <form class="card">
+            ${
+              online
+                ? ''
+                : html`<p class="note note-error">
+                    The shop computer has not checked in${state.info.last_seen_at ? ` since ${stamp(state.info.last_seen_at)}` : ''}. A
+                    report may not be answered.
+                  </p>`
+            }
+            <div class="fields">
+              <label class="field span-all"
+                ><span>Report</span
+                ><select data-f="queryId">
+                  ${state.info.reports.map((r) => html`<option value="${r.query_id}" ${r.query_id === state.queryId ? 'selected' : ''}>${r.title}</option>`)}
+                </select></label
+              >
+              ${
+                report().params.code
+                  ? html`<label class="field span-all"
+                      ><span>Product code</span><input data-f="code" value="${state.code}" maxlength="50" autocomplete="off"
+                    /></label>`
+                  : ''
+              }
+              <label class="field"><span>From</span><input type="date" data-f="from" value="${state.from}" max="${today}" /></label>
+              <label class="field"><span>To</span><input type="date" data-f="to" value="${state.to}" max="${today}" /></label>
+            </div>
+            ${state.message ? html`<p class="note note-error" role="alert">${state.message}</p>` : ''}
+            <button type="submit" class="btn btn-primary" ${busy ? 'disabled' : ''}>Get report</button>
+          </form>
+          ${answer(state.job)}`,
+      );
+      el.querySelectorAll('[data-f]').forEach((input) =>
+        input.addEventListener('change', () => {
+          state[input.dataset.f] = input.value;
+          if (input.dataset.f === 'queryId') {
+            state.message = '';
+            paint();
+          }
+        }),
+      );
+      el.querySelector('form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        el.querySelectorAll('[data-f]').forEach((input) => (state[input.dataset.f] = input.value));
+        run();
+      });
+    }
+    el.querySelector('[data-act="retry"]')?.addEventListener('click', load);
+  }
+
+  paint();
+  await load();
+  return () => {
+    gone = true;
+    clearTimeout(timer);
+  };
+}

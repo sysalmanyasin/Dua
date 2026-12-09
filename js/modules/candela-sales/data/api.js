@@ -62,3 +62,16 @@ export async function todayTotal() {
   if (error) throw error;
   return data === null || data === undefined ? null : Number(data);
 }
+
+// ---- on-demand reports (Candela Gateway). Every check happens inside these database functions; the app sends no SQL. ----
+async function rpc(name, args) {
+  const { data, error } = await db().rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+export const reportsList = () => rpc('gw_reports_list');
+export const createRequest = (id, queryId, params) => rpc('gw_request_create', { p_id: id, p_query_id: queryId, p_params: params });
+export const getRequest = (id) => rpc('gw_request_get', { p_id: id });
+export const gatewayOverview = () => rpc('gw_overview');
+export const setRequestsOn = (on) => rpc('gw_requests_set_enabled', { p_on: on });
+export const setReportOn = (queryId, on) => rpc('gw_report_set_enabled', { p_query_id: queryId, p_on: on });
