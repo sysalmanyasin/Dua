@@ -1,0 +1,61 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+// Inventory paper (the print root and every print rule) is frozen: it is what people print with the PDF button.
+// tests/fixtures/inventory-paper-blocks.css is a copy of those parts of css/inventory.css taken before the redesign.
+// Everything else in css/inventory.css uses the shared tokens only. ALLOWED lists files not converted yet; the last task empties it.
+const FILES = ['css/inventory.css'];
+const ALLOWED = ['css/inventory.css'];
+
+function balanced(css, from) {
+  let depth = 0;
+  let i = css.indexOf('{', from);
+  do {
+    depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0;
+    i += 1;
+  } while (depth > 0 && i < css.length);
+  return i;
+}
+// [start, end) of every @media print block, @page rule and paper:begin ... paper:end region.
+function frozenSpans(css) {
+  const spans = [];
+  for (const m of css.matchAll(/@media print|@page/g)) spans.push([m.index, balanced(css, m.index)]);
+  for (const m of css.matchAll(/\/\* paper:begin[\s\S]*?\/\* paper:end \*\//g)) spans.push([m.index, m.index + m[0].length]);
+  return spans.sort((a, b) => a[0] - b[0]);
+}
+const frozenParts = (css) => frozenSpans(css).map(([a, b]) => css.slice(a, b));
+function outsideFrozen(css) {
+  let out = '';
+  let at = 0;
+  for (const [a, b] of frozenSpans(css)) {
+    if (a >= at) out += css.slice(at, a);
+    at = Math.max(at, b);
+  }
+  return out + css.slice(at);
+}
+
+describe('Inventory paper is frozen', () => {
+  it('keeps every print rule and paper region of css/inventory.css exactly as it was', () => {
+    const now = frozenParts(readFileSync('css/inventory.css', 'utf8')).join('\n\n') + '\n';
+    expect(now).toBe(readFileSync('tests/fixtures/inventory-paper-blocks.css', 'utf8'));
+  });
+  it('has the print-root paper region once', () => {
+    expect(readFileSync('css/inventory.css', 'utf8').match(/\/\* paper:begin/g)).toHaveLength(1);
+  });
+  it('the splitter keeps what is outside a paper region and a print block', () => {
+    const css = 'a{color:#fff}/* paper:begin x */.p{color:#000}/* paper:end */b{color:red}@media print{.x{color:#000}}c{margin:0}';
+    expect(outsideFrozen(css)).toBe('a{color:#fff}b{color:red}c{margin:0}');
+  });
+});
+
+describe('Inventory CSS uses tokens only', () => {
+  for (const file of FILES) {
+    const run = ALLOWED.includes(file) ? it.skip : it;
+    const css = outsideFrozen(readFileSync(file, 'utf8'));
+    run(`${file} has no all-caps labels`, () => expect(css).not.toMatch(/text-transform:\s*uppercase/));
+    run(`${file} has no gradients`, () => expect(css).not.toMatch(/linear-gradient|radial-gradient/));
+    run(`${file} has no colour literals`, () => expect(css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) ?? []).toEqual([]));
+    run(`${file} has no pill radius`, () => expect(css).not.toMatch(/border-radius:\s*999px/));
+    run(`${file} sets type sizes from the scale only`, () => expect(css.match(/font-size:\s*[\d.]+(rem|px|em)/g) ?? []).toEqual([]));
+  }
+});

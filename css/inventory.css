@@ -191,6 +191,7 @@
   margin-left: auto;
 }
 
+/* paper:begin Inventory print root: what a person prints with the PDF button */
 /* Printing a report (the PDF button): only the report is printed, the app around it is hidden. */
 #inv-print-root {
   display: none;
@@ -246,3 +247,4 @@
     font-size: 8pt;
   }
 }
+/* paper:end */
