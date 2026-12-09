@@ -129,6 +129,20 @@ describe('overview', () => {
     expect(el.querySelector('.inv-row').textContent).toContain('1 pack (pack of 10)');
   });
 
+  it('writes fractional stock and a price with paisa as they are, not rounded', async () => {
+    server.products.push(product('P6', 'Loose Syrup', { qty: 0.125, price: 12.5, pack: 1 }));
+    const el = await open(OWNER);
+    type(el, 'loose syrup');
+    const row = el.querySelector('.inv-row').textContent;
+    expect(row).toContain('0.125'); // not 0.13
+    expect(row).toContain('₨ 12.50 each'); // not 13
+  });
+
+  it('writes the stock worth with the rupee sign', async () => {
+    const el = await open(OWNER);
+    expect(el.querySelector('#inv-status').textContent).toMatch(/stock worth ₨ [\d,]+/);
+  });
+
   it('does not invent a pack breakdown when the pack size is unknown', async () => {
     server.products.push(product('P5', 'Mystery Pack', { qty: 25, pack: 1, packValid: false }));
     const el = await open(OWNER);

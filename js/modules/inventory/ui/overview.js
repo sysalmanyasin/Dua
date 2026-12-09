@@ -1,20 +1,15 @@
 // Overview: find a product and see its stock. Everything here reads the copy kept on this phone, so typing is instant
 // and costs no data. The copy is refreshed when this screen opens, when the tab returns after 15 minutes, and on "Refresh".
 import { hero } from '../../../shared/ui.js';
-import { money } from '../../../shared/format.js';
 import { html, render } from '../../../shared/html.js';
 import { localMirror, refreshOnReturn, syncFor } from '../data/local.js';
 import { joinProducts } from '../domain/join.js';
 import { filterAndRank, SEARCH_FIELDS } from '../../../shared/search.js';
 import { downRound } from '../domain/stockMath.js';
+import { clock, qty, rs, unitPrice } from './fmt.js';
 import { emptyCard, errorCard, loadingCard } from './parts.js';
 
 const PAGE = 100; // rows shown at once; "Show more" adds another page
-const qty = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
-const clock = (iso) =>
-  new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true })
-    .format(new Date(iso))
-    .toLowerCase();
 
 export async function mount(el, { ctx }) {
   const canSales = ctx.permissions.includes('inventory.view');
@@ -107,7 +102,7 @@ export async function mount(el, { ctx }) {
           <div>
             <strong>${count ? `${qty(count)} products` : 'No products yet'}</strong>
             <span class="muted"
-              >${meta?.syncedAt ? ` · as of ${clock(meta.syncedAt)}` : ''}${value === null ? '' : ` · stock worth ${money(Math.round(value))}`}</span
+              >${meta?.syncedAt ? ` · as of ${clock(meta.syncedAt)}` : ''}${value === null ? '' : ` · stock worth ${rs(value)}`}</span
             >
           </div>
           <button type="button" class="btn btn-sm" data-act="refresh" ${busy ? 'disabled' : ''}>${busy ? 'Updating…' : 'Refresh'}</button>
@@ -130,7 +125,7 @@ export async function mount(el, { ctx }) {
       <div class="inv-main">
         <strong>${p.name}</strong>
         <span class="muted">${p.code}${p.company ? ` · ${p.company}` : ''}${p.supplier ? ` · ${p.supplier}` : ''}</span>
-        <span class="muted">${money(p.price)} each${packText}</span>
+        <span class="muted">${unitPrice(p.price)} each${packText}</span>
         ${canSales ? html`<span class="muted">Sold: ${qty(p.n30 ?? 0)} in 30 days · ${qty(p.n90 ?? 0)} in 90 days</span>` : ''}
       </div>
       <div class="inv-qty ${p.qty < 0 ? 'neg' : p.qty === 0 ? 'zero' : ''}"><b>${qty(p.qty)}</b><span>in stock</span></div>
