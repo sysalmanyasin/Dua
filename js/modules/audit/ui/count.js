@@ -21,7 +21,7 @@ import {
 } from '../domain/count.js';
 import { friendlyError } from '../domain/errors.js';
 import { getView, newKey, setView } from '../domain/nav.js';
-import { auditMoney, auditMoneyClass, diffQty } from '../domain/figures.js';
+import { auditMoney, auditMoneyClass, diffQty, qty } from '../domain/figures.js';
 import { flushOutbox, latestByItem, makeEvent, timing } from '../domain/outbox.js';
 import { openCalculator } from './calculator.js';
 import { errorCard, loadingCard, toast } from './parts.js';
@@ -243,7 +243,7 @@ async function mountCounting(el, assignmentId, ctx) {
     const prev = it.prev_counted !== null && it.prev_counted !== undefined;
     const meta = `${it.code ? it.code : 'No SKU'} · ${auditMoney(Number(it.retail_price))}${companies.length > 1 && !s.group ? ` · ${it.company}` : ''}`;
     const pv = Number(it.prev_variance ?? 0);
-    const prevText = `Last round: counted ${q(it.prev_counted)} · difference ${diffQty(pv)}`;
+    const prevText = `Last round: counted ${qty(it.prev_counted)} · difference ${diffQty(pv)}`;
     const prevCls = pv === 0 ? 'aud-diff-ok' : pv > 0 ? 'aud-diff-over' : 'aud-diff-bad';
     return html`<div class="aud-row ${s.pinned === id ? 'aud-row-scanned' : ''}" data-item="${id}">
       <div class="aud-grid">
@@ -268,7 +268,7 @@ async function mountCounting(el, assignmentId, ctx) {
               : ''
           }
         </div>
-        <div class="aud-sys">${q(it.system_qty)}</div>
+        <div class="aud-sys${qty(it.system_qty).length > 6 ? ' is-long' : ''}">${qty(it.system_qty)}</div>
         <div class="aud-row-entry">
           <input
             type="text"

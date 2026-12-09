@@ -4,7 +4,7 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { parseQty } from '../domain/count.js';
-import { auditMoney, auditMoneyClass, diffQty } from '../domain/figures.js';
+import { auditMoney, auditMoneyClass, diffQty, qty } from '../domain/figures.js';
 import { friendlyError } from '../domain/errors.js';
 import { getView, newKey, setView } from '../domain/nav.js';
 import { roundLabel } from './engagement.js';
@@ -120,8 +120,8 @@ export async function mount(el, { ctx, screen = null } = {}) {
     if (!l.found) return html`<span class="muted small">Not in Inventory now.</span>`;
     const moved = Number(l.qty) !== Number(frozen);
     return html`<span class="small" data-live="${code}"
-      >Live system quantity now <strong>${q(l.qty)}</strong>${l.active ? '' : ' (no longer in the stock list, last known)'}${
-        moved ? html` · <span class="aud-diff-bad">changed since the count (was ${q(frozen)})</span>` : ''
+      >Live system quantity now <strong>${qty(l.qty)}</strong>${l.active ? '' : ' (no longer in the stock list, last known)'}${
+        moved ? html` · <span class="aud-diff-bad">changed since the count (was ${qty(frozen)})</span>` : ''
       }</span
     >`;
   }
@@ -308,7 +308,7 @@ export async function mount(el, { ctx, screen = null } = {}) {
             <strong>${r.name || r.code}</strong>
             <span class="muted small">${r.code ? `${r.code} · ` : ''}${r.company}${r.auditor_id ? ` · ${nameOf(r.auditor_id)}` : ''}</span>
             <span class="small"
-              >System ${q(r.system_qty)} · counted ${q(r.counted_qty)} ·
+              >System ${qty(r.system_qty)} · counted ${qty(r.counted_qty)} ·
               <strong class="${Number(r.variance) === 0 ? 'aud-diff-ok' : 'aud-diff-bad'}"
                 >${diffQty(r.variance)} ${money(r.variance_value)}</strong
               ></span
@@ -403,7 +403,7 @@ export async function mount(el, { ctx, screen = null } = {}) {
           <p>
             <strong>${c.name || c.code}</strong> <span class="muted small">${c.code}</span><br />
             <span class="small"
-              >System ${q(c.system_qty)} → proposed count <strong>${q(c.counted_qty)}</strong> by ${c.proposed_by} · ${c.reason}</span
+              >System ${qty(c.system_qty)} → proposed count <strong>${qty(c.counted_qty)}</strong> by ${c.proposed_by} · ${c.reason}</span
             ><br />
             ${c.status === 'proposed' ? html`${liveLine(c.code, c.system_qty)}<br />` : ''}
             <span class="aud-badge aud-badge-${c.status === 'approved' ? 'compiled' : c.status === 'rejected' ? 'rejected' : 'counting'}"
@@ -440,8 +440,8 @@ export async function mount(el, { ctx, screen = null } = {}) {
           <p>
             <strong>${k.name || k.code}</strong> <span class="muted small">${k.code} · ${k.company}</span><br />
             <span class="small"
-              >Round ${k.a_round}: <strong>${q(k.a_qty)}</strong>${k.a_name ? ` (${k.a_name})` : ''} · Round ${k.b_round}:
-              <strong>${q(k.b_qty)}</strong>${k.b_name ? ` (${k.b_name})` : ''}</span
+              >Round ${k.a_round}: <strong>${qty(k.a_qty)}</strong>${k.a_name ? ` (${k.a_name})` : ''} · Round ${k.b_round}:
+              <strong>${qty(k.b_qty)}</strong>${k.b_name ? ` (${k.b_name})` : ''}</span
             ><br />
             ${
               k.resolved_side

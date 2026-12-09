@@ -33,4 +33,17 @@ describe('Audit screen figures', () => {
     expect(diffClass(4)).toBe('pos');
     expect(diffClass(0)).toBe('');
   });
+  it('keeps fractional counts and differences, up to three decimals', () => {
+    expect(qty(7.5)).toBe('7.5');
+    expect(qty(1234.567)).toBe('1,234.567');
+    expect(diffQty(-2.5)).toBe('(2.5)');
+    expect(diffQty(0.3)).toBe('+0.3');
+    expect(diffQty(0.4)).toBe('+0.4');
+    expect(diffQty(2.6999999999999993)).toBe('+2.7');
+  });
+  it('writes a difference smaller than a thousandth as 0', () => {
+    expect(diffQty(1e-9)).toBe('0');
+    expect(diffQty(-1e-9)).toBe('0');
+    expect(diffClass(-1e-9)).toBe('');
+  });
 });

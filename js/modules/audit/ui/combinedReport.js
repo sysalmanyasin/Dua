@@ -2,13 +2,12 @@
 // Each round keeps its own label and its own totals. Nothing is added across rounds, because a repeated round counts the same item
 // again and a total across rounds would overstate the difference. Reads are the ones the Review and Final pages already make.
 import { html, render } from '../../../shared/html.js';
-import { money } from '../../../shared/format.js';
+import { auditMoney, diffQty, qty } from '../domain/figures.js';
 import { friendlyError } from '../domain/errors.js';
 import { roundTotals } from '../domain/export.js';
 import { exportAllRounds, exportable, loadRound } from './exports.js';
 
 const SHOWN = 100; // lines shown on screen per round; the downloads hold every line
-const signed = (n) => (n > 0 ? `+${n}` : String(n));
 
 /** rounds: [{ id, label, state, items, who? }] */
 export function mountCombinedReport(host, { auditName, rounds, who = (r) => r.who ?? '' }) {
@@ -22,8 +21,8 @@ export function mountCombinedReport(host, { auditName, rounds, who = (r) => r.wh
     return html`<section class="aud-block" data-round-report="${d.label}">
       <h3>Round ${d.label}${d.who ? html` <span class="muted small">· ${d.who}</span>` : ''}</h3>
       <p class="small" data-round-totals>
-        ${t.lines} ${t.lines === 1 ? 'line differs' : 'lines differ'} · net quantity ${signed(t.quantity)} · net value
-        ${money(t.value, { decimals: true })}
+        ${t.lines} ${t.lines === 1 ? 'line differs' : 'lines differ'} · net quantity ${diffQty(t.quantity)} · net value
+        ${auditMoney(t.value)}
       </p>
       ${
         d.lines.length === 0
@@ -46,10 +45,10 @@ export function mountCombinedReport(host, { auditName, rounds, who = (r) => r.wh
                       html`<tr>
                         <td>${l.code}</td>
                         <td>${l.name}</td>
-                        <td>${l.system}</td>
-                        <td>${l.counted}${l.notCounted ? ' (not counted)' : l.assumed ? ' (assumed)' : ''}</td>
-                        <td>${signed(l.variance)}</td>
-                        <td>${money(l.value, { decimals: true })}</td>
+                        <td>${qty(l.system)}</td>
+                        <td>${qty(l.counted)}${l.notCounted ? ' (not counted)' : l.assumed ? ' (assumed)' : ''}</td>
+                        <td>${diffQty(l.variance)}</td>
+                        <td>${auditMoney(l.value)}</td>
                       </tr>`,
                   )}
                 </tbody>

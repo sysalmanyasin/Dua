@@ -148,6 +148,24 @@ describe('counting screen', () => {
     expect(root().querySelector('[data-diff="i1"] .aud-diff-qty').textContent).toBe('+123,456,779');
   });
 
+  it('keeps a fractional count as a fractional difference', async () => {
+    await mountCount(root(), { ctx: {} });
+    type('i1', '7.5');
+    expect(root().querySelector('[data-diff="i1"] .aud-diff-qty').textContent).toBe('(2.5)');
+  });
+
+  it('writes a long system quantity with separators and marks it long so it can wrap', async () => {
+    const list = items();
+    list[0].system_qty = 123456789;
+    api.myItems.mockResolvedValue(list);
+    await mountCount(root(), { ctx: {} });
+    const sys = root().querySelectorAll('.aud-sys');
+    expect(sys[0].textContent).toBe('123,456,789');
+    expect(sys[0].classList.contains('is-long')).toBe(true);
+    expect(sys[1].textContent).toBe('5');
+    expect(sys[1].classList.contains('is-long')).toBe(false);
+  });
+
   it('shows the difference and its value at once, and sends the count in the background', async () => {
     await mountCount(root(), { ctx: {} });
     type('i1', '7');

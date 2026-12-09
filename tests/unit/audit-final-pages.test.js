@@ -202,6 +202,25 @@ describe('Final Snapshot screen: after the final', () => {
     expect(root().querySelector('.aud-table.aud-stack')).not.toBeNull();
     expect(root().querySelector('.aud-stack td[data-label="Value"]').textContent).toBe('(₨ 402)');
   });
+  it('writes counts on screen with separators and fractions kept, but prints them as before', async () => {
+    const big = lines();
+    big[0].system_qty = 123456789;
+    big[0].counted_qty = 7.5;
+    big[0].variance = -123456781.5;
+    api.finalLines.mockResolvedValue(big);
+    api.finalLinesAll.mockResolvedValue(big);
+    window.print = vi.fn();
+    await final.mount(root(), owner);
+    expect(root().querySelector('.aud-stack td[data-label="System"]').textContent).toBe('123,456,789');
+    expect(root().querySelector('.aud-stack td[data-label="Counted"]').textContent).toBe('7.5');
+    expect(root().querySelector('.aud-stack td[data-label="Difference"]').textContent).toBe('(123,456,781.5)');
+    click('[data-act="print"]');
+    await until(() => window.print.mock.calls.length === 1);
+    const paper = document.getElementById('aud-print-root');
+    expect(paper.textContent).toContain('123456789');
+    expect(paper.textContent).not.toContain('123,456,789');
+    window.dispatchEvent(new Event('afterprint'));
+  });
   it('keeps the printed page exactly as it was: -Rs, no ledger total, no stacked table', async () => {
     window.print = vi.fn();
     api.finalLinesAll.mockResolvedValue(lines());

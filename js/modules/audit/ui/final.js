@@ -4,7 +4,7 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { rupees, toPaisa } from '../domain/count.js';
-import { auditMoney, auditMoneyClass, diffQty } from '../domain/figures.js';
+import { auditMoney, auditMoneyClass, diffQty, qty } from '../domain/figures.js';
 import { friendlyError } from '../domain/errors.js';
 import { finalBlocked, finalChecks } from '../domain/finalChecks.js';
 import { getView } from '../domain/nav.js';
@@ -22,8 +22,8 @@ const SIDE = { a: 'kept this round', b: 'kept the earlier round' };
 
 // Paper (the printed page) and screen share these tables. PAPER is the wording and markup the page has always printed; SCREEN is the
 // register look (brackets for a loss, thousands separators, rows that stack on a phone). Printed output must not change.
-const PAPER = { money, diff: (v) => `${Number(v) > 0 ? '+' : ''}${q(v)}`, stack: false };
-const SCREEN = { money: auditMoney, diff: diffQty, stack: true };
+const PAPER = { money, qty: (v) => q(v), diff: (v) => `${Number(v) > 0 ? '+' : ''}${q(v)}`, stack: false };
+const SCREEN = { money: auditMoney, qty, diff: diffQty, stack: true };
 const td = (f, label, cls, v) => (f.stack ? html`<td class="${cls}" data-label="${label}">${v}</td>` : html`<td class="${cls}">${v}</td>`);
 
 const companyTable = (companies, f = PAPER) =>
@@ -73,8 +73,9 @@ const lineTable = (rows, f = PAPER) =>
             >`;
           return html`<tr>
             ${f.stack ? html`<td data-label="Product">${product}</td>` : html`<td>${product}</td>`}
-            ${td(f, 'System', 'num', q(l.system_qty))} ${td(f, 'Counted', 'num', q(l.counted_qty))} ${td(f, 'Final', 'num', q(l.final_qty))}
-            ${td(f, 'Difference', 'num', f.diff(l.variance))} ${td(f, 'Value', 'num', f.money(l.variance_value))}
+            ${td(f, 'System', 'num', f.qty(l.system_qty))} ${td(f, 'Counted', 'num', f.qty(l.counted_qty))}
+            ${td(f, 'Final', 'num', f.qty(l.final_qty))} ${td(f, 'Difference', 'num', f.diff(l.variance))}
+            ${td(f, 'Value', 'num', f.money(l.variance_value))}
           </tr>`;
         })}
       </tbody>
@@ -236,7 +237,7 @@ export async function mount(el, { ctx } = {}) {
                       <span
                         ><strong>${c.name}</strong><br /><span class="muted small"
                           >${c.company} · ${c.code} · ${SIDE[c.side] ?? ''}, final
-                          ${q(c.final_qty)}${c.reason ? ` · ${c.reason}` : ''}</span
+                          ${qty(c.final_qty)}${c.reason ? ` · ${c.reason}` : ''}</span
                         ></span
                       >
                     </li>`,

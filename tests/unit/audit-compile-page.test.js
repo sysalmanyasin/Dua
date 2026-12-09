@@ -154,6 +154,18 @@ describe('review screen', () => {
     expect(root().textContent).not.toMatch(/-Rs|\bRS\b/);
   });
 
+  it('writes counts with separators and keeps a fractional count whole', async () => {
+    const r = rows();
+    r.rows[0].system_qty = 123456789;
+    r.rows[0].counted_qty = 7.5;
+    r.rows[0].variance = -123456781.5;
+    api.compiledRows.mockResolvedValue(r);
+    await mount(root(), owner);
+    const t = root().textContent.replace(/\s+/g, ' ');
+    expect(t).toContain('System 123,456,789 · counted 7.5');
+    expect(t).toContain('(123,456,781.5)');
+  });
+
   it('refuses to compile with people missing until the owner chooses to, then sends the version it saw', async () => {
     api.compileOverview.mockResolvedValue(
       overview({

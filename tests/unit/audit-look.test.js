@@ -116,7 +116,7 @@ describe('Audit counting screen', () => {
   const open = outsideFrozen(readFileSync('css/audit.css', 'utf8'));
   it('keeps a value such as (₨ 1,237.50) on one line and lets its column grow for a huge one', () => {
     expect(open).toMatch(/\.aud \.aud-diff-rs \{[^}]*white-space:\s*nowrap/);
-    expect(open).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) 2\.4rem 4\.9rem minmax\(4\.6rem, max-content\)/);
+    expect(open).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) 3\.2rem 4\.9rem minmax\(4\.6rem, max-content\)/);
   });
 });
 
@@ -143,5 +143,27 @@ describe('Audit people, expiry and team pages', () => {
   it('has no .aud-chip class in any Audit screen file', () => {
     for (const f of readdirSync('js/modules/audit/ui'))
       expect(readFileSync(`js/modules/audit/ui/${f}`, 'utf8'), f).not.toMatch(/aud-chip(?!s)/);
+  });
+});
+
+describe('Audit review fixes: bottom bar, focus ring, scanner frame, long counts', () => {
+  const open = outsideFrozen(readFileSync('css/audit.css', 'utf8'));
+  it('lifts the counting n-left bar above the phone bottom bar', () => {
+    expect(open).toMatch(
+      /@media \(max-width: 640px\) \{[\s\S]*?\.aud \.aud-sticky \{[^}]*bottom: calc\(56px \+ env\(safe-area-inset-bottom/,
+    );
+  });
+  it('draws the focus ring on the teal live row in a colour that shows against teal', () => {
+    expect(open).toMatch(/\.aud \.aud-action\[data-live\]:focus-visible \{[^}]*outline-color: var\(--primary-text\)/);
+  });
+  it('draws the scanner frame in a colour that stays light in both themes', () => {
+    const rule = open.match(/\.aud-scan-view::after \{[^}]*\}/)[0];
+    expect(rule).not.toContain('var(--surface)');
+    expect(rule).toContain('var(--teal-50)');
+  });
+  it('lets a long system quantity wrap inside its own column instead of running into the count box', () => {
+    expect(open).toMatch(/\.aud \.aud-sys \{[^}]*overflow-wrap: anywhere/);
+    expect(open).toMatch(/\.aud \.aud-sys\.is-long \{[^}]*font-size: var\(--fs-0\)/);
+    expect(open).toMatch(/grid-template-columns: minmax\(0, 1fr\) 3\.2rem 4\.9rem/);
   });
 });

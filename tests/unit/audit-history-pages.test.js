@@ -69,7 +69,8 @@ describe('Find a product', () => {
     expect(text).toContain('Alpha one');
     expect(text).toContain('Annual audit · Round 1');
     expect(text).toContain('Counted 9');
-    expect(text).toContain('−1');
+    expect(text).toContain('(1)');
+    expect(text).not.toContain('−1');
     expect(text).toContain('Matches');
     expect(host.querySelectorAll('[data-product]')).toHaveLength(1);
   });

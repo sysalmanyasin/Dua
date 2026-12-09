@@ -367,7 +367,7 @@
   content: '';
   position: absolute;
   inset: 18% 10%;
-  border: 3px solid var(--surface);
+  border: 3px solid var(--teal-50);
   border-radius: var(--r-2);
   pointer-events: none;
 }
@@ -476,7 +476,7 @@
 .aud .aud-cols,
 .aud .aud-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 2.4rem 4.9rem minmax(4.6rem, max-content);
+  grid-template-columns: minmax(0, 1fr) 3.2rem 4.9rem minmax(4.6rem, max-content);
   gap: 0.4rem;
   align-items: start;
 }
@@ -496,6 +496,11 @@
   font-weight: 600;
   font-size: var(--fs-3);
   padding-top: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.aud .aud-sys.is-long {
+  font-size: var(--fs-0);
+  line-height: 1.2;
 }
 .aud .aud-grid .aud-row-entry {
   flex-direction: column;
@@ -697,6 +702,9 @@
   outline: 2px solid var(--focus);
   outline-offset: -3px;
 }
+.aud .aud-action[data-live]:focus-visible {
+  outline-color: var(--primary-text);
+}
 .aud .aud-action-icon {
   display: grid;
   place-items: center;
@@ -851,6 +859,12 @@
   outline: 2px solid var(--focus);
   outline-offset: 3px;
   border-radius: var(--r-1);
+}
+/* The shell's fixed bottom bar covers the bottom 56px on a phone, so the n-left bar sits just above it. */
+@media (max-width: 640px) {
+  .aud .aud-sticky {
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
 }
 @media (max-width: 520px) {
   .aud .aud-work-item {
