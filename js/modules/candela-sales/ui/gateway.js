@@ -3,7 +3,7 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { toast } from '../../../shared/toast.js';
 import * as api from '../data/api.js';
-import { ago, isOnline } from '../domain/ask.js';
+import { ago, isOnline, visibleDevices } from '../domain/ask.js';
 import { errorCard, loadingCard, stamp } from './parts.js';
 
 const FEEDS = {
@@ -75,8 +75,8 @@ export async function mount(el) {
           <div class="card">
             <h2>Shop computer</h2>
             ${
-              d.devices.length
-                ? d.devices.map(
+              visibleDevices(d.devices).length
+                ? visibleDevices(d.devices).map(
                     (v) =>
                       html`<p class="${isOnline(v.last_seen_at) ? 'note note-ok' : 'note note-error'}">
                         ${v.name}:

@@ -4,7 +4,7 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { addDays, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
-import { ago, buildParams, COLUMNS, GIVE_UP_MS, isOnline, isStale, totals } from '../domain/ask.js';
+import { ago, buildParams, COLUMNS, GIVE_UP_MS, isOnline, isStale, textCell, totals } from '../domain/ask.js';
 import { emptyCard, errorCard, loadingCard, m, stamp } from './parts.js';
 
 const POLL_MS = 2000;
@@ -83,7 +83,13 @@ export async function mount(el) {
     const columns = COLUMNS[job.queryId];
     const sums = totals(columns, job.rows);
     const cell = (value, kind) =>
-      kind === 'money' ? m(value) : kind === 'qty' ? Number(value).toLocaleString('en-US') : kind === 'day' ? shortDate(value) : value;
+      kind === 'money'
+        ? m(value)
+        : kind === 'qty'
+          ? Number(value).toLocaleString('en-US')
+          : kind === 'day'
+            ? shortDate(value)
+            : textCell(value);
     const current = job.queryId === 'product_ledger' ? job.rows.at(-1)?.currentStock : undefined;
     return html`<div class="card">
       <p class="${isStale(job.extractedAt) ? 'note note-error' : 'note note-ok'}" role="status">
