@@ -51,6 +51,7 @@ const PRECACHE = [
   "js/core/native.js",
   "js/core/offlineContext.js",
   "js/core/prefs.js",
+  "js/core/recoveryLink.js",
   "js/core/registry.js",
   "js/core/router.js",
   "js/core/screens.js",
