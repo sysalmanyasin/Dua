@@ -2,7 +2,7 @@
 // Answers are kept in memory only (never stored on the phone).
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { addDays, todayPkt } from '../../../shared/format.js';
+import { addDays, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { ago, buildParams, COLUMNS, GIVE_UP_MS, isOnline, isStale, totals } from '../domain/ask.js';
 import { emptyCard, errorCard, loadingCard, m, stamp } from './parts.js';
@@ -82,7 +82,8 @@ export async function mount(el) {
     if (!job.rows) return emptyCard('This answer is no longer kept. Run it again.');
     const columns = COLUMNS[job.queryId];
     const sums = totals(columns, job.rows);
-    const cell = (value, kind) => (kind === 'money' ? m(value) : kind === 'qty' ? Number(value).toLocaleString('en-US') : value);
+    const cell = (value, kind) =>
+      kind === 'money' ? m(value) : kind === 'qty' ? Number(value).toLocaleString('en-US') : kind === 'day' ? shortDate(value) : value;
     const current = job.queryId === 'product_ledger' ? job.rows.at(-1)?.currentStock : undefined;
     return html`<div class="card">
       <p class="${isStale(job.extractedAt) ? 'note note-error' : 'note note-ok'}" role="status">
@@ -97,20 +98,20 @@ export async function mount(el) {
               <table class="table">
                 <thead>
                   <tr>
-                    ${columns.map(([, label, kind]) => html`<th class="${kind === 'text' ? '' : 'num'}">${label}</th>`)}
+                    ${columns.map(([, label, kind]) => html`<th class="${kind === 'text' || kind === 'day' ? '' : 'num'}">${label}</th>`)}
                   </tr>
                 </thead>
                 <tbody>
                   ${job.rows.map(
                     (row) =>
                       html`<tr>
-                        ${columns.map(([key, , kind]) => html`<td class="${kind === 'text' ? '' : 'num'}">${cell(row[key], kind)}</td>`)}
+                        ${columns.map(([key, , kind]) => html`<td class="${kind === 'text' || kind === 'day' ? '' : 'num'}">${cell(row[key], kind)}</td>`)}
                       </tr>`,
                   )}
                   ${
                     Object.keys(sums).length
                       ? html`<tr class="sum">
-                          ${columns.map(([key, , kind], i) => html`<td class="${kind === 'text' ? '' : 'num'}">${i === 0 ? 'Total' : key in sums ? cell(sums[key], kind) : ''}</td>`)}
+                          ${columns.map(([key, , kind], i) => html`<td class="${kind === 'text' || kind === 'day' ? '' : 'num'}">${i === 0 ? 'Total' : key in sums ? cell(sums[key], kind) : ''}</td>`)}
                         </tr>`
                       : ''
                   }

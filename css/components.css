@@ -488,3 +488,7 @@ textarea:disabled {
 .gw-scroll {
   overflow-x: auto;
 }
+.gw-scroll th,
+.gw-scroll td {
+  white-space: nowrap;
+}

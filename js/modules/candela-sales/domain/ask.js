@@ -31,14 +31,14 @@ export function buildParams(report, form, today) {
   return { params: { ...params, from, to } };
 }
 
-// kind: text | money | qty. `sum` columns are totalled under the table.
+// kind: text | day | money | qty. `sum` columns are totalled under the table.
 export const COLUMNS = {
   sales_range: [
-    ['saleDay', 'Day', 'text'],
+    ['saleDay', 'Day', 'day'],
+    ['totalSale', 'Total', 'money', 'sum'],
     ['cashSale', 'Cash', 'money', 'sum'],
     ['cardSale', 'Card', 'money', 'sum'],
     ['creditSale', 'Credit', 'money', 'sum'],
-    ['totalSale', 'Total', 'money', 'sum'],
     ['receipts', 'Receipts', 'qty', 'sum'],
   ],
   returns_by_date: [
