@@ -36,5 +36,19 @@ export default {
       permission: 'candela.view',
       load: () => import('./ui/reports.js'),
     },
+    {
+      path: '/candela-sales/ask',
+      title: 'Ask Candela',
+      desc: 'Sales, returns or a product ledger for the dates you choose',
+      permission: 'candela.view',
+      load: () => import('./ui/ask.js'),
+    },
+    {
+      path: '/candela-sales/gateway',
+      title: 'Gateway',
+      desc: 'Shop computer health and the on-demand report switches',
+      permission: 'gateway.manage',
+      load: () => import('./ui/gateway.js'),
+    },
   ],
 };

@@ -49,3 +49,16 @@ Tested in CI: the read-only guard, the registry, the hash lock, and the business
 
 ## Changing a query
 Edit the `.sql` file, run `node candela-gateway/tools/check-gateway-queries.mjs --write-hashes`, review the diff of `queries.json` and the SQL together. A changed query that is not re-hashed will not run.
+
+## On-demand reports (phase 2, not installed yet)
+
+| File | What it does |
+|---|---|
+| `reports.json`, `reports/*.sql` | The only reports that can run: hash-locked, read-only, values bound as SQL parameters |
+| `Invoke-Report.ps1` | Run one report by hand and compare it with Candela |
+| `Invoke-GatewayPoller.ps1` | Asks Supabase for requests every 12 seconds and answers them |
+| `Install-GatewayPollerTask.ps1` | Scheduled task `CandelaGateway-Poller` (every minute; survives a reboot) |
+| `Invoke-SchemaProbe.ps1` | Table and column names only |
+
+Order to switch on: reconcile each report by hand, merge the database change, install the poller, then the owner turns the switch on
+in the app (Candela Sales, Gateway).

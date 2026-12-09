@@ -52,9 +52,9 @@ async function open(name) {
 }
 
 describe('Candela manifest', () => {
-  it('every page needs candela.view and the pill is for the two Candela permissions only', () => {
+  it('every page needs candela.view (the Gateway page gateway.manage) and the pill is for the two Candela permissions only', () => {
     for (const r of manifest.routes) {
-      expect(r.permission).toBe('candela.view');
+      expect(r.permission).toBe(r.path === '/candela-sales/gateway' ? 'gateway.manage' : 'candela.view');
       expect(r.path.startsWith('/candela-sales')).toBe(true);
     }
     expect(manifest.status.anyOf).toEqual(['candela.today_total', 'candela.view']);
