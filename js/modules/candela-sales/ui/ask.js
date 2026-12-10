@@ -103,6 +103,12 @@ export async function mount(el) {
           : kind === 'day'
             ? shortDate(value)
             : textCell(value);
+    // A bill number in a list opens that bill's lines (only when the Bill lines report is on and this is not already that report).
+    const canOpen = job.queryId !== 'bill_lines' && state.info.reports.some((r) => r.query_id === 'bill_lines');
+    const open = (key, value) =>
+      canOpen && key === 'invoiceNo' && value
+        ? html`<button type="button" class="btn btn-ghost" data-open-bill="${value}">${textCell(value)}</button>`
+        : null;
     const current = job.queryId === 'product_ledger' ? job.rows.at(-1)?.currentStock : undefined;
     const p = job.params;
     const scope = [p.from && `${p.from} to ${p.to}`, p.top && `top ${p.top}`, p.code, p.invoice && `bill ${p.invoice}`]
@@ -135,7 +141,7 @@ export async function mount(el) {
                   ${job.rows.map(
                     (row) =>
                       html`<tr>
-                        ${columns.map(([key, , kind]) => html`<td class="${kind === 'text' || kind === 'day' ? '' : 'num'}">${cell(row[key], kind)}</td>`)}
+                        ${columns.map(([key, , kind]) => html`<td class="${kind === 'text' || kind === 'day' ? '' : 'num'}">${open(key, row[key]) ?? cell(row[key], kind)}</td>`)}
                       </tr>`,
                   )}
                   ${
@@ -228,6 +234,13 @@ export async function mount(el) {
             state.message = '';
             paint();
           }
+        }),
+      );
+      el.querySelectorAll('[data-open-bill]').forEach((b) =>
+        b.addEventListener('click', () => {
+          state.queryId = 'bill_lines';
+          state.invoice = b.dataset.openBill;
+          run();
         }),
       );
       el.querySelector('form').addEventListener('submit', (e) => {
