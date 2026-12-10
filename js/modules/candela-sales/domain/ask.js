@@ -20,14 +20,29 @@ export function ago(iso, now = Date.now()) {
   return h < 48 ? `${h} h ago` : `${Math.floor(h / 24)} days ago`;
 }
 
-// Returns { params } or { error } for the chosen report.
+// Returns { params } or { error } for the chosen report. Only the values the report declares are sent (bill number, product code, how many, dates).
 export function buildParams(report, form, today) {
+  const spec = report.params;
   const params = {};
-  if (report.params.code) {
+  if (spec.invoice) {
+    const invoice = String(form.invoice ?? '').trim();
+    if (!invoice) return { error: 'Enter the bill number.' };
+    if (invoice.length > (spec.invoice.max ?? 50)) return { error: 'The bill number is too long.' };
+    params.invoice = invoice;
+  }
+  if (spec.code) {
     const code = String(form.code ?? '').trim();
     if (!code) return { error: 'Enter the product code.' };
     params.code = code;
   }
+  if (spec.top) {
+    const lo = spec.top.min ?? 1;
+    const hi = spec.top.max ?? 100;
+    const raw = String(form.top ?? '').trim();
+    if (!/^\d+$/.test(raw) || Number(raw) < lo || Number(raw) > hi) return { error: `Enter how many, a whole number from ${lo} to ${hi}.` };
+    params.top = Number(raw);
+  }
+  if (!spec.from) return { params };
   const { from, to } = form;
   if (!from || !to) return { error: 'Choose both dates.' };
   if (to < from) return { error: 'The end date is before the start date.' };
@@ -64,6 +79,36 @@ export const COLUMNS = {
     ['refNo', 'Ref', 'text'],
     ['branch', 'Branch', 'text'],
     ['comments', 'Comments', 'text'],
+  ],
+  bill_lines: [
+    ['productName', 'Product', 'text'],
+    ['qty', 'Qty', 'qty', 'sum'],
+    ['unitPrice', 'Price', 'money'],
+    ['value', 'Value', 'money', 'sum'],
+    ['productCode', 'Code', 'text'],
+  ],
+  top_bills: [
+    ['invoiceNo', 'Bill', 'text'],
+    ['totalValue', 'Total', 'money', 'sum'],
+    ['soldAt', 'Time', 'text'],
+    ['cashAmt', 'Cash', 'money'],
+    ['cardAmt', 'Card', 'money'],
+    ['creditAmt', 'Credit', 'money'],
+    ['userName', 'User', 'text'],
+  ],
+  top_products_qty: [
+    ['productName', 'Product', 'text'],
+    ['netQty', 'Qty', 'qty', 'sum'],
+    ['netValue', 'Value', 'money', 'sum'],
+    ['bills', 'Bills', 'qty'],
+    ['productCode', 'Code', 'text'],
+  ],
+  top_products_value: [
+    ['productName', 'Product', 'text'],
+    ['netValue', 'Value', 'money', 'sum'],
+    ['netQty', 'Qty', 'qty', 'sum'],
+    ['bills', 'Bills', 'qty'],
+    ['productCode', 'Code', 'text'],
   ],
 };
 

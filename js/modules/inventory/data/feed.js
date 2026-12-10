@@ -61,8 +61,18 @@ export async function syncHistory() {
 }
 
 /**
- * Start a sync now (the Edge Function checks that the caller holds inventory.sync). Resolves with the function's answer,
- * including the refused (422) and busy (409) answers, which carry a message the screen shows.
+ * Ask the shop computer for a stock update now (the same full read and upload as the hourly one). The id is made by the screen, so
+ * sending it twice stores it once. Needs inventory.sync; the database refuses it when on-demand updates are off (55000), when one was
+ * made in the last 5 minutes (53400) or when the person lacks the permission (42501).
+ */
+export const requestStockUpdate = (id) => call('gw_request_create', { p_id: id, p_query_id: 'stock_refresh', p_params: {} });
+
+/** Where that request stands: { status: queued | running | done | failed | expired, error }. */
+export const stockUpdateStatus = (id) => call('gw_request_get', { p_id: id });
+
+/**
+ * The old route: pull the file from Dropbox now. Not shown while the shop computer is the source of the stock data, because it would
+ * put an older Dropbox file over newer data. Kept so going back to Dropbox is a small change to the Sync screen.
  */
 export async function syncNow(body = {}) {
   const { data, error } = await db().functions.invoke('sync-inventory-from-dropbox', { body });

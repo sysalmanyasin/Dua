@@ -39,7 +39,35 @@ function Send-GwJson([string]$json) {
     return ($resp.Content | ConvertFrom-Json)
 }
 
+# "Sync now": runs the same full read and upload as the hourly task (Invoke-GatewayCycle.ps1) and reports only that it finished.
+# The server decides what the upload does. The request's lease is 90 s, so we wait at most 80 s; a slow update is reported honestly
+# and keeps running by itself (the upload is atomic, so finishing late is safe).
+function Invoke-GwStockRefresh($job) {
+    $id = [guid]::Parse([string]$job.id).ToString()
+    $body = $null
+    try {
+        if (-not (Wait-GwQuiet 20)) { throw 'BUSY: the hourly update is running right now. It will finish in a minute; look at the sync history.' }
+        $cycle = Join-Path $Here 'Invoke-GatewayCycle.ps1'
+        $proc = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $cycle + '"')) -WindowStyle Hidden -PassThru
+        $null = $proc.Handle   # keeps the exit code readable on Windows PowerShell 5.1
+        if (-not $proc.WaitForExit(80000)) { throw 'BUSY: the update is taking longer than usual. It keeps running; look at the sync history in a minute.' }
+        if ($proc.ExitCode -ne 0) { throw 'FAILED: the update did not finish. The previous stock data is still in place.' }
+        $at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+        $body = '{"action":"submit","id":"' + $id + '","extracted_at_utc":"' + $at + '","rows":[{"updated":true}]}'
+        Write-GwLog $cfg 'INFO' 'Stock update requested from the app: done.'
+    } catch {
+        $text = $_.Exception.Message
+        Write-GwLog $cfg 'ERROR' ('Stock update request: ' + $text)
+        $message = if ($text -match '^(BUSY|FAILED): (.+)$') { $Matches[2] } else { 'The shop computer could not run the update.' }
+        $body = ConvertTo-Json -InputObject @{ action = 'submit'; id = $id; error = $message } -Compress
+    }
+    foreach ($try in 1..3) {
+        try { [void](Send-GwJson $body); return } catch { Write-GwLog $cfg 'WARN' ("Sending the answer failed (try $try): " + $_.Exception.Message); Start-Sleep -Seconds (2 * $try) }
+    }
+}
+
 function Invoke-GwJob($job) {
+    if ([string]$job.query_id -eq 'stock_refresh') { Invoke-GwStockRefresh $job; return }
     $id = [guid]::Parse([string]$job.id).ToString()
     $message = $null
     $body = $null
@@ -50,8 +78,7 @@ function Invoke-GwJob($job) {
         if ([int]$q.schemaVersion -ne [int]$job.schema_version) { throw 'VERSION: the shop computer has a different version of this report.' }
         $sql = Get-ApprovedQuery $Here $q
         $p = $job.params
-        $code = $(if ($p.PSObject.Properties.Name -contains 'code') { [string]$p.code } else { '' })
-        $values = Get-GwReportValues $q ([string]$p.from) ([string]$p.to) $code
+        $values = Get-GwReportValues $q (Get-GwParam $p 'from') (Get-GwParam $p 'to') (Get-GwParam $p 'code') (Get-GwParam $p 'top') (Get-GwParam $p 'invoice')
         # wait for the hourly read to finish first
         if (-not (Wait-GwQuiet 20)) { throw 'BUSY: the shop computer is doing its hourly read. Try again in a minute.' }
         $conn = Open-GwConnection $cfg

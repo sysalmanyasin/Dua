@@ -184,6 +184,248 @@
           "type": "double"
         }
       ]
+    },
+    {
+      "id": "bill_lines",
+      "file": "reports/bill_lines.sql",
+      "sha256": "30d4829631594a9197a9aef470798693ffd56657b09429cb78fdf05c108cf5b8",
+      "jsonKey": "rows",
+      "schemaVersion": 1,
+      "timeoutSec": 60,
+      "permission": "candela.view",
+      "params": {
+        "invoice": {
+          "type": "text",
+          "required": true,
+          "min": 1,
+          "max": 50
+        }
+      },
+      "rowCap": 300,
+      "columns": [
+        {
+          "sql": "InvoiceNo",
+          "json": "invoiceNo",
+          "type": "string"
+        },
+        {
+          "sql": "SoldAt",
+          "json": "soldAt",
+          "type": "string"
+        },
+        {
+          "sql": "UserName",
+          "json": "userName",
+          "type": "string"
+        },
+        {
+          "sql": "ProductCode",
+          "json": "productCode",
+          "type": "string"
+        },
+        {
+          "sql": "ProductName",
+          "json": "productName",
+          "type": "string"
+        },
+        {
+          "sql": "Qty",
+          "json": "qty",
+          "type": "double"
+        },
+        {
+          "sql": "UnitPrice",
+          "json": "unitPrice",
+          "type": "double"
+        },
+        {
+          "sql": "Value",
+          "json": "value",
+          "type": "double"
+        },
+        {
+          "sql": "BillTotal",
+          "json": "billTotal",
+          "type": "double"
+        },
+        {
+          "sql": "IsVoided",
+          "json": "isVoided",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": "top_bills",
+      "file": "reports/top_bills.sql",
+      "sha256": "e0a92645c16d636cf89a6081a38a12e12c82b5b5fe35f2585be4714629ac20bf",
+      "jsonKey": "rows",
+      "schemaVersion": 1,
+      "timeoutSec": 60,
+      "permission": "candela.view",
+      "params": {
+        "top": {
+          "type": "int",
+          "required": true,
+          "min": 1,
+          "max": 100
+        },
+        "from": {
+          "type": "date",
+          "required": true
+        },
+        "to": {
+          "type": "date",
+          "required": true
+        }
+      },
+      "maxDays": 92,
+      "rowCap": 100,
+      "columns": [
+        {
+          "sql": "InvoiceNo",
+          "json": "invoiceNo",
+          "type": "string"
+        },
+        {
+          "sql": "SoldAt",
+          "json": "soldAt",
+          "type": "string"
+        },
+        {
+          "sql": "UserName",
+          "json": "userName",
+          "type": "string"
+        },
+        {
+          "sql": "CashAmt",
+          "json": "cashAmt",
+          "type": "double"
+        },
+        {
+          "sql": "CardAmt",
+          "json": "cardAmt",
+          "type": "double"
+        },
+        {
+          "sql": "CreditAmt",
+          "json": "creditAmt",
+          "type": "double"
+        },
+        {
+          "sql": "TotalValue",
+          "json": "totalValue",
+          "type": "double"
+        }
+      ]
+    },
+    {
+      "id": "top_products_qty",
+      "file": "reports/top_products_qty.sql",
+      "sha256": "0266a33544fdae61f8eb61a7f3fbbfd47c848fff4e4480e75e51c34d9a51fa66",
+      "jsonKey": "rows",
+      "schemaVersion": 1,
+      "timeoutSec": 60,
+      "permission": "candela.view",
+      "params": {
+        "top": {
+          "type": "int",
+          "required": true,
+          "min": 1,
+          "max": 100
+        },
+        "from": {
+          "type": "date",
+          "required": true
+        },
+        "to": {
+          "type": "date",
+          "required": true
+        }
+      },
+      "maxDays": 92,
+      "rowCap": 100,
+      "columns": [
+        {
+          "sql": "ProductCode",
+          "json": "productCode",
+          "type": "string"
+        },
+        {
+          "sql": "ProductName",
+          "json": "productName",
+          "type": "string"
+        },
+        {
+          "sql": "NetQty",
+          "json": "netQty",
+          "type": "double"
+        },
+        {
+          "sql": "NetValue",
+          "json": "netValue",
+          "type": "double"
+        },
+        {
+          "sql": "Bills",
+          "json": "bills",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "id": "top_products_value",
+      "file": "reports/top_products_value.sql",
+      "sha256": "b374f37edd5fbcdb3e7f29d5ed8b14702c8199a84b7d2e0217caaf1c361afe17",
+      "jsonKey": "rows",
+      "schemaVersion": 1,
+      "timeoutSec": 60,
+      "permission": "candela.view",
+      "params": {
+        "top": {
+          "type": "int",
+          "required": true,
+          "min": 1,
+          "max": 100
+        },
+        "from": {
+          "type": "date",
+          "required": true
+        },
+        "to": {
+          "type": "date",
+          "required": true
+        }
+      },
+      "maxDays": 92,
+      "rowCap": 100,
+      "columns": [
+        {
+          "sql": "ProductCode",
+          "json": "productCode",
+          "type": "string"
+        },
+        {
+          "sql": "ProductName",
+          "json": "productName",
+          "type": "string"
+        },
+        {
+          "sql": "NetQty",
+          "json": "netQty",
+          "type": "double"
+        },
+        {
+          "sql": "NetValue",
+          "json": "netValue",
+          "type": "double"
+        },
+        {
+          "sql": "Bills",
+          "json": "bills",
+          "type": "int"
+        }
+      ]
     }
   ]
 }

@@ -5,14 +5,19 @@
 .EXAMPLE
   .\Invoke-Report.ps1 -Report sales_range -From 2026-12-01 -To 2026-12-07
   .\Invoke-Report.ps1 -Report product_ledger -Code 000817 -From 2026-11-30 -To 2026-12-01
+  .\Invoke-Report.ps1 -Report bill_lines -Invoice 2491872
+  .\Invoke-Report.ps1 -Report top_bills -Top 10 -From 2026-12-01 -To 2026-12-07
+  .\Invoke-Report.ps1 -Report top_products_value -Top 20 -From 2026-12-01 -To 2026-12-07
 .NOTES
   Exit codes: 0 ok, 1 the read failed, 4 config/guard/parameter problem, 5 another gateway run is active.
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Report,
-    [Parameter(Mandatory = $true)][string]$From,
-    [Parameter(Mandatory = $true)][string]$To,
-    [string]$Code,
+    [string]$From = '',
+    [string]$To = '',
+    [string]$Code = '',
+    [string]$Top = '',
+    [string]$Invoice = '',
     [int]$Show = 25,
     [string]$ConfigPath = '',
     [switch]$DryRun
@@ -27,7 +32,7 @@ try {
     Initialize-GwDirs $cfg
     $q = Get-GwReport $Here $Report
     $sql = Get-ApprovedQuery $Here $q
-    $values = Get-GwReportValues $q $From $To $Code
+    $values = Get-GwReportValues $q $From $To $Code $Top $Invoice
 } catch { Write-Host "STOP: $($_.Exception.Message)"; exit 4 }
 if ($DryRun) { Write-GwLog $cfg 'INFO' "Report dry run ok: $Report. No connection was made."; exit 0 }
 
@@ -42,7 +47,7 @@ try {
     $sw.Stop()
     $rows = @($found | ForEach-Object { New-Object PSObject -Property $_ })
     $final = Join-Path $cfg.workDir ("out\report-{0}.json" -f $q.id)
-    $doc = [ordered]@{ report = $q.id; from = $From; to = $To; extracted_at_utc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); row_count = $rows.Count; rows = @($rows) }
+    $doc = [ordered]@{ report = $q.id; from = $From; to = $To; top = $Top; invoice = $Invoice; extracted_at_utc = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); row_count = $rows.Count; rows = @($rows) }
     [System.IO.File]::WriteAllText($final, (ConvertTo-Json -InputObject $doc -Depth 4 -Compress), (New-Object System.Text.UTF8Encoding($false)))
     Write-GwLog $cfg 'INFO' ("Report {0}: {1} rows in {2} ms" -f $q.id, $rows.Count, $sw.ElapsedMilliseconds)
     $rows | Select-Object -Last $Show | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
