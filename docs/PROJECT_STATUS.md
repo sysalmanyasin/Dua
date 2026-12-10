@@ -8,7 +8,7 @@
 
 <!-- repo-facts -->
 - Migration files: 166
-- Database test files: 150
+- Database test files: 151
 - Registered modules: 15
 - Edge Functions: 11
 <!-- /repo-facts -->
