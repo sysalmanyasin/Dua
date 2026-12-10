@@ -4,7 +4,10 @@
 
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
+**Workspace update, 11 Dec 2026:** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry (167 rows) matched the 167 migration files by version number. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`.
+
 **Update, 10 Dec 2026:** the Candela Gateway is live: the shop computer uploads the stock every hour (cut over 9 Dec, Dropbox pull off), Ask Candela and a live Sync now work, and migrations `1500`–`1508` are applied. Details: `docs/modules/gateway-design.md`, RUNBOOK ("Current state"), KNOWN_ISSUES KI-15 to KI-18, and the in-app Gateway guide. The test and migration counts in the facts block below are kept by a test.
+
 
 **Update, 2 Dec 2026:** `main` is at `5898da8` (PR #152, Workspace Sheets toolbar). The live Supabase project was re-read and migration `1113` was applied to it on 2 Dec (owner approved); the migration registry now has 153 rows, the same versions as the 153 files. Unit tests were re-run at `5898da8`: 235 files, 4,203 tests, plus lint, format, secret and vendor checks, all passing. The database suite, Deno checks, Gradle and the GitHub Pages deploy status were **not** re-run or read for this update. See "Live re-check (2 Dec 2026)" below.
 

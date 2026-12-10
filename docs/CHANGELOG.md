@@ -2,6 +2,12 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 11 Dec — Workspace Sheets: filter (branch `workspace/filter`; web only, no database change)
+- **Filter** button in the Sheets toolbar: show only the rows you want in a column: pick values from a list (with search), text (contains, begins, ends, equals), number (greater, at least, less, at most, equals, does not equal, between), empty or not empty. Several columns narrow together. The line "12 of 40 rows shown" has a Clear button. It is your own view: nothing in the workbook changes, other people do not see it, and it ends when the tab is closed.
+- **While a filter is on,** a change that would write into a row you cannot see (paste, fill, delete, cut) is refused whole with a sentence; formatting still works; Copy takes only the rows you can see; Sort still works.
+- Delete over a selection and Ctrl+B/I/U now say why when they are refused instead of doing nothing.
+- Tests: 75 new; mutation check 55 of 56 caught, 1 equivalent.
+
 ## 10 Dec — Gateway: live Sync now, four more reports, bill numbers fixed, Gateway guide in the app (PRs #198–#204; migrations 1506–1508)
 - **Live "Sync now" (migration `1507`, off until switched on):** the Inventory Sync screen asks the shop computer for the same full read as the hourly cycle and shows "Done. N products: X added, Y changed, Z removed." (tested 10 Dec 11:17: 5,774 products, 6 changed, stock matched Candela). Shop-wide limit of one update per 5 minutes. The old Dropbox buttons are gone from that screen.
 - **Four more reports (migration `1506`, off by default):** bill lines, top bills by value, top products by quantity and by value. Top bills, top products by value and bill lines reconciled with Candela on 10 Dec. A bill number in a list is now a button that opens that bill (PR #204).
@@ -27,6 +33,7 @@ Dates are 2026. Counts are as of the end of each step.
 - **Phase 2 queue (`1503`, `1504`):** request queue, allow-list of reports, master and per-report switches, owner Gateway screen, Ask Candela. First reports: sales by date, returns by date, product ledger, all reconciled with Candela by the owner.
 - **Timeout (`1505`):** `service_role` statement timeout 30 s (was 8 s); the earlier hourly runs that hit "statement timeout" are gone (12 of 12 ok since).
 - **Gateway screen polish:** "last heard" turns red after 2 minutes (the poller checks in every minute), old disabled devices are hidden, a blank return reason shows a dash.
+
 
 ## 8 Dec — Audit in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change; merged to main 9 Dec)
 - **All 20 Audit pages redrawn on the shared tokens:** Overview, Tools, Engagements, Engagement, Round, Counting, Review, Corrections, Final, Reports, Individual audits (monthly overview, rounds and progress, review, reports, start), Templates, Expiry, Racks, Barcode, Team access. Same pages, tabs and routes; no navigation change.
