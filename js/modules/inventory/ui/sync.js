@@ -1,19 +1,33 @@
-// Sync (owner): bring the stock data up to date now, and see what the last runs did. The hourly job does this on its own;
-// this screen is for "I just received goods" and for confirming a large removal the system refused.
+// Sync (owner): bring the stock data up to date now, and see what the last runs did. The shop computer updates it by itself every hour;
+// "Sync now" asks it to do the same full read right away ("I just received goods"). The old Dropbox buttons are gone: they would put an
+// older file over the newer data from the shop computer.
 import { hero } from '../../../shared/ui.js';
 import { html, render } from '../../../shared/html.js';
-import { latestSync, syncHistory, syncNow } from '../data/feed.js';
+import { latestSync, requestStockUpdate, stockUpdateStatus, syncHistory } from '../data/feed.js';
 import { dayTime, qty } from './fmt.js';
 import { errorCard, loadingCard } from './parts.js';
 
 const LABEL = { changed: 'Updated', unchanged: 'No change', failed: 'Failed', refused: 'Refused' };
+const POLL_MS = 2000;
+const GIVE_UP_MS = 150_000; // a request waits up to 2 minutes for the shop computer, then the read takes about a minute
+
+// What each refusal of the database means to a person.
+const REFUSED = {
+  55000: 'Sync now is switched off. The stock still updates by itself every hour.',
+  42501: 'Sync now is not available to you, or it is switched off. The stock still updates by itself every hour.',
+  53400: 'A stock update was just made or requested. Wait up to 5 minutes before asking again.',
+};
+
+const newId = () => globalThis.crypto.randomUUID();
 
 export async function mount(el) {
-  let busy = false;
-  let result = null; // what the last "Sync now" answered
+  let state = 'idle'; // idle | waiting | reading | done | stopped
+  let message = null; // what to tell the person after a try that did not finish
   let history = [];
   let latest = null;
   let loadError = false;
+  let timer = null;
+  let gone = false;
 
   render(el, loadingCard('Opening Sync…'));
 
@@ -26,35 +40,24 @@ export async function mount(el) {
     }
   }
 
+  function doneText() {
+    const h = history[0];
+    if (!h || h.status !== 'ok') return 'Done. The stock data is up to date.';
+    return `Done. ${qty(h.item_count)} products: ${qty(h.added_count)} added, ${qty(h.changed_count)} changed, ${qty(h.removed_count)} removed.`;
+  }
+
   function resultCard() {
-    if (!result) return html``;
-    if (result.ok) {
-      return html`<p class="note note-info" role="status">
-        ${
-          result.skipped
-            ? 'The stock file has not changed since the last sync, so there was nothing to download.'
-            : `Done. ${qty(result.added ?? 0)} added, ${qty(result.changed ?? 0)} changed, ${qty(result.removed ?? 0)} removed, ${qty(result.unchanged ?? 0)} unchanged.`
-        }
-      </p>`;
-    }
-    if (result.refused) {
-      return html`<section class="card">
-        <p class="note note-error" role="status">
-          The stock file would remove ${qty(result.wouldRemove)} of ${qty(result.active)} products (more than 20%). Nothing was changed.
-          This usually means the file from the stock system is wrong or incomplete.
-        </p>
-        <button type="button" class="btn btn-sm" data-act="force">I checked the file: sync anyway</button>
-      </section>`;
-    }
-    if (result.status === 409)
-      return html`<p class="note note-info" role="status">A sync is already running. Wait a minute and look at the history below.</p>`;
-    return html`<p class="note note-error" role="status">
-      ${result.error || 'The sync did not complete.'} The previous data is still in place.
-    </p>`;
+    if (state === 'waiting') return html`<p class="note note-info" role="status">Waiting for the shop computer…</p>`;
+    if (state === 'reading')
+      return html`<p class="note note-info" role="status">Reading Candela and updating the stock. This takes about a minute.</p>`;
+    if (state === 'done') return html`<p class="note note-ok" role="status">${doneText()}</p>`;
+    if (state === 'stopped' && message) return html`<p class="note note-error" role="status">${message}</p>`;
+    return html``;
   }
 
   function draw() {
     if (loadError) return render(el, errorCard('the sync history'));
+    const busy = state === 'waiting' || state === 'reading';
     render(
       el,
       html`${hero({ label: 'Inventory', title: 'Sync', sub: 'Update the stock data now' })}
@@ -63,9 +66,8 @@ export async function mount(el) {
             <strong>${latest?.synced_at ? `Last checked ${dayTime(latest.synced_at)}` : 'Never synced'}</strong>
             ${latest ? html`<span class="muted"> · ${qty(latest.active_count ?? 0)} products</span>` : ''}
           </p>
-          <p class="muted">The system also syncs by itself every hour.</p>
+          <p class="muted">The shop computer also updates it by itself every hour, a few minutes before the hour.</p>
           <button type="button" class="btn" data-act="sync" ${busy ? 'disabled' : ''}>${busy ? 'Syncing…' : 'Sync now'}</button>
-          <button type="button" class="btn btn-sm" data-act="recheck" ${busy ? 'disabled' : ''}>Re-read the whole file</button>
         </section>
         ${resultCard()}
         <section class="card">
@@ -91,28 +93,57 @@ export async function mount(el) {
     );
   }
 
-  async function run(body) {
-    if (busy) return;
-    busy = true;
-    result = null;
+  async function finish(next, text) {
+    state = next;
+    message = text ?? null;
+    await load();
+    if (!gone) draw();
+  }
+
+  async function run() {
+    if (state === 'waiting' || state === 'reading') return;
+    const id = newId();
+    const startedAt = Date.now();
+    state = 'waiting';
+    message = null;
     draw();
     try {
-      result = await syncNow(body);
-    } catch {
-      result = { ok: false, error: 'Could not reach the server.' };
+      await requestStockUpdate(id);
+    } catch (e) {
+      return finish('stopped', REFUSED[e?.code] ?? 'Could not reach the server. Nothing was changed.');
     }
-    busy = false;
-    await load();
-    draw();
+    const poll = async () => {
+      if (gone) return;
+      let answer = null;
+      try {
+        answer = await stockUpdateStatus(id);
+      } catch {
+        answer = null; // a short network gap: keep trying until the time is up
+      }
+      const status = answer?.status;
+      if (status === 'done') return finish('done');
+      if (status === 'failed')
+        return finish('stopped', `${answer.error || 'The update did not finish.'} The previous stock data is still in place.`);
+      if (status === 'expired') return finish('stopped', 'The shop computer did not answer. The stock still updates by itself every hour.');
+      if (Date.now() - startedAt > GIVE_UP_MS)
+        return finish('stopped', 'This is taking too long. Look at the recent runs in a minute; the stock data is unchanged until then.');
+      if (status === 'running' && state !== 'reading') {
+        state = 'reading';
+        draw();
+      }
+      timer = setTimeout(poll, POLL_MS);
+    };
+    timer = setTimeout(poll, POLL_MS);
   }
 
   el.addEventListener('click', (e) => {
-    const act = e.target.closest('[data-act]')?.dataset.act;
-    if (act === 'sync') run({});
-    if (act === 'recheck') run({ recheck: true });
-    if (act === 'force') run({ recheck: true, confirmRemoval: true });
+    if (e.target.closest('[data-act="sync"]')) run();
   });
 
   await load();
   draw();
+  return () => {
+    gone = true;
+    clearTimeout(timer);
+  };
 }
