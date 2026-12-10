@@ -1,12 +1,13 @@
 // Inventory Health: the four headline numbers, where the stock sits (reorder, excess, dead, never sold), and which
 // suppliers and products matter most. Charts are drawn only on this page (Chart.js is loaded here, not at start-up).
 // The trend over time from the old dashboard is dropped (decision INV-3).
-import { PALETTE, chartTheme, loadChartJs } from '../../../shared/chartjs.js';
+import { chartTheme, loadChartJs } from '../../../shared/chartjs.js';
 import { html, render } from '../../../shared/html.js';
 import { computeHealth, FLAGS, healthKpis, supplierBreakdown, topMovers } from '../domain/health.js';
 import { filterAndRank } from '../../../shared/search.js';
-import { days, qty, rs } from './fmt.js';
+import { days, qty, rs, rsClass } from './fmt.js';
 import { openReport } from './frame.js';
+import { productRow } from './parts.js';
 
 const PAGE = 50;
 const isNegative = (r) => r.stock < 0;
@@ -18,17 +19,13 @@ const FLAG_LABEL = {
   zeroStock: 'Zero stock',
   healthy: 'Healthy',
 };
-const FLAG_COLOR = {
-  reorder: '#dc2626',
-  excess: '#d97706',
-  dead: '#7c3aed',
-  neverSold: '#475569',
-  zeroStock: '#94a3b8',
-  healthy: '#0e8074',
-};
+// Reorder, Excess and Dead stock need a look; Healthy is fine; Never sold and Zero stock are only noted.
+const FLAG_WORD = { reorder: 'is-attention', excess: 'is-attention', dead: 'is-attention', neverSold: '', zeroStock: '', healthy: 'is-ok' };
+const COMPACT = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
 export async function mount(el, { ctx }) {
   let charts = [];
+  let drawToken = 0; // a newer draw makes an older one that is still waiting for the chart library give up
   return openReport(el, ctx, {
     title: 'Inventory Health',
     sub: 'Where the stock stands',
@@ -43,19 +40,15 @@ export async function mount(el, { ctx }) {
         body,
         html`<div id="hl-kpis"></div>
           <section class="card">
-            <h3>Stock by class</h3>
-            <div class="inv-chart"><canvas id="hl-flags" aria-label="Products by class"></canvas></div>
-          </section>
-          <section class="card">
-            <h3>Stock value by supplier</h3>
+            <h3 class="inv-card-title">Stock value by supplier</h3>
             <div class="inv-chart"><canvas id="hl-suppliers" aria-label="Stock value by supplier"></canvas></div>
           </section>
           <section class="card">
-            <h3>Best sellers, last 30 days</h3>
+            <h3 class="inv-card-title">Best sellers, last 30 days</h3>
             <div class="inv-chart"><canvas id="hl-movers" aria-label="Best sellers"></canvas></div>
           </section>
           <section class="card">
-            <h3>Products</h3>
+            <h3 class="inv-card-title">Products</h3>
             <div class="inv-chips" id="hl-chips" role="tablist"></div>
             <label class="field"
               ><span>Search</span
@@ -79,69 +72,60 @@ export async function mount(el, { ctx }) {
       }
 
       function drawKpis(m) {
-        const k = (label, value, sub = '') =>
-          html`<div class="inv-kpi"><b>${value}</b><span>${label}</span>${sub ? html`<small class="muted">${sub}</small>` : ''}</div>`;
+        const k = (label, value, sub) =>
+          html`<div class="inv-kpi"><b>${rs(value)}</b><span>${label}</span><small class="muted">${sub}</small></div>`;
         render(
           $('#hl-kpis'),
           html`<section class="card inv-kpis">
-              ${k('Stock value', rs(m.kpis.stockValue), `${qty(m.kpis.skus)} products`)}
-              ${k('To reorder', rs(m.kpis.reorder.value), `${qty(m.kpis.reorder.count)} products`)}
-              ${k('Not sold (whole packs)', rs(m.kpis.notSold.value), `${qty(m.kpis.notSold.count)} products, 60 days`)}
-              ${k('Excess', rs(m.kpis.excess.value), `${qty(m.kpis.excess.count)} products`)}
+              <span class="ledger-total-label">Stock value</span>
+              <div class="ledger-total ${rsClass(m.kpis.stockValue)}">${rs(m.kpis.stockValue)}</div>
+              ${k('To reorder', m.kpis.reorder.value, `${qty(m.kpis.reorder.count)} ${m.kpis.reorder.count === 1 ? 'product' : 'products'}`)}
+              ${k('Not sold (whole packs)', m.kpis.notSold.value, `${qty(m.kpis.notSold.count)} ${m.kpis.notSold.count === 1 ? 'product' : 'products'}, 60 days`)}
+              ${k('Excess', m.kpis.excess.value, `${qty(m.kpis.excess.count)} ${m.kpis.excess.count === 1 ? 'product' : 'products'}`)}
             </section>
-            <button type="button" class="btn" data-act="negative">Negative stock (${qty(m.health.filter(isNegative).length)})</button>`,
+            <button type="button" class="btn inv-negative" data-act="negative">
+              Negative stock (${qty(m.health.filter(isNegative).length)})
+            </button>`,
         );
       }
 
       async function drawCharts(m) {
-        charts.forEach((c) => c.destroy());
+        const mine = ++drawToken;
+        charts.forEach((ch) => ch.destroy());
         charts = [];
         const Chart = await loadChartJs().catch(() => null);
+        if (mine !== drawToken) return; // a newer draw is on its way and will make the charts
         if (!Chart) return body.querySelectorAll('.inv-chart').forEach((b) => (b.textContent = 'Charts could not be loaded.'));
         if (!el.isConnected) return;
         const th = chartTheme();
-        const base = {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: th.text, font: { size: 11 } } } },
-        };
         const axis = { ticks: { color: th.text, font: { size: 10 } }, grid: { color: th.grid } };
-        const counts = m.kpis.counts;
+        const bars = (canvas, labels, values) =>
+          new Chart(canvas, {
+            type: 'bar',
+            data: { labels, datasets: [{ data: values, backgroundColor: th.primary }] },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              indexAxis: 'y',
+              plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => rs(ctx.parsed.x) } } },
+              scales: {
+                x: { ...axis, ticks: { ...axis.ticks, callback: (v) => COMPACT.format(v) } },
+                y: { ...axis, grid: { color: 'transparent' } },
+              },
+            },
+          });
+        const short = (s) => (s.length > 22 ? `${s.slice(0, 21)}…` : s);
         charts.push(
-          new Chart($('#hl-flags'), {
-            type: 'doughnut',
-            data: {
-              labels: FLAGS.map((f) => `${FLAG_LABEL[f]} (${counts[f]})`),
-              datasets: [{ data: FLAGS.map((f) => counts[f]), backgroundColor: FLAGS.map((f) => FLAG_COLOR[f]) }],
-            },
-            options: { ...base, plugins: { legend: { position: 'bottom', labels: { color: th.text, font: { size: 11 } } } } },
-          }),
-          new Chart($('#hl-suppliers'), {
-            type: 'bar',
-            data: {
-              labels: m.suppliers.map(([s]) => (s.length > 22 ? `${s.slice(0, 21)}…` : s)),
-              datasets: [{ data: m.suppliers.map(([, v]) => Math.round(v)), backgroundColor: PALETTE[0] }],
-            },
-            options: {
-              ...base,
-              indexAxis: 'y',
-              plugins: { legend: { display: false } },
-              scales: { x: axis, y: { ...axis, grid: { color: 'transparent' } } },
-            },
-          }),
-          new Chart($('#hl-movers'), {
-            type: 'bar',
-            data: {
-              labels: m.movers.map((r) => (r.name.length > 22 ? `${r.name.slice(0, 21)}…` : r.name)),
-              datasets: [{ data: m.movers.map((r) => Math.round(r.saleValue30)), backgroundColor: PALETTE[1] }],
-            },
-            options: {
-              ...base,
-              indexAxis: 'y',
-              plugins: { legend: { display: false } },
-              scales: { x: axis, y: { ...axis, grid: { color: 'transparent' } } },
-            },
-          }),
+          bars(
+            $('#hl-suppliers'),
+            m.suppliers.map(([s]) => short(s)),
+            m.suppliers.map(([, v]) => Math.round(v)),
+          ),
+          bars(
+            $('#hl-movers'),
+            m.movers.map((r) => short(r.name)),
+            m.movers.map((r) => Math.round(r.saleValue30)),
+          ),
         );
       }
 
@@ -154,7 +138,7 @@ export async function mount(el, { ctx }) {
       function drawList(m) {
         render(
           $('#hl-chips'),
-          html`${['all', 'negative', ...FLAGS].map((f) => html`<button type="button" role="tab" class="inv-chip ${f === flag ? 'on' : ''}" data-flag="${f}">${chipLabel(f, m)}</button>`)}`,
+          html`${['all', 'negative', ...FLAGS].map((f) => html`<button type="button" role="tab" class="inv-chip ${f === flag ? 'on' : ''}" aria-selected="${f === flag}" data-flag="${f}">${chipLabel(f, m)}</button>`)}`,
         );
         // "negative" is a filter across the classes, not a class of its own: those products still count as Zero stock.
         const byFlag = flag === 'all' ? m.health : m.health.filter(flag === 'negative' ? isNegative : (r) => r.flag === flag);
@@ -167,22 +151,21 @@ export async function mount(el, { ctx }) {
           found.length
             ? html`<p class="muted inv-hint">${qty(found.length)} products</p>
                 <ul class="inv-list">
-                  ${page.map(
-                    (r) =>
-                      html`<li class="inv-row">
-                        <div class="inv-main">
-                          <strong>${r.name}</strong>
-                          <span class="muted">${r.code} · ${r.supplier}</span>
-                          <span class="muted"
-                            >${qty(r.stock)} in stock · sold ${qty(r.qty60)} in 60 days ·
-                            ${r.coverDays === Infinity ? 'no sales' : `${days(r.coverDays)} days of cover`}</span
-                          >
-                          <span
-                            ><span class="inv-badge" style="background:${FLAG_COLOR[r.flag]};color:#fff">${FLAG_LABEL[r.flag]}</span></span
-                          >
-                        </div>
-                        <div class="inv-qty"><b>${rs(r.stockValue)}</b><span>stock value</span></div>
-                      </li>`,
+                  ${page.map((r) =>
+                    productRow({
+                      code: r.code,
+                      name: r.name,
+                      meta: [r.code, r.supplier],
+                      facts: [
+                        `${qty(r.stock)} in stock`,
+                        `sold ${qty(r.qty60)} in 60 days`,
+                        r.coverDays === Infinity ? 'no sales' : `${days(r.coverDays)} days of cover`,
+                      ],
+                      side: html`<span class="status-word ${FLAG_WORD[r.flag]}">${FLAG_LABEL[r.flag]}</span>`,
+                      figure: rs(r.stockValue),
+                      figureNote: 'stock value',
+                      figureClass: rsClass(r.stockValue),
+                    }),
                   )}
                 </ul>
                 ${found.length > page.length ? html`<button type="button" class="btn" data-act="more">Show more (${qty(found.length - page.length)} left)</button>` : ''}`

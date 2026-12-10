@@ -69,19 +69,27 @@ vi.mock('../../js/modules/inventory/data/feed.js', () => {
 vi.mock('../../js/modules/inventory/data/prefs.js', () => ({ loadSettings: async (_k, d) => ({ ...d }), saveSettings: () => {} }));
 vi.mock('../../js/shared/chartjs.js', () => ({
   PALETTE: ['#0e8074', '#2563eb'],
-  chartTheme: () => ({ text: '#000', grid: '#ccc' }),
-  loadChartJs: async () =>
-    class FakeChart {
+  chartTheme: () => ({ text: '#000', grid: '#ccc', primary: '#123456' }),
+  loadChartJs: async () => {
+    if (srv.chartGate) await srv.chartGate; // a test can hold the library back, as a slow connection would
+    return class FakeChart {
       constructor(canvas, config) {
-        srv.charts.push({ id: canvas.id, type: config.type, labels: config.data.labels });
+        if (srv.inUse.has(canvas.id)) throw new Error('Canvas is already in use'); // what Chart.js does
+        srv.inUse.add(canvas.id);
+        this.id = canvas.id;
+        srv.charts.push({ id: canvas.id, type: config.type, labels: config.data.labels, color: config.data.datasets[0].backgroundColor });
       }
       destroy() {
+        srv.inUse.delete(this.id);
         srv.destroyed += 1;
       }
-    },
+    };
+  },
 }));
 srv.charts = [];
 srv.destroyed = 0;
+srv.inUse = new Set();
+srv.chartGate = null;
 
 const ago = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 const prod = (code, over = {}) => ({
@@ -142,6 +150,8 @@ beforeEach(() => {
   srv.calls = [];
   srv.charts = [];
   srv.destroyed = 0;
+  srv.inUse = new Set();
+  srv.chartGate = null;
   srv.downloads = [];
   srv.transit = {};
   srv.retained = [];
@@ -520,23 +530,18 @@ describe('Excess Working in the register look', () => {
 });
 
 describe('Health', () => {
-  it('shows the four headline numbers and draws three charts', async () => {
+  it('shows the four headline numbers and draws two bar charts', async () => {
     const el = await open('health');
-    await vi.waitFor(() => expect(srv.charts.length).toBe(3));
+    await vi.waitFor(() => expect(srv.charts.length).toBe(2));
     expect(srv.destroyed).toBe(0);
-    click(el, '[data-act="refresh"]'); // a second draw: the first three charts must be destroyed, not piled up
-    await vi.waitFor(() => expect(srv.charts.length).toBe(6));
-    expect(srv.destroyed).toBe(3);
+    click(el, '[data-act="refresh"]'); // a second draw: the first charts must be destroyed, not piled up
+    await vi.waitFor(() => expect(srv.charts.length).toBe(4));
+    expect(srv.destroyed).toBe(2);
     expect(el.querySelector('#hl-kpis').textContent).toContain('Stock value');
     expect(el.querySelector('#hl-kpis').textContent).toContain('To reorder');
     expect(el.querySelector('#hl-kpis').textContent).toContain('Not sold (whole packs)');
     expect(el.querySelector('#hl-kpis').textContent).toContain('Excess');
-    expect(
-      srv.charts
-        .slice(3)
-        .map((c) => c.type)
-        .sort(),
-    ).toEqual(['bar', 'bar', 'doughnut']);
+    expect(srv.charts.slice(2).map((c) => c.type)).toEqual(['bar', 'bar']);
   });
 
   it('the Negative stock button lists only below-zero products, most negative value first', async () => {
@@ -563,6 +568,82 @@ describe('Health', () => {
   it('loads the chart library only on this page', async () => {
     await open('overview');
     expect(srv.charts).toEqual([]);
+  });
+});
+
+describe('Health in the register look', () => {
+  const rowOf = (el, name) => [...el.querySelectorAll('.inv-row')].find((r) => r.textContent.includes(name));
+
+  it('has no doughnut, and both bar charts read their colour from the theme at draw time', async () => {
+    const el = await open('health');
+    await vi.waitFor(() => expect(srv.charts.length).toBe(2));
+    expect(el.querySelector('#hl-flags')).toBeNull();
+    expect(srv.charts.map((c) => c.color)).toEqual(['#123456', '#123456']); // chartTheme().primary, not a literal
+  });
+
+  it('writes no style attribute anywhere on the page', async () => {
+    const el = await open('health');
+    await vi.waitFor(() => expect(srv.charts.length).toBe(2));
+    click(el, '[data-flag="reorder"]');
+    expect(el.querySelector('[style]')).toBeNull();
+  });
+
+  it('draws one set of charts when two draws overlap while the library is still loading', async () => {
+    let release;
+    srv.chartGate = new Promise((r) => (release = r));
+    const el = await open('health');
+    click(el, '[data-act="refresh"]');
+    await vi.waitFor(() => expect(el.querySelector('[data-act="refresh"]').disabled).toBe(false));
+    release();
+    await vi.waitFor(() => expect(srv.charts.length).toBeGreaterThan(0));
+    await tick();
+    await tick();
+    expect(srv.charts).toHaveLength(2);
+    expect(srv.inUse.size).toBe(2);
+  });
+
+  it('Stock value is the ledger total; the other three are ruled lines with their product counts', async () => {
+    const el = await open('health');
+    expect(el.querySelector('#hl-kpis .ledger-total-label').textContent).toBe('Stock value');
+    expect(el.querySelector('#hl-kpis .ledger-total').textContent).toMatch(/^₨ [\d,]+$/);
+    const lines = [...el.querySelectorAll('#hl-kpis .inv-kpi')];
+    expect(lines.map((l) => l.querySelector('span').textContent)).toEqual(['To reorder', 'Not sold (whole packs)', 'Excess']);
+    for (const l of lines) expect(l.querySelector('small').textContent).toMatch(/\d+ products?/);
+  });
+
+  it('class words are status words: Reorder and Excess are attention, Healthy is ok, Zero stock is plain', async () => {
+    const el = await open('health');
+    const word = (name) => rowOf(el, name).querySelector('.status-word');
+    expect(word('Item RO1').textContent).toBe('Reorder');
+    expect(word('Item RO1').classList.contains('is-attention')).toBe(true);
+    expect(word('Item EX1').classList.contains('is-attention')).toBe(true);
+    expect(word('Item OK').textContent).toBe('Healthy');
+    expect(word('Item OK').classList.contains('is-ok')).toBe(true);
+    expect(word('Item ZERO').textContent).toBe('Zero stock');
+    expect([...word('Item ZERO').classList].some((x) => x.startsWith('is-'))).toBe(false);
+    expect(el.querySelector('.inv-badge')).toBeNull();
+  });
+
+  it('the class tabs announce the selected one and follow a click', async () => {
+    const el = await open('health');
+    const selected = () =>
+      [...el.querySelectorAll('#hl-chips [role="tab"]')]
+        .filter((b) => b.getAttribute('aria-selected') === 'true')
+        .map((b) => b.dataset.flag);
+    expect(selected()).toEqual(['all']);
+    click(el, '[data-flag="reorder"]');
+    expect(selected()).toEqual(['reorder']);
+  });
+
+  it('a negative stock value is written in brackets and red, with fractional stock kept', async () => {
+    srv.products.push(prod('NEG2', { qty: -5, price: 100 }), prod('FR', { qty: 0.125, price: 8, pack: 1 }));
+    const el = await open('health');
+    click(el, '[data-act="negative"]');
+    const fig = rowOf(el, 'Item NEG2').querySelector('.inv-qty');
+    expect(fig.querySelector('b').textContent).toBe('(₨ 500)');
+    expect(fig.classList.contains('neg')).toBe(true);
+    click(el, '[data-flag="all"]');
+    expect(rowOf(el, 'Item FR').textContent).toContain('0.125 in stock');
   });
 });
 

@@ -310,6 +310,9 @@
   border-top: 1px solid var(--border);
   font-size: var(--fs-1);
 }
+.inv-negative {
+  margin-bottom: var(--space-4);
+}
 .inv-chart {
   position: relative;
   height: 230px;

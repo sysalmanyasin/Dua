@@ -100,3 +100,16 @@ describe('Inventory screens use the plain page header', () => {
     expect(readFileSync(`${dir}/frame.js`, 'utf8')).not.toMatch(/label = 'Inventory'/);
   });
 });
+
+describe('Inventory screens carry no inline style and no colour of their own', () => {
+  const dir = 'js/modules/inventory/ui';
+  const sources = readdirSync(dir)
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => [f, readFileSync(`${dir}/${f}`, 'utf8')]);
+  it('has no style attribute in any screen (the page policy forbids them)', () => {
+    for (const [f, text] of sources) expect(text, f).not.toMatch(/\sstyle=/);
+  });
+  it('has no hex colour in any screen', () => {
+    for (const [f, text] of sources) expect(text, f).not.toMatch(/#[0-9a-fA-F]{6}\b/);
+  });
+});
