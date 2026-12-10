@@ -26,5 +26,15 @@
   .rpt-table {
     min-width: 0;
     font-size: 0.8rem;
+    break-inside: avoid;
+  }
+  .payslip .sec-label {
+    break-after: avoid;
+  }
+  body.printing-payslip dialog.payslip-dlg,
+  body.printing-payslip dialog.payslip-dlg .dlg-body {
+    overflow: visible;
+    height: auto;
+    max-height: none;
   }
 }
