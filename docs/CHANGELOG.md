@@ -2,6 +2,15 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+
+## 11 Dec 2026: documentation reconciliation (docs and documentation tests only)
+
+- Branch `docs/full-documentation-reconciliation` from `main` at `757e3c2`. No application code, migration, Edge Function, workflow or database change.
+- `docs/PROJECT_STATUS.md` rewritten as a dated, evidence-labelled snapshot: 167 migration files (the same 167 versions live), 15 modules, 11 Edge Function folders (10 deployed), 293 unit test files / 5,123 tests, CI green on `757e3c2`, live read-only catalogue figures.
+- Corrected: PROJECT_STATUS, RUNBOOK, `gateway-design.md` and the Gateway README said the Gateway was live and the Dropbox pull off; the live project showed the Dropbox cron active, Gateway in shadow mode, and the device silent since 10 Dec 06:58 UTC (KI-19).
+- Corrected stale counts and statements in README, ARCHITECTURE, DATABASE_DESIGN, SECURITY_MODEL, SETUP, TESTING, ADMIN_GUIDE, KNOWN_ISSUES and ROADMAP; documented the Inventory Lookup (Flutter) app for the first time; recorded the Inventory register-look verification.
+- Documentation tests strengthened (`tests/unit/docs-consistency.test.js`).
+
 ## 10 Dec — Gateway: live Sync now, four more reports, bill numbers fixed, Gateway guide in the app (PRs #198–#204; migrations 1506–1508)
 - **Live "Sync now" (migration `1507`, off until switched on):** the Inventory Sync screen asks the shop computer for the same full read as the hourly cycle and shows "Done. N products: X added, Y changed, Z removed." (tested 10 Dec 11:17: 5,774 products, 6 changed, stock matched Candela). Shop-wide limit of one update per 5 minutes. The old Dropbox buttons are gone from that screen.
 - **Four more reports (migration `1506`, off by default):** bill lines, top bills by value, top products by quantity and by value. Top bills, top products by value and bill lines reconciled with Candela on 10 Dec. A bill number in a list is now a button that opens that bill (PR #204).

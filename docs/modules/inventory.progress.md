@@ -1,5 +1,7 @@
 # Inventory — progress
 
+> **Writer of the stock (11 Dec 2026):** the Dropbox pull is the live writer (live read 10 Dec 2026); the Candela Gateway is deployed but dormant. See `docs/PROJECT_STATUS.md` and `docs/RUNBOOK.md`. The status line below is from 28 Nov 2026 and is history.
+>
 > **Current status (28 Nov 2026):** Inventory is integrated on `main`; all seven screens, Home stock summary and Excel/PDF/CSV exports are present. Live registry includes `0301`–`0311` under four-digit repo versions. Migration `0311_inventory_cover_negative.sql` adds the negative-stock count and value to `inventory_cover_summary()`; the live registry and function definition were checked against DuaPharmaPlus. `sync-inventory-from-dropbox` is active at Edge Function v24. Remaining: real-phone PDF acceptance, monitor sync health, confirm when Candela publishes the Dropbox file, and remove the legacy RPC fallback only after stable operation. Migration `0312_inventory_product_detail.sql` (6 Dec 2026) adds `inventory_product_detail(p_code)` for the Dua Inventory Android lookup app (`inventory-lookup/`): product fields for `inventory.search`, sales figures added for `inventory.view`; live registry row is `0312`.
 
 Branch `module/inventory` was merged into `main`. Live project: `DuaPharmaPlus` (`sdsynzsflubdxnelgthh`).
@@ -23,6 +25,25 @@ Look and layout only. Spec `docs/superpowers/specs/2026-12-09-inventory-redesign
 Not changed on purpose: every figure, rule, permission, export, the printed page, the on-device product copy (`data/local.js`) that Emergency Billing reads, and the manifest.
 
 Found and fixed on the way: two chart draws overlapping while Chart.js loaded drew on one canvas; the global input rule made the Reorder checkboxes full width; a test overwrote the mocked `feed.inTransit` and never restored it, hiding later failures.
+
+### Verification of the register-look redesign against the code (documentation audit, 11 Dec 2026, `main` at `757e3c2`)
+
+Read from the source and the unit tests; **no real device was used**. T9 above (7 screens x 390/1280 px x light/dark, walked in a harness outside the repository) is browser-based checking by the builder; it is not real-device acceptance, and no phone, tablet or printer acceptance of the redesign is recorded anywhere.
+
+| Requirement (spec 9 Dec 2026) | Result in the code | Evidence |
+|---|---|---|
+| Seven screens exist and are routed | **Complete.** `/inventory`, `/ledger`, `/reorder`, `/excess`, `/health`, `/deactivated`, `/sync` in `manifest.js`; permissions `inventory.search` (Overview), `inventory.view` (five screens), `inventory.sync` (Sync) | `js/modules/inventory/manifest.js` |
+| `css/inventory.css` uses tokens only outside the frozen print block | **Complete.** No hex literal outside the `paper:begin` to `paper:end` region; the look guard has an empty `ALLOWED` list | `tests/unit/inventory-look.test.js` (runs in the suite) |
+| No inline `style=` and no `innerHTML` in Inventory UI | **Complete** (none found by search in `ui/*.js`) | grep, 11 Dec |
+| Money reads `₨ 1,234`, a loss `(₨ 1,234)`; quantities keep up to three decimals, no float noise | **Complete.** `rs(1234)` gives `₨ 1,234`, `rs(-1234)` gives `(₨ 1,234)`, `qty(0.125)` gives `0.125`, `qty(0.1+0.2)` gives `0.3`, unit price keeps paisa | run in Node on 11 Dec; `tests/unit/inventory-fmt.test.js` |
+| Register-style product rows, ledger totals, status words | **Complete** (`productRow` in `ui/parts.js`, `.ledger-total` and `.status-word` in `css/components.css`) | `inventory-parts`, `inventory-overview`, `inventory-screens`, `shared-register-parts` tests |
+| Health: no doughnut, two bar charts in the theme colour | **Complete** (no `doughnut` or `pie` chart type in `js/modules/inventory`) | search, 11 Dec |
+| Reports, Excel, CSV, PDF and the printed page unchanged | **Unchanged by the redesign commits.** `ui/print.js` and `ui/export.js` have no commit after 9 Dec; the print block is guarded by a saved copy of its rules | `tests/fixtures/inventory-paper-blocks.css` test; `git log` |
+| `data/`, `domain/` and the manifest unchanged | **Changed later, by another feature.** PR #198 (10 Dec, Gateway live Sync now) changed `data/feed.js` (12 lines added) and `ui/sync.js`; the redesign's own commits did not | `git log --since=2026-12-09` on those paths |
+| Sync screen | **Changed from the spec.** The old Dropbox "Sync now" buttons were removed (#198); the one button asks the shop computer and answers "switched off" while on-demand requests are off, which is the state on 10 Dec 2026 (KI-18) | `ui/sync.js`, `docs/KNOWN_ISSUES.md` |
+| Light and dark themes, 390 px and 1280 px, printing, real-device behaviour | **Not verified by this audit.** jsdom tests and the builder's harness only; **real-device acceptance not recorded** | none |
+
+The spec header says "not merged to main"; it was merged (PR #202, 10 Dec). The spec and plan are kept unchanged as the historical design record.
 
 ## Session I-A (12 Nov 2026)
 

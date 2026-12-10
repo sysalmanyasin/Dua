@@ -1,6 +1,8 @@
 # Candela Gateway: design
 
-Status (10 Dec 2026): **Phase 1 is LIVE and the gateway is the only writer of the stock (cut over 9 Dec 2026; Dropbox pull cron job 1 is off). Phase 2 is live: Ask Candela (sales by date, returns, product ledger; bill lines, top bills, top products by value and quantity) and a live "Sync now".** Migrations `1500`–`1508` are applied. Phase 3 (free-text questions) is not built. Migration range `1500`–`1599`, prefix `gw_`. Decisions: D-74 to D-78 in `docs/DECISIONS.md`. Step-by-step way back to Dropbox and forward again: `docs/modules/gateway-guide.md` (also in the app: Candela Sales, Gateway, Setup and rollback guide).
+Status (live read 10 Dec 2026, about 19:00 UTC): **deployed but dormant. The Dropbox pull (cron job 1) is the live writer of the stock again; the Gateway runs in shadow mode and has not reported since 06:58 UTC; on-demand reports (Ask Candela, Sync now) are switched off.** Phase 1 was live from 9 Dec 06:08 to 10 Dec 06:17 UTC (27 gateway syncs), then rolled back with the guide below. Migrations `1500`-`1508` are applied. Phase 3 (free-text questions) is not built. Migration range `1500`-`1599`, prefix `gw_`. Decisions: D-74 to D-78 in `docs/DECISIONS.md`. Step-by-step way back to Dropbox and forward again: `docs/modules/gateway-guide.md` (also in the app: Candela Sales, Gateway, Setup and rollback guide). The wording of the rest of this file describes the design and the 9-10 Dec cut-over as it happened; read it as history unless it agrees with this line.
+
+Previous status line (10 Dec 2026, before the live read, superseded): "Phase 1 is LIVE and the gateway is the only writer of the stock (cut over 9 Dec 2026; Dropbox pull cron job 1 is off)."
 Goal: see Candela data and ask questions from a phone, with nothing added inside SQL Server, and retire Dropbox.
 
 ```
