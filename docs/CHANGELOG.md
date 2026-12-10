@@ -2,6 +2,18 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 10 Dec — Inventory in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
+- **All 7 Inventory screens redrawn on the shared tokens:** Overview, Stock Ledger, Reorder, Excess Working, Health, Deactivated, Sync. Same screens, tabs, routes and exports; the small "Inventory" label above titles is gone.
+- **Lists are one ruled sheet of rows:** name and code on the first line, separate fact phrases under it, the figure at the end (stock, rupees, or "Buy 25"). On a desktop the row spreads into name, facts and status columns.
+- **Money and quantities, one way on screen:** `₨ 1,234`, a loss as `(₨ 1,234)` in red, a unit price with paisa only when there are some (`₨ 12.50`), stock with up to three decimals (`0.125`, `2.7`). A sum is a ledger total: Overview's stock worth, the Ledger value, Reorder's "To buy", Excess's "Excess (whole packs)", Health's "Stock value".
+- **Status words:** Excess, Retained, Reorder, Dead stock, Healthy, Updated, Failed and the rest are one thin-boxed word (amber needs a look, green is fine or done, red is a failed or refused sync). The old badges are gone.
+- **Overview:** only the search is pinned (it now clears the shell bars); while a search is typed the menu and the stock worth fold away so results get the room on a phone.
+- **Health:** the doughnut is removed (the counts are in the class tabs); the two bar charts take the theme colour and show compact axis numbers with rupee tooltips. Fixed a console error, "Canvas is already in use", that appeared when two redraws overlapped.
+- **Fixed:** Reorder's checkboxes were full width; the Excess filter numbers sat inside the checkbox sentence and wrapped badly; Health drew with literal hex colours and inline styles (both gone, now guarded).
+- **Kept:** every figure, rule, permission, export and the printed page (pinned by a saved copy of the print CSS); Emergency Billing's `.note-info` look (the class moved to the shared stylesheet).
+- **Still rough:** the Overview search hint is cut off at 390 px; Reorder's Sort menu cuts "Least cover first" on a phone; "days old" and "days of cover" wrap under their number box in the Excess filters at 390 px; "1 days of cover" keeps its old wording; chart axes use K, M, B where a reader may expect lakh and crore; printed paper, CSV and Excel still write a loss with a minus sign while the screen uses brackets; checked in a browser harness with stub data, not yet on a real phone or against live data.
+- **Tests:** `inventory-look`, `inventory-fmt`, `inventory-parts` added; `shared-register-parts` added; overview, screens and deactivated tests extended. 5,116 passing (with the work merged in from main).
+
 ## 8 Dec — Audit in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change; merged to main 9 Dec)
 - **All 20 Audit pages redrawn on the shared tokens:** Overview, Tools, Engagements, Engagement, Round, Counting, Review, Corrections, Final, Reports, Individual audits (monthly overview, rounds and progress, review, reports, start), Templates, Expiry, Racks, Barcode, Team access. Same pages, tabs and routes; no navigation change.
 - **Crimson retired** (owner decision AUD-12 reversed): Audit uses the app's teal like every other module. Red now only means money is wrong, green means confirmed, amber means attention.
