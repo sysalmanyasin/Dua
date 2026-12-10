@@ -1,5 +1,7 @@
 # Database design and schema reference
 
+> **Live catalogue, read 10 Dec 2026 (read-only, project `DuaPharmaPlus`, PostgreSQL 17.11, ap-south-1), 167 migrations, the same 167 versions as the repository files:** 148 `public` tables (0 without RLS), 8 views (all `security_invoker`, 0 materialized views), 477 routines (409 SECURITY DEFINER, all with a pinned `search_path`), 83 triggers, 111 policies, 306 indexes, 80 permission keys. Extensions: `pg_cron` 1.6.4, `pg_net` 0.20.4, `supabase_vault` 0.3.1, `pgcrypto` 1.3, `uuid-ossp` 1.1, `pg_stat_statements` 1.11, `plpgsql`. Cron jobs (12, all active): `inventory-hourly-sync` (0 * * * *), `ops-check-inventory-feed` (*/30), `ops-check-backups` (07:00 UTC), `str-archive-hourly` (:20), `str-overdue-check` (04, 08, 12, 16 UTC), `task-generate-daily` (19:05 UTC), `task-overdue-reminders` (03:00 UTC), `ntf-prune-daily` (22:00 UTC), `notify-drain` (every minute), `attendance-health-check` (*/15), `gw-requests-sweep` (:40), `cron-run-details-prune-daily` (03:30 UTC). Vault holds 3 secret names. Gateway tables (migrations `1500`-`1508`): `gw_devices`, `gw_report_types`, `gw_requests`, `gw_settings`, `gw_shadow_report`, `gw_status`. These counts are a measurement at one moment, not a rule; they are not asserted by a test (a test cannot read the live project). The figures below it are the 28 Nov local-database measurement and are history.
+>
 > **Re-measured on 28 Nov 2026 (Audit 0 follow-up)** from a database built by applying all 143 migrations to an empty PostgreSQL 16: 142 public tables (all with RLS), 447 routines (382 SECURITY DEFINER, all with a pinned `search_path`), 8 views (all `security_invoker`), 80 permission keys. Migration files use ranges per module (see `docs/MODULES.md` section 5.1, enforced by `tests/unit/migration-ranges.test.js`); `0015` and `0017` are on `main`. **Live-project figures in older text below (124 tables, 341 routines, 93 registry rows, PostgreSQL 17.11) are recorded from earlier sessions, pre-date later migrations and were not re-checked.** The table catalogue further down is the original core/sales schema, not the full schema; regenerate a full catalogue from a migrated database when needed.
 
 PostgreSQL on Supabase, project **DuaPharmaPlus** (Mumbai region, free plan). This document is generated from the real schema at the time of writing and replaces the Phase 1 plan; the original plan is kept at the end for reference.
@@ -12,7 +14,7 @@ PostgreSQL on Supabase, project **DuaPharmaPlus** (Mumbai region, free plan). Th
 5. **Retried saves are safe:** a client-made idempotency key means a day is saved once.
 6. **Admins must be at MFA level 2** for any permission to count (enforced in `has_perm`).
 
-## Original core and sales tables (33 at the time; the schema now has 142 public tables, all with RLS)
+## Original core and sales tables (33 at the time; the live schema had 148 public tables on 10 Dec 2026, all with RLS)
 | Table | Columns | Purpose |
 |---|---|---|
 | `access_requests` | 8 | Old sign-up requests (history only; self sign-up removed, D-49) |
