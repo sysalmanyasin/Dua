@@ -492,3 +492,66 @@ textarea:disabled {
 .gw-scroll td {
   white-space: nowrap;
 }
+
+/* ── register parts shared by every module ── */
+/* The ledger total: one hairline above, a double rule below, as a register rules off a sum. A loss turns red and is written in brackets. */
+.ledger-total {
+  margin: var(--space-3) 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--control-border);
+  border-bottom: 4px double var(--control-border);
+  font-family: var(--mono);
+  font-size: var(--fs-6);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.ledger-total.neg {
+  color: var(--danger);
+}
+.ledger-total-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: var(--fs-2);
+  font-weight: 500;
+}
+
+/* A status is a plain word in a thin box; colour only where it means something. */
+.status-word {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.status-word.is-open {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.status-word.is-ok {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.status-word.is-attention {
+  color: var(--attention-text);
+  border-color: var(--attention);
+}
+.status-word.is-bad {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* A neutral note (offline, saved on this device). Moved here from the Inventory stylesheet: Emergency Billing uses it too. */
+.note-info {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+}

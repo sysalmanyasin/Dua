@@ -10,7 +10,7 @@ import { joinProducts } from '../domain/join.js';
 import { clock } from './fmt.js';
 import { emptyCard, errorCard, loadingCard } from './parts.js';
 
-export async function openReport(el, ctx, { label = 'Inventory', title, sub, needsSales = true, build }) {
+export async function openReport(el, ctx, { title, sub, needsSales = true, build }) {
   const mirror = localMirror();
   const st = { rows: [], meta: null, ctx, canSales: ctx.permissions.includes('inventory.view'), hasSales: false };
   let busy = false;
@@ -45,9 +45,9 @@ export async function openReport(el, ctx, { label = 'Inventory', title, sub, nee
     render(
       box,
       html`<div class="inv-status">
-          <div>
+          <div class="inv-status-text">
             <strong>${st.rows.length ? `${st.rows.length.toLocaleString('en-US')} products` : 'No products yet'}</strong>
-            <span class="muted">${st.meta?.syncedAt ? ` · as of ${clock(st.meta.syncedAt)}` : ''}</span>
+            ${st.meta?.syncedAt ? html`<span class="muted">as of ${clock(st.meta.syncedAt)}</span>` : ''}
           </div>
           <button type="button" class="btn btn-sm" data-act="refresh" ${busy ? 'disabled' : ''}>${busy ? 'Updating…' : 'Refresh'}</button>
         </div>
@@ -95,8 +95,8 @@ export async function openReport(el, ctx, { label = 'Inventory', title, sub, nee
   }
   render(
     el,
-    html`${hero({ label, title, sub })}
-      <section class="card inv-top"><div id="inv-status"></div></section>
+    html`${hero({ title, sub })}
+      <section class="card inv-register"><div id="inv-status"></div></section>
       <div id="inv-body"></div>`,
   );
   drawStatus();

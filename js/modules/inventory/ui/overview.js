@@ -1,20 +1,15 @@
 // Overview: find a product and see its stock. Everything here reads the copy kept on this phone, so typing is instant
 // and costs no data. The copy is refreshed when this screen opens, when the tab returns after 15 minutes, and on "Refresh".
 import { hero } from '../../../shared/ui.js';
-import { money } from '../../../shared/format.js';
 import { html, render } from '../../../shared/html.js';
 import { localMirror, refreshOnReturn, syncFor } from '../data/local.js';
 import { joinProducts } from '../domain/join.js';
 import { filterAndRank, SEARCH_FIELDS } from '../../../shared/search.js';
 import { downRound } from '../domain/stockMath.js';
-import { emptyCard, errorCard, loadingCard } from './parts.js';
+import { clock, qty, rs, rsClass, unitPrice } from './fmt.js';
+import { emptyCard, errorCard, loadingCard, productRow } from './parts.js';
 
 const PAGE = 100; // rows shown at once; "Show more" adds another page
-const qty = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
-const clock = (iso) =>
-  new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true })
-    .format(new Date(iso))
-    .toLowerCase();
 
 export async function mount(el, { ctx }) {
   const canSales = ctx.permissions.includes('inventory.view');
@@ -50,6 +45,7 @@ export async function mount(el, { ctx }) {
     }
     busy = false;
     drawStatus();
+    drawMenu();
     drawResults();
   }
 
@@ -74,9 +70,9 @@ export async function mount(el, { ctx }) {
   function skeleton() {
     render(
       el,
-      html`${hero({ label: 'Inventory', title: 'Overview', sub: 'Find a product and see its stock' })}
+      html`${hero({ title: 'Overview', sub: 'Find a product and see its stock' })}
+        <section class="card inv-register"><div id="inv-status"></div></section>
         <section class="card inv-top">
-          <div id="inv-status"></div>
           <label class="field">
             <span>Search</span>
             <input
@@ -91,9 +87,17 @@ export async function mount(el, { ctx }) {
             />
           </label>
         </section>
-        ${menu()}
+        <div id="inv-menu"></div>
         <div id="inv-results"></div>`,
     );
+  }
+
+  // the links, and the stock worth in the top card, give way to the results while a search is typed
+  function drawMenu() {
+    const searching = !!query.trim();
+    el.querySelector('.inv-register')?.classList.toggle('is-searching', searching);
+    const box = el.querySelector('#inv-menu');
+    if (box) render(box, searching ? html`` : menu());
   }
 
   function drawStatus() {
@@ -104,14 +108,18 @@ export async function mount(el, { ctx }) {
     render(
       box,
       html`<div class="inv-status">
-          <div>
+          <div class="inv-status-text">
             <strong>${count ? `${qty(count)} products` : 'No products yet'}</strong>
-            <span class="muted"
-              >${meta?.syncedAt ? ` · as of ${clock(meta.syncedAt)}` : ''}${value === null ? '' : ` · stock worth ${money(Math.round(value))}`}</span
-            >
+            ${meta?.syncedAt ? html`<span class="muted">as of ${clock(meta.syncedAt)}</span>` : ''}
           </div>
           <button type="button" class="btn btn-sm" data-act="refresh" ${busy ? 'disabled' : ''}>${busy ? 'Updating…' : 'Refresh'}</button>
         </div>
+        ${
+          value === null
+            ? ''
+            : html`<span class="ledger-total-label">Stock worth</span>
+                <div class="ledger-total ${rsClass(value)}">${rs(value)}</div>`
+        }
         ${note === 'offline' ? html`<p class="note note-info" role="status">Offline. Showing the copy from ${meta?.syncedAt ? clock(meta.syncedAt) : 'earlier'}.</p>` : ''}
         ${note && note !== 'offline' ? html`<p class="note note-error" role="status">${note}</p>` : ''}`,
     );
@@ -122,19 +130,19 @@ export async function mount(el, { ctx }) {
     // a pack breakdown is only shown when the pack size is real (INV-18); otherwise say so rather than guess
     const packText =
       p.packValid === false
-        ? ' · pack size unknown'
+        ? 'pack size unknown'
         : p.pack > 1 && p.qty > 0
-          ? ` · ${qty(packs)} pack${packs === 1 ? '' : 's'}${loose ? ` + ${qty(loose)}` : ''} (pack of ${qty(p.pack)})`
+          ? `${qty(packs)} pack${packs === 1 ? '' : 's'}${loose ? ` + ${qty(loose)}` : ''} (pack of ${qty(p.pack)})`
           : '';
-    return html`<li class="inv-row">
-      <div class="inv-main">
-        <strong>${p.name}</strong>
-        <span class="muted">${p.code}${p.company ? ` · ${p.company}` : ''}${p.supplier ? ` · ${p.supplier}` : ''}</span>
-        <span class="muted">${money(p.price)} each${packText}</span>
-        ${canSales ? html`<span class="muted">Sold: ${qty(p.n30 ?? 0)} in 30 days · ${qty(p.n90 ?? 0)} in 90 days</span>` : ''}
-      </div>
-      <div class="inv-qty ${p.qty < 0 ? 'neg' : p.qty === 0 ? 'zero' : ''}"><b>${qty(p.qty)}</b><span>in stock</span></div>
-    </li>`;
+    return productRow({
+      code: p.code,
+      name: p.name,
+      meta: [p.code, p.company, p.supplier],
+      facts: [`${unitPrice(p.price)} each`, packText, canSales ? `Sold ${qty(p.n30 ?? 0)} in 30 days, ${qty(p.n90 ?? 0)} in 90 days` : ''],
+      figure: qty(p.qty),
+      figureNote: 'in stock',
+      figureClass: p.qty < 0 ? 'neg' : p.qty === 0 ? 'zero' : '',
+    });
   }
 
   function drawResults() {
@@ -169,6 +177,7 @@ export async function mount(el, { ctx }) {
     if (e.target.id !== 'inv-q') return;
     query = e.target.value;
     shown = PAGE;
+    drawMenu();
     drawResults();
   });
   el.addEventListener('click', (e) => {
@@ -184,6 +193,7 @@ export async function mount(el, { ctx }) {
     onUpdated: async () => {
       await readLocal();
       drawStatus();
+      drawMenu();
       drawResults();
     },
   });
@@ -197,6 +207,7 @@ export async function mount(el, { ctx }) {
   }
   skeleton();
   drawStatus();
+  drawMenu();
   drawResults();
   await refresh();
   return stopReturn; // the shell calls this when the person leaves the page

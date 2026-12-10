@@ -5,7 +5,7 @@ import { hero } from '../../../shared/ui.js';
 import { html, render } from '../../../shared/html.js';
 import { latestSync, requestStockUpdate, stockUpdateStatus, syncHistory } from '../data/feed.js';
 import { dayTime, qty } from './fmt.js';
-import { errorCard, loadingCard } from './parts.js';
+import { errorCard, loadingCard, productRow } from './parts.js';
 
 const LABEL = { changed: 'Updated', unchanged: 'No change', failed: 'Failed', refused: 'Refused' };
 const POLL_MS = 2000;
@@ -19,6 +19,9 @@ const REFUSED = {
 };
 
 const newId = () => globalThis.crypto.randomUUID();
+
+// a run that went through is ok; one that did not is bad (red appears only for a failed or refused sync)
+const WORD = { changed: 'is-ok', unchanged: 'is-ok', failed: 'is-bad', refused: 'is-bad' };
 
 export async function mount(el) {
   let state = 'idle'; // idle | waiting | reading | done | stopped
@@ -60,31 +63,40 @@ export async function mount(el) {
     const busy = state === 'waiting' || state === 'reading';
     render(
       el,
-      html`${hero({ label: 'Inventory', title: 'Sync', sub: 'Update the stock data now' })}
+      html`${hero({ title: 'Sync', sub: 'Update the stock data now' })}
         <section class="card">
           <p>
             <strong>${latest?.synced_at ? `Last checked ${dayTime(latest.synced_at)}` : 'Never synced'}</strong>
             ${latest ? html`<span class="muted"> · ${qty(latest.active_count ?? 0)} products</span>` : ''}
           </p>
           <p class="muted">The shop computer also updates it by itself every hour, a few minutes before the hour.</p>
-          <button type="button" class="btn" data-act="sync" ${busy ? 'disabled' : ''}>${busy ? 'Syncing…' : 'Sync now'}</button>
+          <div class="inv-actions">
+            <button type="button" class="btn" data-act="sync" ${busy ? 'disabled' : ''}>${busy ? 'Syncing…' : 'Sync now'}</button>
+          </div>
         </section>
         ${resultCard()}
         <section class="card">
-          <h3>Recent runs</h3>
+          <h3 class="inv-card-title">Recent runs</h3>
           ${
             history.length
               ? html`<ul class="inv-list">
-                  ${history.map(
-                    (h) =>
-                      html`<li class="inv-row">
-                        <div class="inv-main">
-                          <strong>${LABEL[h.result] ?? h.result}</strong>
-                          <span class="muted">${dayTime(h.synced_at)} · ${h.source}</span>
-                          ${h.status === 'ok' ? html`<span class="muted">${qty(h.item_count)} products · ${qty(h.added_count)} added · ${qty(h.changed_count)} changed · ${qty(h.removed_count)} removed</span>` : ''}
-                          ${h.error ? html`<span class="muted">${String(h.error).slice(0, 160)}</span>` : ''}
-                        </div>
-                      </li>`,
+                  ${history.map((h) =>
+                    productRow({
+                      name: dayTime(h.synced_at),
+                      meta: [h.source],
+                      facts: [
+                        ...(h.status === 'ok'
+                          ? [
+                              `${qty(h.item_count)} products`,
+                              `${qty(h.added_count)} added`,
+                              `${qty(h.changed_count)} changed`,
+                              `${qty(h.removed_count)} removed`,
+                            ]
+                          : []),
+                        h.error ? String(h.error).slice(0, 160) : '',
+                      ],
+                      side: html`<span class="status-word ${WORD[h.result] ?? ''}">${LABEL[h.result] ?? h.result}</span>`,
+                    }),
                   )}
                 </ul>`
               : html`<p class="muted">No runs yet.</p>`

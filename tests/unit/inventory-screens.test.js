@@ -72,19 +72,27 @@ vi.mock('../../js/modules/inventory/data/feed.js', () => {
 vi.mock('../../js/modules/inventory/data/prefs.js', () => ({ loadSettings: async (_k, d) => ({ ...d }), saveSettings: () => {} }));
 vi.mock('../../js/shared/chartjs.js', () => ({
   PALETTE: ['#0e8074', '#2563eb'],
-  chartTheme: () => ({ text: '#000', grid: '#ccc' }),
-  loadChartJs: async () =>
-    class FakeChart {
+  chartTheme: () => ({ text: '#000', grid: '#ccc', primary: '#123456' }),
+  loadChartJs: async () => {
+    if (srv.chartGate) await srv.chartGate; // a test can hold the library back, as a slow connection would
+    return class FakeChart {
       constructor(canvas, config) {
-        srv.charts.push({ id: canvas.id, type: config.type, labels: config.data.labels });
+        if (srv.inUse.has(canvas.id)) throw new Error('Canvas is already in use'); // what Chart.js does
+        srv.inUse.add(canvas.id);
+        this.id = canvas.id;
+        srv.charts.push({ id: canvas.id, type: config.type, labels: config.data.labels, color: config.data.datasets[0].backgroundColor });
       }
       destroy() {
+        srv.inUse.delete(this.id);
         srv.destroyed += 1;
       }
-    },
+    };
+  },
 }));
 srv.charts = [];
 srv.destroyed = 0;
+srv.inUse = new Set();
+srv.chartGate = null;
 
 const ago = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 const prod = (code, over = {}) => ({
@@ -145,6 +153,8 @@ beforeEach(() => {
   srv.calls = [];
   srv.charts = [];
   srv.destroyed = 0;
+  srv.inUse = new Set();
+  srv.chartGate = null;
   srv.downloads = [];
   srv.transit = {};
   srv.retained = [];
@@ -298,11 +308,88 @@ describe('Reorder Report', () => {
 
   it('keeps working when the units-on-the-way call fails, and says so', async () => {
     const feed = await import('../../js/modules/inventory/data/feed.js');
+    const working = feed.inTransit;
     feed.inTransit = async () => {
       throw new Error('down');
     };
+    try {
+      const el = await open('reorder');
+      expect(names(el).length).toBeGreaterThan(0);
+      expect(el.textContent).toContain('Units on the way could not be loaded');
+    } finally {
+      feed.inTransit = working; // the mocked module is shared by the tests that follow
+    }
+  });
+});
+
+describe('Ledger and Reorder in the register look', () => {
+  const facts = (row) => [...row.querySelectorAll('.inv-fact')].map((n) => n.textContent);
+  const rowOf = (el, name) => [...el.querySelectorAll('.inv-row')].find((r) => r.textContent.includes(name));
+  const selected = (el) =>
+    [...el.querySelectorAll('[role="tab"]')].filter((b) => b.getAttribute('aria-selected') === 'true').map((b) => b.dataset.tab);
+
+  it('Ledger: the selected tab is announced with aria-selected and follows a click', async () => {
+    const el = await open('ledger');
+    expect(selected(el)).toEqual(['neverSold']);
+    click(el, '[data-tab="deadStock"]');
+    expect(selected(el)).toEqual(['deadStock']);
+  });
+
+  it('Ledger: the value is a ledger total with a label for what it sums, and Zero stock has none', async () => {
+    const el = await open('ledger');
+    expect(el.querySelector('.inv-total .ledger-total').textContent).toBe('₨ 80');
+    expect(el.querySelector('.inv-total .ledger-total-label').textContent).toBe('Value');
+    click(el, '[data-tab="excess"]');
+    expect(el.querySelector('.inv-total .ledger-total-label').textContent).toBe('Excess value');
+    click(el, '[data-tab="zeroStock"]');
+    expect(el.querySelector('.inv-total .ledger-total')).toBeNull();
+    expect(el.querySelector('.inv-total').textContent).toContain('2');
+  });
+
+  it('Ledger: each fact is its own item, and the row ends with the value in rupees', async () => {
+    const el = await open('ledger');
+    const row = rowOf(el, 'Item NS1');
+    expect(facts(row)).toEqual(['25 in stock', '2 whole packs + 5 loose (pack of 10)', 'received 200 days ago']);
+    expect(row.querySelector('.inv-qty b').textContent).toBe('₨ 80');
+    expect(row.querySelector('.inv-meta').textContent).toContain('Sup A');
+  });
+
+  it('Reorder: the selected tab is announced with aria-selected and follows a click', async () => {
     const el = await open('reorder');
-    expect(names(el).length).toBeGreaterThan(0);
+    expect(selected(el)).toEqual(['top']);
+    click(el, '[data-tab="all"]');
+    expect(selected(el)).toEqual(['all']);
+  });
+
+  it('Reorder: what to buy is a ledger total, and each supplier group keeps its count and value', async () => {
+    const el = await open('reorder');
+    expect(el.querySelector('.inv-total .ledger-total-label').textContent).toBe('To buy');
+    expect(el.querySelector('.inv-total .ledger-total').textContent).toMatch(/^₨ [\d,]+$/);
+    expect(el.querySelector('.inv-total').textContent).toContain('2 products to reorder');
+    const groupA = [...el.querySelectorAll('.inv-group')].find((g) => g.textContent.includes('Sup A'));
+    expect(groupA.textContent).toMatch(/1\s*·?\s*₨ 75/); // RO1: buy 25 at Rs 3
+  });
+
+  it('Reorder: facts are separate items, units on the way is a status word, and a grouped row leaves out the supplier', async () => {
+    srv.transit = { RO1: 3 };
+    const el = await open('reorder');
+    const row = rowOf(el, 'Item RO1');
+    expect(facts(row)).toEqual(['In stock 5', 'sold 60 in 60 days', '5 days of cover']);
+    expect(row.querySelector('.status-word').textContent).toBe('On the way: 3 packs');
+    expect(row.querySelector('.inv-meta').textContent).not.toContain('Sup A');
+    el.querySelector('#ro-group').checked = false;
+    el.querySelector('#ro-group').dispatchEvent(new Event('change', { bubbles: true }));
+    expect(rowOf(el, 'Item RO1').querySelector('.inv-meta').textContent).toContain('Sup A');
+  });
+
+  it('Reorder: "Other windows" opens and lists every window', async () => {
+    const el = await open('reorder');
+    const details = rowOf(el, 'Item RO1').querySelector('details');
+    expect(details.open).toBe(false);
+    details.querySelector('summary').click();
+    expect(details.open).toBe(true);
+    expect(details.querySelectorAll('li')).toHaveLength(3); // 30, 60 and 90 days
+    expect(details.textContent).toContain('30 days');
   });
 });
 
@@ -369,24 +456,96 @@ describe('Excess Working', () => {
   });
 });
 
+describe('Excess Working in the register look', () => {
+  it('the headline is a ledger total, and the retain action moves it', async () => {
+    const el = await open('excess');
+    const total = () => el.querySelector('#ex-summary .ledger-total').textContent;
+    expect(el.querySelector('#ex-summary .ledger-total-label').textContent).toBe('Excess (whole packs)');
+    expect(total()).toMatch(/^₨ [\d,]+$/);
+    const before = total();
+    el.querySelector('[data-retain="Item EX1"]').click();
+    await tick();
+    expect(total()).not.toBe(before);
+  });
+
+  it('the other figures are ruled lines, each with its figure in a <b>', async () => {
+    const el = await open('excess');
+    const lines = [...el.querySelectorAll('#ex-summary .inv-kpi')];
+    expect(lines.map((l) => l.querySelector('span').textContent)).toEqual(['After misc', 'Retained', 'Loose / small', 'Top 10 products']);
+    for (const l of lines) expect(l.querySelector('b').textContent).toMatch(/^₨ [\d,]+$/);
+  });
+
+  it('a negative head-office variance is written in brackets and red', async () => {
+    const el = await open('excess');
+    el.querySelector('#ex-ho').value = '0';
+    click(el, '[data-act="save"]');
+    await tick();
+    const line = [...el.querySelectorAll('#ex-summary .inv-kpi')].find((l) => l.textContent.includes('Head office minus this list'));
+    expect(line.querySelector('b').textContent).toMatch(/^\(₨ [\d,]+\)$/);
+    expect(line.classList.contains('neg')).toBe(true);
+  });
+
+  it('shows the status as a status word: Excess is attention, Retained is open', async () => {
+    const el = await open('excess');
+    const word = (name) => [...el.querySelectorAll('.inv-row')].find((r) => r.textContent.includes(name)).querySelector('.status-word');
+    expect(word('Item EX1').textContent).toBe('Excess');
+    expect(word('Item EX1').classList.contains('is-attention')).toBe(true);
+    el.querySelector('[data-retain="Item EX1"]').click();
+    await tick();
+    expect(word('Item EX1').textContent).toBe('Retained');
+    expect(word('Item EX1').classList.contains('is-open')).toBe(true);
+    expect(el.querySelector('.inv-badge')).toBeNull();
+  });
+
+  it('the status tabs announce the selected one and follow a click', async () => {
+    const el = await open('excess');
+    const selected = () =>
+      [...el.querySelectorAll('#ex-status [role="tab"]')]
+        .filter((b) => b.getAttribute('aria-selected') === 'true')
+        .map((b) => b.dataset.status);
+    expect(selected()).toEqual(['All']);
+    click(el, '[data-status="Excess"]');
+    expect(selected()).toEqual(['Excess']);
+  });
+
+  it('the two filter numbers are labelled controls of their own, not buried in the checkbox sentence', async () => {
+    const el = await open('excess');
+    for (const [box, num] of [
+      ['#ex-age-on', '#ex-age'],
+      ['#ex-cover-on', '#ex-cover'],
+    ]) {
+      expect(el.querySelector(box)).not.toBeNull();
+      expect(el.querySelector(num).closest('label')).toBeNull();
+      expect(el.querySelector(num).getAttribute('aria-label')).toMatch(/days/i);
+    }
+    el.querySelector('#ex-age').value = '30';
+    el.querySelector('#ex-age').dispatchEvent(new Event('change', { bubbles: true }));
+    expect(el.querySelector('.inv-total-count b').textContent).toMatch(/\d/); // the list was redrawn with the new number
+  });
+
+  it('each fact is its own item', async () => {
+    const el = await open('excess');
+    const row = [...el.querySelectorAll('.inv-row')].find((r) => r.textContent.includes('Item EX1'));
+    const facts = [...row.querySelectorAll('.inv-fact')].map((n) => n.textContent);
+    expect(facts).toHaveLength(3);
+    expect(facts[1]).toMatch(/whole packs? \(pack of 10\)/);
+    expect(facts[2]).toMatch(/days of cover$/);
+  });
+});
+
 describe('Health', () => {
-  it('shows the four headline numbers and draws three charts', async () => {
+  it('shows the four headline numbers and draws two bar charts', async () => {
     const el = await open('health');
-    await vi.waitFor(() => expect(srv.charts.length).toBe(3));
+    await vi.waitFor(() => expect(srv.charts.length).toBe(2));
     expect(srv.destroyed).toBe(0);
-    click(el, '[data-act="refresh"]'); // a second draw: the first three charts must be destroyed, not piled up
-    await vi.waitFor(() => expect(srv.charts.length).toBe(6));
-    expect(srv.destroyed).toBe(3);
+    click(el, '[data-act="refresh"]'); // a second draw: the first charts must be destroyed, not piled up
+    await vi.waitFor(() => expect(srv.charts.length).toBe(4));
+    expect(srv.destroyed).toBe(2);
     expect(el.querySelector('#hl-kpis').textContent).toContain('Stock value');
     expect(el.querySelector('#hl-kpis').textContent).toContain('To reorder');
     expect(el.querySelector('#hl-kpis').textContent).toContain('Not sold (whole packs)');
     expect(el.querySelector('#hl-kpis').textContent).toContain('Excess');
-    expect(
-      srv.charts
-        .slice(3)
-        .map((c) => c.type)
-        .sort(),
-    ).toEqual(['bar', 'bar', 'doughnut']);
+    expect(srv.charts.slice(2).map((c) => c.type)).toEqual(['bar', 'bar']);
   });
 
   it('the Negative stock button lists only below-zero products, most negative value first', async () => {
@@ -413,6 +572,82 @@ describe('Health', () => {
   it('loads the chart library only on this page', async () => {
     await open('overview');
     expect(srv.charts).toEqual([]);
+  });
+});
+
+describe('Health in the register look', () => {
+  const rowOf = (el, name) => [...el.querySelectorAll('.inv-row')].find((r) => r.textContent.includes(name));
+
+  it('has no doughnut, and both bar charts read their colour from the theme at draw time', async () => {
+    const el = await open('health');
+    await vi.waitFor(() => expect(srv.charts.length).toBe(2));
+    expect(el.querySelector('#hl-flags')).toBeNull();
+    expect(srv.charts.map((c) => c.color)).toEqual(['#123456', '#123456']); // chartTheme().primary, not a literal
+  });
+
+  it('writes no style attribute anywhere on the page', async () => {
+    const el = await open('health');
+    await vi.waitFor(() => expect(srv.charts.length).toBe(2));
+    click(el, '[data-flag="reorder"]');
+    expect(el.querySelector('[style]')).toBeNull();
+  });
+
+  it('draws one set of charts when two draws overlap while the library is still loading', async () => {
+    let release;
+    srv.chartGate = new Promise((r) => (release = r));
+    const el = await open('health');
+    click(el, '[data-act="refresh"]');
+    await vi.waitFor(() => expect(el.querySelector('[data-act="refresh"]').disabled).toBe(false));
+    release();
+    await vi.waitFor(() => expect(srv.charts.length).toBeGreaterThan(0));
+    await tick();
+    await tick();
+    expect(srv.charts).toHaveLength(2);
+    expect(srv.inUse.size).toBe(2);
+  });
+
+  it('Stock value is the ledger total; the other three are ruled lines with their product counts', async () => {
+    const el = await open('health');
+    expect(el.querySelector('#hl-kpis .ledger-total-label').textContent).toBe('Stock value');
+    expect(el.querySelector('#hl-kpis .ledger-total').textContent).toMatch(/^₨ [\d,]+$/);
+    const lines = [...el.querySelectorAll('#hl-kpis .inv-kpi')];
+    expect(lines.map((l) => l.querySelector('span').textContent)).toEqual(['To reorder', 'Not sold (whole packs)', 'Excess']);
+    for (const l of lines) expect(l.querySelector('small').textContent).toMatch(/\d+ products?/);
+  });
+
+  it('class words are status words: Reorder and Excess are attention, Healthy is ok, Zero stock is plain', async () => {
+    const el = await open('health');
+    const word = (name) => rowOf(el, name).querySelector('.status-word');
+    expect(word('Item RO1').textContent).toBe('Reorder');
+    expect(word('Item RO1').classList.contains('is-attention')).toBe(true);
+    expect(word('Item EX1').classList.contains('is-attention')).toBe(true);
+    expect(word('Item OK').textContent).toBe('Healthy');
+    expect(word('Item OK').classList.contains('is-ok')).toBe(true);
+    expect(word('Item ZERO').textContent).toBe('Zero stock');
+    expect([...word('Item ZERO').classList].some((x) => x.startsWith('is-'))).toBe(false);
+    expect(el.querySelector('.inv-badge')).toBeNull();
+  });
+
+  it('the class tabs announce the selected one and follow a click', async () => {
+    const el = await open('health');
+    const selected = () =>
+      [...el.querySelectorAll('#hl-chips [role="tab"]')]
+        .filter((b) => b.getAttribute('aria-selected') === 'true')
+        .map((b) => b.dataset.flag);
+    expect(selected()).toEqual(['all']);
+    click(el, '[data-flag="reorder"]');
+    expect(selected()).toEqual(['reorder']);
+  });
+
+  it('a negative stock value is written in brackets and red, with fractional stock kept', async () => {
+    srv.products.push(prod('NEG2', { qty: -5, price: 100 }), prod('FR', { qty: 0.125, price: 8, pack: 1 }));
+    const el = await open('health');
+    click(el, '[data-act="negative"]');
+    const fig = rowOf(el, 'Item NEG2').querySelector('.inv-qty');
+    expect(fig.querySelector('b').textContent).toBe('(₨ 500)');
+    expect(fig.classList.contains('neg')).toBe(true);
+    click(el, '[data-flag="all"]');
+    expect(rowOf(el, 'Item FR').textContent).toContain('0.125 in stock');
   });
 });
 
@@ -449,6 +684,36 @@ describe('Sync', () => {
     expect(el.textContent).toContain('Updated');
     expect(el.textContent).toContain('Failed');
     expect(el.textContent).toContain('Dropbox fetch failed');
+  });
+
+  it('shows each run with a status word: Updated and No change are ok, Failed and Refused are bad', async () => {
+    const run = (result, hour) => ({
+      synced_at: `2026-11-14T0${hour}:00:00Z`,
+      status: result === 'failed' || result === 'refused' ? 'failed' : 'ok',
+      result,
+      item_count: 8,
+      added_count: 0,
+      changed_count: 3,
+      removed_count: 0,
+      unchanged_count: 5,
+      source: 'dropbox',
+      error: result === 'refused' ? 'Would remove 30%' : null,
+    });
+    srv.history = [run('changed', 4), run('unchanged', 3), run('failed', 2), run('refused', 1)];
+    const el = await open('sync');
+    const words = [...el.querySelectorAll('.inv-row .status-word')].map((w) => [
+      w.textContent,
+      w.classList.contains('is-ok') ? 'ok' : w.classList.contains('is-bad') ? 'bad' : '',
+    ]);
+    expect(words).toEqual([
+      ['Updated', 'ok'],
+      ['No change', 'ok'],
+      ['Failed', 'bad'],
+      ['Refused', 'bad'],
+    ]);
+    expect(el.querySelector('.inv-row .inv-fact').textContent).toContain('8 products');
+    expect(el.textContent).toContain('Would remove 30%');
+    expect(el.querySelector('[style]')).toBeNull();
   });
 
   it('has one live Sync now and none of the old Dropbox buttons', async () => {

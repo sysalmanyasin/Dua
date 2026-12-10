@@ -53,6 +53,43 @@ describe('deactivated products screen', () => {
     expect(root().textContent).toContain('Nothing matches');
   });
 
+  it('writes each date as its own fact, and keeps the negative and zero colours and fractions of the last known quantity', async () => {
+    feed.deactivatedProducts.mockResolvedValue([
+      ...rows(),
+      {
+        code: 'N1',
+        name: 'Negative',
+        company: 'C',
+        qty: -4,
+        price: 5,
+        deactivated_at: '2026-11-01T00:00:00Z',
+        last_sale_date: null,
+        last_receive_date: null,
+      },
+      {
+        code: 'F1',
+        name: 'Fraction',
+        company: 'C',
+        qty: 0.125,
+        price: 12.5,
+        deactivated_at: '2026-11-01T00:00:00Z',
+        last_sale_date: null,
+        last_receive_date: null,
+      },
+    ]);
+    await mount(root());
+    const row = (code) => root().querySelector(`[data-code="${code}"]`);
+    expect([...row('003941270141').querySelectorAll('.inv-fact')].map((n) => n.textContent)).toEqual([
+      'Deactivated 2026-11-21',
+      'last sale —',
+      'last received 2026-08-19',
+    ]);
+    expect(row('Z9').querySelector('.inv-qty').classList.contains('zero')).toBe(true);
+    expect(row('N1').querySelector('.inv-qty').classList.contains('neg')).toBe(true);
+    expect(row('N1').querySelector('.inv-qty b').textContent).toBe('-4');
+    expect(row('F1').querySelector('.inv-qty b').textContent).toBe('0.125');
+  });
+
   it('says so when nothing is deactivated, and shows an error card when the call fails', async () => {
     feed.deactivatedProducts.mockResolvedValue([]);
     await mount(root());
