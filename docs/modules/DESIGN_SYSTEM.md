@@ -43,7 +43,35 @@ Helpers (all in `js/shared/format.js` unless noted):
 
 - `ledgerMoney(value, { symbol, decimals })` returns the figure as text: whole rupees by default, paisa only with `decimals: true`, brackets for a negative, `₨` only with `symbol: true`.
 - `moneyClass(value, { decimals })` returns `neg` when the figure shows as negative (after rounding, so `-0.4` shows `0` and is not red) and an empty string otherwise.
+- `ledgerSigned(value)` writes a *change* between two figures: `+64,792` for a gain, `(1,287)` for a loss, `0` for none. Sales wraps it as `diffText(v)` in `js/modules/sales/ui/parts.js` (a dash when there is nothing to compare) and colours it with `diffClass(v)` (`pos` or `neg`). Percentages follow the same form: `+15.4%`, `(7.8%)`, never an arrow.
 - Manager screens use the short forms in `js/modules/manager/ui/parts.js`, which show paisa only when the amount has them: `m(v)` is the figure text, `mc(v)` is its class (`neg` or empty), and `setFigure(node, v)` sets the text and the `neg` class together.
+
+## The ledger total, and Home's figures
+
+A day's total (Home takings) is written as a ledger total: a hairline above (`1px solid var(--control-border)`) and a double rule below (`4px double var(--control-border)`), the same double rule as the page header. One figure per total; do not add a second rule or a tint.
+
+Home writes money one way, with three helpers in `js/modules/home/domain/cover.js`:
+
+- `homeMoney(value)` returns `₨ 614,758` (whole rupees, `₨` before the figure) and `(₨ 48,210)` for a loss; unreadable input is `₨ 0`. Always spelled `₨`, never `Rs` or `Rs.`.
+- `rupeeText(text)` rewrites `Rs 12,345` in text the database sends to `₨ 12,345`.
+- `pctChange(value)` returns `+58.6%`, `(7.8%)`, `0%`, or an empty string when there is nothing to compare with.
+- `figureClass(text)` returns `is-long` for a figure of more than 12 characters, which steps its font down one size so a 9-digit amount fits a 390 px phone.
+
+No arrows (`▲ ▼`), no minus signs, no coloured dots beside money. A change is green for a gain and red for a loss; one that rounds to zero has no colour. Where Task Master's and the Inbox's classes are reused on Home, Home styles them only through its own ids (`#home-messages`, `#home-staff-work`, `#home-team`).
+
+## Audit: ledger totals and status words
+
+Audit follows the same register look with no accent of its own (crimson was retired on 8 Dec). `domain/figures.js` writes every screen figure: `auditMoney(v)` is `₨ 1,234,567.50`, a loss `(₨ 301.50)`, paisa only when there are some, `–` when unreadable; `diffQty(n)` is `+1,234`, `(3)` or `0`; `auditMoneyClass(v)` returns `neg` (red) for a loss. A sum is a ledger total, `.aud-total` (hairline above, `4px double` below, mono figure), with the words in `.aud-total-label`.
+
+A status is `.aud-badge` plus a state class: a thin-boxed word coloured by what it means (green: compiled, final, submitted, verified, approved, sold, has all; amber: draft, locked, counting, unverified, near expiry, has some; red: conflict, rejected, disabled, discarded; teal: open; grey: anything else). Do not add a second status style. A wide table gets `aud-stack` and a `data-label` on each cell, so it becomes labelled lines under 520 px. Printed, CSV and PDF paper is never restyled.
+
+## Pinned totals under the page tabs
+
+The header and the module's page tabs are both sticky, so a total that pins itself to `top: 0` hides behind them. The shell publishes the height of the two as `--stick-top` (`js/core/stickTop.js`, wired in `js/core/shell.js`; it follows the tabs wrapping to two rows). Anything that sticks to the top of the content uses `top: var(--stick-top, 0)`: the register total (`.card.total-card`), the Deposit selection bar, the Check List rail. A bar that sticks to the bottom on a phone clears the fixed bottom bar with `bottom: calc(64px + env(safe-area-inset-bottom, 0px))`.
+
+## Paper regions in a stylesheet
+
+A stylesheet that also styles printed paper fences it with `/* paper:begin … */` and `/* paper:end */`; `@media print` and `@page` blocks are frozen too. A test copies those parts to `tests/fixtures/*-paper-blocks.css` and fails if they change (`sales-css-tokens` for `css/sales.css`, `checklist-look` for `css/checklist.css`). Everything outside them must use tokens only: no colour literals, gradients or all-caps labels.
 
 ## Theme
 

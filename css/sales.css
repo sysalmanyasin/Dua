@@ -127,6 +127,11 @@
   white-space: nowrap;
   font-family: var(--mono);
 }
+.table .day-open {
+  min-height: 32px;
+  text-align: left;
+  font-weight: 600;
+}
 .table tr[data-day] {
   cursor: pointer;
 }
@@ -194,6 +199,16 @@ details.year > summary .m-name {
   .m-name .m-days {
     display: block;
     margin-left: 0;
+  }
+}
+@media (max-width: 640px) {
+  .sl-dm > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .sl-dm > summary .m-sub {
+    grid-column: 1 / -1;
+    text-align: left;
   }
 }
 .m-sub.pos,
@@ -400,6 +415,38 @@ details.year > summary .m-name {
   z-index: 80;
   width: min(92vw, 420px);
 }
+/* In the top layer (so it shows above an open dialog) the browser's popover box must not add its own frame. */
+#toasts[popover] {
+  top: auto;
+  right: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+}
+.toast-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.toast-text {
+  flex: 1;
+}
+.toast-x {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: calc(var(--space-3) * -1) calc(var(--space-4) * -1) calc(var(--space-3) * -1) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
 @media (max-width: 640px) {
   #toasts {
     bottom: calc(var(--space-4) + 64px + env(safe-area-inset-bottom, 0px)); /* above the phone's bottom bar */
@@ -596,6 +643,7 @@ details.year > summary .m-name {
   font-weight: 700;
 }
 /* paper:end */
+
 .kpbar {
   display: block;
   height: 6px;
@@ -1285,4 +1333,16 @@ a.kpi:hover {
   .dk .kl {
     line-height: 1.25;
   }
+}
+/* The figures behind a chart, folded away until asked for. */
+.chart-data {
+  margin-top: var(--space-3);
+}
+.chart-data > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
 }

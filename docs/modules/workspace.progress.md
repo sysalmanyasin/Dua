@@ -123,6 +123,13 @@ The Sheets toolbar (PR #152: italic, underline, strike, wrap, fonts, freeze pane
 - **Registry fix (bookkeeping only):** migration `0018` was applied live earlier through the tool that stamps a timestamp, so the registry held it as `20261203034745`. I renamed that row's version to `0018` (decision D-35). Registry and files now agree row for row.
 - **NOT done:** the Supabase security advisor (the approval prompt timed out); I have not compared its list with the known 292 "signed-in users can call SECURITY DEFINER functions" warnings. The undo of rows, columns and sheets has not been tried against the live database from the app: the screen change is in PR #170, which is not merged yet.
 
+## 4 Dec 2026 — delete any workbook (branch `workspace/delete-workbook`)
+
+- **Owner's request (4 Dec, with a phone screenshot of the list):** "build deleting any workbook". The list showed no way to delete a workbook, archive one, or restore from Trash; only a note could be deleted, from inside the note. **Built:** Archive, Delete and Restore on every row the person owns, with Undo; and "Delete this workbook" inside the workbook. Design: `workspace.design.md`, "Deleting a workbook, archiving and the Trash". No database change.
+- **Tests:** 20 new (14 for the list, 6 for the workbook screen). Mutation check on a copy: 12 changes, 12 caught (2 needed new tests first).
+- **Not verified:** a real browser or phone (how the row wraps on a 390 px screen with the extra buttons); the real database from the app (the function has been in use for notes since 1100).
+- **Not built:** deleting forever (see the design note).
+
 ## 4 Dec 2026 — feature 3, fill and AutoSum (branch `workspace/fill-autosum`)
 
 - **Built:** the fill handle (drag, also by finger), double-click to fill down to the end of the neighbouring data, Ctrl/Cmd+D and Ctrl+R, Fill down / Fill right buttons, series (numbers, `Item 1`, days, months, `yyyy-mm-dd` dates), formula translation, formats, AutoSum (Σ button, Alt+=). Design in `workspace.design.md`, "Fill and AutoSum". No database change.
@@ -131,8 +138,13 @@ The Sheets toolbar (PR #152: italic, underline, strike, wrap, fonts, freeze pane
 
 ## 4 Dec 2026 — feature 4 part 1: sort, hide and show, duplicate sheet (branch `workspace/sort-filter-hide`)
 
-- **Migration 1115 written and tested on PostgreSQL 16 (all 146 database test files pass; 34 checks in the new one; 2 new parity cases the real database and the JS model answer identically). NOT applied to the live database; the screen change in this branch needs it (sort and duplicate would be refused, hiding is refused for size 0).** What it changes: `workspace.design.md`, "Sort, hide and show, duplicate a sheet". Database mutation check: 10 changes, 9 caught; the survivor needs a 50,000-cell workbook (the same untestable limit as in 1114).
+- **Migration 1115 written and tested on PostgreSQL 16 (all 146 database test files pass; 34 checks in the new one; 2 new parity cases the real database and the JS model answer identically). applied to the live database on 4 Dec 2026 (see below).** What it changes: `workspace.design.md`, "Sort, hide and show, duplicate a sheet". Database mutation check: 10 changes, 9 caught; the survivor needs a 50,000-cell workbook (the same untestable limit as in 1114).
 - **Screen:** Sort menu (A to Z, Z to A, Sort range… with up to three keys and a header option), Hide and show rows and columns in the Size menu with a show-again marker on the header, Duplicate in the tab menu; Undo and Redo cover all three.
 - **Tests:** 112 new (JS: sort 21, hide/layout 16, hide on screen 6, sort on screen 9, undo of sort and duplicate 4, tab menu and names 9 more; database 34 plus parity). JS mutation check: 28 changes, 25 caught; 3 are equivalent (empty cells are last by rank anyway; the stable tie-break repeats what Array.sort already does; one needed a new test, added).
 - **Not verified:** a real browser or phone (the hidden-row marker size and position, the dialog on a 390 px screen); the live database.
 - **Not built:** filter (next part, decision written down), move rows/columns.
+
+### 4 Dec 2026 — migration 1115 applied to the live project (owner: "Apply 1115")
+- **How:** by hand, as one transaction ending with the registry row `1115` (decision D-35), the same way as 1114: the script patched the LIVE `workspace_apply_one` text and refused to change anything unless (a) the live function had exactly the 1114 checksum, (b) every patch matched exactly once, (c) the result had exactly the checksum of the repo's 1115 text. `workspace_apply_ops` is identical in 1114 and 1115 and was not touched. First run on a local copy at the 1114 state, which ended identical to a database built from the files.
+- **Checked afterwards (read-only):** `md5(prosrc)` of `workspace_apply_one` is `3a03d30b1f10cc88becbef0970c45f6a` = the repo file, `workspace_apply_ops` still `543c0453...`; both keep `search_path = public, pg_temp`, security definer; `anon` cannot execute either; `authenticated` can execute `workspace_apply_ops` only (as before); registry has `1115`; registry rows equal the migration files on `main` plus 1115 (164); 0 workspace tables without row-level security; 0 workspace functions callable by `anon` or without a pinned `search_path`. No business data was touched.
+- **NOT done:** the Supabase security advisor (the approval prompt timed out earlier and was not asked again); sort, hide and duplicate have not been exercised from the app against the live database (PR #193 is not merged).

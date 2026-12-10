@@ -14,14 +14,14 @@ const num = (v) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-/** "Rs. 19,872", with paisa only when there are some. */
+/** "₨ 19,872", with paisa only when there are some; a negative sits in brackets, never behind a minus sign. */
 export function rs(v) {
   const n = num(v);
   const decimals = !Number.isInteger(n);
   const body = new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals ? 2 : 0, maximumFractionDigits: decimals ? 2 : 0 }).format(
     Math.abs(n),
   );
-  return `${n < 0 ? '−' : ''}Rs. ${body}`;
+  return n < 0 ? `(₨ ${body})` : `₨ ${body}`;
 }
 
 /**

@@ -57,8 +57,11 @@ describe('My payroll', () => {
     await start(['payroll.view_own', 'closing.enter_own']);
     const t = payrollHost.textContent;
     expect(t).toContain('October 2026');
-    expect(t).toContain('Rs 36,900');
+    expect(t).toContain('₨ 36,900');
     expect(t).toContain('Advance deducted');
+    expect(t).toContain('(₨ 5,000)'); // a deduction is in brackets, as everywhere on Home
+    expect(t).toContain('₨ 1,200'); // an addition is plain
+    expect(t).not.toMatch(/Rs |−|\+₨/);
     expect(t).toContain('Eid bonus');
     expect(t).toContain('Earlier months');
     expect(payrollHost.querySelectorAll('input, textarea, select, form')).toHaveLength(0);
@@ -89,7 +92,7 @@ describe('My payroll', () => {
     await start(['payroll.view_own']);
     payrollHost.querySelector('[data-staff-refresh]').click();
     await flush();
-    expect(payrollHost.textContent).toContain('Rs 36,900');
+    expect(payrollHost.textContent).toContain('₨ 36,900');
     expect(payrollHost.querySelector('.ops-status').textContent).toMatch(/out of date/);
   });
 });

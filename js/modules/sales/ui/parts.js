@@ -1,24 +1,13 @@
 // Small UI helpers shared by the Sales pages: toast, dialog, loading and error cards.
-import { html, render } from '../../../shared/html.js';
+import { html } from '../../../shared/html.js';
+import { openDialog } from '../../../shared/dialog.js';
 import { ledgerSigned } from '../../../shared/format.js';
 
 export { toast } from '../../../shared/toast.js';
 
-export function openDialog(content, { label = 'Details' } = {}) {
-  const dlg = document.createElement('dialog');
-  dlg.className = 'dlg';
-  dlg.setAttribute('aria-label', label);
-  render(dlg, html`<div class="dlg-body">${content}</div>`);
-  dlg.addEventListener('click', (e) => {
-    if (e.target === dlg || e.target.closest('[data-close]')) dlg.close();
-  });
-  dlg.addEventListener('close', () => dlg.remove());
-  document.body.append(dlg);
-  dlg.showModal();
-  return dlg;
-}
+export { openDialog };
 
-export const loadingCard = () => html`<div class="card"><p class="muted">Loading…</p></div>`;
+export const loadingCard = () => html`<div class="card" role="status"><p class="muted">Loading…</p></div>`;
 export const errorCard = (what = 'this page') =>
   html`<div class="card">
     <h2>Could not load ${what}</h2>

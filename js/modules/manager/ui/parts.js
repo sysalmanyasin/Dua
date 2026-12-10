@@ -1,6 +1,7 @@
 // Small UI helpers for the Manager pages: toast (shared), dialog, reason prompt, loading and error cards.
 // (The toast was promoted to js/shared/toast.js; the dialog and the rest stay local. The dialog and toast styles live in css/sales.css.)
-import { html, render } from '../../../shared/html.js';
+import { html } from '../../../shared/html.js';
+import { openDialog } from '../../../shared/dialog.js';
 import { ledgerMoney, moneyClass } from '../../../shared/format.js';
 
 export const newKey = () => crypto.randomUUID();
@@ -18,19 +19,7 @@ export function setFigure(node, v) {
 
 export { toast } from '../../../shared/toast.js';
 
-export function openDialog(content, { label = 'Details' } = {}) {
-  const dlg = document.createElement('dialog');
-  dlg.className = 'dlg';
-  dlg.setAttribute('aria-label', label);
-  render(dlg, html`<div class="dlg-body">${content}</div>`);
-  dlg.addEventListener('click', (e) => {
-    if (e.target === dlg || e.target.closest('[data-close]')) dlg.close();
-  });
-  dlg.addEventListener('close', () => dlg.remove());
-  document.body.append(dlg);
-  dlg.showModal();
-  return dlg;
-}
+export { openDialog };
 
 // Asks for a reason and resolves with the text, or null if cancelled. Used for every correction (reversal, changed deduction...).
 export function askReason({ title, hint = '', confirm = 'Confirm', min = 3, optional = false }) {
@@ -40,9 +29,10 @@ export function askReason({ title, hint = '', confirm = 'Confirm', min = 3, opti
       html`<h2>${title}</h2>
         ${hint ? html`<p class="muted small">${hint}</p>` : ''}
         <label class="field"
-          ><span>Reason${optional ? ' (optional)' : ''}</span><input id="reason" maxlength="200" autocomplete="off"
+          ><span>Reason${optional ? ' (optional)' : ''}</span
+          ><input id="reason" maxlength="200" autocomplete="off" ${optional ? '' : 'aria-required="true"'}
         /></label>
-        <small class="err" id="reason-err" hidden>Please give a short reason (at least ${min} characters).</small>
+        <small class="err" id="reason-err" role="alert" hidden>Please give a short reason (at least ${min} characters).</small>
         <div class="actions">
           <button type="button" class="btn btn-ghost" data-close>Cancel</button
           ><button type="button" class="btn btn-primary" data-ok>${confirm}</button>
@@ -53,7 +43,11 @@ export function askReason({ title, hint = '', confirm = 'Confirm', min = 3, opti
       if (!e.target.closest('[data-ok]')) return;
       const v = dlg.querySelector('#reason').value.trim();
       if (!optional && v.length < min) {
+        const inp = dlg.querySelector('#reason');
+        inp.setAttribute('aria-invalid', 'true');
+        inp.setAttribute('aria-describedby', 'reason-err');
         dlg.querySelector('#reason-err').hidden = false;
+        inp.focus();
         return;
       }
       done = true;
@@ -66,7 +60,7 @@ export function askReason({ title, hint = '', confirm = 'Confirm', min = 3, opti
   });
 }
 
-export const loadingCard = () => html`<div class="card"><p class="muted">Loading…</p></div>`;
+export const loadingCard = () => html`<div class="card" role="status"><p class="muted">Loading…</p></div>`;
 export const errorCard = (what = 'this page') =>
   html`<div class="card">
     <h2>Could not load ${what}</h2>
@@ -122,7 +116,7 @@ export function askText({ title, label, confirm = 'Add', max = 40, hint = '' }) 
       html`<h2>${title}</h2>
         ${hint ? html`<p class="muted small">${hint}</p>` : ''}
         <label class="field"><span>${label}</span><input id="ask-text" maxlength="${max}" autocomplete="off" /></label>
-        <small class="err" id="ask-err" hidden>Please type something.</small>
+        <small class="err" id="ask-err" role="alert" hidden>Please type something.</small>
         <div class="actions">
           <button type="button" class="btn btn-ghost" data-close>Cancel</button
           ><button type="button" class="btn btn-primary" data-ok>${confirm}</button>
@@ -133,7 +127,11 @@ export function askText({ title, label, confirm = 'Add', max = 40, hint = '' }) 
       if (!e.target.closest('[data-ok]')) return;
       const v = dlg.querySelector('#ask-text').value.trim();
       if (!v) {
+        const inp = dlg.querySelector('#ask-text');
+        inp.setAttribute('aria-invalid', 'true');
+        inp.setAttribute('aria-describedby', 'ask-err');
         dlg.querySelector('#ask-err').hidden = false;
+        inp.focus();
         return;
       }
       done = true;

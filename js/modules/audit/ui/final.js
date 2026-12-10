@@ -4,6 +4,7 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { rupees, toPaisa } from '../domain/count.js';
+import { auditMoney, auditMoneyClass, diffQty, qty } from '../domain/figures.js';
 import { friendlyError } from '../domain/errors.js';
 import { finalBlocked, finalChecks } from '../domain/finalChecks.js';
 import { getView } from '../domain/nav.js';
@@ -19,9 +20,15 @@ const when = (iso) => (iso ? new Date(iso).toLocaleString('en-PK', { dateStyle: 
 const lbl = (r) => (r.label ? `Round ${r.label}` : roundLabel(r));
 const SIDE = { a: 'kept this round', b: 'kept the earlier round' };
 
-const companyTable = (companies) =>
+// Paper (the printed page) and screen share these tables. PAPER is the wording and markup the page has always printed; SCREEN is the
+// register look (brackets for a loss, thousands separators, rows that stack on a phone). Printed output must not change.
+const PAPER = { money, qty: (v) => q(v), diff: (v) => `${Number(v) > 0 ? '+' : ''}${q(v)}`, stack: false };
+const SCREEN = { money: auditMoney, qty, diff: diffQty, stack: true };
+const td = (f, label, cls, v) => (f.stack ? html`<td class="${cls}" data-label="${label}">${v}</td>` : html`<td class="${cls}">${v}</td>`);
+
+const companyTable = (companies, f = PAPER) =>
   html`<div class="aud-scroll">
-    <table class="aud-table">
+    <table class="aud-table${f.stack ? ' aud-stack' : ''}">
       <thead>
         <tr>
           <th>Company</th>
@@ -36,21 +43,18 @@ const companyTable = (companies) =>
         ${companies.map(
           (c) =>
             html`<tr>
-              <td>${c.company}</td>
-              <td class="num">${c.items}</td>
-              <td class="num">${c.variance_count}</td>
-              <td class="num">${money(c.shortage_value)}</td>
-              <td class="num">${money(c.excess_value)}</td>
-              <td class="num">${money(c.variance_value)}</td>
+              ${f.stack ? html`<td data-label="Company">${c.company}</td>` : html`<td>${c.company}</td>`} ${td(f, 'Items', 'num', c.items)}
+              ${td(f, 'Differ', 'num', c.variance_count)} ${td(f, 'Short', 'num', f.money(c.shortage_value))}
+              ${td(f, 'Extra', 'num', f.money(c.excess_value))} ${td(f, 'Net', 'num', f.money(c.variance_value))}
             </tr>`,
         )}
       </tbody>
     </table>
   </div>`;
 
-const lineTable = (rows) =>
+const lineTable = (rows, f = PAPER) =>
   html`<div class="aud-scroll">
-    <table class="aud-table">
+    <table class="aud-table${f.stack ? ' aud-stack' : ''}">
       <thead>
         <tr>
           <th>Product</th>
@@ -62,22 +66,18 @@ const lineTable = (rows) =>
         </tr>
       </thead>
       <tbody>
-        ${rows.map(
-          (l) =>
-            html`<tr>
-              <td>
-                <strong>${l.name}</strong><br /><span class="muted small"
-                  >${l.company} ·
-                  ${l.code}${l.missing ? (l.auto_matched ? ' · assumed matching' : ' · not counted') : ''}${l.conflict_side ? ` · ${SIDE[l.conflict_side]}` : ''}</span
-                >
-              </td>
-              <td class="num">${q(l.system_qty)}</td>
-              <td class="num">${q(l.counted_qty)}</td>
-              <td class="num">${q(l.final_qty)}</td>
-              <td class="num">${Number(l.variance) > 0 ? '+' : ''}${q(l.variance)}</td>
-              <td class="num">${money(l.variance_value)}</td>
-            </tr>`,
-        )}
+        ${rows.map((l) => {
+          const product = html`<strong>${l.name}</strong><br /><span class="muted small"
+              >${l.company} ·
+              ${l.code}${l.missing ? (l.auto_matched ? ' · assumed matching' : ' · not counted') : ''}${l.conflict_side ? ` · ${SIDE[l.conflict_side]}` : ''}</span
+            >`;
+          return html`<tr>
+            ${f.stack ? html`<td data-label="Product">${product}</td>` : html`<td>${product}</td>`}
+            ${td(f, 'System', 'num', f.qty(l.system_qty))} ${td(f, 'Counted', 'num', f.qty(l.counted_qty))}
+            ${td(f, 'Final', 'num', f.qty(l.final_qty))} ${td(f, 'Difference', 'num', f.diff(l.variance))}
+            ${td(f, 'Value', 'num', f.money(l.variance_value))}
+          </tr>`;
+        })}
       </tbody>
     </table>
   </div>`;
@@ -154,9 +154,9 @@ export async function mount(el, { ctx } = {}) {
     }
     return html`<section class="card aud-card" aria-label="Create the final">
       <h2>Create the Final Snapshot</h2>
-      <p>
-        Revision ${c.revision}: <strong>${c.variance_count}</strong> of ${c.item_count} items differ, net
-        <strong>${money(c.variance_value)}</strong>.
+      <p class="aud-total ${auditMoneyClass(c.variance_value)}">
+        <span class="aud-total-label">Revision ${c.revision} · ${c.variance_count} of ${c.item_count} items differ · net</span
+        >${auditMoney(c.variance_value)}
       </p>
       <ul class="aud-checks" data-checks aria-label="Checks before the final">
         ${checks.map(
@@ -204,11 +204,11 @@ export async function mount(el, { ctx } = {}) {
     const pages = Math.max(1, Math.ceil(s.total / PAGE));
     return html` <section class="card aud-card" aria-label="Summary">
         <h2>Final · ${lbl(o.round)}</h2>
-        <p>
-          <strong>${f.variance_count}</strong> of ${f.item_count} items differ · net <strong>${money(f.variance_value)}</strong><br />
-          <span class="muted small"
-            >Short ${rupees(short)} · extra ${rupees(extra)} · ${f.missing_count} not counted or assumed matching</span
-          >
+        <p class="aud-total ${auditMoneyClass(f.variance_value)}">
+          <span class="aud-total-label">${f.variance_count} of ${f.item_count} items differ · net</span>${auditMoney(f.variance_value)}
+        </p>
+        <p class="muted small">
+          Short ${auditMoney(short / 100)} · extra ${auditMoney(extra / 100)} · ${f.missing_count} not counted or assumed matching
         </p>
         <p class="muted small">Made final ${when(f.finalized_at)} by ${f.finalized_by} from compile revision ${f.compilation_revision}.</p>
         ${f.with_missing ? html`<p class="note" role="status">Incomplete: some people had not submitted when it was compiled.</p>` : ''}
@@ -224,7 +224,7 @@ export async function mount(el, { ctx } = {}) {
       </section>
       <section class="card aud-card" aria-label="By company">
         <h2>By company</h2>
-        ${companyTable(o.companies)}
+        ${companyTable(o.companies, SCREEN)}
       </section>
       ${
         o.conflicts.length
@@ -237,7 +237,7 @@ export async function mount(el, { ctx } = {}) {
                       <span
                         ><strong>${c.name}</strong><br /><span class="muted small"
                           >${c.company} · ${c.code} · ${SIDE[c.side] ?? ''}, final
-                          ${q(c.final_qty)}${c.reason ? ` · ${c.reason}` : ''}</span
+                          ${qty(c.final_qty)}${c.reason ? ` · ${c.reason}` : ''}</span
                         ></span
                       >
                     </li>`,
@@ -252,7 +252,7 @@ export async function mount(el, { ctx } = {}) {
           ><input type="checkbox" data-field="onlyDiff" ${s.onlyDiff ? 'checked' : ''} /> Only items that differ</label
         >
         <p class="muted small">${s.total} item${s.total === 1 ? '' : 's'}</p>
-        ${s.rows.length ? lineTable(s.rows) : html`<p class="muted">Nothing to show.</p>`}
+        ${s.rows.length ? lineTable(s.rows, SCREEN) : html`<p class="muted">Nothing to show.</p>`}
         <div class="aud-actions">
           <button type="button" class="btn btn-sm btn-ghost" data-act="prev" ${s.page === 0 ? 'disabled' : ''}>Previous</button>
           <span class="muted small">Page ${s.page + 1} of ${pages}</span>
@@ -274,7 +274,6 @@ export async function mount(el, { ctx } = {}) {
           { label: s.final ? 'Final' : 'Final snapshot' },
         ])}
         ${hero({
-          label: 'Audit',
           title: `${roundLabel(round)} · ${s.final ? 'final' : 'final snapshot'}`,
           sub: s.final ? 'Kept as it was on the day it was made final' : 'Make a compiled round final',
           actions: html`<a class="btn btn-ghost btn-sm" href="#/audit/compile">Review</a>`,

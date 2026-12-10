@@ -85,6 +85,19 @@ describe('combined variance report', () => {
     expect(text(host)).not.toMatch(/-200|2 lines differ|all rounds/i);
   });
 
+  it('writes the screen report in the ledger style: loss in brackets, counts with separators', async () => {
+    mountCombinedReport(host, { auditName: 'Annual', rounds });
+    host.querySelector('[data-show]').click();
+    await flush();
+    const first = host.querySelector('[data-round-report]');
+    expect(text(first.querySelector('[data-round-totals]'))).toContain('net quantity (2)');
+    expect(text(first.querySelector('[data-round-totals]'))).toContain('net value (₨ 100)');
+    const cells = [...first.querySelectorAll('tbody td')].map((td) => text(td));
+    expect(cells).toContain('(2)');
+    expect(cells).toContain('(₨ 100)');
+    expect(text(first)).not.toMatch(/[−-]\s?\d/);
+  });
+
   it('shows only the rounds picked', async () => {
     mountCombinedReport(host, { auditName: 'Annual', rounds });
     const box = host.querySelector('input[data-pick="r1"]');

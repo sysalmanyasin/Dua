@@ -89,7 +89,7 @@ describe('Home: Operations sections are for ops.view only', () => {
     const order = [...el.querySelectorAll('h2')].map((h) => h.textContent.trim());
     expect(order.indexOf('Latest closing summary')).toBeGreaterThanOrEqual(0);
     expect(order.indexOf('Latest closing summary')).toBeGreaterThan(order.indexOf('Action Centre')); // attention first, then the closing
-    expect(el.querySelector('#home-closing-summary').textContent).toContain('Rs. 455,000');
+    expect(el.querySelector('#home-closing-summary').textContent).toContain('₨ 455,000');
     document.body.innerHTML = '<div id="home"></div>';
     el = document.getElementById('home');
     api.opsClosingSummary.mockClear();

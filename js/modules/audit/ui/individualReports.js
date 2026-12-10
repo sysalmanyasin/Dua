@@ -3,7 +3,8 @@
 // database decides who sees what.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { monthLabel, money } from '../../../shared/format.js';
+import { monthLabel } from '../../../shared/format.js';
+import { auditMoney } from '../domain/figures.js';
 import * as api from '../data/api.js';
 import { friendlyError } from '../domain/errors.js';
 import { currentMonth, flatRounds, monthChoices, overviewGroups } from '../domain/history.js';
@@ -31,7 +32,7 @@ export async function mount(el) {
 
   const roundLine = (r) =>
     r.done
-      ? `${r.items} items · ${r.differences} ${r.differences === 1 ? 'difference' : 'differences'} (${money(r.value, { decimals: true })})`
+      ? `${r.items} items · ${r.differences} ${r.differences === 1 ? 'difference' : 'differences'} · ${auditMoney(r.value)}`
       : 'Not compiled yet';
 
   // one round's row: its label (and person when the list is not grouped), what it was started from, how it came out, its files
@@ -102,7 +103,7 @@ export async function mount(el) {
       el,
       html`<div class="aud">
         ${crumbs([{ label: 'Individual audits', href: '#/audit/individuals' }, { label: 'Reports' }])}
-        ${hero({ label: 'Audit', title: 'Individual audit reports', sub: 'Each round, each person, and the whole month, round by round.' })}
+        ${hero({ title: 'Individual audit reports', sub: 'Each round, each person, and the whole month, round by round.' })}
         <section class="card aud-card" aria-label="Month">
           <label
             ><span>Month</span>

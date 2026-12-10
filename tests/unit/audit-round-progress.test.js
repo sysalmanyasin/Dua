@@ -107,8 +107,9 @@ describe('the popup', () => {
     const zinc = [...pop().querySelectorAll('[data-item]')].find((li) => li.textContent.includes('Zinc'));
     expect(txt(zinc)).toContain('Counted 9');
     expect(txt(zinc)).toContain('System 10');
-    expect(txt(zinc)).toContain('Difference −1');
-    expect(txt(zinc)).toContain('100.50');
+    expect(txt(zinc)).toContain('Difference (1)');
+    expect(txt(zinc)).toContain('(₨ 100.50)');
+    expect(txt(zinc)).not.toContain('−');
     const dova = [...pop().querySelectorAll('[data-item]')].find((li) => li.textContent.includes('Dova'));
     expect(txt(dova)).toContain('assumed to match');
     expect(txt(dova)).toContain('Dr Salman'); // with two counters, each row names its counter

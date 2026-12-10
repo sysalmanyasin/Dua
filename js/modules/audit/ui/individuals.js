@@ -3,7 +3,7 @@
 // Variance figures are shown round by round and never added across rounds: the same item counted again would be counted twice.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { money } from '../../../shared/format.js';
+import { auditMoney } from '../domain/figures.js';
 import * as api from '../data/api.js';
 import { friendlyError } from '../domain/errors.js';
 import { currentMonth, flatRounds, monthChoices, overviewGroups } from '../domain/history.js';
@@ -90,8 +90,7 @@ export async function mount(el, { ctx, screen = 'rounds' } = {}) {
   const roundRow = (r, showPerson = false) => {
     const p = s.progress[r.roundId];
     let line;
-    if (r.done)
-      line = `${r.items} items · ${r.differences} ${r.differences === 1 ? 'difference' : 'differences'} (${money(r.value, { decimals: true })})`;
+    if (r.done) line = `${r.items} items · ${r.differences} ${r.differences === 1 ? 'difference' : 'differences'} · ${auditMoney(r.value)}`;
     else if (p) line = `Counting: ${p.counted} of ${p.items} counted`;
     else line = 'Not compiled yet';
     const percent = !r.done && p && p.items > 0 ? Math.round((p.counted / p.items) * 100) : null;
@@ -226,7 +225,6 @@ export async function mount(el, { ctx, screen = 'rounds' } = {}) {
       html`<div class="aud">
         ${crumbs([{ label: 'Individual audits', href: '#/audit/individuals' }, { label: overview ? 'Monthly overview' : 'Rounds & progress' }])}
         ${hero({
-          label: 'Audit',
           title: overview ? 'Monthly overview' : 'Rounds & progress',
           sub: overview ? 'Who took part this month and what is still outstanding.' : 'Each person’s rounds, and how they are going.',
         })}

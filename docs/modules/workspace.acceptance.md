@@ -40,6 +40,13 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 5c. Insert a row, have a second person type in it, then Undo: it is refused, nothing is removed.
 6. As a viewer: the Undo button is greyed out.
 
+## Delete, archive and restore a workbook
+1. In the Workspace list, find a workbook you made. Tap **Delete**. It asks, saying the workbook moves to the Trash. Confirm: it leaves the list and a line says it is in the Trash, with **Undo**. Tap Undo: it is back.
+2. Delete it again. Open the **Trash** tab: it is there, with **Restore** (and no Delete). Tap Restore, go back to **All**: it is back.
+3. Tap **Archive** on a workbook: it says it is archived. Open it: you can read it, not change it. Tap **Unarchive**.
+4. Open a workbook. At the bottom tap **Delete this workbook**. With text half-typed in a cell it refuses and says so. Press Enter, then try again: it asks, then returns you to the list, and the workbook is in the Trash.
+5. As someone a workbook is shared with (not the owner): no Delete, Archive or Restore buttons show.
+
 ## Fill and AutoSum (feature 3)
 1. Type 1 in A1 and 2 in A2. Select both. Drag the small square at the corner of the selection down 4 rows: A3 to A6 hold 3, 4, 5, 6. (Phone: put your finger on the square, it is bigger on a phone, and drag.)
 2. Type Mon in B1 and drag its square down: Tue, Wed, Thu... Type Item 1 in C1 and drag down: Item 2, Item 3...
@@ -50,7 +57,7 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 7. Press Undo after each: the fill goes back in one step.
 8. As a viewer: no square shows, and the Fill and Σ buttons are greyed out.
 
-## Sort, hide and show, duplicate (feature 4, part 1; needs migration 1115 applied)
+## Sort, hide and show, duplicate (feature 4, part 1; migration 1115 is applied; needs PR #193 merged)
 1. In A1:B5 type a small table: A1 Name, B1 Qty; then pear 4, apple 1, fig 3, banana 2 under it. Select A1:B5. Tap **Sort**, then **Sort A to Z by this column**. The header stays; the fruit are in order and each quantity moved with its fruit. It says "Sorted 4 rows."
 2. Tap **Undo**: the old order is back in one step. **Redo** sorts again.
 3. **Sort**, **Sort range…**: tick "header row", sort by Qty Z to A, then by Name. Check the result.

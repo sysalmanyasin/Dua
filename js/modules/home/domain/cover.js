@@ -20,6 +20,28 @@ export const hourInPkt = (now = new Date()) =>
 
 const pct = (now, before) => (before > 0 ? ((now - before) / before) * 100 : null);
 
+// Home writes money one way: ₨ and a whole-rupee figure, a negative in brackets (no minus sign). Unreadable is 0.
+const WHOLE = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+export function homeMoney(v) {
+  const n = Math.round(Number(v) || 0);
+  const body = `₨ ${WHOLE.format(Math.abs(n))}`;
+  return n < 0 ? `(${body})` : body;
+}
+
+// A change in per cent: +58.6% for a gain, (7.8%) for a loss, 0% for none, nothing when there is nothing to compare with. No arrows.
+export function pctChange(v) {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return '';
+  const r = Math.round(Number(v) * 10) / 10;
+  return r > 0 ? `+${r.toFixed(1)}%` : r < 0 ? `(${Math.abs(r).toFixed(1)}%)` : '0%';
+}
+
+// A figure of more than 12 characters steps down one size, so a 9-digit amount (or a bracketed 8-digit one) still fits a 390 px phone
+// while an ordinary month total (₨ 3,171,201) is never set smaller than the day's figure beside it.
+export const figureClass = (text) => (String(text).length > 12 ? 'is-long' : '');
+
+// Text the database writes ("... by Rs 12,345.") is shown with the rupee sign Home uses everywhere else.
+export const rupeeText = (text) => String(text ?? '').replace(/\bRs\.? (?=\d)/g, '₨ ');
+
 // Cards appear only when the database summary contains data for this person's permissions.
 export function buildKpis(summary, perms = []) {
   const s = summary?.sales;

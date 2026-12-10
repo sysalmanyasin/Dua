@@ -69,7 +69,8 @@ describe('Find a product', () => {
     expect(text).toContain('Alpha one');
     expect(text).toContain('Annual audit · Round 1');
     expect(text).toContain('Counted 9');
-    expect(text).toContain('−1');
+    expect(text).toContain('(1)');
+    expect(text).not.toContain('−1');
     expect(text).toContain('Matches');
     expect(host.querySelectorAll('[data-product]')).toHaveLength(1);
   });
@@ -142,6 +143,17 @@ describe('Individual audits by person', () => {
     expect(el.textContent).toContain('2 items · 2 differences');
     // each round on its own: nothing is added across a person's rounds
     expect(el.textContent).not.toMatch(/\d+ audits? · .*· \d+ differences?$/m);
+  });
+  it('writes the value of a round in the ledger style: a loss in brackets, no minus sign', async () => {
+    api.individualOverview.mockResolvedValue([
+      o({ variance_value: -301.5 }),
+      o({ person_id: 'p2', person_name: 'Count Two', round_id: 'r3', variance_value: 1234567 }),
+    ]);
+    setGroup(true);
+    await mountIndividuals(el);
+    expect(el.textContent).toContain('2 items · 2 differences · (₨ 301.50)');
+    expect(el.textContent).toContain('2 items · 2 differences · ₨ 1,234,567');
+    expect(el.textContent).not.toMatch(/[−]\s?\d|-\s?₨/);
   });
   describe('Rounds & Progress: one list or grouped by people', () => {
     const row = (x) => ({

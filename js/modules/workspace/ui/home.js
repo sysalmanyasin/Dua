@@ -3,11 +3,19 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { roleLabel } from '../domain/permissions.js';
 import { cleanQuery, kindLabel, newId, nextCursor, OPEN_KEY, relativeWhen } from '../domain/documents.js';
-import { createDocument, listDocuments, listFolders, listUserState, saveFolder, setDocumentFlags } from '../data/documents.js';
+import {
+  createDocument,
+  listDocuments,
+  listFolders,
+  listUserState,
+  saveFolder,
+  setDocumentFlags,
+  setDocumentState,
+} from '../data/documents.js';
 import { searchNotes } from '../data/notes.js';
 import { buildOp } from '../domain/spreadsheet.js';
 import { createOperationSender } from '../data/workbooks.js';
-import { askText } from './panel.js';
+import { askText, confirmAction } from './panel.js';
 
 export function openDocument(id, kind = 'note') {
   sessionStorage.setItem(OPEN_KEY, id);
@@ -36,6 +44,8 @@ export async function mount(el, { ctx } = {}) {
     loading: true,
     error: '',
     busy: false,
+    known: new Map(), // every document seen so far, by id (a deleted one has left the list but Undo still needs its name)
+    notice: null, // { text, undo: documentId | null } after a delete, archive or restore
   };
   let searchTimer = null;
   let token = 0;
@@ -89,7 +99,16 @@ export async function mount(el, { ctx } = {}) {
     const hits = s.textHits.filter((h) => !s.docs.some((d) => d.id === h.document_id));
     render(
       $('#ws-list'),
-      html`${s.error ? html`<p class="note-error" role="alert">${s.error}</p>` : ''} ${s.loading ? html`<p class="muted">Loading…</p>` : ''}
+      html`${s.error ? html`<p class="note-error" role="alert">${s.error}</p>` : ''}
+        ${
+          s.notice
+            ? html`<p class="ws-banner" role="status">
+                ${s.notice.text}
+                ${s.notice.undo ? html`<button class="btn btn-sm" data-doc-act="${s.notice.undoAct}" data-doc="${s.notice.undo}">Undo</button>` : ''}
+              </p>`
+            : ''
+        }
+        ${s.loading ? html`<p class="muted">Loading…</p>` : ''}
         ${!s.loading && !rows.length && !hits.length && !s.error ? html`<p class="muted">${s.query ? 'Nothing matches that search.' : s.scope === 'trash' ? 'The trash is empty.' : 'No documents here yet.'}</p>` : ''}
         <ul class="ws-list">
           ${rows.map((d) => {
@@ -102,6 +121,30 @@ export async function mount(el, { ctx } = {}) {
                 >
               </button>
               <span class="pill">${roleLabel(d.my_role)}</span>
+              ${
+                d.my_role === 'owner'
+                  ? html`<span class="ws-doc-actions">
+                      ${
+                        d.deleted_at
+                          ? html`<button class="btn btn-sm" data-doc-act="undelete" data-doc="${d.id}">Restore</button>`
+                          : html`<button
+                                class="btn btn-sm btn-ghost"
+                                data-doc-act="${d.archived_at ? 'unarchive' : 'archive'}"
+                                data-doc="${d.id}"
+                              >
+                                ${d.archived_at ? 'Unarchive' : 'Archive'}</button
+                              ><button
+                                class="btn btn-sm btn-ghost ws-danger-text"
+                                data-doc-act="delete"
+                                data-doc="${d.id}"
+                                aria-label="Delete ${d.title}"
+                              >
+                                Delete
+                              </button>`
+                      }
+                    </span>`
+                  : ''
+              }
               ${
                 s.folders.length
                   ? html`<label class="ws-inline"
@@ -149,6 +192,7 @@ export async function mount(el, { ctx } = {}) {
       ]);
       if (mine !== token) return;
       s.docs = append ? [...s.docs, ...rows] : rows;
+      for (const d of rows) s.known.set(d.id, d);
       s.more = rows.length === 50;
       s.textHits = hits;
     } catch (e) {
@@ -171,17 +215,58 @@ export async function mount(el, { ctx } = {}) {
     drawList();
   }
 
+  // Delete (to the Trash), archive, and the ways back. The database lets only the owner do these; the buttons only appear for the owner.
+  async function changeDocument(id, act) {
+    const d = s.docs.find((x) => x.id === id) ?? s.known.get(id);
+    if (!d || s.busy) return;
+    const what = kindLabel(d.kind).toLowerCase();
+    if (act === 'delete') {
+      const yes = await confirmAction({
+        title: `Delete ${d.title}?`,
+        message: `This ${what} moves to the Trash. People it is shared with can no longer open it. You can bring it back from the Trash tab, or press Undo right away.`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!yes) return;
+    }
+    s.busy = true;
+    s.error = '';
+    let failed = '';
+    try {
+      await setDocumentState(id, act, newId());
+      s.notice =
+        act === 'delete'
+          ? { text: `${d.title} is in the Trash.`, undo: id, undoAct: 'undelete' }
+          : act === 'undelete'
+            ? { text: `${d.title} is back.`, undo: null }
+            : act === 'archive'
+              ? { text: `${d.title} is archived. It can be read but not changed.`, undo: id, undoAct: 'unarchive' }
+              : { text: `${d.title} is unarchived.`, undo: null };
+    } catch (err) {
+      s.notice = null;
+      failed = err.message;
+    }
+    s.busy = false;
+    await load();
+    if (failed) {
+      s.error = failed;
+      drawList();
+    }
+  }
   el.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b || !el.contains(b)) return;
     if (b.dataset.scope) {
       s.scope = b.dataset.scope;
+      s.notice = null;
       drawTabs();
       load();
     } else if (b.dataset.folder !== undefined && b.matches('.pill')) {
       s.folder = b.dataset.folder;
       drawTabs();
       drawList();
+    } else if (b.dataset.docAct) {
+      await changeDocument(b.dataset.doc, b.dataset.docAct);
     } else if (b.dataset.open) {
       openDocument(b.dataset.open, b.dataset.kind);
     } else if (b.dataset.act === 'more') {

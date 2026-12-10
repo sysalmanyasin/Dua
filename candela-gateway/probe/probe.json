@@ -1,0 +1,45 @@
+{
+  "id": "schema_columns",
+  "file": "probe/schema_columns.sql",
+  "sha256": "49e7504614f16c012c7a4b0fa0a7ff1938e54b817447144815ebe9b177d4245b",
+  "jsonKey": "columns",
+  "rowCap": 100000,
+  "timeoutSec": 60,
+  "columns": [
+    {
+      "sql": "TableSchema",
+      "json": "schema",
+      "type": "string"
+    },
+    {
+      "sql": "TableName",
+      "json": "table",
+      "type": "string"
+    },
+    {
+      "sql": "ColumnName",
+      "json": "column",
+      "type": "string"
+    },
+    {
+      "sql": "Position",
+      "json": "position",
+      "type": "int"
+    },
+    {
+      "sql": "DataType",
+      "json": "dataType",
+      "type": "string"
+    },
+    {
+      "sql": "MaxLength",
+      "json": "maxLength",
+      "type": "int"
+    },
+    {
+      "sql": "IsNullable",
+      "json": "nullable",
+      "type": "string"
+    }
+  ]
+}

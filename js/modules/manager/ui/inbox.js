@@ -90,10 +90,10 @@ export async function mount(el, { ctx }) {
     render(
       el,
       html`${head}
-        <div class="tabs-seg" role="tablist">
+        <div class="tabs-seg" role="group" aria-label="Inbox view">
           ${INBOX_TABS.map(
             (t) =>
-              html`<button type="button" role="tab" class="tab" aria-selected="${state.tab === t.id}" data-tab="${t.id}">
+              html`<button type="button" class="tab" aria-pressed="${state.tab === t.id}" data-tab="${t.id}">
                 ${t.label} (${linesFor(state.lines, t.id).length})
               </button>`,
           )}
@@ -165,13 +165,9 @@ export async function mount(el, { ctx }) {
           ${errors.line ? html`<small class="err">${errors.line}</small>` : ''}
           ${
             can.credit && can.ledger
-              ? html`<div class="tabs-seg" role="tablist">
-                  <button type="button" role="tab" class="tab" aria-selected="${form.target === 'credit'}" data-target="credit">
-                    Staff credit
-                  </button>
-                  <button type="button" role="tab" class="tab" aria-selected="${form.target === 'ledger'}" data-target="ledger">
-                    A ledger
-                  </button>
+              ? html`<div class="tabs-seg" role="group" aria-label="File this entry to">
+                  <button type="button" class="tab" aria-pressed="${form.target === 'credit'}" data-target="credit">Staff credit</button>
+                  <button type="button" class="tab" aria-pressed="${form.target === 'ledger'}" data-target="ledger">A ledger</button>
                 </div>`
               : ''
           }

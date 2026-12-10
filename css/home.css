@@ -1,46 +1,45 @@
-/* Home 3.0 — styles are scoped to the Home module. */
-
-/* ───────── Home 3.0: quiet header, one colour per area, one Refresh ───────── */
-:root {
-  --h-sales: var(--teal-600);
-  --h-month: var(--teal-500);
-  --h-cust: var(--teal-800);
-  --h-stock: #b7791f;
-  --h-bad: var(--danger);
-  --h-msg: #087e9a;
-  --h-pay: var(--ok);
-}
+/* Home: the cover page. Shared tokens only: no colour literals, no fades, no all-caps labels (tests/unit/home-css-tokens.test.js). */
 
 .home-top {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 12px;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) 0 var(--space-4);
+  border-bottom: 4px double var(--control-border);
 }
 .home-top h1 {
   margin: 0;
-  font-size: clamp(1.3rem, 3.6vw, 1.75rem);
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-size: var(--fs-6);
+  font-weight: 700;
+  line-height: 1.15;
 }
 .home-top p {
-  margin: 2px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-2);
 }
 .home-refresh {
   flex: none;
   min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--border);
-  border-radius: 99px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-2);
   color: var(--primary);
   background: var(--surface);
-  font-weight: 700;
+  font-size: var(--fs-2);
+  font-weight: 600;
   cursor: pointer;
 }
 .home-refresh:hover {
   background: var(--surface-2);
+}
+@media (max-width: 640px) {
+  .home-top h1 {
+    font-size: var(--fs-5);
+  }
 }
 
 .home-favs[hidden] {
@@ -48,9 +47,9 @@
 }
 .home-chips {
   display: flex;
-  gap: 8px;
-  margin: 0 0 4px;
-  padding: 2px 0 6px;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: 2px 0 var(--space-2);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -58,28 +57,28 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  border: 1px solid var(--border);
-  border-radius: 99px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-1);
   background: var(--surface);
 }
 .home-chip a {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
-  padding: 0 4px 0 14px;
+  padding: 0 var(--space-1) 0 var(--space-3);
   color: var(--text);
-  font-size: 0.85rem;
-  font-weight: 650;
+  font-size: var(--fs-2);
+  font-weight: 600;
   text-decoration: none;
 }
 .home-unpin {
   width: 36px;
   height: 40px;
   border: 0;
-  border-radius: 99px;
+  border-radius: var(--r-1);
   color: var(--text-muted);
   background: transparent;
-  font-size: 1.1rem;
+  font-size: var(--fs-4);
   cursor: pointer;
 }
 .home-unpin:hover {
@@ -87,154 +86,196 @@
 }
 
 .home-section {
-  margin: 18px 0;
+  margin: var(--space-4) 0;
 }
 .home-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
 }
 .home-section-head h2 {
   margin: 0;
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+  font-weight: 700;
 }
-/* Small caps labels above every heading were noise: the heading says it already. */
-.home-kicker,
-.home-live-label {
-  display: none;
-}
+/* The count badge: grey when it is only a number, amber when something needs a look, red when it is critical, green when clear. */
 .home-count {
-  padding: 3px 10px;
-  border-radius: 99px;
+  padding: 2px var(--space-2);
+  border-radius: var(--r-1);
   color: var(--text-muted);
   background: var(--surface-2);
-  font-size: 0.76rem;
+  font-size: var(--fs-0);
   font-weight: 700;
 }
 .home-count.is-warn {
-  color: var(--text);
-  background: color-mix(in srgb, var(--amber) 28%, var(--surface));
+  color: var(--attention-text);
+  background: color-mix(in srgb, var(--attention) 24%, var(--surface));
 }
 .home-count.is-ok {
   color: var(--ok);
   background: color-mix(in srgb, var(--ok) 12%, var(--surface));
 }
+.home-count.is-bad {
+  color: var(--bg);
+  background: var(--danger);
+}
 .home-text-link {
   color: var(--primary);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: var(--fs-1);
+  font-weight: 600;
   text-decoration: none;
 }
+.home-text-link:hover {
+  text-decoration: underline;
+}
 .home-empty {
-  margin: 10px 2px 0;
+  margin: var(--space-3) 0 0;
   color: var(--text-muted);
-  font-size: 0.84rem;
+  font-size: var(--fs-2);
 }
 .home-clear {
   margin: 0;
-  padding: 12px 14px;
-  border-radius: 12px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
   color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 10%, var(--surface));
-  font-size: 0.86rem;
-  font-weight: 650;
+  background: var(--surface);
+  font-size: var(--fs-2);
+  font-weight: 600;
 }
 
-/* Number tiles: one accent each, tinted, with the target bar inside "This month". */
+/* The sheet: takings, the closing summary, stock and business intelligence on one ruled page. A sheet with nothing on it is not drawn. */
+.home-sheet {
+  margin: var(--space-4) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  overflow: hidden;
+}
+.home-sheet:not(:has(.home-section)) {
+  display: none;
+}
+.home-sheet > * + * {
+  border-top: 1px solid var(--border);
+}
+.home-sheet > :empty {
+  display: none;
+}
+.home-sheet .home-section {
+  margin: 0;
+  padding: var(--space-4);
+}
+
+/* Takings: figures set flat on the sheet. The day's total is the ledger total: a hairline above, a double rule below. */
 .home-kpis {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-5);
+  margin: 0;
 }
 .home-kpis .kpi {
-  display: grid;
-  gap: 5px;
-  align-content: start;
+  gap: var(--space-1);
   min-height: 0;
-  padding: 15px 16px;
-  border: 1px solid var(--border);
-  border-top: 4px solid var(--accent, var(--primary));
-  border-radius: 14px;
-  color: var(--text);
-  background: color-mix(in srgb, var(--accent, var(--primary)) 6%, var(--surface));
-  box-shadow: var(--shadow);
-  text-decoration: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
-.home-kpis a.kpi:hover {
-  border-color: var(--accent, var(--primary));
+.home-kpis a.kpi:hover .kl {
+  color: var(--primary);
 }
-.home-kpis .kpi-latest {
-  --accent: var(--h-sales);
+.home-kpis .kl {
+  color: var(--text-muted);
+  font-size: var(--fs-2);
 }
-.home-kpis .kpi-mtd {
-  --accent: var(--h-month);
+.home-kpis .kv {
+  font-size: var(--fs-6);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
-.home-kpis .kpi-customers {
-  --accent: var(--h-cust);
+.home-kpis .kv.is-long {
+  font-size: var(--fs-5);
+}
+.home-kpis .kpi-latest .kv {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--control-border);
+  border-bottom: 4px double var(--control-border);
+}
+.home-kpis .kpbar {
+  height: 10px;
+  border: 1px solid var(--control-border);
+  margin: var(--space-2) 0 var(--space-1);
+  border-radius: var(--r-1);
+}
+.home-kpis .kpfill {
+  border-radius: var(--r-1);
+  background: var(--primary);
+  transition: width 0.4s ease;
+}
+.home-kpis .kpfill.g {
+  background: var(--ok);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-kpis .kpfill {
+    transition: none;
+  }
 }
 
-/* Stock: one slim row, shown once (the same four figures used to appear twice). */
+/* Stock: a plain row of figures; a negative one is red and in brackets. */
 .home-stock {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .home-stock-chip {
   display: grid;
   gap: 2px;
   min-width: 0;
-  padding: 11px 13px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--accent, var(--primary));
-  border-radius: 12px;
+  padding-right: var(--space-3);
   color: var(--text);
-  background: var(--surface);
   text-decoration: none;
 }
-.home-stock-chip:hover {
-  background: var(--surface-2);
+.home-stock-chip + .home-stock-chip {
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border);
+}
+.home-stock-chip:hover .kl {
+  color: var(--primary);
 }
 .home-stock-chip .kl {
   color: var(--text-muted);
-  font-size: 0.75rem;
-  font-weight: 650;
+  font-size: var(--fs-1);
+  font-weight: 600;
 }
 .home-stock-chip strong {
   overflow-wrap: anywhere;
   font-family: var(--mono);
-  font-size: 0.98rem;
+  font-size: var(--fs-3);
+  font-variant-numeric: tabular-nums;
+}
+.home-stock-chip strong.neg {
+  color: var(--danger);
 }
 .home-stock-chip small {
   color: var(--text-muted);
-  font-size: 0.72rem;
-}
-.s-stock {
-  --accent: var(--h-sales);
-}
-.s-negative {
-  --accent: var(--h-bad);
-}
-.s-negative strong {
-  color: var(--danger);
+  font-size: var(--fs-1);
 }
 
-/* Needs attention */
+/* Needs attention: a ledger list. A square marker in the status colour, the wording, an action on the right. */
 .home-attention-list {
-  margin-bottom: 10px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: var(--surface);
-  overflow: hidden;
+  margin: 0 0 var(--space-3);
 }
 .home-attention-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--border);
-  font-size: 0.86rem;
+  font-size: var(--fs-2);
 }
 .home-attention-row:first-child {
   border-top: 0;
@@ -244,27 +285,12 @@
 }
 .home-attention-dot {
   flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--amber);
-}
-/* Needs attention is closed by default; the badge in its title bar carries the count. */
-.home-priority {
-  background: var(--surface);
-  border-left: 4px solid var(--amber);
-}
-.home-priority > summary {
-  min-height: 52px;
-  padding: 0 14px 0 12px;
-  font-weight: 700;
+  width: 8px;
+  height: 8px;
+  background: var(--attention);
 }
 .home-priority-body {
-  padding: 0 12px 12px;
-}
-.home-count.is-bad {
-  color: #fff;
-  background: var(--h-bad);
+  padding: 0 var(--space-4) var(--space-3);
 }
 /* The owner's Action Centre sits inside this block, so its own heading is not repeated. */
 .home-priority .ops-section {
@@ -275,26 +301,44 @@
 }
 .home-priority .ops-section .home-section-head {
   justify-content: flex-end;
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+/* The state shows before the block is opened: amber to act, red when something is critical, green when clear. */
+.home-priority > summary::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--attention);
+}
+.home-priority:has(.home-count.is-bad) > summary::before {
+  background: var(--danger);
+}
+.home-priority:has(.home-count.is-ok) > summary::before {
+  background: var(--ok);
 }
 
-/* Things read now and then fold away. A fold with nothing inside it is not shown. */
+/* Things read now and then fold away (and Needs attention shares the same panel). A fold with nothing inside it is not shown. */
 .home-fold,
 .home-priority {
-  margin: 14px 0;
+  margin: var(--space-4) 0;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--r-2);
   background: var(--surface);
   overflow: hidden;
 }
 .home-fold > summary,
 .home-priority > summary {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
   min-height: 50px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
   font-weight: 700;
   cursor: pointer;
   list-style: none;
@@ -310,7 +354,7 @@
 .home-priority > summary::after {
   content: '›';
   color: var(--text-muted);
-  font-size: 1.4rem;
+  font-size: var(--fs-5);
   transition: transform 0.15s ease;
 }
 .home-fold[open] > summary::after,
@@ -319,7 +363,7 @@
 }
 .home-fold .home-section {
   margin: 0;
-  padding: 0 16px 12px;
+  padding: 0 var(--space-4) var(--space-3);
 }
 .home-fold .home-section-head {
   display: none;
@@ -328,21 +372,20 @@
   display: none;
 }
 
-/* Loading placeholders instead of a spinner and a sentence */
+/* Loading placeholders instead of a spinner and a sentence: a slow pulse, still when motion is reduced. */
 .home-skeletons {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .home-skel {
   height: 92px;
-  border-radius: 14px;
-  background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2));
-  background-size: 200% 100%;
-  animation: home-shimmer 1.2s linear infinite;
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  animation: home-pulse 1.4s ease-in-out infinite;
 }
-@keyframes home-shimmer {
-  to {
-    background-position: -200% 0;
+@keyframes home-pulse {
+  50% {
+    opacity: 0.45;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -361,183 +404,223 @@
   white-space: nowrap;
   border: 0;
 }
-/* ───────── Operations: Action Centre and Recent Activity (Owner only) ───────── */
+/* Operations: Action Centre and Recent Activity (Owner only) */
 .ops-status {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-size: 0.85rem;
-  background: var(--surface-2, rgb(127 127 127 / 8%));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: var(--surface-2);
+  font-size: var(--fs-1);
 }
 .ops-status.ops-warn {
-  border-left: 4px solid #b7791f;
+  border-color: var(--attention);
 }
 .ops-status.ops-bad {
-  border-left: 4px solid #c53030;
+  border-color: var(--danger);
 }
+/* The header Refresh does the refreshing; this line only appears when something is wrong. */
+.ops-status:not(.ops-warn):not(.ops-bad) {
+  display: none;
+}
+/* The counts are plain text tabs; the filter dropdowns are not drawn on Home (the list is short). */
 .ops-counts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 0 0 10px;
-  font-size: 0.85rem;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.ops-counts b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 .ops-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0 0 12px;
-}
-.ops-filters label {
-  display: grid;
-  gap: 4px;
-  font-size: 0.8rem;
-  min-width: 140px;
-}
-.ops-filters select {
-  min-height: 44px;
+  display: none;
 }
 .ops-issues,
 .ops-activity {
   display: grid;
-  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .ops-issue {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--border, rgb(127 127 127 / 25%));
-  border-left-width: 5px;
-  border-radius: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'badge badge'
+    'body open';
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
 }
-.ops-issue.ops-sev-critical {
-  border-left-color: #c53030;
-}
-.ops-issue.ops-sev-warning {
-  border-left-color: #b7791f;
-}
-.ops-issue.ops-sev-info {
-  border-left-color: #2b6cb0;
+.ops-issue:first-child {
+  border-top: 0;
 }
 .ops-badge {
+  display: inline-flex;
+  grid-area: badge;
+  align-items: center;
+  gap: var(--space-2);
   justify-self: start;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: rgb(127 127 127 / 14%);
+  font-size: var(--fs-1);
+  font-weight: 700;
+}
+.ops-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: currentcolor;
+}
+.ops-badge [aria-hidden='true'] {
+  display: none;
+}
+.ops-sev-critical .ops-badge {
+  color: var(--danger);
+}
+.ops-sev-warning .ops-badge {
+  color: var(--attention-text);
+}
+.ops-sev-info .ops-badge {
+  color: var(--text-muted);
+}
+.ops-issue-body {
+  grid-area: body;
+  min-width: 0;
+}
+.ops-issue-body strong {
+  font-weight: 700;
 }
 .ops-issue-body p {
-  margin: 4px 0;
+  display: -webkit-box;
+  margin: var(--space-1) 0;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .ops-issue-body small {
-  opacity: 0.8;
+  color: var(--text-muted);
 }
 .ops-issue .btn {
-  justify-self: start;
+  grid-area: open;
+  align-self: center;
   min-height: 44px;
 }
 .ops-activity li {
   display: grid;
   grid-template-columns: 84px 1fr auto;
-  gap: 10px;
+  gap: var(--space-3);
   align-items: start;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border, rgb(127 127 127 / 18%));
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
 }
 .ops-activity small {
   display: block;
-  opacity: 0.8;
+  color: var(--text-muted);
 }
 .ops-when {
-  font-size: 0.8rem;
-  opacity: 0.8;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
 }
-@media (min-width: 640px) {
-  .ops-issue {
-    grid-template-columns: auto 1fr auto;
-    align-items: start;
-  }
-}
-
-/* ───────── Operations: Business intelligence (Owner) and Staff sections ───────── */
+/* Business intelligence (Owner) and the Staff sections */
+/* Business intelligence: three plain panels in a row (one column on a phone), the trend as bars on a hairline baseline. */
 .bi-periods {
-  display: flex;
-  gap: 8px;
-  margin: 0 0 12px;
+  display: inline-flex;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  background: var(--surface-2);
 }
 .bi-periods .btn {
-  min-height: 44px;
-  min-width: 72px;
+  min-width: 64px;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--r-1);
+  background: transparent;
+  box-shadow: none;
 }
 .bi-periods .btn[aria-pressed='true'] {
+  color: var(--primary-text);
+  background: var(--primary);
   font-weight: 700;
-  outline: 2px solid currentcolor;
+  outline: 0;
 }
 .bi-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
+  gap: var(--space-4);
 }
-@media (min-width: 640px) {
+@media (min-width: 900px) {
   .bi-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* Inventory health repeats the stock row above, so it is not drawn (card 3 of 4). */
+.bi-grid .bi-card:nth-child(3) {
+  display: none;
+}
 .bi-card {
-  padding: 12px;
-  border: 1px solid var(--border, rgb(127 127 127 / 25%));
-  border-radius: 12px;
+  min-width: 0;
+  padding: 0 0 var(--space-3);
+  border-bottom: 1px solid var(--border);
 }
 .bi-card h3 {
-  margin: 0 0 6px;
-  font-size: 0.95rem;
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-2);
+  font-weight: 600;
 }
 .bi-card p {
-  margin: 4px 0;
+  margin: var(--space-1) 0;
 }
 .bi-big {
-  font-size: 1.4rem;
+  font-family: var(--mono);
+  font-size: var(--fs-5);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .bi-compare {
-  font-size: 0.9rem;
+  font-size: var(--fs-2);
+  font-weight: 600;
 }
 .bi-small {
-  font-size: 0.8rem;
-  opacity: 0.8;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
 }
 .bi-trend {
+  display: block;
   width: 100%;
   height: 80px;
-  margin-top: 6px;
+  margin-top: var(--space-2);
+  border-bottom: 1px solid var(--control-border);
 }
 .bi-trend rect {
-  fill: currentcolor;
-  opacity: 0.55;
+  fill: var(--primary);
+  rx: 2px;
 }
 .staff-slip {
   width: 100%;
   border-collapse: collapse;
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-3);
 }
 .staff-slip caption {
   text-align: left;
   font-weight: 700;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 .staff-slip th,
 .staff-slip td {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border, rgb(127 127 127 / 18%));
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
   text-align: left;
   font-weight: 400;
 }
@@ -554,490 +637,214 @@
   align-items: center;
   cursor: pointer;
 }
-/* Owner: Latest closing summary (js/modules/home/ui/closing-summary.js) */
+/* Latest closing summary: five figures in one ledger row, hairlines between; two columns on a phone, an odd last figure spans both. */
 .cs-title {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-3);
   font-weight: 600;
 }
 .cs-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border: 1px solid var(--border, rgb(127 127 127 / 25%));
-  border-radius: 14px;
-  overflow: hidden;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
+  border-top: 1px solid var(--border);
 }
 .cs-cell {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
+  gap: var(--space-1);
   min-width: 0;
-  border-right: 1px solid var(--border, rgb(127 127 127 / 25%));
-  border-bottom: 1px solid var(--border, rgb(127 127 127 / 25%));
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
 }
 .cs-cell:nth-child(2n) {
-  border-right: 0;
-}
-.cs-cell:last-child {
-  border-bottom: 0;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border);
 }
 .cs-cell:last-child:nth-child(odd) {
   grid-column: 1 / -1;
-  border-right: 0;
-}
-.cs-cell:nth-last-child(2):nth-child(odd) {
-  border-bottom: 0;
 }
 .cs-label {
-  font-size: 0.85rem;
-  color: var(--text-muted, inherit);
-  opacity: 0.9;
-}
-.cs-value {
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 1.05rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-/* ───────── Home 3.0 overrides for the section modules (ops, staff, tasks, messages) ───────── */
-/* Every section had its own "Updated … Refresh" bar. Now it only shows when something is wrong; the header Refresh does the rest. */
-.ops-status:not(.ops-warn):not(.ops-bad) {
-  display: none;
-}
-/* Priority filters were two dropdowns on Home; the coloured counts are the summary and the list is short. */
-.ops-filters {
-  display: none;
-}
-.ops-counts span {
-  padding: 3px 10px;
-  border-radius: 99px;
-  background: var(--surface-2);
-  font-size: 0.78rem;
-}
-.ops-counts span:nth-child(1) {
-  background: color-mix(in srgb, var(--h-bad) 14%, var(--surface));
-}
-.ops-counts span:nth-child(2) {
-  background: color-mix(in srgb, var(--h-stock) 18%, var(--surface));
-}
-.ops-counts span:nth-child(3) {
-  background: color-mix(in srgb, var(--h-sales) 14%, var(--surface));
-}
-.ops-issue {
-  background: var(--surface);
-}
-.ops-issue-body p {
-  display: -webkit-box;
-  margin: 2px 0;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-.ops-sev-critical .ops-badge {
-  color: #fff;
-  background: var(--h-bad);
-}
-.ops-sev-warning .ops-badge {
-  background: color-mix(in srgb, var(--h-stock) 30%, var(--surface));
-}
-.ops-sev-info .ops-badge {
-  background: color-mix(in srgb, var(--h-sales) 22%, var(--surface));
-}
-/* Inventory health repeated the stock row above (card 3 of 4 in this grid). */
-.bi-grid .bi-card:nth-child(3) {
-  display: none;
-}
-.bi-card {
-  border-top: 4px solid var(--h-sales);
-  background: var(--surface);
-}
-.bi-card:nth-child(2) {
-  border-top-color: var(--h-cust);
-}
-.bi-card:nth-child(4) {
-  border-top-color: var(--slate);
-}
-.bi-trend rect {
-  fill: var(--h-sales);
-  opacity: 0.85;
-}
-.bi-periods {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 99px;
-  background: var(--surface-2);
-}
-.bi-periods .btn {
-  min-width: 64px;
-  min-height: 40px;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
-  box-shadow: none;
-}
-.bi-periods .btn[aria-pressed='true'] {
-  color: var(--primary-text);
-  background: var(--primary);
-  outline: 0;
-}
-.cs-grid {
-  background: var(--surface);
-}
-.cs-value {
-  color: var(--h-sales);
-}
-.staff-slip-net td {
-  color: var(--h-pay);
-}
-
-/* ───────── Home 4.0: visual polish ─────────
-   Appearance only. Markup, permissions, navigation and the status bar are untouched.
-   Selectors are prefixed with .home-section / .home-* so nothing outside Home changes. */
-:root {
-  --h-hero-a: var(--teal-950);
-  --h-hero-b: var(--teal-800);
-  --h-hero-c: var(--teal-700);
-}
-
-/* Header */
-.home-top {
-  margin: 2px 0 16px;
-}
-.home-top h1 {
-  font-size: clamp(1.45rem, 5vw, 1.9rem);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-}
-.home-top p {
+  color: var(--text-muted);
+  font-size: var(--fs-1);
   font-weight: 600;
 }
-.home-refresh {
-  box-shadow: var(--shadow);
-  font-size: 0.85rem;
-  transition:
-    transform 0.15s ease,
-    background-color 0.15s ease;
+.cs-value {
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: var(--fs-4);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.home-refresh:active {
-  transform: scale(0.96);
-}
-.home-section-head h2 {
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-
-/* The two big numbers become hero cards: latest sale (navy) and this month (teal), one per row on a phone. */
-.home-section .home-kpis {
-  grid-template-columns: 1fr;
-  gap: 14px;
-}
-@media (min-width: 720px) {
-  .home-section .home-kpis {
-    grid-template-columns: 1fr 1fr;
+@media (min-width: 900px) {
+  .cs-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .cs-cell {
+    padding: var(--space-3);
+    border-bottom: 0;
+  }
+  .cs-cell:first-child {
+    padding-left: 0;
+  }
+  .cs-cell + .cs-cell {
+    border-left: 1px solid var(--border);
+  }
+  .cs-cell:last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }
-.home-section .home-kpis .kpi {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  gap: 6px;
-  min-height: 0;
-  padding: 20px;
-  border: 0;
-  border-radius: 24px;
-  color: #fff;
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgb(45 212 191 / 36%), transparent 55%), linear-gradient(145deg, var(--h-hero-a), var(--h-hero-b));
-  box-shadow: 0 12px 28px rgb(11 47 79 / 26%);
-}
-.home-section .home-kpis .kpi-mtd {
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgb(253 230 138 / 26%), transparent 55%), linear-gradient(145deg, var(--h-hero-b), var(--h-hero-c));
-}
-.home-section .home-kpis .kpi::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: -80px;
-  right: -60px;
-  width: 180px;
-  height: 180px;
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: 50%;
-  box-shadow: 0 0 0 26px rgb(255 255 255 / 4%);
-  pointer-events: none;
-}
-.home-section .home-kpis .kl {
-  color: rgb(255 255 255 / 74%);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-}
-.home-section .home-kpis .kv {
-  color: #fff;
-  font-size: clamp(1.9rem, 8.5vw, 2.6rem);
-  font-weight: 800;
-  letter-spacing: -0.05em;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.home-section .home-kpis .ks {
-  color: rgb(255 255 255 / 78%);
-  font-size: 0.85rem;
-}
-.home-section .home-kpis .kchip {
-  padding: 4px 11px;
-  color: #fff;
-  background: rgb(255 255 255 / 16%);
-  font-size: 0.78rem;
-  font-weight: 800;
-}
-.home-section .home-kpis .kchip.pos {
-  color: #14532d;
-  background: #bbf7d0;
-}
-.home-section .home-kpis .kchip.neg {
-  color: #7f1d1d;
-  background: #fecaca;
-}
-.home-section .home-kpis .kpbar {
-  height: 9px;
-  margin: 8px 0 2px;
-  background: rgb(255 255 255 / 20%);
-}
-.home-section .home-kpis .kpfill {
-  background: linear-gradient(90deg, var(--teal-400), #f2d28a);
-  transition: width 1s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.home-section .home-kpis .kpfill.g {
-  background: linear-gradient(90deg, #34d399, #bef264);
-}
-.home-section .home-kpis .kpfill.r {
-  background: linear-gradient(90deg, #fb923c, #fca5a5);
-}
 
-/* Stock: two soft tinted tiles, blue for value and red for negative stock. */
-.home-stock {
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.home-stock-chip {
-  gap: 4px;
-  padding: 14px 15px;
-  border: 1px solid color-mix(in srgb, var(--accent, var(--primary)) 24%, var(--border));
-  border-radius: 18px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--accent, var(--primary)) 14%, var(--surface)), var(--surface) 78%);
-  box-shadow: var(--shadow);
-}
-.home-stock-chip .kl {
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.home-stock-chip strong {
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-/* Needs attention: the icon and border colour say the state before you open it (amber = act, red = critical, green = clear). */
-.home-fold,
-.home-priority {
-  border-radius: 18px;
-  box-shadow: var(--shadow);
-}
-.home-priority {
-  border: 1px solid color-mix(in srgb, var(--amber) 60%, var(--border));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--amber) 11%, var(--surface)), var(--surface) 65%);
-}
-.home-priority:has(.home-count.is-bad) {
-  border-color: color-mix(in srgb, var(--h-bad) 55%, var(--border));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--h-bad) 8%, var(--surface)), var(--surface) 65%);
-}
-.home-priority:has(.home-count.is-ok) {
-  border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 8%, var(--surface)), var(--surface) 65%);
-}
-.home-priority > summary::before {
-  content: '!';
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  color: #3b2a00;
-  background: var(--amber);
-  font-weight: 900;
-}
-.home-priority:has(.home-count.is-bad) > summary::before {
-  color: #fff;
-  background: var(--h-bad);
-}
-.home-priority:has(.home-count.is-ok) > summary::before {
-  content: '✓';
+.staff-slip-net td {
   color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 18%, var(--surface));
-}
-.home-count {
-  font-weight: 800;
-}
-.home-attention-list {
-  border-radius: 14px;
-}
-.ops-issue {
-  border-radius: 14px;
-}
-.ops-issue.ops-sev-critical {
-  background: color-mix(in srgb, var(--h-bad) 7%, var(--surface));
-}
-.ops-issue.ops-sev-warning {
-  background: color-mix(in srgb, var(--h-stock) 9%, var(--surface));
-}
-.ops-issue.ops-sev-info {
-  background: color-mix(in srgb, var(--h-sales) 7%, var(--surface));
 }
 
-/* Latest closing summary: one coloured dot per figure, stronger numbers. */
-.cs-title {
-  font-size: 0.95rem;
-  font-weight: 700;
+/* Messages, My work and Staff and team reuse Task Master's and the Inbox's classes, so they are styled here only by Home's own ids. */
+/* Messages: an unread dot, the title and text, the time on the right. */
+#home-messages .tk-cards {
+  gap: 0;
 }
-.cs-grid {
-  border-radius: 20px;
-  box-shadow: var(--shadow);
+#home-messages .tk-card {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
 }
-.cs-label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 650;
+#home-messages .tk-card:first-child {
+  border-top: 0;
 }
-.cs-label::before {
+#home-messages .ib-unread::before {
   content: '';
-  flex: none;
   width: 8px;
   height: 8px;
-  border-radius: 3px;
-  background: var(--dot, var(--h-sales));
+  margin-top: 0.45em;
+  border-radius: 50%;
+  background: var(--primary);
 }
-.cs-cell:nth-child(2) {
-  --dot: var(--h-pay);
-}
-.cs-cell:nth-child(3) {
-  --dot: var(--h-cust);
-}
-.cs-cell:nth-child(4) {
-  --dot: var(--h-stock);
-}
-.cs-cell:nth-child(5) {
-  --dot: var(--h-msg);
-}
-.cs-value {
-  color: var(--text);
-  font-size: 1.2rem;
-  letter-spacing: -0.03em;
+#home-messages .ib-when {
+  font-size: var(--fs-1);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-/* Business intelligence */
-.bi-card {
-  padding: 16px;
-  border-radius: 20px;
-  box-shadow: var(--shadow);
+/* My work snapshot: one ruled strip of numbers; the Overdue figure is red only when there is something overdue. */
+#home-staff-work .tk-counts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
-.bi-card h3 {
-  color: var(--text-muted);
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+#home-staff-work .tk-count {
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
-.bi-big {
-  font-size: 1.9rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+#home-staff-work .tk-count:not(:nth-child(3n + 1)) {
+  padding-left: var(--space-3);
+}
+#home-staff-work .tk-count strong {
+  font-family: var(--mono);
+  font-size: var(--fs-5);
   font-variant-numeric: tabular-nums;
 }
-.bi-compare {
-  font-weight: 650;
+#home-staff-work .tk-count.tk-bad strong {
+  color: var(--danger);
 }
-.bi-trend rect {
-  rx: 2px;
+@media (min-width: 640px) {
+  #home-staff-work .tk-counts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #home-staff-work .tk-count {
+    border-left: 1px solid var(--border);
+  }
+  #home-staff-work .tk-count:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  #home-staff-work .tk-count:nth-child(3n + 1):not(:first-child) {
+    padding-left: var(--space-3);
+  }
 }
-.bi-trend rect:last-child {
-  opacity: 1;
+/* My tasks: ledger rows. A task that is overdue says so in its due line. */
+#home-staff-work .tk-cards {
+  gap: 0;
 }
-.bi-grid .bi-card:nth-child(2) .bi-trend rect {
-  fill: var(--h-cust);
+#home-staff-work .tk-card {
+  padding: var(--space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
 }
-.bi-periods .btn[aria-pressed='true'] {
-  box-shadow: 0 4px 10px color-mix(in srgb, var(--primary) 35%, transparent);
+#home-staff-work .tk-card:first-child {
+  border-top: 0;
+}
+#home-staff-work .tk-card.tk-overdue .tk-sub {
+  color: var(--danger);
 }
 
-/* Staff & team table: calm header, soft rows, overdue stands out. */
-.home-section .tk-table-wrap {
+/* Staff and team: a right-aligned grid of figures that fits a 390 px phone; the rate is a percentage over what stands behind it. */
+#home-team .tk-table-wrap {
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  border-top: 1px solid var(--border);
 }
-.home-section .tk-table {
+#home-team .tk-table {
   width: 100%;
   margin: 0;
   border-collapse: collapse;
+  table-layout: auto;
+  background: transparent;
 }
-.home-section .tk-table thead th {
-  padding: 10px 12px;
-  border: 0;
+#home-team .tk-table thead th {
+  background: transparent;
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-bottom: 1px solid var(--control-border);
   color: var(--text-muted);
-  background: var(--surface-2);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--fs-1);
+  font-weight: 600;
+  text-align: right;
+  vertical-align: bottom;
 }
-.home-section .tk-table tbody th,
-.home-section .tk-table tbody td {
-  padding: 11px 12px;
-  border-top: 1px solid var(--border);
-  font-variant-numeric: tabular-nums;
-}
-.home-section .tk-table tbody tr:hover {
-  background: var(--surface-2);
-}
-.home-section .tk-table td.tk-bad {
-  color: var(--danger);
-  font-weight: 800;
-}
-.home-section .tk-caption {
-  padding: 0 2px 8px;
-  color: var(--text-muted);
-  font-size: 0.8rem;
+#home-team .tk-table thead th:first-child {
   text-align: left;
 }
-
-/* The two hero cards and the stock tiles rise in once on load (they are not redrawn by the 60-second refresh). */
-@media (prefers-reduced-motion: no-preference) {
-  .home-section .home-kpis .kpi,
-  .home-stock-chip {
-    animation: home-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-  .home-section .home-kpis .kpi:nth-child(2),
-  .home-stock-chip:nth-child(2) {
-    animation-delay: 0.07s;
-  }
+#home-team .tk-table tbody th {
+  padding: var(--space-3) var(--space-2) var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+  text-align: left;
+  vertical-align: top;
 }
-@keyframes home-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
+#home-team .tk-table td {
+  padding: var(--space-3) var(--space-2) var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  vertical-align: top;
+}
+#home-team .tk-table td.tk-bad {
+  color: var(--danger);
+  font-weight: 700;
+}
+#home-team .home-rate-pct,
+#home-team .home-rate-detail {
+  display: block;
+}
+#home-team .home-rate-detail {
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: var(--fs-0);
+}
+#home-team .tk-caption {
+  padding: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  text-align: left;
 }
 
 /* Quick product search on Home. Reads the same product copy as Inventory; only drawn for people with inventory.search. */
@@ -1047,12 +854,12 @@
 .qs-input {
   width: 100%;
   min-height: 52px;
-  padding: 12px 16px;
-  font-size: 1.05rem;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-3);
   color: var(--text);
   background: var(--surface);
-  border: 2px solid var(--primary-soft-border);
-  border-radius: var(--radius-lg);
+  border: 2px solid var(--control-border);
+  border-radius: var(--r-2);
   box-sizing: border-box;
 }
 .qs-input:focus {
@@ -1063,32 +870,32 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: 28px;
-  margin: 6px 2px;
-  font-size: 0.8rem;
+  margin: var(--space-2) 0;
+  font-size: var(--fs-1);
 }
 .qs-list {
   list-style: none;
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-3);
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .qs-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
   min-height: 48px;
-  padding: 10px 12px;
+  padding: var(--space-3);
   text-align: left;
   font: inherit;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--r-2);
   cursor: pointer;
 }
 .qs-item:hover,
@@ -1097,7 +904,7 @@
 }
 .qs-item-main {
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
 }
 .qs-item-main strong {
@@ -1112,7 +919,7 @@
 }
 .qs-item-qty span,
 .qs-figure span {
-  font-size: 0.72rem;
+  font-size: var(--fs-0);
   color: var(--text-muted);
 }
 .qs-item-qty.zero b,
@@ -1125,13 +932,13 @@
 }
 .qs-detail {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .qs-detail-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .qs-detail-head h3 {
   margin: 0;
@@ -1139,23 +946,23 @@
 }
 .qs-figures {
   display: flex;
-  gap: 24px;
+  gap: var(--space-5);
 }
 .qs-figure {
   justify-items: start;
 }
 .qs-figure b {
-  font-size: 1.3rem;
+  font-size: var(--fs-4);
 }
 .qs-facts {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
 }
 .qs-fact {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .qs-fact dt {
   color: var(--text-muted);
@@ -1166,6 +973,6 @@
   overflow-wrap: anywhere;
 }
 .qs-sales {
-  padding-top: 10px;
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }

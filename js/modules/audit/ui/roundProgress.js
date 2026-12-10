@@ -4,11 +4,10 @@
 // itself when it is closed, when the page is left, or when counting has finished. The only thing it can write is Force Submit, and
 // only when the person who opened it holds audit.compile (the database checks the same key).
 import { html, render } from '../../../shared/html.js';
-import { money } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { friendlyError } from '../domain/errors.js';
-import { qtyText } from '../domain/history.js';
-import { LIVE_FILTERS, diffText, filterLive, liveCounts, liveFrom } from '../domain/roundLive.js';
+import { auditMoney, diffQty, qty } from '../domain/figures.js';
+import { LIVE_FILTERS, filterLive, liveCounts, liveFrom } from '../domain/roundLive.js';
 import { applyProgressBars, progressBar } from './parts.js';
 
 const EVERY_MS = 8000;
@@ -69,10 +68,9 @@ export function openRoundProgress({ roundId, title = 'Round', canForce = false, 
 
   function itemRow(i) {
     const counted = i.counted
-      ? html`Counted <strong>${qtyText(i.qty)}</strong> · System ${qtyText(i.systemQty)} ·
+      ? html`Counted <strong>${qty(i.qty)}</strong> · System ${qty(i.systemQty)} ·
           <span class="${i.hasDifference ? 'aud-pop-diff' : ''}" data-diff
-            >Difference
-            ${diffText(i.difference)}${i.hasDifference && i.value !== null ? ` (${money(i.value, { decimals: true })})` : ''}</span
+            >Difference ${diffQty(i.difference)}${i.hasDifference && i.value !== null ? ` · ${auditMoney(i.value)}` : ''}</span
           >`
       : html`<span data-not-counted>Not counted</span>`;
     return html`<li data-item class="${i.counted ? '' : 'aud-pop-left'}">
@@ -111,7 +109,7 @@ export function openRoundProgress({ roundId, title = 'Round', canForce = false, 
                       <p class="small" data-differences>
                         ${m.totals.differences.toLocaleString()}
                         ${m.totals.differences === 1 ? 'difference' : 'differences'}${
-                          m.totals.differences ? ` (${money(m.totals.value, { decimals: true })})` : ''
+                          m.totals.differences ? ` · ${auditMoney(m.totals.value)}` : ''
                         }
                       </p>
                     </div>

@@ -80,7 +80,7 @@ describe('Business intelligence', () => {
     expect(api.opsBiSummary).toHaveBeenCalledWith(30);
     const t = biHost.textContent;
     expect(t).toContain('Sales');
-    expect(t).toContain('Rs 600,000');
+    expect(t).toContain('₨ 600,000');
     expect(t).toContain('Transactions');
     expect(t).toContain('3,000');
     expect(t).toContain('Inventory health');
@@ -92,7 +92,7 @@ describe('Business intelligence', () => {
 
   it('compares with the previous period in plain words', async () => {
     await start();
-    expect(biHost.textContent).toMatch(/▲ 28\.6% above the previous 30 days/);
+    expect(biHost.textContent).toMatch(/28\.6% above the previous 30 days/);
   });
 
   it('offers 7, 30 and 90 days and reloads when the period changes', async () => {
@@ -111,6 +111,8 @@ describe('Business intelligence', () => {
     const svg = biHost.querySelector('svg.bi-trend');
     expect(svg.getAttribute('role')).toBe('img');
     expect(svg.getAttribute('aria-label')).toContain('30 days');
+    expect(svg.getAttribute('aria-label').trim()).not.toBe('');
+    for (const glyph of ['▲', '▼', 'Rs ']) expect(biHost.textContent, glyph).not.toContain(glyph);
   });
 
   it('shows nothing for a person the database does not allow', async () => {
@@ -123,7 +125,7 @@ describe('Business intelligence', () => {
     api.opsBiSummary.mockResolvedValue(bi(30, { inventory: null, inventory_failed: true }));
     await start();
     expect(biHost.textContent).toContain('Stock figures could not be loaded');
-    expect(biHost.textContent).toContain('Rs 600,000');
+    expect(biHost.textContent).toContain('₨ 600,000');
   });
 
   it('is honest when nothing was entered', async () => {
@@ -151,8 +153,45 @@ describe('Business intelligence', () => {
     api.opsBiSummary.mockRejectedValue(new Error('network'));
     actionHost.querySelector('[data-ops-refresh]').click();
     await flush();
-    expect(biHost.textContent).toContain('Rs 600,000');
+    expect(biHost.textContent).toContain('₨ 600,000');
     expect(actionHost.querySelector('.ops-status').textContent).toMatch(/out of date/);
+    // the warning is also where the stale figures are, not only inside the (closed) Needs attention fold
+    expect(biHost.querySelector('[data-stale]').textContent).toMatch(/out of date/);
+    expect(activityHost.querySelector('[data-stale]')).toBeNull();
+  });
+
+  it('marks stale recent activity where it is shown', async () => {
+    api.opsRecentActivity.mockResolvedValueOnce({
+      events: [{ at: '2026-11-21T10:00:00Z', category: 'closing', title: 'Closing saved', detail: 'Draft', href: '/closing' }],
+    });
+    await start();
+    api.opsRecentActivity.mockRejectedValue(new Error('network'));
+    actionHost.querySelector('[data-ops-refresh]').click();
+    await flush();
+    expect(activityHost.textContent).toContain('Closing saved');
+    expect(activityHost.querySelector('[data-stale]').textContent).toMatch(/out of date/);
+    expect(biHost.querySelector('[data-stale]')).toBeNull();
+  });
+
+  it('writes the rupee sign in an action item sent with Rs', async () => {
+    api.opsActionItems.mockResolvedValue({
+      items: [
+        {
+          rule_key: 'deposit_mismatch',
+          category: 'closing',
+          severity: 'critical',
+          title: 'Deposits differ from cash sale',
+          detail: '20 Nov: deposits recorded in Closing differ from the cash sale by Rs 12,345.',
+          responsible: 'Owner',
+          deadline: null,
+          href: '/closing',
+          ref: '',
+        },
+      ],
+    });
+    await start();
+    expect(actionHost.textContent).toContain('by ₨ 12,345.');
+    expect(actionHost.textContent).not.toMatch(/\bRs /);
   });
 
   it('refreshes at once when a closing changes, without waiting for the timer', async () => {

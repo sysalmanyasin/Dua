@@ -1,6 +1,6 @@
 // "Find a product": one product across the compiled and final rounds the person may see. Read only.
 import { html, render } from '../../../shared/html.js';
-import { money } from '../../../shared/format.js';
+import { auditMoney, diffQty, qty } from '../domain/figures.js';
 import * as api from '../data/api.js';
 import { friendlyError } from '../domain/errors.js';
 import { groupByProduct, moreThanShown, searchTerm } from '../domain/history.js';
@@ -26,10 +26,9 @@ export function mountProductSearch(host) {
                     ><strong>${r.where}</strong>
                     <span class="muted small">${r.stateLabel}${r.day ? ` · ${r.day}` : ''}</span>
                     <span class="small"
-                      >System ${r.system} · Counted ${r.counted} ·
-                      <span class="${r.variance === 0 ? '' : 'aud-hist-diff'}">${r.varianceText}</span>${
-                        r.variance === 0 ? '' : ` (${money(r.value, { decimals: true })})`
-                      }</span
+                      >System ${qty(r.system)} · Counted ${qty(r.counted)} ·
+                      <span class="${r.variance === 0 ? '' : 'aud-hist-diff'}">${r.variance === 0 ? 'Matches' : diffQty(r.variance)}</span
+                      >${r.variance === 0 ? '' : ` · ${auditMoney(r.value)}`}</span
                     >
                     ${r.flags.length ? html`<span class="muted small">${r.flags.join(' · ')}</span>` : ''}
                   </span>

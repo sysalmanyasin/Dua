@@ -381,7 +381,7 @@
 }
 #bell-notices {
   position: fixed;
-  top: 76px;
+  top: calc(var(--stick-top, 76px) + var(--space-2));
   right: 12px;
   left: 12px;
   z-index: 60;
@@ -394,12 +394,12 @@
   pointer-events: auto;
   max-width: 420px;
   padding: 11px 14px;
-  border-radius: 12px;
-  background: var(--teal-800);
-  color: #fff;
+  border-radius: var(--r-2);
+  background: var(--text);
+  color: var(--bg);
   font-size: 0.9rem;
   text-decoration: none;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+  box-shadow: var(--shadow);
 }
 
 /* Menu layout: group headings in the side menu, labels between a module's page tabs, and the phone's bottom bar. */

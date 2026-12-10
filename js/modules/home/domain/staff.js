@@ -54,3 +54,10 @@ export function normaliseMyClosings(rows, limit = 10) {
     .sort((a, b) => (b.at ?? '').localeCompare(a.at ?? '') || b.date.localeCompare(a.date))
     .slice(0, limit);
 }
+
+// Completion rate for the team table, in two parts so the table can set the percentage over what stands behind it. The database
+// sends the two counts; they are shown as sent (nothing is clamped). Tasks' own page keeps its one-line wording (rateText).
+export function rateParts(row) {
+  if (!row.rateDue) return { pct: '–', detail: 'No tasks were due' };
+  return { pct: `${Math.round((row.rateOnTime / row.rateDue) * 100)}%`, detail: `${row.rateOnTime} of ${row.rateDue} on time` };
+}

@@ -25,7 +25,6 @@ export async function mount(el) {
       el,
       html`<div class="aud">
         ${hero({
-          label: 'Audit',
           title: 'Team access',
           sub: 'Only you are the Main Auditor. Give trusted people a set of audit permissions, or switch single ones.',
         })}
@@ -72,7 +71,7 @@ export async function mount(el) {
     const ov = mine(p.user_id);
     return ['deputy', 'sub', 'lead'].map(
       (id) =>
-        html`<span class="aud-chip aud-chip-${bundleStatus(id, p.role_template, data.rolePerms, ov)}"
+        html`<span class="aud-badge aud-badge-${bundleStatus(id, p.role_template, data.rolePerms, ov)}"
           >${BUNDLES[id].label.split(' (')[0]}: ${STATUS_WORD[bundleStatus(id, p.role_template, data.rolePerms, ov)]}</span
         >`,
     );

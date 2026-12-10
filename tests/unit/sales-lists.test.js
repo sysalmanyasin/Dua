@@ -134,6 +134,13 @@ describe('Diff Report in the register look', () => {
     expect(el.textContent).not.toContain('−');
   });
 
+  it('lays each month out as two lines on a phone: name and difference, then the running total', async () => {
+    await open('diff');
+    const d = q('details.month.sl-dm');
+    expect(d).not.toBeNull();
+    expect(d.querySelector('summary .m-sub').textContent).toContain('running');
+  });
+
   it('labels are sentence case', async () => {
     await open('diff');
     expect(text()).toContain('Cumulative diff');

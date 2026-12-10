@@ -3,7 +3,7 @@
 import { html } from '../../../shared/html.js';
 import * as api from '../data/api.js';
 import { friendlyError } from '../domain/errors.js';
-import { qtyText } from '../domain/history.js';
+import { qty } from '../domain/figures.js';
 import { FILTERS, filterCounts, filterItems, progressModel } from '../domain/progress.js';
 
 export const progressState = () => ({ id: null, loading: false, error: '', model: null, filter: 'left' });
@@ -84,7 +84,7 @@ export function progressPanel(p) {
                   <span
                     ><strong>${i.name}</strong> <span class="muted small">${i.code} · ${i.company}</span><br />
                     <span class="small"
-                      >${i.counted ? `Counted ${qtyText(i.qty)}` : 'Not counted'}${i.assumed ? ' · assumed to match' : ''}${
+                      >${i.counted ? `Counted ${qty(i.qty)}` : 'Not counted'}${i.assumed ? ' · assumed to match' : ''}${
                         i.note ? ` · note: ${i.note}` : ''
                       }</span
                     ></span

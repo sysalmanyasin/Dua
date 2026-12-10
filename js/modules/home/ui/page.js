@@ -1,37 +1,56 @@
 // Dua Home 3.0 — a quiet, scannable overview. Navigation lives in the application shell.
 // Order: what needs doing first (attention / my day), then the numbers, then things to read later (folded).
 import { html, render } from '../../../shared/html.js';
-import { longDate, money, monthLabel, signed, todayPkt } from '../../../shared/format.js';
+import { ledgerSigned, longDate, money, moneyClass, monthLabel, todayPkt } from '../../../shared/format.js';
 import { coverSummary, inventoryCover, notificationsAttention } from '../data/api.js';
 import { startOpsSections } from './ops.js';
 import { startClosingSummary } from './closing-summary.js';
 import { startStaffSections } from './staff.js';
 import { startMessages } from './messages.js';
 import { startTaskSections } from './tasks.js';
-import { buildAttention, buildKpis, buildStockCards, buildTiles, greeting, hourInPkt } from '../domain/cover.js';
+import {
+  buildAttention,
+  buildKpis,
+  buildStockCards,
+  buildTiles,
+  figureClass,
+  greeting,
+  homeMoney,
+  hourInPkt,
+  pctChange,
+} from '../domain/cover.js';
 import { canQuickSearch } from '../domain/quickSearch.js';
 
-const arrow = (value) => (value === null ? '' : `${value >= 0 ? '▲' : '▼'} ${Math.abs(value).toFixed(1)}%`);
-const tone = (value) => (value > 0 ? 'pos' : value < 0 ? 'neg' : '');
+// A change reads green for a gain and red for a loss; one that rounds to nothing stays plain.
+const tone = (value, places = 0) => {
+  const scale = 10 ** places;
+  const rounded = Math.round(value * scale) / scale;
+  return rounded > 0 ? 'pos' : rounded < 0 ? 'neg' : '';
+};
 
 function kpiBody(kpi) {
   switch (kpi.id) {
-    case 'latest':
-      return html`<strong class="kv">₨ ${money(kpi.value)}</strong
+    case 'latest': {
+      const figure = homeMoney(kpi.value);
+      return html`<strong class="kv ${figureClass(figure)}">${figure}</strong
         ><span class="ks">${longDate(kpi.date)}</span>
-        ${kpi.diff === null ? '' : html`<span class="kchip ${tone(kpi.diff)}">${signed(kpi.diff)} vs COMP</span>`}`;
-    case 'mtd':
-      return html`<strong class="kv">₨ ${money(kpi.value)}</strong
+        ${kpi.diff === null ? '' : html`<span class="kchip ${tone(kpi.diff)}">${ledgerSigned(kpi.diff)} vs COMP</span>`}`;
+    }
+    case 'mtd': {
+      const figure = homeMoney(kpi.value);
+      const change = pctChange(kpi.vsLastYear);
+      return html`<strong class="kv ${figureClass(figure)}">${figure}</strong
         ><span class="ks">${monthLabel(kpi.month)} · ${kpi.days} day${kpi.days === 1 ? '' : 's'}</span>
-        ${kpi.vsLastYear === null ? '' : html`<span class="kchip ${tone(kpi.vsLastYear)}">${arrow(kpi.vsLastYear)} vs same days last year</span>`}
+        ${change ? html`<span class="kchip ${tone(kpi.vsLastYear, 1)}">${change} vs same days last year</span>` : ''}
         ${
           kpi.goal
             ? html`<div class="kpbar">
                   <div class="kpfill ${kpi.goal.pct >= 100 ? 'g' : kpi.goal.pct >= 75 ? 'a' : 'r'}" data-w="${kpi.goal.pct}"></div>
                 </div>
-                <span class="ks">${kpi.goal.pct}% of ₨ ${money(kpi.goal.target)} target · ₨ ${money(kpi.goal.remaining)} to go</span>`
+                <span class="ks">${kpi.goal.pct}% of ${homeMoney(kpi.goal.target)} target · ${homeMoney(kpi.goal.remaining)} to go</span>`
             : ''
         }`;
+    }
     default:
       return html`<strong class="kv">${money(kpi.value)}</strong><span class="ks">${longDate(kpi.date)}</span>`;
   }
@@ -47,7 +66,7 @@ function kpiCard(kpi) {
 const stockChip = (card) =>
   html`<a class="home-stock-chip s-${card.id}" href="${card.href}">
     <span class="kl">${card.label}</span>
-    <strong>₨ ${money(card.value)}</strong>
+    <strong class="${moneyClass(card.value)}">${homeMoney(card.value)}</strong>
     <small>${card.count === undefined ? '' : `${money(card.count)} product${card.count === 1 ? '' : 's'} · `}${card.sub}</small>
   </a>`;
 
@@ -189,13 +208,19 @@ export async function mount(el, { ctx, modules = [] }) {
   const showQuickSearch = canQuickSearch(perms); // inventory.search only; the search code is not even loaded for anyone else
   const quickSearch = showQuickSearch ? html`<div id="home-quick-search"></div>` : '';
 
-  const ownerBody = html`${priority}
-    <div id="home-closing-summary"></div>
-    ${numbers}${stockRow}
-    <div id="home-ops-bi"></div>
-    ${messages}${showTeam ? html`<div id="home-team"></div>` : ''}${fold('Recent activity', 'home-ops-activity')}`;
+  // The money sections sit on one ruled sheet, like one page of the register: takings first. A sheet with nothing on it is not drawn.
+  const sheet = (parts) => html`<div class="home-sheet">${parts}</div>`;
 
-  const staffBody = html`${showMyTasks ? html`<div id="home-staff-work"></div>` : ''}${priority}${numbers}${stockRow}${messages}
+  const ownerBody = html`${priority}
+  ${sheet(
+    html`${numbers}
+      <div id="home-closing-summary"></div>
+      ${stockRow}
+      <div id="home-ops-bi"></div>`,
+  )}
+  ${messages}${showTeam ? html`<div id="home-team"></div>` : ''}${fold('Recent activity', 'home-ops-activity')}`;
+
+  const staffBody = html`${showMyTasks ? html`<div id="home-staff-work"></div>` : ''}${priority}${numbers || stockRow ? sheet(html`${numbers}${stockRow}`) : ''}${messages}
   ${showStaff ? html`${fold('My recent activity', 'home-staff-activity')}${fold('My payroll (private)', 'home-staff-pay')}` : ''}`;
 
   render(

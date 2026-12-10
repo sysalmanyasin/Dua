@@ -36,6 +36,7 @@ describe('Home Messages', () => {
     expect(host.textContent).toContain('4 new messages');
     expect(host.querySelectorAll('.tk-card')).toHaveLength(3);
     expect(host.textContent).toContain('1 more');
+    expect(host.querySelectorAll('.tk-card .ib-when')).toHaveLength(3); // the time sits in its own cell, on the right
     expect(host.querySelector('a[href="#/inbox"]')).not.toBeNull();
   });
   it('says you are up to date when nothing is unread', async () => {

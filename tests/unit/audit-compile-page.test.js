@@ -139,11 +139,31 @@ describe('review screen', () => {
     expect(t).toContain('Count Two');
     expect(t).toContain('forced by the owner');
     expect(t).toContain('2 of 6 items differ');
-    expect(t).toContain('-Rs 301.50');
+    expect(t).toContain('(₨ 301.50)');
     expect(t).toContain('Two boxes were damaged');
     expect(t).toContain('Earlier compiles (1)');
-    expect(t).toContain('-3 (-Rs 301.50)');
+    expect(t).toContain('(3) (₨ 301.50)');
     expect(api.compiledRows).toHaveBeenCalledWith(expect.objectContaining({ compilationId: 'c1', mode: 'diff', from: 0, to: 49 }));
+  });
+
+  it('writes the result as a ledger total, a loss in brackets, with no -Rs left on the page', async () => {
+    await mount(root(), owner);
+    const total = root().querySelector('.aud-total');
+    expect(total.textContent).toContain('(₨ 301.50)');
+    expect(total.classList.contains('neg')).toBe(true);
+    expect(root().textContent).not.toMatch(/-Rs|\bRS\b/);
+  });
+
+  it('writes counts with separators and keeps a fractional count whole', async () => {
+    const r = rows();
+    r.rows[0].system_qty = 123456789;
+    r.rows[0].counted_qty = 7.5;
+    r.rows[0].variance = -123456781.5;
+    api.compiledRows.mockResolvedValue(r);
+    await mount(root(), owner);
+    const t = root().textContent.replace(/\s+/g, ' ');
+    expect(t).toContain('System 123,456,789 · counted 7.5');
+    expect(t).toContain('(123,456,781.5)');
   });
 
   it('refuses to compile with people missing until the owner chooses to, then sends the version it saw', async () => {
