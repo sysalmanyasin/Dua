@@ -70,11 +70,7 @@ describe('registry comparison', () => {
   });
 
   it('every real migration file has a four-digit number and a unique version', () => {
-    // One file is recorded under its live timestamp version because it was applied straight to production (see its header).
-    const RECORDED_AS_APPLIED = ['20261209155825_cron_prune_job_run_details_72h.sql'];
-    const real = readdirSync(new URL('../../supabase/migrations/', import.meta.url))
-      .filter((f) => f.endsWith('.sql'))
-      .filter((f) => !RECORDED_AS_APPLIED.includes(f));
+    const real = readdirSync(new URL('../../supabase/migrations/', import.meta.url)).filter((f) => f.endsWith('.sql'));
     const versions = real.map((f) => parseMigrationFile(f)?.version);
     expect(versions.every(Boolean)).toBe(true);
     expect(new Set(versions).size).toBe(versions.length);

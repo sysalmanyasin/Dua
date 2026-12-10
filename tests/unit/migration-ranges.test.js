@@ -30,10 +30,7 @@ describe('migration ranges (docs/MODULES.md §5.1)', () => {
   });
 
   it('keeps every migration file inside a reserved range', () => {
-    // Applied straight to production before it had a number; recorded under its live registry version (see the file's header).
-    const RECORDED_AS_APPLIED = ['20261209155825_cron_prune_job_run_details_72h.sql'];
     const outside = files.filter((f) => {
-      if (RECORDED_AS_APPLIED.includes(f)) return false;
       const n = Number(f.slice(0, 4));
       return !ranges.some((r) => n >= r.from && n <= r.to);
     });
