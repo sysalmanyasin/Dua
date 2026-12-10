@@ -294,11 +294,88 @@ describe('Reorder Report', () => {
 
   it('keeps working when the units-on-the-way call fails, and says so', async () => {
     const feed = await import('../../js/modules/inventory/data/feed.js');
+    const working = feed.inTransit;
     feed.inTransit = async () => {
       throw new Error('down');
     };
+    try {
+      const el = await open('reorder');
+      expect(names(el).length).toBeGreaterThan(0);
+      expect(el.textContent).toContain('Units on the way could not be loaded');
+    } finally {
+      feed.inTransit = working; // the mocked module is shared by the tests that follow
+    }
+  });
+});
+
+describe('Ledger and Reorder in the register look', () => {
+  const facts = (row) => [...row.querySelectorAll('.inv-fact')].map((n) => n.textContent);
+  const rowOf = (el, name) => [...el.querySelectorAll('.inv-row')].find((r) => r.textContent.includes(name));
+  const selected = (el) =>
+    [...el.querySelectorAll('[role="tab"]')].filter((b) => b.getAttribute('aria-selected') === 'true').map((b) => b.dataset.tab);
+
+  it('Ledger: the selected tab is announced with aria-selected and follows a click', async () => {
+    const el = await open('ledger');
+    expect(selected(el)).toEqual(['neverSold']);
+    click(el, '[data-tab="deadStock"]');
+    expect(selected(el)).toEqual(['deadStock']);
+  });
+
+  it('Ledger: the value is a ledger total with a label for what it sums, and Zero stock has none', async () => {
+    const el = await open('ledger');
+    expect(el.querySelector('.inv-total .ledger-total').textContent).toBe('₨ 80');
+    expect(el.querySelector('.inv-total .ledger-total-label').textContent).toBe('Value');
+    click(el, '[data-tab="excess"]');
+    expect(el.querySelector('.inv-total .ledger-total-label').textContent).toBe('Excess value');
+    click(el, '[data-tab="zeroStock"]');
+    expect(el.querySelector('.inv-total .ledger-total')).toBeNull();
+    expect(el.querySelector('.inv-total').textContent).toContain('2');
+  });
+
+  it('Ledger: each fact is its own item, and the row ends with the value in rupees', async () => {
+    const el = await open('ledger');
+    const row = rowOf(el, 'Item NS1');
+    expect(facts(row)).toEqual(['25 in stock', '2 whole packs + 5 loose (pack of 10)', 'received 200 days ago']);
+    expect(row.querySelector('.inv-qty b').textContent).toBe('₨ 80');
+    expect(row.querySelector('.inv-meta').textContent).toContain('Sup A');
+  });
+
+  it('Reorder: the selected tab is announced with aria-selected and follows a click', async () => {
     const el = await open('reorder');
-    expect(names(el).length).toBeGreaterThan(0);
+    expect(selected(el)).toEqual(['top']);
+    click(el, '[data-tab="all"]');
+    expect(selected(el)).toEqual(['all']);
+  });
+
+  it('Reorder: what to buy is a ledger total, and each supplier group keeps its count and value', async () => {
+    const el = await open('reorder');
+    expect(el.querySelector('.inv-total .ledger-total-label').textContent).toBe('To buy');
+    expect(el.querySelector('.inv-total .ledger-total').textContent).toMatch(/^₨ [\d,]+$/);
+    expect(el.querySelector('.inv-total').textContent).toContain('2 products to reorder');
+    const groupA = [...el.querySelectorAll('.inv-group')].find((g) => g.textContent.includes('Sup A'));
+    expect(groupA.textContent).toMatch(/1\s*·?\s*₨ 75/); // RO1: buy 25 at Rs 3
+  });
+
+  it('Reorder: facts are separate items, units on the way is a status word, and a grouped row leaves out the supplier', async () => {
+    srv.transit = { RO1: 3 };
+    const el = await open('reorder');
+    const row = rowOf(el, 'Item RO1');
+    expect(facts(row)).toEqual(['In stock 5', 'sold 60 in 60 days', '5 days of cover']);
+    expect(row.querySelector('.status-word').textContent).toBe('On the way: 3 packs');
+    expect(row.querySelector('.inv-meta').textContent).not.toContain('Sup A');
+    el.querySelector('#ro-group').checked = false;
+    el.querySelector('#ro-group').dispatchEvent(new Event('change', { bubbles: true }));
+    expect(rowOf(el, 'Item RO1').querySelector('.inv-meta').textContent).toContain('Sup A');
+  });
+
+  it('Reorder: "Other windows" opens and lists every window', async () => {
+    const el = await open('reorder');
+    const details = rowOf(el, 'Item RO1').querySelector('details');
+    expect(details.open).toBe(false);
+    details.querySelector('summary').click();
+    expect(details.open).toBe(true);
+    expect(details.querySelectorAll('li')).toHaveLength(3); // 30, 60 and 90 days
+    expect(details.textContent).toContain('30 days');
   });
 });
 

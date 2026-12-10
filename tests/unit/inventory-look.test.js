@@ -79,6 +79,9 @@ describe('Inventory page furniture', () => {
     expect(on).toMatch(/background:\s*var\(--primary-soft\)/);
     expect(open).toMatch(/\.inv-chip \{[^}]*min-height:\s*40px/);
   });
+  it('draws a checkbox as a small square, not at the global input size', () => {
+    expect(open).toMatch(/\.inv-check input\[type='checkbox'\] \{[^}]*width:\s*24px[^}]*min-height:\s*0/);
+  });
   it('keeps a long figure on one line', () => {
     expect(open).toMatch(/\.inv-qty \{[^}]*white-space:\s*nowrap/);
   });

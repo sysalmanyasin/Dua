@@ -5,8 +5,9 @@ import { loadSettings, saveSettings } from '../data/prefs.js';
 import { computeLedger, DEFAULT_WINDOW_DAYS, sumValue } from '../domain/ledger.js';
 import { filterAndRank, SEARCH_FIELDS } from '../../../shared/search.js';
 import { exportReport, KINDS } from './export.js';
-import { days, qty, rs } from './fmt.js';
+import { days, qty, rs, rsClass } from './fmt.js';
 import { openReport } from './frame.js';
+import { productRow } from './parts.js';
 
 const PAGE = 50;
 const WINDOWS = [30, 60, 90, 180, 365];
@@ -16,6 +17,7 @@ const TABS = {
     label: 'Never sold',
     note: (w) => `No sale on record and received more than ${w} days ago. Whole packs only.`,
     value: 'value',
+    totalLabel: 'Value',
     sorts: { value: 'Value, highest', recDays: 'Longest on shelf', name: 'Name' },
     sortKey: { value: (r) => -r.value, recDays: (r) => -(r.recDays ?? 0), name: (r) => r.name.toLowerCase() },
     head: ['Code', 'Name', 'Supplier', 'Stock', 'Pack', 'Whole packs', 'Loose', 'Price', 'Value', 'Days since received'],
@@ -25,6 +27,7 @@ const TABS = {
     label: 'Dead stock',
     note: (w) => `Last sale and last receipt both more than ${w} days ago. Whole packs only.`,
     value: 'value',
+    totalLabel: 'Value',
     sorts: { value: 'Value, highest', saleDays: 'Longest since sale', name: 'Name' },
     sortKey: { value: (r) => -r.value, saleDays: (r) => -(r.saleDays ?? 0), name: (r) => r.name.toLowerCase() },
     head: ['Code', 'Name', 'Supplier', 'Stock', 'Pack', 'Whole packs', 'Loose', 'Price', 'Value', 'Days since sale', 'Days since received'],
@@ -34,6 +37,7 @@ const TABS = {
     label: 'Excess',
     note: () => 'Stock above 100 days of what sold in the last 90 days. Standard view: at least 90 days old and 200 days of cover.',
     value: 'excessValue',
+    totalLabel: 'Excess value',
     sorts: { excessValue: 'Value, highest', stockDays: 'Most days of cover', name: 'Name' },
     sortKey: { excessValue: (r) => -r.excessValue, stockDays: (r) => -(r.stockDays ?? 0), name: (r) => r.name.toLowerCase() },
     head: ['Code', 'Name', 'Supplier', 'Stock', '100-day target', 'Excess units', 'Price', 'Excess value', 'Days of cover'],
@@ -53,6 +57,7 @@ const TABS = {
     note: () =>
       'The pack size in the stock file is missing or unusable, so these cannot be rounded to whole packs and are left out of Never sold and Dead stock.',
     value: 'stockValue',
+    totalLabel: 'Stock value',
     sorts: { stockValue: 'Value, highest', name: 'Name' },
     sortKey: { stockValue: (r) => -r.stockValue, name: (r) => r.name.toLowerCase() },
     head: ['Code', 'Name', 'Supplier', 'Stock', 'Price', 'Stock value'],
@@ -60,16 +65,20 @@ const TABS = {
   },
 };
 
-function detail(tab, r) {
-  if (tab === 'neverSold')
-    return `${qty(r.qty)} in stock · ${qty(r.packs)} whole pack${r.packs === 1 ? '' : 's'}${r.loose ? ` + ${qty(r.loose)} loose` : ''} (pack of ${qty(r.pack)}) · received ${days(r.recDays)} days ago`;
+// the phrases under a product's name; each is shown as its own item
+function facts(tab, r) {
+  const packs = `${qty(r.packs)} whole pack${r.packs === 1 ? '' : 's'}${r.loose ? ` + ${qty(r.loose)} loose` : ''}`;
+  if (tab === 'neverSold') return [`${qty(r.qty)} in stock`, `${packs} (pack of ${qty(r.pack)})`, `received ${days(r.recDays)} days ago`];
   if (tab === 'deadStock')
-    return `${qty(r.qty)} in stock · ${qty(r.packs)} whole pack${r.packs === 1 ? '' : 's'}${r.loose ? ` + ${qty(r.loose)} loose` : ''} · last sale ${days(r.saleDays)} days ago · received ${days(r.recDays)} days ago`;
+    return [`${qty(r.qty)} in stock`, packs, `last sale ${days(r.saleDays)} days ago`, `received ${days(r.recDays)} days ago`];
   if (tab === 'excess')
-    return `${qty(r.qty)} in stock · target ${qty(r.target100)} · ${qty(r.excessQty)} too many · ${days(r.stockDays)} days of cover`;
+    return [`${qty(r.qty)} in stock`, `target ${qty(r.target100)}`, `${qty(r.excessQty)} too many`, `${days(r.stockDays)} days of cover`];
   if (tab === 'zeroStock')
-    return `last sale ${r.saleDays === null ? 'never' : `${days(r.saleDays)} days ago`} · received ${r.recDays === null ? 'unknown' : `${days(r.recDays)} days ago`}`;
-  return `${qty(r.qty)} in stock · pack size missing or unusable`;
+    return [
+      `last sale ${r.saleDays === null ? 'never' : `${days(r.saleDays)} days ago`}`,
+      `received ${r.recDays === null ? 'unknown' : `${days(r.recDays)} days ago`}`,
+    ];
+  return [`${qty(r.qty)} in stock`, 'pack size missing or unusable'];
 }
 
 export async function mount(el, { ctx }) {
@@ -169,28 +178,34 @@ export async function mount(el, { ctx }) {
           $('#led-out'),
           html`<p class="muted inv-hint">${t.note(windowDays)}</p>
             <section class="card inv-total">
-              <div><b>${qty(list.length)}</b><span>${list.length === 1 ? 'product' : 'products'}</span></div>
-              ${total === null ? '' : html`<div><b>${rs(total)}</b><span>value</span></div>`}
-              <span class="inv-exports"
-                ><button type="button" class="btn btn-sm" data-act="xlsx" ${ranked.length ? '' : 'disabled'}>Excel</button
-                ><button type="button" class="btn btn-sm" data-act="pdf" ${ranked.length ? '' : 'disabled'}>PDF</button
-                ><button type="button" class="btn btn-sm" data-act="csv" ${ranked.length ? '' : 'disabled'}>CSV</button></span
-              >
+              <div class="inv-total-head">
+                <span class="inv-total-count"><b>${qty(list.length)}</b> ${list.length === 1 ? 'product' : 'products'}</span>
+                <span class="inv-exports"
+                  ><button type="button" class="btn btn-sm" data-act="xlsx" ${ranked.length ? '' : 'disabled'}>Excel</button
+                  ><button type="button" class="btn btn-sm" data-act="pdf" ${ranked.length ? '' : 'disabled'}>PDF</button
+                  ><button type="button" class="btn btn-sm" data-act="csv" ${ranked.length ? '' : 'disabled'}>CSV</button></span
+                >
+              </div>
+              ${
+                total === null
+                  ? ''
+                  : html`<span class="ledger-total-label">${t.totalLabel}</span>
+                      <div class="ledger-total ${rsClass(total)}">${rs(total)}</div>`
+              }
             </section>
             ${query.trim() ? html`<p class="muted inv-hint">${qty(ranked.length)} match “${query.trim()}”</p>` : ''}
             ${
               ranked.length
                 ? html`<ul class="inv-list">
-                      ${shownRows.map(
-                        (r) =>
-                          html`<li class="inv-row">
-                            <div class="inv-main">
-                              <strong>${r.name}</strong>
-                              <span class="muted">${r.code}${r.supplier ? ` · ${r.supplier}` : ''}</span>
-                              <span class="muted">${detail(tab, r)}</span>
-                            </div>
-                            ${t.value ? html`<div class="inv-qty"><b>${rs(r[t.value])}</b><span>value</span></div>` : ''}
-                          </li>`,
+                      ${shownRows.map((r) =>
+                        productRow({
+                          code: r.code,
+                          name: r.name,
+                          meta: [r.code, r.supplier],
+                          facts: facts(tab, r),
+                          figure: t.value ? rs(r[t.value]) : null,
+                          figureClass: t.value ? rsClass(r[t.value]) : '',
+                        }),
                       )}
                     </ul>
                     ${ranked.length > shownRows.length ? html`<button type="button" class="btn" data-act="more">Show more (${qty(ranked.length - shownRows.length)} left)</button>` : ''}`

@@ -7,8 +7,9 @@ import { loadSettings, saveSettings } from '../data/prefs.js';
 import { reorderLists, sortRows, WINDOWS } from '../domain/reorder.js';
 import { filterAndRank } from '../../../shared/search.js';
 import { exportReport, KINDS } from './export.js';
-import { days, qty, rs } from './fmt.js';
+import { days, qty, rs, rsClass } from './fmt.js';
 import { openReport } from './frame.js';
+import { productRow } from './parts.js';
 
 const PAGE = 50;
 const SORTS = {
@@ -56,8 +57,8 @@ export async function mount(el, { ctx }) {
         body,
         html`<section class="card">
             <div class="inv-chips" role="tablist">
-              <button type="button" role="tab" class="inv-chip" data-tab="top" id="ro-t-top">Top sellers</button>
-              <button type="button" role="tab" class="inv-chip" data-tab="all" id="ro-t-all">All low cover</button>
+              <button type="button" role="tab" class="inv-chip" data-tab="top" id="ro-t-top" aria-selected="false">Top sellers</button>
+              <button type="button" role="tab" class="inv-chip" data-tab="all" id="ro-t-all" aria-selected="false">All low cover</button>
             </div>
             <div class="inv-controls">
               <label class="field"
@@ -93,28 +94,41 @@ export async function mount(el, { ctx }) {
       );
       const $ = (id) => body.querySelector(id);
 
-      function card(r) {
-        return html`<li class="inv-row">
-          <div class="inv-main">
-            <strong>${r.name}</strong>
-            <span class="muted">${r.code} · ${r.supplier}</span>
-            <span class="muted"
-              >In stock ${qty(r.stock)} · sold ${qty(r.saleQtyP)} in ${win} days · ${days(r.daysCoverP)} days of cover</span
-            >
-            ${r.inTransitQty ? html`<span class="muted">On the way: ${qty(r.inTransitQty)} pack${r.inTransitQty === 1 ? '' : 's'}</span>` : ''}
-            <details>
-              <summary class="muted">Other windows</summary>
-              ${WINDOWS.map((w) => html`<span class="muted">${w} days: sold ${qty(r['saleQty' + w])} · ${days(r['daysCover' + w])} days of cover · buy ${qty(r['demandQty' + w])}</span>`)}
-            </details>
-          </div>
-          <div class="inv-qty"><b>Buy ${qty(r.demandQtyP)}</b><span>${rs(r.demandValueP)}</span></div>
-        </li>`;
-      }
+      // inGroup: the supplier is already the heading above the row, so it is not repeated
+      const card = (inGroup) => (r) =>
+        productRow({
+          code: r.code,
+          name: r.name,
+          meta: [r.code, inGroup ? '' : r.supplier],
+          facts: [`In stock ${qty(r.stock)}`, `sold ${qty(r.saleQtyP)} in ${win} days`, `${days(r.daysCoverP)} days of cover`],
+          side: r.inTransitQty
+            ? html`<span class="status-word is-open">On the way: ${qty(r.inTransitQty)} pack${r.inTransitQty === 1 ? '' : 's'}</span>`
+            : '',
+          extra: html`<details class="inv-windows">
+            <summary>Other windows</summary>
+            <ul>
+              ${WINDOWS.map(
+                (w) =>
+                  html`<li>
+                    ${w} days: sold ${qty(r['saleQty' + w])} · ${days(r['daysCover' + w])} days of cover · buy ${qty(r['demandQty' + w])}
+                  </li>`,
+              )}
+            </ul>
+          </details>`,
+          figure: `Buy ${qty(r.demandQtyP)}`,
+          figureNote: rs(r.demandValueP),
+          figureClass: rsClass(r.demandValueP),
+        });
 
       function draw() {
         const st = api.state();
-        $('#ro-t-top').classList.toggle('on', tab === 'top');
-        $('#ro-t-all').classList.toggle('on', tab === 'all');
+        for (const [id, name] of [
+          ['#ro-t-top', 'top'],
+          ['#ro-t-all', 'all'],
+        ]) {
+          $(id).classList.toggle('on', tab === name);
+          $(id).setAttribute('aria-selected', String(tab === name));
+        }
         $('#ro-topn-box').hidden = tab !== 'top';
         if (!st.rows.length) return render($('#ro-out'), api.empty());
         if (!st.hasSales) return render($('#ro-out'), html`<p class="muted inv-hint">Sales figures are not on this phone yet.</p>`);
@@ -133,25 +147,28 @@ export async function mount(el, { ctx }) {
                   ${sup} <span class="muted">${qty(sorted.filter((r) => r.supplier === sup).length)} · ${rs(all.get(sup))}</span>
                 </h3>
                 <ul class="inv-list">
-                  ${rs2.map(card)}
+                  ${rs2.map(card(true))}
                 </ul>`,
           )}`;
         } else {
           listHtml = html`<ul class="inv-list">
-            ${page.map(card)}
+            ${page.map(card(false))}
           </ul>`;
         }
         render(
           $('#ro-out'),
           html`${transitNote ? html`<p class="note note-info" role="status">${transitNote}</p>` : ''}
             <section class="card inv-total">
-              <div><b>${qty(sorted.length)}</b><span>${sorted.length === 1 ? 'product' : 'products'} to reorder</span></div>
-              <div><b>${rs(total)}</b><span>to buy</span></div>
-              <span class="inv-exports"
-                ><button type="button" class="btn btn-sm" data-act="xlsx" ${sorted.length ? '' : 'disabled'}>Excel</button
-                ><button type="button" class="btn btn-sm" data-act="pdf" ${sorted.length ? '' : 'disabled'}>PDF</button
-                ><button type="button" class="btn btn-sm" data-act="csv" ${sorted.length ? '' : 'disabled'}>CSV</button></span
-              >
+              <div class="inv-total-head">
+                <span class="inv-total-count"><b>${qty(sorted.length)}</b> ${sorted.length === 1 ? 'product' : 'products'} to reorder</span>
+                <span class="inv-exports"
+                  ><button type="button" class="btn btn-sm" data-act="xlsx" ${sorted.length ? '' : 'disabled'}>Excel</button
+                  ><button type="button" class="btn btn-sm" data-act="pdf" ${sorted.length ? '' : 'disabled'}>PDF</button
+                  ><button type="button" class="btn btn-sm" data-act="csv" ${sorted.length ? '' : 'disabled'}>CSV</button></span
+                >
+              </div>
+              <span class="ledger-total-label">To buy</span>
+              <div class="ledger-total ${rsClass(total)}">${rs(total)}</div>
             </section>
             ${sorted.length ? listHtml : html`<p class="muted inv-hint">Nothing needs reordering with these settings.</p>`}
             ${sorted.length > page.length ? html`<button type="button" class="btn" data-act="more">Show more (${qty(sorted.length - page.length)} left)</button>` : ''}`,

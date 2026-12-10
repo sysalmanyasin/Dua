@@ -227,11 +227,23 @@
   gap: 0 var(--space-3);
 }
 .inv-check {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-2);
-  margin: var(--space-2) 0;
+  min-height: 44px;
+  margin: 0 var(--space-5) 0 0;
+  cursor: pointer;
+}
+/* the global input rule makes every input 100% wide and 44px tall; a checkbox is a small square */
+.inv-check input[type='checkbox'] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
 }
 .inv-num {
   width: 5.5rem;
@@ -265,13 +277,41 @@
 }
 .inv-group {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   margin: var(--space-5) 0 var(--space-2);
   padding-bottom: var(--space-1);
   border-bottom: 1px solid var(--control-border);
   font-family: var(--font-display);
   font-size: var(--fs-3);
+  overflow-wrap: anywhere;
+}
+.inv-group > span {
+  font-family: var(--mono);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+/* "Other windows": a plain disclosure under the row, one window per line */
+.inv-windows summary {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  cursor: pointer;
+}
+.inv-windows ul {
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.inv-windows li {
+  padding: 2px 0;
+  border-top: 1px solid var(--border);
 }
 .inv-badge {
   display: inline-block;
