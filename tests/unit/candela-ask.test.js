@@ -165,6 +165,31 @@ describe('Ask Candela', () => {
     expect(el.textContent).toContain('Bill total');
     expect(el.textContent).toContain('voided');
   });
+  it('a bill number in Top bills opens that bill', async () => {
+    const top = {
+      query_id: 'top_bills',
+      title: 'Top bills by value',
+      params: { top: { type: 'int', min: 1, max: 100 }, from: {}, to: {} },
+    };
+    const bill = { query_id: 'bill_lines', title: 'Bill lines', params: { invoice: { type: 'text', min: 1, max: 50 } } };
+    api.reportsList.mockResolvedValue({ on: true, last_seen_at: new Date().toISOString(), reports: [top, bill] });
+    const row = {
+      invoiceNo: '2493003',
+      soldAt: '2026-12-10 07:26',
+      userName: 'Manager',
+      cashAmt: 0,
+      cardAmt: 13591.9,
+      creditAmt: 0,
+      totalValue: 13591.9,
+    };
+    api.getRequest.mockResolvedValue({ status: 'done', result: [row], extracted_at: new Date().toISOString() });
+    await open('ask');
+    await submit();
+    await vi.advanceTimersByTimeAsync(2000);
+    el.querySelector('[data-open-bill="2493003"]').click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(api.createRequest).toHaveBeenLastCalledWith(expect.any(String), 'bill_lines', { invoice: '2493003' });
+  });
   it('sends how many and the dates for a top-products report', async () => {
     const top = {
       query_id: 'top_products_value',
