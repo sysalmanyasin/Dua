@@ -1,16 +1,16 @@
 # Dua — Fazal Din's Pharma Plus
 
-A modular pharmacy operations web app: plain HTML and JavaScript ES modules (no build step), Supabase (Postgres, Auth, Edge Functions) and GitHub Pages, plus an Android shell (`android-app/`) for attendance, push alerts and a home-screen widget. The repository also holds a second, completely independent Android app, **Mail Routine** (`android-mailroutine/`); see [Android applications](#android-applications).
+A modular pharmacy operations web app: plain HTML and JavaScript ES modules (no build step), Supabase (Postgres, Auth, Edge Functions) and GitHub Pages, plus an Android shell (`android-app/`) for attendance, push alerts and a home-screen widget. The repository also holds two more independent mobile apps, **Mail Routine** (`android-mailroutine/`) and **Inventory Lookup** (`inventory-lookup/`); see [Android applications](#android-applications).
 
 **Live site:** https://sysalmanyasin.github.io/Dua/
 **Repository:** https://github.com/sysalmanyasin/Dua
-**Current status:** [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) (snapshot 29 Nov 2026 at `d86da26`; live Supabase project re-read 29 Nov and 2 Dec 2026; owner acceptance recorded 29 Nov 2026)
+**Current status:** [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) (documentation audit 11 Dec 2026 at `757e3c2`; live Supabase project read-only on 10 Dec 2026)
 **Known issues:** [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)
 **What is tested, and what is not:** [docs/TEST_ACCEPTANCE_MATRIX.md](docs/TEST_ACCEPTANCE_MATRIX.md)
 
 ## Status in one paragraph
 
-Fifteen modules are on `main` and registered (home, sales, manager, access, tools, closing, inventory, str, candela-sales, ebill, audit, invoice-desk, workspace, tasks, inbox). Their automated checks pass: lint, formatting, unit tests, the database security tests on PostgreSQL 16 (153 migrations in the repository, all registered on the live project; the last recorded full database run covered 143, see `docs/PROJECT_STATUS.md`), Deno type-checks and handler tests of the 9 Edge Function folders in the repository (8 are deployed; `notify-ntfy` is retired and not deployed), secret and vendor scans. **Acceptance:** on 29 Nov 2026 the owner stated that everything built so far is tested and accepted; this is recorded in `docs/TEST_ACCEPTANCE_MATRIX.md` as an owner statement, not as new test evidence. The release path (backup restore drill, the remaining live-project checks such as Auth settings and a function-body comparison) is **not** accepted and stays open. Still true: no real restore of a Drive backup has been recorded, and known defects (`docs/KNOWN_ISSUES.md`) are open. On 29 Nov 2026 the live project was re-read (read-only): migration registry, table and RLS counts, Edge Functions, cron jobs, backup log and the security advisor; the results are in `docs/PROJECT_STATUS.md` under "Live verification". Older dated documents were not re-checked. Do not infer that a feature is live because its code exists.
+Fifteen modules are on `main` and registered (home, sales, manager, access, tools, closing, inventory, str, candela-sales, ebill, audit, invoice-desk, workspace, tasks, inbox). On 11 Dec 2026 (`main` at `757e3c2`) lint, formatting, the secret and vendor scans and all 5,123 unit tests (293 files) passed when run locally, and the GitHub Actions CI run for that commit passed all three jobs: `app`, `database` (all 167 migrations on an empty PostgreSQL 16, then the security tests) and `functions` (Deno type-checks of the 11 Edge Function folders). The live Supabase project (read-only check, 10 Dec 2026) has the same 167 migration versions as the repository and 10 of the 11 functions deployed (`notify-ntfy` is in the repository, type-checked and not deployed). **Inventory feed:** the Dropbox pull (`sync-inventory-from-dropbox`, cron job `inventory-hourly-sync`) is the live writer of the stock. The Candela Gateway (`candela-gateway/`, `ingest-candela-snapshot`, `gateway-requests`) is deployed in shadow mode and has been dormant since 10 Dec 06:58 UTC; it was the live writer from 9 Dec to 10 Dec. See `docs/RUNBOOK.md` and `docs/PROJECT_STATUS.md`. **Acceptance:** on 29 Nov 2026 the owner stated that everything built to that date is tested and accepted; this is recorded in `docs/TEST_ACCEPTANCE_MATRIX.md` as an owner statement, not as test evidence, and it does not cover later work (Gateway, the Inventory register-look redesign). No real-device acceptance is recorded for those. The release path (a restore of a Drive backup into a separate project, Auth settings, a comparison of deployed function bodies with the repository) is **not** accepted and stays open; known defects are in `docs/KNOWN_ISSUES.md`. The local auditing environment had no PostgreSQL, Deno or Gradle, so the database suite, `deno check` and the Android builds were not run locally; their evidence is the CI record. Do not infer that a feature is live because its code exists.
 
 ## Read this first
 
@@ -40,7 +40,7 @@ CI (`.github/workflows/ci.yml`) runs the same app checks, the database suite on 
 
 ## Android applications
 
-This repository contains **two independent Android applications**. They are separate Gradle projects with separate APKs, application IDs, signing keys, secrets and GitHub Actions pipelines. Neither is a module, library or plugin of the other; a change to one never builds or releases the other.
+This repository contains **three independent mobile applications** (Dua and Mail Routine in the table below, plus Inventory Lookup described after it). They are separate Gradle projects with separate APKs, application IDs, signing keys, secrets and GitHub Actions pipelines. Neither is a module, library or plugin of the other; a change to one never builds or releases the other.
 
 | | Dua | Mail Routine |
 |---|---|---|
@@ -50,6 +50,8 @@ This repository contains **two independent Android applications**. They are sepa
 | Workflow | `.github/workflows/android-build.yml` (tags `android-v*`) | `.github/workflows/mailroutine-build.yml` (tags `mailroutine-v*`) |
 | Release secrets | `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `FIREBASE_GOOGLE_SERVICES_JSON_B64` | `MAILROUTINE_KEYSTORE_BASE64`, `MAILROUTINE_KEYSTORE_PASSWORD`, `MAILROUTINE_KEY_ALIAS`, `MAILROUTINE_KEY_PASSWORD` (on the `mailroutine-release` environment) |
 | Details | [docs/ANDROID_ARCHITECTURE.md](docs/ANDROID_ARCHITECTURE.md) | [android-mailroutine/README.md](android-mailroutine/README.md) |
+
+**Inventory Lookup** (`inventory-lookup/`, Flutter, workflow `.github/workflows/inventory-lookup-build.yml`, tags `inventory-v*`) is a third, standalone app: a staff member signs in with the same username and 4-digit PIN through the `staff-login` Edge Function and can search products and open a product's details through the database functions `inventory_search` and `inventory_product_detail`. The session refresh token is kept in the phone's secure storage. It ships only the project URL and the publishable key (public by design); every read is checked by the signed-in person's permissions in the database. It shares the Dua release signing secrets with the Dua app. Its build is a CI artifact or a release on an `inventory-v*` tag. No device acceptance is recorded for it.
 
 ### Build Dua
 
