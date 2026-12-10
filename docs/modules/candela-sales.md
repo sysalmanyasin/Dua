@@ -37,6 +37,9 @@ What cannot be derived: outstanding balances, invoice-level history, later repay
 - `/candela-sales/history` Daily History: date filter, cash/card/credit/total per day, "Corrected" marker.
 - `/candela-sales/credit` Credit by Customer: date filter, name search, per-customer totals, tap for days.
 - `/candela-sales/reports` Reports: monthly summaries, print / Save as PDF, corrections Candela made.
+- `/candela-sales/ask` Ask Candela: pick an approved report and dates, the shop computer reads Candela (gateway, migrations 1503+), the answer shows when it was read; `candela.view`.
+- `/candela-sales/gateway` Gateway (owner, `gateway.manage`): switches, shop computer health, feeds, link to the guide.
+- `/candela-sales/gateway-guide` Gateway guide (owner, `gateway.manage`): go back to Dropbox or bring the gateway back, step by step; Print / Save as PDF.
 - Status bar pill "Candela today" for `candela.today_total` or `candela.view`.
 
 ## 6. Shared-core changes (owner-approved, 14 Nov 2026)

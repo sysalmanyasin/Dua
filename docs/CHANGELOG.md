@@ -2,6 +2,20 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 10 Dec — Gateway: live Sync now, four more reports, bill numbers fixed, Gateway guide in the app (PRs #198–#204; migrations 1506–1508)
+- **Live "Sync now" (migration `1507`, off until switched on):** the Inventory Sync screen asks the shop computer for the same full read as the hourly cycle and shows "Done. N products: X added, Y changed, Z removed." (tested 10 Dec 11:17: 5,774 products, 6 changed, stock matched Candela). Shop-wide limit of one update per 5 minutes. The old Dropbox buttons are gone from that screen.
+- **Four more reports (migration `1506`, off by default):** bill lines, top bills by value, top products by quantity and by value. Top bills, top products by value and bill lines reconciled with Candela on 10 Dec. A bill number in a list is now a button that opens that bill (PR #204).
+- **Bill number fixed (PR #203):** Candela's printed "Receipt #" is `sale_id`, not `invoice_no`; Bill lines, Top bills, Returns by date and the ledger reference now use it. Older numbers the owner noted (for example invoice 2491396) were the old style and must be looked up again.
+- **Migration registry drift fixed:** a cleanup job applied directly to production on 9 Dec (cron history older than 72 h deleted daily at 03:30) blocked `1506`/`1507`; the registry row was renamed to `1508` with the owner's approval and the file added (PRs #199, #200). See RUNBOOK, "Migrations and the live registry".
+- **Gateway guide (this change):** Candela Sales, Gateway, "Setup and rollback guide" (owner, `gateway.manage`): numbered steps to go back to Dropbox and to bring the gateway back, with Print / Save as PDF; the same text in `docs/modules/gateway-guide.md` (a test keeps them equal).
+- **Docs:** gateway design, RUNBOOK, gateway README, KNOWN_ISSUES (KI-16, KI-17), DECISIONS (D-76 to D-78) and the user guide brought up to date.
+
+## 9 Dec — Candela Gateway cut over; Ask Candela live (PRs #189, #192, #195, #196; migrations 1503–1505)
+- **Cut-over done, step by step with the owner:** Dropbox pull (cron job 1) off, `GATEWAY_INGEST_MODE` = `live`, first live apply `HTTP 200`, hourly task at minute 57. Rollback stays available.
+- **Phase 2 queue (`1503`, `1504`):** request queue, allow-list of reports, master and per-report switches, owner Gateway screen, Ask Candela. First reports: sales by date, returns by date, product ledger, all reconciled with Candela by the owner.
+- **Timeout (`1505`):** `service_role` statement timeout 30 s (was 8 s); the earlier hourly runs that hit "statement timeout" are gone (12 of 12 ok since).
+- **Gateway screen polish:** "last heard" turns red after 2 minutes (the poller checks in every minute), old disabled devices are hidden, a blank return reason shows a dash.
+
 ## 8 Dec — Audit in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change; merged to main 9 Dec)
 - **All 20 Audit pages redrawn on the shared tokens:** Overview, Tools, Engagements, Engagement, Round, Counting, Review, Corrections, Final, Reports, Individual audits (monthly overview, rounds and progress, review, reports, start), Templates, Expiry, Racks, Barcode, Team access. Same pages, tabs and routes; no navigation change.
 - **Crimson retired** (owner decision AUD-12 reversed): Audit uses the app's teal like every other module. Red now only means money is wrong, green means confirmed, amber means attention.

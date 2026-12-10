@@ -1,6 +1,6 @@
 # Candela Gateway: design
 
-Status (7 Dec 2026): **Phase 0 and the local client are built and tested on SERVER16. Phase 1's Supabase pieces (migrations `1500`–`1502`, Edge Function `ingest-candela-snapshot`, tests) are written and tested locally; nothing of Phase 1 is applied to the live project, deployed, or called by the client yet.** Migration range `1500`–`1599`, prefix `gw_`. Decisions: D-74, D-75 in `docs/DECISIONS.md`.
+Status (10 Dec 2026): **Phase 1 is LIVE and the gateway is the only writer of the stock (cut over 9 Dec 2026; Dropbox pull cron job 1 is off). Phase 2 is live: Ask Candela (sales by date, returns, product ledger; bill lines, top bills, top products by value and quantity) and a live "Sync now".** Migrations `1500`–`1508` are applied. Phase 3 (free-text questions) is not built. Migration range `1500`–`1599`, prefix `gw_`. Decisions: D-74 to D-78 in `docs/DECISIONS.md`. Step-by-step way back to Dropbox and forward again: `docs/modules/gateway-guide.md` (also in the app: Candela Sales, Gateway, Setup and rollback guide).
 Goal: see Candela data and ask questions from a phone, with nothing added inside SQL Server, and retire Dropbox.
 
 ```
@@ -12,7 +12,13 @@ The client was built and proven on its own before any Supabase work (owner decis
 
 Proven on SERVER16 on 7 Dec 2026 (all read-only): the five queries are identical to the old export script (`Compare-OldScriptSql.ps1`); timings of 0.02 s, 0.02 s, 0.3 s, 1.3 s and **18 to 19 s** (the product query, 5,886 rows); a full run of about 35 s; the output matches the old Dropbox file except for rows that changed in the hour between the two runs (stock and last sale date on some products, today's payment row, one new STR). Not confirmed: whether billing staff noticed anything during the 18-second product query.
 
-Order from here: owner housekeeping (RUNBOOK §8, Candela gateway) → scheduling the client on SERVER16 → Phase 1 go-live in shadow mode → compare for several days → cut over → retire Dropbox → Phase 2 and 3.
+Order from here (updated 10 Dec 2026): done: scheduling the client, Phase 1 shadow run, cut-over (9 Dec), Phase 2 queue and first reports. Next: reconcile and switch on the four newer reports one by one, docs for free-text questions (Phase 3), a freshness badge on Candela-fed screens, then after one calm week retire Dropbox (the old script task `SyncInventory`, its credentials and the function `sync-inventory-from-dropbox`, in a reviewed PR).
+
+### 0.1 What runs on SERVER16 now
+- `CandelaGateway-Cycle`: every hour at minute 57, full read of the five queries, then upload (mode live). `CandelaGateway-Poller`: every minute, claims requests every 12 s and answers them (`Invoke-GatewayPoller.ps1`). Both run as `fdpp`; the password was typed only into the Windows box.
+- Secret `GATEWAY_INGEST_MODE` = `live`. Cron job 1 (Dropbox pull) is off; the watchdog job 3 (`ops-check-inventory-feed`) stays on.
+- Database timeout: migration `1505` set `service_role` to 30 s (anon 3 s and authenticated 8 s are unchanged). Before it, the hourly apply was cancelled about 1 run in 12 at 8 s; afterwards 12 of 12 consecutive hourly runs were ok. Tested 8 Dec: a function-level `SET statement_timeout` does not help, the role setting does.
+- Reports that exist (all `shop_id = 10`, hash-locked, values bound as SQL parameters): `sales_range`, `returns_by_date`, `product_ledger` (migration `1504`, reconciled with Candela by the owner 9 Dec); `bill_lines`, `top_bills`, `top_products_qty`, `top_products_value` (migration `1506`; bill lines, top bills and top products by value reconciled 10 Dec); `stock_refresh` (migration `1507`, the live "Sync now"). Each has its own switch; the app shows only reports it knows how to display (`stock_refresh` is not offered in Ask Candela).
 
 ## 1. Hard rules (owner, 6–7 Dec 2026)
 1. Every query is a read-only SELECT. Never write, insert, update, delete, DDL or EXEC.
@@ -53,6 +59,7 @@ The function secret `GATEWAY_INGEST_MODE` decides what an accepted snapshot does
 Two sources writing the same tables would let an older file overwrite newer data. So:
 1. **Shadow mode** for several days, including a day roll-over and a busy billing hour. Differences that are only timing (stock, today's sales, last sale date, because the two exports run at different minutes) are written up; anything else is fixed in the gateway, not in DUA. Read the reports with the queries in RUNBOOK §8, Candela gateway.
 2. **Cut over in this order:** (i) disable the cron job `inventory-hourly-sync` (live-only state, log it in the RUNBOOK); (ii) set `GATEWAY_INGEST_MODE` to `live`; (iii) the next client run applies. Between (i) and (iii) nothing writes for up to an hour, which is safe. Never set `live` while the cron job is still enabled.
+**Done on 9 Dec 2026** (steps i to iii, with the owner's explicit yes at each one; first live apply `HTTP 200, mode=live`; schedule moved to minute 57). Rollback is in the guide.
 3. Keep the Dropbox function and secrets for one rollback week (rollback: set mode `shadow`, re-enable the cron job), then remove them and delete the old script's credentials and refresh-token cache file.
 
 ### 3.4 The client on SERVER16 (PowerShell, Task Scheduler)
@@ -74,14 +81,21 @@ Behaviour (built and tested): sequential, one connection, pooling off, 60 s comm
 ### 3.5 DUA frontend (Phase 1, not built)
 A freshness badge on Candela-fed screens reading `gw_status` through a small permissioned function. It needs a permission key and a page change, so it is a separate piece of work. No existing module is changed by Phase 1.
 
-## 4. Phase 2 and 3 (outline only)
-Phase 2: `gw_requests` queue (idempotent request id, lease on claim, expiry, never replayed after expiry), a user-facing request function checking `has_perm` and the allow-list, device endpoints poll/claim/submit/heartbeat, a reports screen, an owner gateway health screen with an enable switch. Phase 3: natural language to approved `query_id` only, refuse unsupported, show source and timestamp. Designed in detail when Phase 1 is accepted.
+## 4. Phase 2 (built) and Phase 3 (outline)
+**Phase 2 as built (9–10 Dec 2026).** The app never sends SQL, only a `query_id` and parameters. `gw_report_types` is the allow-list (title, permission, parameter rules, `max_days`, `row_cap`, `enabled`); `gw_settings` holds the master switch. Functions: `gw_request_create` (checks the switch, the type switch, `has_perm`, the parameters; idempotent by request id; at most 3 open requests per person), `gw_request_get`, `gw_reports_list`, `gw_overview`, `gw_report_set_enabled`, `gw_requests_set_enabled`; service role only: `gw_request_claim` (90 s lease), `gw_request_submit`, `gw_requests_sweep` (a request expires after 2 minutes and is never replayed). Browsers have no table access. The device is a token whose SHA-256 is in `gw_devices`. The poller (`Invoke-GatewayPoller.ps1`) claims a request, runs the hash-locked `reports\<id>.sql` with bound parameters (row cap, 60 s timeout, it only looks at the snapshot mutex with `Wait-GwQuiet`), and submits the rows. Screens: Ask Candela (`ui/ask.js`), Gateway (`ui/gateway.js`: switches, computer health, feeds), Gateway guide (`ui/guide.js`). Every answer shows its source and the time it was read; an answer older than the stale limit is marked old; nothing is stored on the phone.
+
+**Sync now (migration `1507`).** `stock_refresh` needs `inventory.sync`, takes no parameters and is off until the owner switches it on. `gw_request_create` adds a shop-wide rule: only one stock update per 5 minutes for everybody (error code `53400`, `55000` = switched off, `42501` = not allowed or the type is off), so pressing the button repeatedly cannot start repeated full reads. The poller handles it by running `Invoke-GatewayCycle.ps1` (the same full read and upload as the hourly cycle) and answers with one row; on a busy or failed run it answers with a short message and the previous data stays in place. The old Dropbox "Sync now" and "Re-read the whole file" buttons were removed from the Inventory Sync screen because they would put an older Dropbox file over the newer gateway data; `syncNow` is still in `js/modules/inventory/data/feed.js` should the Dropbox route return.
+
+**Bill numbers.** The number Candela prints as "Receipt #" is `tblSales.sale_id`, not `invoice_no` (a different internal counter; verified on SERVER16 on 10 Dec: receipt 2493003 has `invoice_no` 2492946). All reports that show a bill number use `sale_id` (PR #203). Quantities are in base units, so Zestril 5mg 28s sold as 4 packs is 112.
+
+**Phase 3:** natural language to an approved `query_id` only, refuse unsupported, show source and timestamp. Not built.
 
 ## 5. Measured, and what is still to decide
 Measured on SERVER16 on 7 Dec 2026 (read-only): `payment_summary` 22–81 ms, `credit_by_customer` 18–59 ms, `str_headers` 0.24–0.35 s, `str_line_items` 1.3 s, `products_inventory` 18.0–18.8 s. Only the product query is heavy. The old script already runs the same five queries every hour, so a run every hour adds the same load a second time; during the parallel period run the new client at a different minute from the old script.
 To decide: how often the product query runs (every run, or less often). A split into a cheap frequent job and a heavy infrequent one needs a new partial-apply path in the database (section 2), designed and tested separately. No index changes.
 
 ## 6. Open items kept as they are (not changed silently)
+- The dated reports allow up to 92 days (`max_days`); this cap is a guess and has not been timed on the full range. The product reports (`bill_lines` shows voided bills flagged; `top_bills`, top products and returns leave them out) differ from the hourly product query, which does not filter `IsVoided`.
 - Query 1 does not filter `IsVoided`; payment/credit queries do. Query 1 matched Candela's C-19 report and product ledgers. A comparison query will quantify any difference before anyone decides.
 - `Cash_amt + Card_amt + CreditAmount` is NULL if any term is NULL.
 - `NOLOCK` stays for reporting queries (dirty reads accepted: figures can be off by in-flight transactions).
@@ -91,4 +105,5 @@ To decide: how often the product query runs (every run, or less often). A split 
 Candela and DUA figures reconcile (shadow reports explained); billing unaffected (query timings, no blocking, staff asked); a failed run keeps the last good snapshot; the client survives a reboot and runs unattended; a revoked token is refused; stale data shows as stale; nothing new exists inside SQL Server. **Not met by design:** "the Windows account cannot write" (D-74, KI-13).
 
 ## 8. Owner's manual steps
+Updated 10 Dec 2026: the cut-over steps below are done (9 Dec); what is left for the owner: rotate the Dropbox App Secret (KI-14), restrict the client folder, delete the extra files in the gateway folder (zips, `probe`, `Compare-Snapshot.ps1`, `Invoke-SchemaProbe.ps1`, old report outputs; never the `secrets` folder), switch on the newer reports one by one after checking figures, and keep a private zip of `D:\candela-gateway` (see the guide). The original list follows.
 All listed with exact steps in RUNBOOK §8, Candela gateway: rotate the Dropbox App Secret; delete `sync.txt` copies; restrict the client folder to administrators; apply migrations `1500`–`1502` and deploy the function when ready (not before the owner says so); register the device (hash only); set `GATEWAY_INGEST_MODE`; create the Task Scheduler task; disable the Dropbox cron job at cut-over.
