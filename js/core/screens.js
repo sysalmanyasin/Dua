@@ -1,7 +1,7 @@
 // Signed-out screens: login (staff / admin) and MFA. Staff logins are created by the owner; there is no self sign-up.
 import { html, raw, render } from '../shared/html.js';
 import { icon } from '../shared/icons.js';
-import { adminSignIn, changePassword, mfaEnroll, mfaState, mfaVerify, requestReset, setNewPassword, signOut, staffSignIn } from './auth.js';
+import { adminSignIn, mfaEnroll, mfaState, mfaVerify, requestReset, setNewPassword, signOut, staffSignIn } from './auth.js';
 
 const frame = (inner) =>
   html`<main class="auth">
@@ -153,30 +153,6 @@ export async function showNewPassword(root, { onDone }) {
       const r = await setNewPassword(f.password);
       if (r.ok) onDone();
       else setStatus(root, r.message, 'error');
-    },
-  });
-}
-
-// For a signed-in owner / manager (already past MFA). Not yet linked from a menu.
-export function showChangePassword(root, { onDone }) {
-  render(
-    root,
-    frame(
-      html`<h2>Change password</h2>
-        <form data-form="chg">
-          ${field('Current password', 'current', 'type="password" autocomplete="current-password"')}
-          ${field('New password (10+ characters)', 'next', 'type="password" autocomplete="new-password" minlength="10"')}
-          <button class="btn btn-primary" type="submit">Change password</button>
-        </form>
-        <p id="status" class="note" role="status"></p>
-        <p class="links"><button type="button" class="link" data-go="back">Back</button></p>`,
-    ),
-  );
-  bind(root, {
-    go: () => onDone(),
-    chg: async (f) => {
-      const r = await changePassword(f.current, f.next);
-      setStatus(root, r.ok ? 'Password changed.' : r.message, r.ok ? 'info' : 'error');
     },
   });
 }
