@@ -1,7 +1,7 @@
 -- Returned items (negative quantity lines) between @From and @To. Value uses the same per-unit rule as the hourly product query.
 SELECT
     CONVERT(varchar(16), sl.sale_date, 120) AS ReturnedAt,
-    sl.invoice_no                           AS InvoiceNo,
+    sl.sale_id                              AS InvoiceNo,
     p.Product_code                          AS ProductCode,
     p.item_name                             AS ProductName,
     -sli.qty                                AS Qty,
@@ -19,4 +19,4 @@ WHERE sl.shop_id = 10
   AND sl.sale_date < DATEADD(DAY, 1, @To)
   AND ISNULL(sl.IsVoided, 0) = 0
   AND sli.qty < 0
-ORDER BY sl.sale_date, sl.invoice_no;
+ORDER BY sl.sale_date, sl.sale_id;
