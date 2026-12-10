@@ -11,7 +11,8 @@ const srv = vi.hoisted(() => ({
   settings: { misc: 0, ho_value: null },
   calls: [],
   history: [],
-  syncAnswer: { ok: true },
+  requestError: null,
+  statusAnswer: { status: 'done' },
   failRetain: false,
   downloads: [],
 }));
@@ -60,10 +61,12 @@ vi.mock('../../js/modules/inventory/data/feed.js', () => {
       srv.settings = { misc, ho_value: ho };
     },
     syncHistory: async () => srv.history,
-    syncNow: async (body) => {
-      srv.calls.push(['sync', body]);
-      return srv.syncAnswer;
+    requestStockUpdate: async (id) => {
+      srv.calls.push(['request', id]);
+      if (srv.requestError) throw srv.requestError;
+      return { id };
     },
+    stockUpdateStatus: async () => srv.statusAnswer,
   };
 });
 vi.mock('../../js/modules/inventory/data/prefs.js', () => ({ loadSettings: async (_k, d) => ({ ...d }), saveSettings: () => {} }));
@@ -147,7 +150,8 @@ beforeEach(() => {
   srv.retained = [];
   srv.settings = { misc: 0, ho_value: null };
   srv.history = [];
-  srv.syncAnswer = { ok: true };
+  srv.requestError = null;
+  srv.statusAnswer = { status: 'done' };
   srv.failRetain = false;
   srv.products = [
     prod('NS1', { sold: '', received: ago(200), qty: 25, pack: 10, price: 4 }), // never sold: 2 whole packs = 20 units
@@ -447,40 +451,53 @@ describe('Sync', () => {
     expect(el.textContent).toContain('Dropbox fetch failed');
   });
 
-  it('Sync now asks for a normal sync and reports the answer', async () => {
-    srv.syncAnswer = { ok: true, result: 'changed', added: 1, changed: 2, removed: 0, unchanged: 5 };
+  it('has one live Sync now and none of the old Dropbox buttons', async () => {
     const el = await open('sync');
-    click(el, '[data-act="sync"]');
-    await vi.waitFor(() => expect(el.textContent).toContain('1 added, 2 changed'));
-    expect(srv.calls).toContainEqual(['sync', {}]);
+    expect(el.querySelectorAll('[data-act="sync"]').length).toBe(1);
+    expect(el.querySelector('[data-act="force"]')).toBeNull();
+    expect(el.querySelector('[data-act="recheck"]')).toBeNull();
   });
 
-  it('says so when the file has not changed', async () => {
-    srv.syncAnswer = { ok: true, skipped: true, result: 'unchanged' };
+  it('Sync now asks the shop computer and reports when it is done', async () => {
+    srv.history = [
+      {
+        synced_at: '2026-11-14T10:00:00Z',
+        source: 'gateway',
+        result: 'changed',
+        status: 'ok',
+        item_count: 5900,
+        added_count: 1,
+        changed_count: 2,
+        removed_count: 0,
+      },
+    ];
     const el = await open('sync');
     click(el, '[data-act="sync"]');
-    await vi.waitFor(() => expect(el.textContent).toContain('has not changed since the last sync'));
+    await vi.waitFor(() => expect(el.textContent).toContain('Done. 5,900 products: 1 added, 2 changed, 0 removed.'), { timeout: 6000 });
+    expect(srv.calls.filter((c) => c[0] === 'request').length).toBe(1);
   });
 
-  it('a refused removal explains itself and only syncs anyway after an explicit confirmation', async () => {
-    srv.syncAnswer = { ok: false, status: 422, refused: true, wouldRemove: 2000, active: 5900 };
+  it('shows a plain message when it is switched off, not allowed or too soon', async () => {
     const el = await open('sync');
-    click(el, '[data-act="sync"]');
-    await vi.waitFor(() => expect(el.textContent).toContain('would remove 2,000 of 5,900'));
-    expect(srv.calls).toEqual([['sync', {}]]);
-    srv.syncAnswer = { ok: true, result: 'changed', added: 0, changed: 0, removed: 2000, unchanged: 3900 };
-    click(el, '[data-act="force"]');
-    await vi.waitFor(() => expect(srv.calls).toContainEqual(['sync', { recheck: true, confirmRemoval: true }]));
+    for (const [code, text] of [
+      ['55000', 'switched off'],
+      ['42501', 'not available to you'],
+      ['53400', 'Wait up to 5 minutes'],
+    ]) {
+      srv.requestError = { code };
+      click(el, '[data-act="sync"]');
+      await vi.waitFor(() => expect(el.textContent).toContain(text));
+    }
   });
 
-  it('a busy answer and an error are shown plainly', async () => {
-    srv.syncAnswer = { ok: false, status: 409, error: 'busy' };
+  it('a failed or expired request says the old data is still in place', async () => {
+    srv.statusAnswer = { status: 'failed', error: 'BUSY: another run' };
     const el = await open('sync');
     click(el, '[data-act="sync"]');
-    await vi.waitFor(() => expect(el.textContent).toContain('already running'));
-    srv.syncAnswer = { ok: false, status: 500, error: 'Sync failed; previous data kept' };
+    await vi.waitFor(() => expect(el.textContent).toContain('previous stock data is still in place'), { timeout: 6000 });
+    srv.statusAnswer = { status: 'expired' };
     click(el, '[data-act="sync"]');
-    await vi.waitFor(() => expect(el.textContent).toContain('Sync failed; previous data kept'));
+    await vi.waitFor(() => expect(el.textContent).toContain('did not answer'), { timeout: 6000 });
   });
 });
 

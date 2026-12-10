@@ -31,7 +31,7 @@ do $t$ declare
   trusted constant uuid := '00000000-0000-0000-0000-0000000000b2';
   r jsonb;
 begin
-  perform pg_temp.ok((select count(*) from public.gw_report_types where not enabled) = 3, 'three reports are registered, all switched off');
+  perform pg_temp.ok((select count(*) from public.gw_report_types where not enabled) = 8, 'eight types are registered (three from 1504, four from 1506, the stock update from 1507), all switched off');
   perform public.gw_register_device('SERVER16', repeat('a', 64));
   perform pg_temp.as_user(trusted);
   perform pg_temp.ok(jsonb_array_length(public.gw_reports_list() -> 'reports') = 0, 'a switched-off report is not offered');
@@ -42,7 +42,7 @@ begin
   perform pg_temp.ok(public.gw_report_set_enabled('sales_range', true), 'the owner switches one report on');
   perform pg_temp.fails('select public.gw_report_set_enabled(''nope'', true)', 'an unknown report is refused', '22023');
   r := public.gw_overview();
-  perform pg_temp.ok(jsonb_array_length(r -> 'reports') = 3 and r -> 'devices' -> 0 ->> 'name' = 'SERVER16', 'the owner view lists reports and the device');
+  perform pg_temp.ok(jsonb_array_length(r -> 'reports') = 8 and r -> 'devices' -> 0 ->> 'name' = 'SERVER16', 'the owner view lists reports and the device');
   perform pg_temp.ok(r::text !~ repeat('a', 64), 'the owner view never carries the token hash');
   reset role;
   perform pg_temp.as_user(trusted);
