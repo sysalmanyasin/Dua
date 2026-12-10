@@ -1,6 +1,6 @@
 # Administrator Guide
 
-> **Current-state note (22 Nov 2026):** the live app registers 13 modules. Permission catalog descriptions below are a dated reference and the live `public.permissions` table remains authoritative. Current project/deployment status and verification boundaries are in [PROJECT_STATUS](PROJECT_STATUS.md) and the [22 Nov code/live audit](PROJECT_AUDIT_2026-11-22.md).
+> **Current-state note (22 Nov 2026):** the live app registers 13 modules. **Updated 11 Dec 2026: `js/modules/index.js` now registers 15 (Tasks and Inbox were added); section 2 below is the 21 Nov list plus the notes added on 11 Dec.** Permission catalog descriptions below are a dated reference and the live `public.permissions` table remains authoritative. Current project/deployment status and verification boundaries are in [PROJECT_STATUS](PROJECT_STATUS.md) and the [22 Nov code/live audit](PROJECT_AUDIT_2026-11-22.md).
 
 For the owner. Everything here is done inside the app unless it says "Supabase" or "Google".
 
@@ -91,7 +91,7 @@ The live permission catalog contained **70 keys** on 21 November 2026 (last expl
 
 ## 2. Current module availability (21 November 2026)
 
-All 13 modules are integrated and registered in the application. Automated CI passed on main commit `9669497`; real-device and owner acceptance are still separate gates.
+**15 modules are registered** (11 Dec 2026): the 13 below plus **Tasks** and **Inbox**. The list below is the 21 Nov 2026 description and is partly dated; automated CI passed on `757e3c2` on 11 Dec, and real-device and owner acceptance are still separate gates (see `docs/PROJECT_STATUS.md`).
 
 - **Home:** Home is integrated with permission-filtered business/stock summaries, a Needs attention list and device-local favourites. Owner phone acceptance remains.
 - **Sales:** dashboard, daily entry/correction, monthly history, reports, checklist, targets/fields, deposit and Gmail-send flow are integrated. Owner phone acceptance and one real Gmail send from the deployed origin remain.
@@ -106,6 +106,9 @@ All 13 modules are integrated and registered in the application. Automated CI pa
 - **Audit:** Audit 2.0 command centre, counting/outbox, Individual Audit, compile/review/corrections/conflicts, Final Snapshot, reports, expiry/racks and Barcode are integrated. Individual Audit rounds compile themselves when the person submits (no manual compile; no conflicts between individual rounds). Migrations 0401–0412 are live and registered by repo number. PHONE 1/2/3/4, scanner/offline, print/CSV acceptance and security review remain.
 - **Invoice Desk:** three business-specific invoice templates, invoice creation/history/product suggestions and 80 mm browser print path are integrated. Migrations 1000–1003 are live and registered by repo number. workbook/logo comparison and physical printer acceptance remain.
 - **Workspace Notes:** home/search/folders, rich-text editor, autosave, sharing, history/restore, archive/delete are integrated and accepted by the owner after live testing (reported 21 Nov).
+- **Tasks** (routes `/tasks`, `/tasks/verify`, `/tasks/manage`, `/tasks/requests`, `/tasks/schedules`, `/tasks/team`, `/tasks/guide`): task assignment, hand-in, verification, change requests and recurring schedules. Permissions: `tasks.view_own` (Junior and Senior roles), `tasks.verify` (a personal grant to one trusted Senior; a Junior can never verify), `tasks.manage` (Owner only; since migration `1205` the database refuses to grant `tasks.manage`, `ops.view` or `notifications.view` to staff). The Owner guide inside the app and `docs/modules/tasks.owner-manual.md` hold the message rules. Real-phone acceptance is not recorded.
+- **Inbox** (`/inbox`, permission `ntf.view_own`): each person's own messages and reminders (task events; overdue reminders at 08:00 Pakistan time, only to the person holding the task). The unread count shows on Home. Staff push for these messages was not built on purpose (D-58). The 08:00 reminder job (`task-overdue-reminders`) is active on the live project (read 10 Dec 2026); that it delivered is not verified here.
+- **Candela Sales / Gateway (owner):** the Gateway switches, report switches and the Setup and rollback guide are under Candela Sales, permission `gateway.manage`. On 10 Dec 2026 the Gateway was deployed but dormant and the stock came from the hourly Dropbox pull (`docs/RUNBOOK.md`).
 - **Workspace Sheets:** database foundation migration 1102 is live; Sheets UI/domain model/data layer/grid and New workbook flow are **not built**. Formulas, formatting/filter/CSV, offline sync/conflict merge and attachments are later phases.
 
 **Important:** on 22 Nov 2026 the live registry has 92 rows for 91 repository migration files, and every row uses a four-digit repo version (no timestamp rows). The one extra row is `0015_core_trigger_search_path`, whose file exists only on the unmerged branch `ops-redesign-stage1`. Do not reapply migrations or insert duplicate rows. Apply new migrations by hand and register them under the repo number (`docs/RUNBOOK.md` §4).

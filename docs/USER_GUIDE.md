@@ -52,6 +52,13 @@ Pick **Monthly report** (summary + day-by-day table), **Sale Book — a year** o
 ### Last Day (staff)
 Staff with the basic permission see only the **latest closed day's total** (today is never "closed"). Nothing else about sales is visible to them.
 
+### Tasks and Inbox (added 11 Dec 2026)
+
+- **Tasks → My Tasks** (`tasks.view_own`): the tasks given to you. Hand a task in when it is done; the owner (or a person the owner trusts to verify) checks it and may send it back. If you need a deadline or detail changed, make a change request from the task.
+- **Tasks → To Verify** appears only for the person the owner has allowed to verify. **All Tasks, Requests, Schedules and the Owner guide** are for the owner.
+- **Inbox** (`ntf.view_own`): your own messages and reminders. A task that is overdue reminds only the person holding it, at 08:00 Pakistan time. The unread count shows on Home. These messages are not pushed to your phone.
+- This section describes the screens from their routes and the module documents; it has not been walked on a real phone for this edit.
+
 ### Ask Candela, Gateway and Sync now (owner)
 - **Candela Sales → Ask Candela:** choose a report (sales by date, returns, product ledger, bill lines, top bills, top products), set the dates or the bill number, press **Get report**. The shop computer reads Candela and the answer shows **when it was read**; an old answer is marked old. A bill number in a list opens that bill. The number is the one printed on the receipt ("Receipt #"). Quantities are in single units (a pack of 28 counts as 28).
 - **Candela Sales → Gateway:** the master switch, one switch per report (switch a report on only after its figures match Candela), whether the shop computer is checking in, and the last good read of each feed. The link at the bottom opens the **Setup and rollback guide**.
