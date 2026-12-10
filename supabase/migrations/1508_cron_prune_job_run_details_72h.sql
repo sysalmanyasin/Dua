@@ -1,5 +1,5 @@
--- 20261209155825_cron_prune_job_run_details_72h.sql — daily cleanup of cron.job_run_details (keeps 72 hours).
--- This was applied directly to production on 9 Dec 2026 (registry version 20261209155825). This file records it in the repo so the
+-- 1508_cron_prune_job_run_details_72h.sql — daily cleanup of cron.job_run_details (keeps 72 hours).
+-- This was applied directly to production on 9 Dec 2026 (first recorded as registry version 20261209155825, renamed to 1508). This file records it in the repo so the
 -- Supabase GitHub integration can deploy later migrations (it refuses when the live registry has a version the repo lacks).
 -- Re-running is safe: cron.schedule with the same name updates the existing job.
 do $do$
