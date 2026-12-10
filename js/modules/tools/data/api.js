@@ -1,6 +1,10 @@
 // The only file in this module that talks to Supabase.
+import { changePassword } from '../../../core/auth.js';
 import { db } from '../../../core/supabase.js';
 import { loadLayout, saveLayout } from '../../../shared/navLayoutStore.js';
+
+// Owner changes their own password (checks the current one first).
+export { changePassword };
 
 // Everything the Tools tab shows (null for anyone who is not the owner with the second factor).
 export async function toolsOverview() {
