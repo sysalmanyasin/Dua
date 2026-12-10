@@ -442,6 +442,83 @@ describe('Excess Working', () => {
   });
 });
 
+describe('Excess Working in the register look', () => {
+  it('the headline is a ledger total, and the retain action moves it', async () => {
+    const el = await open('excess');
+    const total = () => el.querySelector('#ex-summary .ledger-total').textContent;
+    expect(el.querySelector('#ex-summary .ledger-total-label').textContent).toBe('Excess (whole packs)');
+    expect(total()).toMatch(/^₨ [\d,]+$/);
+    const before = total();
+    el.querySelector('[data-retain="Item EX1"]').click();
+    await tick();
+    expect(total()).not.toBe(before);
+  });
+
+  it('the other figures are ruled lines, each with its figure in a <b>', async () => {
+    const el = await open('excess');
+    const lines = [...el.querySelectorAll('#ex-summary .inv-kpi')];
+    expect(lines.map((l) => l.querySelector('span').textContent)).toEqual(['After misc', 'Retained', 'Loose / small', 'Top 10 products']);
+    for (const l of lines) expect(l.querySelector('b').textContent).toMatch(/^₨ [\d,]+$/);
+  });
+
+  it('a negative head-office variance is written in brackets and red', async () => {
+    const el = await open('excess');
+    el.querySelector('#ex-ho').value = '0';
+    click(el, '[data-act="save"]');
+    await tick();
+    const line = [...el.querySelectorAll('#ex-summary .inv-kpi')].find((l) => l.textContent.includes('Head office minus this list'));
+    expect(line.querySelector('b').textContent).toMatch(/^\(₨ [\d,]+\)$/);
+    expect(line.classList.contains('neg')).toBe(true);
+  });
+
+  it('shows the status as a status word: Excess is attention, Retained is open', async () => {
+    const el = await open('excess');
+    const word = (name) => [...el.querySelectorAll('.inv-row')].find((r) => r.textContent.includes(name)).querySelector('.status-word');
+    expect(word('Item EX1').textContent).toBe('Excess');
+    expect(word('Item EX1').classList.contains('is-attention')).toBe(true);
+    el.querySelector('[data-retain="Item EX1"]').click();
+    await tick();
+    expect(word('Item EX1').textContent).toBe('Retained');
+    expect(word('Item EX1').classList.contains('is-open')).toBe(true);
+    expect(el.querySelector('.inv-badge')).toBeNull();
+  });
+
+  it('the status tabs announce the selected one and follow a click', async () => {
+    const el = await open('excess');
+    const selected = () =>
+      [...el.querySelectorAll('#ex-status [role="tab"]')]
+        .filter((b) => b.getAttribute('aria-selected') === 'true')
+        .map((b) => b.dataset.status);
+    expect(selected()).toEqual(['All']);
+    click(el, '[data-status="Excess"]');
+    expect(selected()).toEqual(['Excess']);
+  });
+
+  it('the two filter numbers are labelled controls of their own, not buried in the checkbox sentence', async () => {
+    const el = await open('excess');
+    for (const [box, num] of [
+      ['#ex-age-on', '#ex-age'],
+      ['#ex-cover-on', '#ex-cover'],
+    ]) {
+      expect(el.querySelector(box)).not.toBeNull();
+      expect(el.querySelector(num).closest('label')).toBeNull();
+      expect(el.querySelector(num).getAttribute('aria-label')).toMatch(/days/i);
+    }
+    el.querySelector('#ex-age').value = '30';
+    el.querySelector('#ex-age').dispatchEvent(new Event('change', { bubbles: true }));
+    expect(el.querySelector('.inv-total-count b').textContent).toMatch(/\d/); // the list was redrawn with the new number
+  });
+
+  it('each fact is its own item', async () => {
+    const el = await open('excess');
+    const row = [...el.querySelectorAll('.inv-row')].find((r) => r.textContent.includes('Item EX1'));
+    const facts = [...row.querySelectorAll('.inv-fact')].map((n) => n.textContent);
+    expect(facts).toHaveLength(3);
+    expect(facts[1]).toMatch(/whole packs? \(pack of 10\)/);
+    expect(facts[2]).toMatch(/days of cover$/);
+  });
+});
+
 describe('Health', () => {
   it('shows the four headline numbers and draws three charts', async () => {
     const el = await open('health');

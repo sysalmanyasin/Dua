@@ -4,7 +4,7 @@ import { hero } from '../../../shared/ui.js';
 import { html, render } from '../../../shared/html.js';
 import { deactivatedProducts } from '../data/feed.js';
 import { qty, rs } from './fmt.js';
-import { emptyCard, errorCard, loadingCard } from './parts.js';
+import { emptyCard, errorCard, loadingCard, productRow } from './parts.js';
 
 const day = (iso) => (iso ? String(iso).slice(0, 10) : '—');
 
@@ -31,23 +31,22 @@ export async function mount(el) {
       box,
       list.length === 0
         ? emptyCard(rows.length === 0 ? 'No product has been deactivated.' : 'Nothing matches.')
-        : html`<p class="muted small">${list.length} of ${rows.length} products</p>
+        : html`<p class="muted inv-hint">${list.length} of ${rows.length} products</p>
             <ul class="inv-list">
-              ${list.map(
-                (r) =>
-                  html`<li class="inv-row" data-code="${r.code}">
-                    <div class="inv-main">
-                      <strong>${r.name}</strong>
-                      <span class="muted">${r.code} · ${r.company}</span>
-                      <span class="muted"
-                        >Deactivated ${day(r.deactivated_at)} · last sale ${day(r.last_sale_date)} · last received
-                        ${day(r.last_receive_date)}</span
-                      >
-                    </div>
-                    <div class="inv-qty ${Number(r.qty) < 0 ? 'neg' : Number(r.qty) === 0 ? 'zero' : ''}">
-                      <b>${qty(r.qty)}</b><span>last known · ${rs(Number(r.qty) * Number(r.price))}</span>
-                    </div>
-                  </li>`,
+              ${list.map((r) =>
+                productRow({
+                  code: r.code,
+                  name: r.name,
+                  meta: [r.code, r.company],
+                  facts: [
+                    `Deactivated ${day(r.deactivated_at)}`,
+                    `last sale ${day(r.last_sale_date)}`,
+                    `last received ${day(r.last_receive_date)}`,
+                  ],
+                  figure: qty(r.qty),
+                  figureNote: `last known · ${rs(Number(r.qty) * Number(r.price))}`,
+                  figureClass: Number(r.qty) < 0 ? 'neg' : Number(r.qty) === 0 ? 'zero' : '',
+                }),
               )}
             </ul>`,
     );

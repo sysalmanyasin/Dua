@@ -82,6 +82,9 @@ describe('Inventory page furniture', () => {
   it('draws a checkbox as a small square, not at the global input size', () => {
     expect(open).toMatch(/\.inv-check input\[type='checkbox'\] \{[^}]*width:\s*24px[^}]*min-height:\s*0/);
   });
+  it('sets card headings in the display face', () => {
+    expect(open).toMatch(/\.inv-card-title \{[^}]*font-family:\s*var\(--font-display\)/);
+  });
   it('keeps a long figure on one line', () => {
     expect(open).toMatch(/\.inv-qty \{[^}]*white-space:\s*nowrap/);
   });
