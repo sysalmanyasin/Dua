@@ -71,6 +71,7 @@ export async function mount(el) {
               </tbody>
             </table>
             <p class="muted small">Switch a report on only after its figures match Candela.</p>
+            <p><a href="#/candela-sales/gateway-guide">Setup and rollback guide (go back to Dropbox, or bring the gateway back)</a></p>
           </div>
           <div class="card">
             <h2>Shop computer</h2>

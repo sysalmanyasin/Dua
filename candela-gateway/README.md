@@ -1,4 +1,6 @@
-# Candela Gateway: client (step 1, local only)
+# Candela Gateway: client
+
+> **Status 10 Dec 2026:** this client is live on SERVER16: the hourly cycle (`CandelaGateway-Cycle`, minute 57) uploads the stock to Supabase (mode live), and the poller (`CandelaGateway-Poller`, every minute) answers Ask Candela and the Sync now button. The text below was written for the first local-only step; where it says "no upload" or "no Task Scheduler yet", read it as the history. How to go back to Dropbox and forward again: `docs/modules/gateway-guide.md`.
 
 This folder is the **client** that runs on the gateway PC. In this step it does only this: read the approved queries from SERVER16, write a JSON file on the gateway PC. **No Dropbox, no Supabase, no upload.** The existing export keeps running untouched.
 
@@ -50,7 +52,7 @@ Tested in CI: the read-only guard, the registry, the hash lock, and the business
 ## Changing a query
 Edit the `.sql` file, run `node candela-gateway/tools/check-gateway-queries.mjs --write-hashes`, review the diff of `queries.json` and the SQL together. A changed query that is not re-hashed will not run.
 
-## On-demand reports (phase 2, not installed yet)
+## On-demand reports (phase 2, live since 9 Dec 2026)
 
 | File | What it does |
 |---|---|
@@ -60,5 +62,10 @@ Edit the `.sql` file, run `node candela-gateway/tools/check-gateway-queries.mjs 
 | `Install-GatewayPollerTask.ps1` | Scheduled task `CandelaGateway-Poller` (every minute; survives a reboot) |
 | `Invoke-SchemaProbe.ps1` | Table and column names only |
 
-Order to switch on: reconcile each report by hand, merge the database change, install the poller, then the owner turns the switch on
-in the app (Candela Sales, Gateway).
+Changing a report file: edit the `.sql`, then update its `sha256` in `reports.json` (the SHA-256 of the file with line endings as `\n`); `tests/unit/gateway-reports.test.js` fails until they match. A report change needs no migration unless a parameter or the allow-list row changes.
+
+Reports: `sales_range`, `returns_by_date`, `product_ledger`, `bill_lines`, `top_bills`, `top_products_qty`, `top_products_value`, plus `stock_refresh` (the live Sync now: the poller runs `Invoke-GatewayCycle.ps1`). A bill number is `tblSales.sale_id` (what Candela prints as "Receipt #"), not `invoice_no`. Quantities are base units.
+
+Order to switch on a new report: reconcile it by hand with `Invoke-Report.ps1` (`-DryRun` first), merge the database change, copy the changed files to `D:\candela-gateway` (the poller starts fresh every minute, no reinstall), then the owner turns the switch on in the app (Candela Sales, Gateway) only after the figures match Candela.
+
+Safe copy and way back: `docs/modules/gateway-guide.md`. Keep a private zip of this folder; never zip or share `<workDir>\secrets`.

@@ -1,6 +1,6 @@
 # Candela Sales — progress
 
-Last updated: 22 Nov 2026
+Last updated: 10 Dec 2026
 Branch: `module/candela-sales` merged to `main`.
 Status: Integrated; migration `0900` is live and registered; four owner screens and staff-safe daily total pill are present. Owner phone acceptance and ongoing hourly history-capture monitoring remain.
 
@@ -15,6 +15,11 @@ Status: Integrated; migration `0900` is live and registered; four owner screens 
 ## Tested
 
 On 14 Nov 2026, before merging to `main`: `npm run verify` passed (lint, format, 740 unit/jsdom tests, secret scan, vendor hashes) and `bash supabase/tests/run.sh` passed on local Postgres 16 (36 Candela checks plus the whole existing suite).
+
+## Added 9–10 Dec 2026 (Candela Gateway)
+
+- Owner screens **Ask Candela** (`/candela-sales/ask`), **Gateway** (`/candela-sales/gateway`, `gateway.manage`) and **Gateway guide** (`/candela-sales/gateway-guide`, `gateway.manage`; Print / Save as PDF; same text in `docs/modules/gateway-guide.md`). Design, state and rules: `docs/modules/gateway-design.md`.
+- Reports: sales by date, returns by date, product ledger, bill lines, top bills, top products by quantity and by value (a bill number in a list opens the bill). The live Sync now lives on the Inventory Sync screen.
 
 ## Not done / pending
 

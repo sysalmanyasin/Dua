@@ -50,5 +50,12 @@ export default {
       permission: 'gateway.manage',
       load: () => import('./ui/gateway.js'),
     },
+    {
+      path: '/candela-sales/gateway-guide',
+      title: 'Gateway guide',
+      desc: 'Go back to Dropbox, or bring the gateway back: step by step',
+      permission: 'gateway.manage',
+      load: () => import('./ui/guide.js'),
+    },
   ],
 };

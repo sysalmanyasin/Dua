@@ -52,6 +52,11 @@ Pick **Monthly report** (summary + day-by-day table), **Sale Book — a year** o
 ### Last Day (staff)
 Staff with the basic permission see only the **latest closed day's total** (today is never "closed"). Nothing else about sales is visible to them.
 
+### Ask Candela, Gateway and Sync now (owner)
+- **Candela Sales → Ask Candela:** choose a report (sales by date, returns, product ledger, bill lines, top bills, top products), set the dates or the bill number, press **Get report**. The shop computer reads Candela and the answer shows **when it was read**; an old answer is marked old. A bill number in a list opens that bill. The number is the one printed on the receipt ("Receipt #"). Quantities are in single units (a pack of 28 counts as 28).
+- **Candela Sales → Gateway:** the master switch, one switch per report (switch a report on only after its figures match Candela), whether the shop computer is checking in, and the last good read of each feed. The link at the bottom opens the **Setup and rollback guide**.
+- **Inventory → Sync → Sync now:** asks the shop computer to update the stock right now (for example after goods arrive). It takes about a minute and says "Done. N products…". Only one update per 5 minutes is allowed; if it is switched off or too soon the screen says so. The stock also updates by itself every hour.
+
 ## 5. Manager and Closing (where enabled)
 - **Manager → Staff Registry:** the owner can add and view staff records, private details and notes. A staff record does not automatically create a login; login access is managed separately in Users & Access.
 - **Manager → Staff Credit:** the owner can set an opening balance, add entries, record deductions and reverse an entry with a reason. Access is permission-controlled.

@@ -493,6 +493,39 @@ textarea:disabled {
   white-space: nowrap;
 }
 
+/* Gateway guide: numbered steps with command boxes; the printed copy is plain black on white. */
+.gg-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gg-cmd {
+  margin: var(--space-2) 0;
+  padding: var(--space-2);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: var(--mono);
+  font-size: var(--fs-2);
+  background: var(--surface-2);
+  border-radius: 6px;
+}
+@media print {
+  .gg-print {
+    color: #000;
+    background: #fff;
+    font-size: 11pt;
+  }
+  .gg-print .card,
+  .gg-print .gg-step {
+    break-inside: avoid;
+    box-shadow: none;
+    border: 1px solid #999;
+    margin: 6pt 0;
+    padding: 6pt 8pt;
+  }
+}
+
 /* ── register parts shared by every module ── */
 /* The ledger total: one hairline above, a double rule below, as a register rules off a sum. A loss turns red and is written in brackets. */
 .ledger-total {
