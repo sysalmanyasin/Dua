@@ -682,6 +682,36 @@ describe('Sync', () => {
     expect(el.textContent).toContain('Dropbox fetch failed');
   });
 
+  it('shows each run with a status word: Updated and No change are ok, Failed and Refused are bad', async () => {
+    const run = (result, hour) => ({
+      synced_at: `2026-11-14T0${hour}:00:00Z`,
+      status: result === 'failed' || result === 'refused' ? 'failed' : 'ok',
+      result,
+      item_count: 8,
+      added_count: 0,
+      changed_count: 3,
+      removed_count: 0,
+      unchanged_count: 5,
+      source: 'dropbox',
+      error: result === 'refused' ? 'Would remove 30%' : null,
+    });
+    srv.history = [run('changed', 4), run('unchanged', 3), run('failed', 2), run('refused', 1)];
+    const el = await open('sync');
+    const words = [...el.querySelectorAll('.inv-row .status-word')].map((w) => [
+      w.textContent,
+      w.classList.contains('is-ok') ? 'ok' : w.classList.contains('is-bad') ? 'bad' : '',
+    ]);
+    expect(words).toEqual([
+      ['Updated', 'ok'],
+      ['No change', 'ok'],
+      ['Failed', 'bad'],
+      ['Refused', 'bad'],
+    ]);
+    expect(el.querySelector('.inv-row .inv-fact').textContent).toContain('8 products');
+    expect(el.textContent).toContain('Would remove 30%');
+    expect(el.querySelector('[style]')).toBeNull();
+  });
+
   it('Sync now asks for a normal sync and reports the answer', async () => {
     srv.syncAnswer = { ok: true, result: 'changed', added: 1, changed: 2, removed: 0, unchanged: 5 };
     const el = await open('sync');

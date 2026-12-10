@@ -49,6 +49,13 @@
   border-radius: var(--r-2);
   box-shadow: var(--shadow);
 }
+/* inside a card the sheet is only its hairline rows */
+.card .inv-list {
+  margin-bottom: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 .inv-row {
   display: flex;
   justify-content: space-between;
@@ -309,6 +316,12 @@
   padding-top: var(--space-2);
   border-top: 1px solid var(--border);
   font-size: var(--fs-1);
+}
+.inv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 .inv-negative {
   margin-bottom: var(--space-4);

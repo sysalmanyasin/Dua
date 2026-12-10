@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 // tests/fixtures/inventory-paper-blocks.css is a copy of those parts of css/inventory.css taken before the redesign.
 // Everything else in css/inventory.css uses the shared tokens only. ALLOWED lists files not converted yet; the last task empties it.
 const FILES = ['css/inventory.css'];
-const ALLOWED = ['css/inventory.css'];
+const ALLOWED = [];
 
 function balanced(css, from) {
   let depth = 0;
@@ -84,6 +84,9 @@ describe('Inventory page furniture', () => {
   });
   it('sets card headings in the display face', () => {
     expect(open).toMatch(/\.inv-card-title \{[^}]*font-family:\s*var\(--font-display\)/);
+  });
+  it('does not draw a box inside a card: a list in a card is hairline rows only', () => {
+    expect(open).toMatch(/\.card \.inv-list \{[^}]*border:\s*0[^}]*box-shadow:\s*none/);
   });
   it('keeps a long figure on one line', () => {
     expect(open).toMatch(/\.inv-qty \{[^}]*white-space:\s*nowrap/);
