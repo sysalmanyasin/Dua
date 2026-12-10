@@ -31,6 +31,19 @@ export function suggestSheetName(sheets) {
   return 'Sheet';
 }
 
+// The name offered for a copy: "Stock copy", then "Stock copy 2" ... kept to the 31 characters a name may have, and free.
+export function suggestCopyName(sheets, name) {
+  const taken = new Set(sheets.map((s) => s.name.toLowerCase()));
+  for (let n = 1; n < 1000; n += 1) {
+    const tail = n === 1 ? ' copy' : ` copy ${n}`;
+    const candidate = `${[...name].slice(0, Math.max(MAX_NAME - tail.length, 1)).join('')}${tail}`;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+  return 'Copy';
+}
+export const duplicateSheetOp = (sourceId, name) =>
+  buildOp('duplicate_sheet', { sheet_id: sourceId, new_id: newId(), name: cleanSheetName(name) });
+
 export function canAddSheet(sheets) {
   return sheets.length >= MAX_SHEETS
     ? { ok: false, reason: `A workbook can have at most ${MAX_SHEETS} sheets.` }

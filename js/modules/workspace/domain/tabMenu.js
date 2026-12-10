@@ -1,6 +1,6 @@
 // What the menu on a sheet tab offers, and when. Pure: no DOM. The database is still the judge (workspace_apply_ops); this only
 // lets the screen explain a "no" in plain words before sending anything.
-import { canDeleteSheet } from './sheetManage.js';
+import { canAddSheet, canDeleteSheet } from './sheetManage.js';
 
 export const LONG_PRESS_MS = 500; // a finger held this long on a tab opens the menu
 export const LONG_PRESS_SLOP = 10; // pixels a finger may drift and still count as holding
@@ -16,6 +16,7 @@ export function tabMenuItems(sheets, id, { canEdit, unsavedReason = '' }) {
   const del = canDeleteSheet(sheets);
   return [
     { act: 'rename', label: 'Rename', enabled: true, reason: '' },
+    { act: 'duplicate', label: 'Duplicate', enabled: canAddSheet(sheets).ok, reason: canAddSheet(sheets).reason },
     { act: 'earlier', label: 'Move left', enabled: at > 0, reason: at > 0 ? '' : 'This is already the first sheet.' },
     {
       act: 'later',

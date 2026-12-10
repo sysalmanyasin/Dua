@@ -11,7 +11,9 @@ import {
   formatPatch,
   freezeAxes,
   insertAxis,
+  hideAxis,
   resizeAxis,
+  showAxis,
 } from '../domain/toolbarOps.js';
 import { FONT_SIZES, FONTS, NUMBER_FORMATS, PALETTE, stepDecimals, toolbarState } from '../domain/toolbarState.js';
 import { FONT_STACKS } from '../domain/grid.js';
@@ -261,6 +263,39 @@ export function createToolbar(host, deps) {
     },
     { self: true },
   );
+
+  // ── sort (a phone has no right-click) ──
+  const sortGroup = group('Sorting');
+  const sortBtn = button(sortGroup, {
+    label: 'Sort',
+    title: 'Sort the rows by a column',
+    text: 'Sort ▾',
+    wideText: true,
+    menu: true,
+    onClick: (anchor) =>
+      showMenu(anchor, (menu, close) => {
+        const go = (fn) => () => {
+          close();
+          fn();
+        };
+        menuItem(
+          menu,
+          'Sort A to Z by this column',
+          go(() => deps.sort.quick('asc')),
+        );
+        menuItem(
+          menu,
+          'Sort Z to A by this column',
+          go(() => deps.sort.quick('desc')),
+        );
+        menuItem(
+          menu,
+          'Sort range…',
+          go(() => deps.sort.dialog()),
+        );
+      }),
+  });
+  reg(sortBtn, () => {});
 
   // ── fill and AutoSum (a phone has no Ctrl key; the square at the corner of the selection can also be dragged) ──
   const fillGroup = group('Fill');
@@ -701,6 +736,19 @@ export function createToolbar(host, deps) {
         };
         menuItem(menu, 'Row height…', resize('row'));
         menuItem(menu, 'Column width…', resize('col'));
+        const hide = (axis) => () => {
+          close();
+          run((ctx) => hideAxis(ctx.sheet, axis, axis === 'row' ? ctx.range.rowIds : ctx.range.colIds));
+        };
+        const show = (axis) => () => {
+          close();
+          run((ctx) => showAxis(ctx.sheet, axis, null));
+        };
+        menuHeading(menu, 'Hide and show');
+        menuItem(menu, 'Hide selected rows', hide('row'));
+        menuItem(menu, 'Hide selected columns', hide('col'));
+        menuItem(menu, 'Show all hidden rows', show('row'));
+        menuItem(menu, 'Show all hidden columns', show('col'));
       }),
   });
   const clear = button(cells, {

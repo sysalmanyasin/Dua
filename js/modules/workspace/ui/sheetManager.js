@@ -7,11 +7,13 @@ import {
   canDeleteSheet,
   checkSheetName,
   deleteSheetOp,
+  duplicateSheetOp,
   MAX_NAME,
   MAX_SHEETS,
   moveSheet,
   renameSheetOp,
   reorderSheetsOp,
+  suggestCopyName,
   suggestSheetName,
 } from '../domain/sheetManage.js';
 import { askText, confirmAction, openPanel } from './panel.js';
@@ -81,6 +83,19 @@ export function createSheetManager({ getSheets, getActiveId, canEdit, run, guard
     const again = canAddSheet(getSheets());
     if (!again.ok) return say(again.reason);
     await perform(addSheetOp(name), `Added the sheet ${name}.`);
+  }
+
+  // A copy of a sheet (with its cells, formats, sizes and frozen panes), at the end of the tabs.
+  async function duplicateSheet(id) {
+    const sheet = getSheets().find((x) => x.id === id);
+    if (!sheet || !canEdit() || busy) return;
+    const can = canAddSheet(getSheets());
+    if (!can.ok) return say(can.reason);
+    const name = await askName({ title: 'Duplicate sheet', confirmLabel: 'Duplicate', value: suggestCopyName(getSheets(), sheet.name) });
+    if (name === null) return;
+    const again = canAddSheet(getSheets());
+    if (!again.ok) return say(again.reason);
+    await perform(duplicateSheetOp(id, name), `Made a copy of ${sheet.name} called ${name}.`);
   }
 
   async function renameSheet(id) {
@@ -215,6 +230,7 @@ export function createSheetManager({ getSheets, getActiveId, canEdit, run, guard
   return {
     open,
     addSheet,
+    duplicateSheet,
     renameSheet,
     renameTo,
     deleteSheet: deleteOne,

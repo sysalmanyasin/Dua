@@ -284,7 +284,13 @@ describe('the tab menu', () => {
   it('right-click opens it with Rename, Move left, Move right and Delete', async () => {
     await open();
     rightClick('Sales');
-    expect([...menu().querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Rename', 'Move left', 'Move right', 'Delete']);
+    expect([...menu().querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Rename',
+      'Duplicate',
+      'Move left',
+      'Move right',
+      'Delete',
+    ]);
     expect(item('earlier').disabled).toBe(false);
     expect(item('later').disabled).toBe(false);
   });
@@ -298,6 +304,47 @@ describe('the tab menu', () => {
     expect(menu()).toBeNull();
     rightClick('Archive');
     expect(item('later').disabled).toBe(true);
+  });
+
+  it('Duplicate asks for a name (offering "<name> copy") and adds a copy with the same cells at the end', async () => {
+    await open();
+    h.ask.mockImplementation(async (o) => o.value);
+    rightClick('Stock');
+    item('duplicate').click();
+    await vi.waitFor(() => expect(tabs()).toEqual(['Stock', 'Sales', 'Archive', 'Stock copy']));
+    expect(h.ask.mock.calls[0][0]).toMatchObject({ title: 'Duplicate sheet', value: 'Stock copy' });
+    expect(names()).toContain('Stock copy');
+  });
+
+  it('a second copy is offered the next free name', async () => {
+    await open();
+    h.ask.mockImplementation(async (o) => o.value);
+    rightClick('Stock');
+    item('duplicate').click();
+    await vi.waitFor(() => expect(tabs()).toContain('Stock copy'));
+    await vi.waitFor(() => expect(host.querySelector('[data-act="refresh"]').textContent).toBe('Refresh'));
+    rightClick('Stock');
+    item('duplicate').click();
+    await vi.waitFor(() => expect(tabs()).toContain('Stock copy 2'));
+  });
+
+  it('cancelling the name dialog adds nothing', async () => {
+    await open();
+    h.ask.mockResolvedValue(null);
+    rightClick('Stock');
+    item('duplicate').click();
+    await settle();
+    await settle();
+    expect(applyCalls()).toHaveLength(0);
+  });
+
+  it('with 20 sheets Duplicate is greyed out and says why', async () => {
+    for (let n = 4; n <= 20; n += 1)
+      otherOp('add_sheet', { sheet_id: `0a000000-0000-4000-8000-0000000002${String(n).padStart(2, '0')}`, name: `S${n}` });
+    await open();
+    rightClick('Stock');
+    expect(item('duplicate').disabled).toBe(true);
+    expect(menu().textContent).toContain('at most 20 sheets');
   });
 
   it('Rename in the menu opens the box on that tab', async () => {

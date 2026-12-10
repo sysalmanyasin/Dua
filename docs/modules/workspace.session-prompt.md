@@ -1,0 +1,72 @@
+# Prompt for the next Workspace (Sheets) session
+
+Copy everything below the line into a new session.
+
+---
+
+You are continuing the Workspace module (Sheets) of the Dua pharmacy web app.
+
+- Repo: `sysalmanyasin/Dua` (GitHub). Live site: https://sysalmanyasin.github.io/Dua/
+- Supabase project: DuaPharmaPlus, id `sdsynzsflubdxnelgthh` (PostgreSQL 17). Production and staging are the SAME project: a mistake is live.
+- Sessions have no memory. The repo docs are your memory. Do not trust this prompt or the docs until you have checked them against the code and the live database. Start with `docs/modules/workspace.progress.md` (read the last 10 entries), `docs/modules/workspace.design.md`, `docs/modules/workspace.formulas.md`, `docs/modules/workspace.acceptance.md`, `docs/DECISIONS.md`, `docs/PROJECT_STATUS.md`.
+- The owner is not a developer. They test on a real phone and a desktop. Write reports in plain English, short, and say clearly what you did NOT verify. The owner's standing go: "implement all these features" (recorded in the progress file); it covers the Sheets list below, nothing else.
+
+## 1. First, find out where things really are (do this before any code)
+
+1. `git fetch`, then read `git log origin/main` and the open and merged PRs (GitHub API). The previous session left these in flight; check each one's state and do not assume:
+   - PR #176 fill handle, Ctrl+D/R, series, AutoSum (feature 3).
+   - PR #178 delete any workbook, archive and restore from the list and the workbook screen.
+   - PR #193 sort, hide and show rows and columns, duplicate a sheet (feature 4 part 1). Migration 1115 is ALREADY APPLIED to the live database (4 Dec 2026); merging #193 is safe.
+   Everything before that (point mode, tab menu, copy/cut/paste, undo/redo with migration 1114) is merged and live.
+2. Re-read the live registry (read-only): it must equal the migration files on `main` row for row (164 on 4 Dec 2026). Migration `0018` is stored as `0018` (it was renamed from a timestamp on 4 Dec). Next free Workspace migration number: `1116`.
+3. Run `npm ci`, `npm run verify`. Report numbers.
+
+## 2. The pending work, in this order (each its own branch and PR, small enough to review)
+
+For every item: write the design into the docs FIRST, then pure domain code with exact tests, then data layer, then screen, then mutation checks on a copy of the repo, then docs. This is how the module was built; keep doing it.
+
+A. **Filter (feature 4, part 2).** Decision already written in `workspace.design.md`: a filter lives on the person's own screen (browser session storage, per workbook and sheet), not in the database, hides rows without changing data, and is not shared. Filter by value list, text (contains, begins, ends, equals), number (comparisons, between) and empty / not empty. Header row stays. Show "12 of 40 rows shown" with a Clear button; filtered-out rows must not show the "show again" marker. Decide how sort, fill and paste behave while a filter is on and write it down. No migration needed.
+B. **Feature 5: import and export.** CSV import (5 MB limit; settle how dates are read, see the PROVISIONAL note in `domain/grid.js`), CSV export, XLSX import and export (vendored, hash-checked library in `vendor/workspace/`; no CDN; decision D-43 and `tools/check-vendor.mjs`), print and PDF of a sheet or selection. Keep 13-digit barcodes and leading zeros as text.
+C. **Feature 6: formulas, a real library.** Change `workspace.formulas.md` and its fixtures first (hand-checked numbers, invented data), then the engine (pure code: no eval, no `new Function`, errors are values). Order: (a) cross-sheet references (`Sheet2!A1`, `'My Sheet'!A1:B9`; the owner REVERSES decision N-10, record it in `docs/DECISIONS.md`; handle sheet rename and delete, copy and paste across sheets, circular references across sheets, the dependency graph; point mode across sheets); (b) whole-column and whole-row references (`A:A`, `3:3`; header clicks in point mode), `%`; (c) SUMIF, SUMIFS, COUNTIF, COUNTIFS, AVERAGEIF, PRODUCT, MOD, INT, ROUNDUP, ROUNDDOWN, CEILING, FLOOR, POWER, SQRT, MEDIAN, LARGE, SMALL, SUMPRODUCT, COUNTBLANK (no RAND); (d) IFERROR, IFS, SWITCH, NOT, XOR, ISBLANK, ISNUMBER, ISTEXT, ISERROR; (e) LEFT, RIGHT, MID, LEN, TRIM, UPPER, LOWER, PROPER, TEXT, VALUE, SUBSTITUTE, FIND, SEARCH, CONCATENATE, TEXTJOIN, REPT; (f) VLOOKUP, HLOOKUP, XLOOKUP, INDEX, MATCH; (g) TODAY, NOW, DATE, YEAR, MONTH, DAY, EDATE, EOMONTH, DATEDIF, WEEKDAY (Pakistan time zone; settle the date serial system once and use it everywhere). Then the function list with argument hints while typing `=SU`, and matching-bracket highlight. Today: SUM AVERAGE MIN MAX COUNT COUNTA IF AND OR ROUND ABS CONCAT, one sheet only.
+D. **Feature 7: smaller Excel and Sheets features.** Find and replace (Ctrl+F, Ctrl+H), merge and unmerge, conditional formatting (greater, less, between, text contains, empty, colour scales; new validated table, so a migration), data validation (number range, list, dropdown), cell notes, basic charts (inline SVG, no CDN), format painter, clear formats, indentation and rotation, basic custom number formats, zoom, drag-to-resize with the mouse, Ctrl+Arrow, Ctrl+Home/End, Page Up/Down. Produce a keyboard-shortcut parity table (Excel / Google Sheets / ours) and close the cheap gaps.
+E. **Feature 8: offline and live collaboration.** IndexedDB store and outbox built on `createOperationSender` (an unsent edit must survive a reload), the sign-out hook (Foundation requests M-2 and M-3, `workspace.design.md` section 10), service-worker registration for Workspace; then pull on a Realtime nudge with a polling fallback and the Conflicts panel (per cell and bulk Keep mine / Keep theirs). Run the Phase 1 browser prototype for `wss://*.supabase.co` and the CSP in a throwaway copy BEFORE touching the CSP.
+F. **Feature 9: accessibility and phone pass.** Rows wrapped in `role=row`, a name on the edit box, a live region for the cell editor and errors, toolbar keyboard roving; prepare a short real-phone checklist for the owner.
+G. **Feature 10: attachments**, only if the owner still wants them after everything above is accepted.
+
+Smaller open items, do them when they fit: paste or fill past the last row by adding rows (today they are refused with a sentence); cut and paste across sheets; the small options menu after a fill; tab colour; `move_rows` and `move_cols` (still "not available yet" in the database); deleting a workbook forever (the database has no purge; needs a migration AND a retention decision from the owner, ask first); a "Duplicate" button in the Sheets panel too (only the tab menu has it); undo for any new operation you add (see `domain/history.js`).
+
+Still open from the audit (`docs/modules/workspace.audit-2026-12-03.md`): function-body hashes of every `workspace_*` function against the repo files, the Supabase security advisor (the approval prompt timed out twice; ask the owner to approve it when you call it), and the bug hunt that needs a real browser (huge paste, 10,000 rows, 20 sheets, two tabs on one cell, Arabic and Urdu text, dark mode, a 390 px screen).
+
+## 3. Rules of the module (do not break them)
+
+- Work in `js/modules/workspace/`, `css/workspace.css`, `vendor/workspace/`, `tests/**/workspace-*`, `supabase/migrations/11xx_*`, `supabase/tests/`, `docs/modules/workspace*`. Anything else (shared docs, `sw.js` through `npm run build:sw`, Foundation files) only for status lines. `docs/PROJECT_STATUS.md` has a repo-facts block (migration files, database test files) that a unit test checks: update it with every migration and database test you add. Run `npm run build:sw` whenever you add a file the app loads. Before creating a file, `ls` the folder: do not overwrite an existing one (a previous session once nearly overwrote `ui/history.js`).
+- The database decides access (`workspace_role()`); buttons only hide things. Every new function: `set search_path = public, pg_temp`, `revoke all ... from public, anon, authenticated`, explicit grants only for what the browser calls.
+- No eval, no `new Function`, no CDN at run time, no innerHTML, no inline style attributes or event attributes (CSP is `style-src 'self'`; setting `element.style.x` from script is fine). Third-party code is vendored and hash-checked.
+- No silent data loss. Never overwrite a concurrent edit; never drop typed text; an unanswered change is resent with the SAME operation id (D-45). A cell write replaces the cell's WHOLE state (value or formula, and style id): any new write path resends the existing style. Rows and columns have ids that are never reused (new ids are 1000 or more).
+- Limits (N-9): 20 sheets, 10,000 rows x 100 columns, 50,000 filled cells per workbook, formula 1,000 characters, text cell 32,767 characters; an operation holds at most 5,000 cells and a batch at most 200 operations (the screen uses 2,000 cells per operation).
+- The JS reference model (`domain/spreadsheet.js`) must equal the SQL. Every new operation or rule gets cases in `tests/fixtures/workspace-sheet-cases.json`; `node tools/workspace-sheet-cases.mjs --record` regenerates the parity SQL, and the DATABASE is the oracle (run it on PostgreSQL 16).
+- jsdom cannot test layout, paint order, scrolling, the CSP or touch. Anything about those needs a real browser; if you cannot run one, say so and put it in the owner's phone checklist.
+- Phone first: tap targets of at least 40 px, no sideways page scroll at 390 px, the soft keyboard must not cover the cell being edited. Currency is PKR; Urdu text (Naskh) is used; dates and "today" use the Pakistan time zone.
+- Mutation checks: deliberately break the new code on a COPY of the repo (never in place) and confirm a test fails; report "n of m caught" and explain every survivor (equivalent, or needs data too big for a test). Run them in batches under 300 seconds per command and write results to a file.
+
+## 4. Migrations and the live database
+
+- Fix-forward only: never edit an applied file. Write `supabase/migrations/1116_*.sql` and its test, run `bash supabase/tests/run.sh` on PostgreSQL 16. In the previous sandbox PostgreSQL 16 installed with `apt-get install -y postgresql` (the network allows the Ubuntu archive); `service postgresql start`, create a superuser role for `root`; it can stop between tool calls, so restart it before each run.
+- Show the owner the migration number, what it changes, that the PostgreSQL 16 tests pass and that it is fix-forward, and WAIT for a clear "apply". Then apply by hand as ONE transaction ending with the `supabase_migrations.schema_migrations` row using the repo number as the version (D-35; `apply_migration` stamps a timestamp, which then has to be corrected). The method that worked twice (1114 and 1115): do not retype the 30 KB function text. Generate a `do $apply$ ... end $apply$;` block that (a) reads the live function with `prosrc`, (b) refuses unless `md5(prosrc)` equals the previous repo version, (c) applies exact `replace()` patches that must each match exactly once, (d) refuses unless the patched text has the md5 of the new repo file, (e) runs `create or replace function` through `execute`, (f) inserts the registry row. Dry-run it first on a local database built from all migrations except the new one, and compare function checksums, columns, constraints and privileges with a database built from all of them.
+- Afterwards verify read-only: `md5(prosrc)` of every changed function against the repo file (comments included), `search_path`, `anon` cannot execute, registry rows equal files, workspace tables all have row-level security, the security advisor unchanged. Known and NOT yours: the 292 "signed-in users can call SECURITY DEFINER functions" warnings and leaked-password protection being off. Order matters: apply a migration BEFORE merging the screen change that needs it, and say so in the PR title.
+- Never touch business data. Never read secrets. Do not change Auth settings, other modules, Edge Functions or cron jobs.
+
+## 5. How to work
+
+- One increment = one branch = one PR from a fresh `main`. Never push code to `main` directly (docs-only changes may go straight to `main`, as the owner approved on 2 Dec 2026). The owner merges.
+- For every increment run and report: `npm ci`, `npm run lint`, `npx prettier --check .`, `npx vitest run` (it takes about 4 minutes; run it as `--shard=1/2` and `--shard=2/2`, each under the 300 second tool limit), `npm run check:secrets`, `npm run check:vendor`, `npm run build:sw`, `bash supabase/tests/run.sh` when SQL changed. Then check the PR's CI and, after merge, the CI and "pages build and deployment" runs on `main`. Never claim a check passed unless you ran it.
+- Record every increment in `docs/modules/workspace.progress.md` and `docs/CHANGELOG.md` the same day, and add a plain-English owner test (3 to 8 steps) to `docs/modules/workspace.acceptance.md`. Keep the audit file and `docs/PROJECT_STATUS.md` current.
+- Pitfalls learned: a toolbar group must not share its `aria-label` with a button (tests find the group instead); `prettier` reflows source, so scripted string patches written from memory can miss; `vi.mock` of `ui/panel.js` makes `openPanel` return undefined (the real one is needed for dialog tests); an unanswered ask-prompt double returns `undefined`, which loops `addSheet` forever; give a mocked scroller a real `getBoundingClientRect` or edge-scrolling code moves the grid under the test.
+
+## 6. Tokens
+
+You need a GitHub token for pushes, PRs and reading Actions runs: ask the owner for a fine-grained token limited to `sysalmanyasin/Dua` with Contents (read and write), Pull requests (read and write) and Actions (read), short expiry. Use it only from an environment variable or a one-time `http.extraheader`; never write it into the repo, git config, a file or a log; strip it from output; remind the owner at the end to revoke it. Several tokens were pasted into earlier chats (18, 22 Nov, 2 Dec and during the 3 to 4 Dec session): treat all of them as exposed and tell the owner to revoke them. Supabase: read-only checks are free; writes need the owner's "apply" per migration as above.
+
+## 7. Finish each session with a short report
+
+What you built; what you ran and the exact results; the live-database changes (migration numbers and checks); what you could NOT verify (real phone, screen reader, two real accounts, Realtime in production); the next increment; and exactly what you need from the owner (a go, a token, a phone test).

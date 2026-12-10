@@ -230,8 +230,8 @@
             { "operation_id": "$O103", "seq": 25, "status": "rejected", "reason": "the operation needs a payload object" },
             { "operation_id": "$O22", "seq": 26, "status": "rejected", "reason": "the operation move_rows is not available yet" },
             { "operation_id": "$O23", "seq": 27, "status": "rejected", "reason": "the operation move_cols is not available yet" },
-            { "operation_id": "$O24", "seq": 28, "status": "rejected", "reason": "the operation duplicate_sheet is not available yet" },
-            { "operation_id": "$O25", "seq": 29, "status": "rejected", "reason": "the operation sort_range is not available yet" },
+            { "operation_id": "$O24", "seq": 28, "status": "rejected", "reason": "new_id must be a uuid" },
+            { "operation_id": "$O25", "seq": 29, "status": "rejected", "reason": "rows and cols must list the ids of the block" },
             { "operation_id": "$O26", "seq": 30, "status": "rejected", "reason": "sheet not found" }
           ],
           "head_seq": 30
@@ -2814,15 +2814,15 @@
         ],
         "expect": {
           "results": [
-            { "operation_id": "$O5", "seq": 5, "status": "rejected", "reason": "a size is 10 to 2000 (or null to reset)" },
-            { "operation_id": "$O6", "seq": 6, "status": "rejected", "reason": "a size is 10 to 2000 (or null to reset)" },
-            { "operation_id": "$O7", "seq": 7, "status": "rejected", "reason": "a size is 10 to 2000 (or null to reset)" },
-            { "operation_id": "$O8", "seq": 8, "status": "rejected", "reason": "a size is 10 to 2000 (or null to reset)" },
+            { "operation_id": "$O5", "seq": 5, "status": "rejected", "reason": "a size is 0 (hidden), 10 to 2000 (or null to reset)" },
+            { "operation_id": "$O6", "seq": 6, "status": "rejected", "reason": "a size is 0 (hidden), 10 to 2000 (or null to reset)" },
+            { "operation_id": "$O7", "seq": 7, "status": "rejected", "reason": "a size is 0 (hidden), 10 to 2000 (or null to reset)" },
+            { "operation_id": "$O8", "seq": 8, "status": "rejected", "reason": "a size is 0 (hidden), 10 to 2000 (or null to reset)" },
             { "operation_id": "$O9", "seq": 9, "status": "rejected", "reason": "a size is keyed by a row or column id" },
             { "operation_id": "$O10", "seq": 10, "status": "rejected", "reason": "sizes must be an object of at most 500 entries" },
             { "operation_id": "$O11", "seq": 11, "status": "rejected", "reason": "sizes must be an object of at most 500 entries" },
             { "operation_id": "$O12", "seq": 12, "status": "rejected", "reason": "sizes must be an object of at most 500 entries" },
-            { "operation_id": "$O13", "seq": 13, "status": "rejected", "reason": "a size is 10 to 2000 (or null to reset)" },
+            { "operation_id": "$O13", "seq": 13, "status": "rejected", "reason": "a size is 0 (hidden), 10 to 2000 (or null to reset)" },
             { "operation_id": "$O14", "seq": 14, "status": "rejected", "reason": "sizes must be an object of at most 500 entries" },
             { "operation_id": "$O15", "seq": 15, "status": "applied" },
             { "operation_id": "$O16", "seq": 16, "status": "rejected", "reason": "a size is keyed by a row or column id" }
@@ -7111,6 +7111,1216 @@
           { "seq": 31, "op_type": "add_sheet", "payload": { "sheet_id": "$S26", "name": "Filler 17", "position": 17 } },
           { "seq": 32, "op_type": "add_sheet", "payload": { "sheet_id": "$S27", "name": "Filler 18", "position": 18 } },
           { "seq": 33, "op_type": "add_sheet", "payload": { "sheet_id": "$S28", "name": "Filler 19", "position": 19 } }
+        ]
+      },
+      "conflicts": []
+    }
+  },
+  {
+    "name": "sort_range and atomic set_cells (1115)",
+    "steps": [
+      {
+        "ops": [{ "operation_id": "$O1", "operation_type": "add_sheet", "payload": { "sheet_id": "$S1", "name": "Stock" } }],
+        "expect": { "results": [{ "operation_id": "$O1", "seq": 1, "status": "applied" }], "head_seq": 1 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O2",
+            "operation_type": "set_styles",
+            "payload": { "sheet_id": "$S1", "styles": [{ "style_id": 1, "style": { "weight": "bold" } }] }
+          }
+        ],
+        "expect": { "results": [{ "operation_id": "$O2", "seq": 2, "status": "applied" }], "head_seq": 2 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O3",
+            "operation_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "cells": [
+                { "r": 1, "c": 1, "value": "b" },
+                { "r": 2, "c": 1, "value": "c" },
+                { "r": 3, "c": 1, "value": "a", "style_id": 1 },
+                { "r": 1, "c": 2, "value": 2 },
+                { "r": 2, "c": 2, "formula": "=B1*2" },
+                { "r": 3, "c": 2, "value": 9 }
+              ],
+              "base_seq": 2
+            }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O3", "seq": 3, "status": "applied", "applied_cells": 6, "conflicts": [] }],
+          "head_seq": 3
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O4",
+            "operation_type": "sort_range",
+            "payload": {
+              "sheet_id": "$S1",
+              "rows": [1, 2, 3],
+              "cols": [1, 2],
+              "cells": [
+                { "r": 1, "c": 1, "value": "a", "style_id": 1 },
+                { "r": 2, "c": 1, "value": "b" },
+                { "r": 3, "c": 1, "value": "c" },
+                { "r": 1, "c": 2, "value": 9 },
+                { "r": 2, "c": 2, "value": 2 },
+                { "r": 3, "c": 2, "formula": "=B2*2" }
+              ],
+              "base_seq": 3
+            }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O4", "seq": 4, "status": "applied", "applied_cells": 6, "conflicts": [] }],
+          "head_seq": 4
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O5",
+            "operation_type": "set_cells",
+            "payload": { "sheet_id": "$S1", "cells": [{ "r": 2, "c": 1, "value": "theirs" }], "base_seq": 4 }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O5", "seq": 5, "status": "applied", "applied_cells": 1, "conflicts": [] }],
+          "head_seq": 5
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O6",
+            "operation_type": "sort_range",
+            "payload": {
+              "sheet_id": "$S1",
+              "base_seq": 4,
+              "rows": [1, 2, 3],
+              "cols": [1],
+              "cells": [
+                { "r": 1, "c": 1, "value": "x" },
+                { "r": 2, "c": 1, "value": "y" },
+                { "r": 3, "c": 1, "value": "z" }
+              ]
+            }
+          }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O6", "seq": 6, "status": "conflict", "applied_cells": 0, "conflicts": [{ "r": 2, "c": 1, "kind": "cell" }] }
+          ],
+          "head_seq": 6
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O7",
+            "operation_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "base_seq": 4,
+              "cells": [
+                { "r": 1, "c": 1, "value": "x" },
+                { "r": 2, "c": 1, "value": "y" },
+                { "r": 3, "c": 1, "value": "z" }
+              ]
+            }
+          }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O7", "seq": 7, "status": "conflict", "applied_cells": 2, "conflicts": [{ "r": 2, "c": 1, "kind": "cell" }] }
+          ],
+          "head_seq": 7
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O8",
+            "operation_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "base_seq": 4,
+              "atomic": true,
+              "cells": [
+                { "r": 1, "c": 1, "value": "p" },
+                { "r": 2, "c": 1, "value": "q" }
+              ]
+            }
+          }
+        ],
+        "expect": {
+          "results": [
+            {
+              "operation_id": "$O8",
+              "seq": 8,
+              "status": "conflict",
+              "applied_cells": 0,
+              "conflicts": [
+                { "r": 1, "c": 1, "kind": "cell" },
+                { "r": 2, "c": 1, "kind": "cell" }
+              ]
+            }
+          ],
+          "head_seq": 8
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O9",
+            "operation_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "atomic": true,
+              "cells": [
+                { "r": 1, "c": 1, "value": "p" },
+                { "r": 2, "c": 1, "value": "q" }
+              ],
+              "base_seq": 8
+            }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O9", "seq": 9, "status": "applied", "applied_cells": 2, "conflicts": [] }],
+          "head_seq": 9
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O10",
+            "operation_type": "sort_range",
+            "payload": {
+              "sheet_id": "$S1",
+              "rows": [1, 2],
+              "cols": [1],
+              "cells": [
+                { "r": 1, "c": 1, "value": "a" },
+                { "r": 3, "c": 1, "value": "outside the block" }
+              ],
+              "base_seq": 9
+            }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O10", "seq": 10, "status": "rejected", "reason": "every cell must lie inside the block" }],
+          "head_seq": 10
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O11",
+            "operation_type": "sort_range",
+            "payload": { "sheet_id": "$S1", "rows": "nope", "cols": [1], "cells": [{ "r": 1, "c": 1, "value": "a" }], "base_seq": 10 }
+          }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O11", "seq": 11, "status": "rejected", "reason": "rows and cols must list the ids of the block" }
+          ],
+          "head_seq": 11
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O12",
+            "operation_type": "sort_range",
+            "payload": { "sheet_id": "$S1", "rows": [1], "cols": ["x"], "cells": [{ "r": 1, "c": 1, "value": "a" }], "base_seq": 11 }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O12", "seq": 12, "status": "rejected", "reason": "rows and cols must be ids" }],
+          "head_seq": 12
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O13",
+            "operation_type": "sort_range",
+            "payload": { "sheet_id": "$S1", "rows": [1], "cols": [1], "cells": "nope", "base_seq": 12 }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O13", "seq": 13, "status": "rejected", "reason": "cells must be a list of 1 to 5000 cells" }],
+          "head_seq": 13
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O14",
+            "operation_type": "sort_range",
+            "payload": { "sheet_id": "$S1", "rows": [1], "cols": [1], "cells": [], "base_seq": 13 }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O14", "seq": 14, "status": "rejected", "reason": "cells must be a list of 1 to 5000 cells" }],
+          "head_seq": 14
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O15",
+            "operation_type": "sort_range",
+            "payload": { "sheet_id": "$S1", "rows": [], "cols": [1], "cells": [{ "r": 1, "c": 1, "value": "a" }], "base_seq": 14 }
+          }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O15", "seq": 15, "status": "rejected", "reason": "rows and cols must list the ids of the block" }
+          ],
+          "head_seq": 15
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O16",
+            "operation_type": "sort_range",
+            "payload": { "sheet_id": "$S1", "rows": [1], "cols": [1], "cells": [7], "base_seq": 15 }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O16", "seq": 16, "status": "rejected", "reason": "every cell must lie inside the block" }],
+          "head_seq": 16
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O17",
+            "operation_type": "sort_range",
+            "payload": { "sheet_id": "$S1", "rows": [1], "cols": [1], "cells": [{ "r": 1, "c": 1, "value": { "no": 1 } }], "base_seq": 16 }
+          }
+        ],
+        "expect": {
+          "results": [
+            { "operation_id": "$O17", "seq": 17, "status": "rejected", "reason": "a cell value must be a number, text or true/false" }
+          ],
+          "head_seq": 17
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O18",
+            "operation_type": "sort_range",
+            "payload": {
+              "sheet_id": "$S1",
+              "rows": [500],
+              "cols": [1],
+              "cells": [{ "r": 500, "c": 1, "value": "row that is not in the sheet" }],
+              "base_seq": 17
+            }
+          }
+        ],
+        "expect": {
+          "results": [
+            {
+              "operation_id": "$O18",
+              "seq": 18,
+              "status": "conflict",
+              "applied_cells": 0,
+              "conflicts": [{ "r": 500, "c": 1, "kind": "target_deleted" }]
+            }
+          ],
+          "head_seq": 18
+        }
+      },
+      {
+        "ops": [{ "operation_id": "$O19", "operation_type": "delete_rows", "payload": { "sheet_id": "$S1", "ids": [5], "base_seq": 18 } }],
+        "expect": { "results": [{ "operation_id": "$O19", "seq": 19, "status": "applied" }], "head_seq": 19 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O20",
+            "operation_type": "sort_range",
+            "payload": { "sheet_id": "$S1", "base_seq": 18, "rows": [1], "cols": [1], "cells": [{ "r": 1, "c": 1, "formula": "=A9" }] }
+          }
+        ],
+        "expect": {
+          "results": [
+            {
+              "operation_id": "$O20",
+              "seq": 20,
+              "status": "conflict",
+              "applied_cells": 0,
+              "conflicts": [{ "r": 1, "c": 1, "kind": "structure" }]
+            }
+          ],
+          "head_seq": 20
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O21",
+            "operation_type": "sort_range",
+            "payload": { "sheet_id": "$S1", "rows": [1], "cols": [1], "cells": [{ "r": 1, "c": 1, "formula": "=A9" }], "base_seq": 20 }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O21", "seq": 21, "status": "applied", "applied_cells": 1, "conflicts": [] }],
+          "head_seq": 21
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O22",
+            "operation_type": "sort_range",
+            "payload": { "sheet_id": "$S9", "rows": [1], "cols": [1], "cells": [{ "r": 1, "c": 1, "value": "a" }], "base_seq": 21 }
+          }
+        ],
+        "expect": { "results": [{ "operation_id": "$O22", "seq": 22, "status": "rejected", "reason": "sheet not found" }], "head_seq": 22 }
+      }
+    ],
+    "final": {
+      "state": {
+        "head_seq": 22,
+        "sheets": [
+          {
+            "id": "$S1",
+            "name": "Stock",
+            "position": 0,
+            "row_order": [
+              1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [[1, { "weight": "bold" }]],
+            "cells": [
+              [1, 1, null, "=A9", null, 21],
+              [1, 2, 9, null, null, 4],
+              [2, 1, "q", null, null, 9],
+              [2, 2, 2, null, null, 4],
+              [3, 1, "z", null, null, 7],
+              [3, 2, null, "=B2*2", null, 4]
+            ]
+          }
+        ],
+        "pull": [
+          { "seq": 1, "op_type": "add_sheet", "payload": { "sheet_id": "$S1", "name": "Stock", "position": 0 } },
+          {
+            "seq": 2,
+            "op_type": "set_styles",
+            "payload": { "sheet_id": "$S1", "styles": [{ "style_id": 1, "style": { "weight": "bold" } }] }
+          },
+          {
+            "seq": 3,
+            "op_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "cells": [
+                { "r": 1, "c": 1, "value": "b", "formula": null, "style_id": null },
+                { "r": 2, "c": 1, "value": "c", "formula": null, "style_id": null },
+                { "r": 3, "c": 1, "value": "a", "formula": null, "style_id": 1 },
+                { "r": 1, "c": 2, "value": 2, "formula": null, "style_id": null },
+                { "r": 2, "c": 2, "value": null, "formula": "=B1*2", "style_id": null },
+                { "r": 3, "c": 2, "value": 9, "formula": null, "style_id": null }
+              ]
+            }
+          },
+          {
+            "seq": 4,
+            "op_type": "sort_range",
+            "payload": {
+              "sheet_id": "$S1",
+              "cells": [
+                { "r": 1, "c": 1, "value": "a", "formula": null, "style_id": 1 },
+                { "r": 2, "c": 1, "value": "b", "formula": null, "style_id": null },
+                { "r": 3, "c": 1, "value": "c", "formula": null, "style_id": null },
+                { "r": 1, "c": 2, "value": 9, "formula": null, "style_id": null },
+                { "r": 2, "c": 2, "value": 2, "formula": null, "style_id": null },
+                { "r": 3, "c": 2, "value": null, "formula": "=B2*2", "style_id": null }
+              ]
+            }
+          },
+          {
+            "seq": 5,
+            "op_type": "set_cells",
+            "payload": { "sheet_id": "$S1", "cells": [{ "r": 2, "c": 1, "value": "theirs", "formula": null, "style_id": null }] }
+          },
+          {
+            "seq": 7,
+            "op_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "cells": [
+                { "r": 1, "c": 1, "value": "x", "formula": null, "style_id": null },
+                { "r": 3, "c": 1, "value": "z", "formula": null, "style_id": null }
+              ]
+            }
+          },
+          {
+            "seq": 9,
+            "op_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "cells": [
+                { "r": 1, "c": 1, "value": "p", "formula": null, "style_id": null },
+                { "r": 2, "c": 1, "value": "q", "formula": null, "style_id": null }
+              ]
+            }
+          },
+          { "seq": 19, "op_type": "delete_rows", "payload": { "sheet_id": "$S1", "ids": [5], "base_seq": 18 } },
+          {
+            "seq": 21,
+            "op_type": "sort_range",
+            "payload": { "sheet_id": "$S1", "cells": [{ "r": 1, "c": 1, "value": null, "formula": "=A9", "style_id": null }] }
+          }
+        ]
+      },
+      "conflicts": [
+        {
+          "kind": "cell",
+          "target": { "sheet_id": "$S1", "r": 2, "c": 1 },
+          "server_state": { "value": "theirs", "formula": null, "style_id": null, "last_seq": 5 },
+          "local_state": { "value": "y", "formula": null, "style_id": null }
+        }
+      ]
+    }
+  },
+  {
+    "name": "duplicate_sheet and hidden sizes (1115)",
+    "steps": [
+      {
+        "ops": [{ "operation_id": "$O1", "operation_type": "add_sheet", "payload": { "sheet_id": "$S1", "name": "Stock" } }],
+        "expect": { "results": [{ "operation_id": "$O1", "seq": 1, "status": "applied" }], "head_seq": 1 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O2",
+            "operation_type": "set_styles",
+            "payload": {
+              "sheet_id": "$S1",
+              "styles": [
+                { "style_id": 1, "style": { "weight": "bold" } },
+                { "style_id": 2, "style": { "italic": true } }
+              ]
+            }
+          }
+        ],
+        "expect": { "results": [{ "operation_id": "$O2", "seq": 2, "status": "applied" }], "head_seq": 2 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O3",
+            "operation_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "base_seq": 2,
+              "cells": [
+                { "r": 1, "c": 1, "value": "kept", "style_id": 1 },
+                { "r": 2, "c": 2, "formula": "=A1&\"!\"" },
+                { "r": 3, "c": 3, "style_id": 2 }
+              ]
+            }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O3", "seq": 3, "status": "applied", "applied_cells": 3, "conflicts": [] }],
+          "head_seq": 3
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O4",
+            "operation_type": "resize",
+            "payload": { "sheet_id": "$S1", "rows": { "1": 60, "2": 0 }, "cols": { "1": 120, "3": 0 } }
+          }
+        ],
+        "expect": { "results": [{ "operation_id": "$O4", "seq": 4, "status": "applied" }], "head_seq": 4 }
+      },
+      {
+        "ops": [
+          { "operation_id": "$O5", "operation_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": 1, "frozen_cols": 1 } }
+        ],
+        "expect": { "results": [{ "operation_id": "$O5", "seq": 5, "status": "applied" }], "head_seq": 5 }
+      },
+      {
+        "ops": [{ "operation_id": "$O6", "operation_type": "delete_rows", "payload": { "sheet_id": "$S1", "ids": [7] } }],
+        "expect": { "results": [{ "operation_id": "$O6", "seq": 6, "status": "applied" }], "head_seq": 6 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O7",
+            "operation_type": "duplicate_sheet",
+            "payload": { "sheet_id": "$S1", "new_id": "$S2", "name": "Stock copy" }
+          }
+        ],
+        "expect": { "results": [{ "operation_id": "$O7", "seq": 7, "status": "applied" }], "head_seq": 7 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O8",
+            "operation_type": "set_cells",
+            "payload": { "sheet_id": "$S2", "base_seq": 7, "cells": [{ "r": 1, "c": 1, "value": "changed in the copy" }] }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O8", "seq": 8, "status": "applied", "applied_cells": 1, "conflicts": [] }],
+          "head_seq": 8
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O9",
+            "operation_type": "duplicate_sheet",
+            "payload": { "sheet_id": "$S1", "new_id": "$S2", "name": "Another" }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O9", "seq": 9, "status": "rejected", "reason": "that sheet id is already used" }],
+          "head_seq": 9
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O10",
+            "operation_type": "duplicate_sheet",
+            "payload": { "sheet_id": "$S1", "new_id": "$S3", "name": "STOCK COPY" }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O10", "seq": 10, "status": "rejected", "reason": "a sheet with that name already exists" }],
+          "head_seq": 10
+        }
+      },
+      {
+        "ops": [
+          { "operation_id": "$O11", "operation_type": "duplicate_sheet", "payload": { "sheet_id": "$S1", "new_id": "nope", "name": "X" } }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O11", "seq": 11, "status": "rejected", "reason": "new_id must be a uuid" }],
+          "head_seq": 11
+        }
+      },
+      {
+        "ops": [
+          { "operation_id": "$O12", "operation_type": "duplicate_sheet", "payload": { "sheet_id": "$S1", "new_id": "$S3", "name": "   " } }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O12", "seq": 12, "status": "rejected", "reason": "a sheet name must be 1 to 31 characters" }],
+          "head_seq": 12
+        }
+      },
+      {
+        "ops": [
+          { "operation_id": "$O13", "operation_type": "duplicate_sheet", "payload": { "sheet_id": "$S1", "new_id": "$S3", "name": 123 } }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O13", "seq": 13, "status": "rejected", "reason": "a sheet name must be 1 to 31 characters" }],
+          "head_seq": 13
+        }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O14",
+            "operation_type": "duplicate_sheet",
+            "payload": { "sheet_id": "$S9", "new_id": "$S3", "name": "Ghost" }
+          }
+        ],
+        "expect": { "results": [{ "operation_id": "$O14", "seq": 14, "status": "rejected", "reason": "sheet not found" }], "head_seq": 14 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O15",
+            "operation_type": "duplicate_sheet",
+            "payload": { "sheet_id": "$S2", "new_id": "$S3", "name": "Copy of copy" }
+          }
+        ],
+        "expect": { "results": [{ "operation_id": "$O15", "seq": 15, "status": "applied" }], "head_seq": 15 }
+      },
+      {
+        "ops": [{ "operation_id": "$O16", "operation_type": "resize", "payload": { "sheet_id": "$S1", "rows": { "2": null, "3": 0 } } }],
+        "expect": { "results": [{ "operation_id": "$O16", "seq": 16, "status": "applied" }], "head_seq": 16 }
+      },
+      {
+        "ops": [{ "operation_id": "$O17", "operation_type": "resize", "payload": { "sheet_id": "$S1", "rows": { "1": 5 } } }],
+        "expect": {
+          "results": [
+            { "operation_id": "$O17", "seq": 17, "status": "rejected", "reason": "a size is 0 (hidden), 10 to 2000 (or null to reset)" }
+          ],
+          "head_seq": 17
+        }
+      },
+      {
+        "ops": [{ "operation_id": "$O18", "operation_type": "resize", "payload": { "sheet_id": "$S1", "rows": { "1": -1 } } }],
+        "expect": {
+          "results": [
+            { "operation_id": "$O18", "seq": 18, "status": "rejected", "reason": "a size is 0 (hidden), 10 to 2000 (or null to reset)" }
+          ],
+          "head_seq": 18
+        }
+      },
+      {
+        "ops": [{ "operation_id": "$O19", "operation_type": "delete_sheet", "payload": { "sheet_id": "$S2" } }],
+        "expect": { "results": [{ "operation_id": "$O19", "seq": 19, "status": "applied" }], "head_seq": 19 }
+      },
+      {
+        "ops": [{ "operation_id": "$O20", "operation_type": "add_sheet", "payload": { "sheet_id": "$S10", "name": "Filler 1" } }],
+        "expect": { "results": [{ "operation_id": "$O20", "seq": 20, "status": "applied" }], "head_seq": 20 }
+      },
+      {
+        "ops": [{ "operation_id": "$O21", "operation_type": "add_sheet", "payload": { "sheet_id": "$S11", "name": "Filler 2" } }],
+        "expect": { "results": [{ "operation_id": "$O21", "seq": 21, "status": "applied" }], "head_seq": 21 }
+      },
+      {
+        "ops": [{ "operation_id": "$O22", "operation_type": "add_sheet", "payload": { "sheet_id": "$S12", "name": "Filler 3" } }],
+        "expect": { "results": [{ "operation_id": "$O22", "seq": 22, "status": "applied" }], "head_seq": 22 }
+      },
+      {
+        "ops": [{ "operation_id": "$O23", "operation_type": "add_sheet", "payload": { "sheet_id": "$S13", "name": "Filler 4" } }],
+        "expect": { "results": [{ "operation_id": "$O23", "seq": 23, "status": "applied" }], "head_seq": 23 }
+      },
+      {
+        "ops": [{ "operation_id": "$O24", "operation_type": "add_sheet", "payload": { "sheet_id": "$S14", "name": "Filler 5" } }],
+        "expect": { "results": [{ "operation_id": "$O24", "seq": 24, "status": "applied" }], "head_seq": 24 }
+      },
+      {
+        "ops": [{ "operation_id": "$O25", "operation_type": "add_sheet", "payload": { "sheet_id": "$S15", "name": "Filler 6" } }],
+        "expect": { "results": [{ "operation_id": "$O25", "seq": 25, "status": "applied" }], "head_seq": 25 }
+      },
+      {
+        "ops": [{ "operation_id": "$O26", "operation_type": "add_sheet", "payload": { "sheet_id": "$S16", "name": "Filler 7" } }],
+        "expect": { "results": [{ "operation_id": "$O26", "seq": 26, "status": "applied" }], "head_seq": 26 }
+      },
+      {
+        "ops": [{ "operation_id": "$O27", "operation_type": "add_sheet", "payload": { "sheet_id": "$S17", "name": "Filler 8" } }],
+        "expect": { "results": [{ "operation_id": "$O27", "seq": 27, "status": "applied" }], "head_seq": 27 }
+      },
+      {
+        "ops": [{ "operation_id": "$O28", "operation_type": "add_sheet", "payload": { "sheet_id": "$S18", "name": "Filler 9" } }],
+        "expect": { "results": [{ "operation_id": "$O28", "seq": 28, "status": "applied" }], "head_seq": 28 }
+      },
+      {
+        "ops": [{ "operation_id": "$O29", "operation_type": "add_sheet", "payload": { "sheet_id": "$S19", "name": "Filler 10" } }],
+        "expect": { "results": [{ "operation_id": "$O29", "seq": 29, "status": "applied" }], "head_seq": 29 }
+      },
+      {
+        "ops": [{ "operation_id": "$O30", "operation_type": "add_sheet", "payload": { "sheet_id": "$S20", "name": "Filler 11" } }],
+        "expect": { "results": [{ "operation_id": "$O30", "seq": 30, "status": "applied" }], "head_seq": 30 }
+      },
+      {
+        "ops": [{ "operation_id": "$O31", "operation_type": "add_sheet", "payload": { "sheet_id": "$S21", "name": "Filler 12" } }],
+        "expect": { "results": [{ "operation_id": "$O31", "seq": 31, "status": "applied" }], "head_seq": 31 }
+      },
+      {
+        "ops": [{ "operation_id": "$O32", "operation_type": "add_sheet", "payload": { "sheet_id": "$S22", "name": "Filler 13" } }],
+        "expect": { "results": [{ "operation_id": "$O32", "seq": 32, "status": "applied" }], "head_seq": 32 }
+      },
+      {
+        "ops": [{ "operation_id": "$O33", "operation_type": "add_sheet", "payload": { "sheet_id": "$S23", "name": "Filler 14" } }],
+        "expect": { "results": [{ "operation_id": "$O33", "seq": 33, "status": "applied" }], "head_seq": 33 }
+      },
+      {
+        "ops": [{ "operation_id": "$O34", "operation_type": "add_sheet", "payload": { "sheet_id": "$S24", "name": "Filler 15" } }],
+        "expect": { "results": [{ "operation_id": "$O34", "seq": 34, "status": "applied" }], "head_seq": 34 }
+      },
+      {
+        "ops": [{ "operation_id": "$O35", "operation_type": "add_sheet", "payload": { "sheet_id": "$S25", "name": "Filler 16" } }],
+        "expect": { "results": [{ "operation_id": "$O35", "seq": 35, "status": "applied" }], "head_seq": 35 }
+      },
+      {
+        "ops": [{ "operation_id": "$O36", "operation_type": "add_sheet", "payload": { "sheet_id": "$S26", "name": "Filler 17" } }],
+        "expect": { "results": [{ "operation_id": "$O36", "seq": 36, "status": "applied" }], "head_seq": 36 }
+      },
+      {
+        "ops": [{ "operation_id": "$O37", "operation_type": "add_sheet", "payload": { "sheet_id": "$S27", "name": "Filler 18" } }],
+        "expect": { "results": [{ "operation_id": "$O37", "seq": 37, "status": "applied" }], "head_seq": 37 }
+      },
+      {
+        "ops": [
+          {
+            "operation_id": "$O38",
+            "operation_type": "duplicate_sheet",
+            "payload": { "sheet_id": "$S1", "new_id": "$S40", "name": "One too many" }
+          }
+        ],
+        "expect": {
+          "results": [{ "operation_id": "$O38", "seq": 38, "status": "rejected", "reason": "a workbook can have at most 20 sheets" }],
+          "head_seq": 38
+        }
+      }
+    ],
+    "final": {
+      "state": {
+        "head_seq": 38,
+        "sheets": [
+          {
+            "id": "$S1",
+            "name": "Stock",
+            "position": 0,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": { "1": 60, "3": 0 },
+            "col_sizes": { "1": 120, "3": 0 },
+            "frozen_rows": 1,
+            "frozen_cols": 1,
+            "styles": [
+              [1, { "weight": "bold" }],
+              [2, { "italic": true }]
+            ],
+            "cells": [
+              [1, 1, "kept", null, 1, 3],
+              [2, 2, null, "=A1&\"!\"", null, 3],
+              [3, 3, null, null, 2, 3]
+            ]
+          },
+          {
+            "id": "$S3",
+            "name": "Copy of copy",
+            "position": 2,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": { "1": 60, "2": 0 },
+            "col_sizes": { "1": 120, "3": 0 },
+            "frozen_rows": 1,
+            "frozen_cols": 1,
+            "styles": [
+              [1, { "weight": "bold" }],
+              [2, { "italic": true }]
+            ],
+            "cells": [
+              [1, 1, "changed in the copy", null, null, 15],
+              [2, 2, null, "=A1&\"!\"", null, 15],
+              [3, 3, null, null, 2, 15]
+            ]
+          },
+          {
+            "id": "$S10",
+            "name": "Filler 1",
+            "position": 3,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S11",
+            "name": "Filler 2",
+            "position": 4,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S12",
+            "name": "Filler 3",
+            "position": 5,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S13",
+            "name": "Filler 4",
+            "position": 6,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S14",
+            "name": "Filler 5",
+            "position": 7,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S15",
+            "name": "Filler 6",
+            "position": 8,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S16",
+            "name": "Filler 7",
+            "position": 9,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S17",
+            "name": "Filler 8",
+            "position": 10,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S18",
+            "name": "Filler 9",
+            "position": 11,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S19",
+            "name": "Filler 10",
+            "position": 12,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S20",
+            "name": "Filler 11",
+            "position": 13,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S21",
+            "name": "Filler 12",
+            "position": 14,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S22",
+            "name": "Filler 13",
+            "position": 15,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S23",
+            "name": "Filler 14",
+            "position": 16,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S24",
+            "name": "Filler 15",
+            "position": 17,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S25",
+            "name": "Filler 16",
+            "position": 18,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S26",
+            "name": "Filler 17",
+            "position": 19,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          },
+          {
+            "id": "$S27",
+            "name": "Filler 18",
+            "position": 20,
+            "row_order": [
+              1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+              35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
+              66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+              97, 98, 99, 100
+            ],
+            "col_order": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+            "row_sizes": {},
+            "col_sizes": {},
+            "frozen_rows": 0,
+            "frozen_cols": 0,
+            "styles": [],
+            "cells": []
+          }
+        ],
+        "pull": [
+          { "seq": 1, "op_type": "add_sheet", "payload": { "sheet_id": "$S1", "name": "Stock", "position": 0 } },
+          {
+            "seq": 2,
+            "op_type": "set_styles",
+            "payload": {
+              "sheet_id": "$S1",
+              "styles": [
+                { "style_id": 1, "style": { "weight": "bold" } },
+                { "style_id": 2, "style": { "italic": true } }
+              ]
+            }
+          },
+          {
+            "seq": 3,
+            "op_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S1",
+              "cells": [
+                { "r": 1, "c": 1, "value": "kept", "formula": null, "style_id": 1 },
+                { "r": 2, "c": 2, "value": null, "formula": "=A1&\"!\"", "style_id": null },
+                { "r": 3, "c": 3, "value": null, "formula": null, "style_id": 2 }
+              ]
+            }
+          },
+          { "seq": 4, "op_type": "resize", "payload": { "sheet_id": "$S1", "rows": { "1": 60, "2": 0 }, "cols": { "1": 120, "3": 0 } } },
+          { "seq": 5, "op_type": "set_freeze", "payload": { "sheet_id": "$S1", "frozen_rows": 1, "frozen_cols": 1 } },
+          { "seq": 6, "op_type": "delete_rows", "payload": { "sheet_id": "$S1", "ids": [7] } },
+          {
+            "seq": 7,
+            "op_type": "duplicate_sheet",
+            "payload": { "sheet_id": "$S2", "source": "$S1", "name": "Stock copy", "position": 1 }
+          },
+          {
+            "seq": 8,
+            "op_type": "set_cells",
+            "payload": {
+              "sheet_id": "$S2",
+              "cells": [{ "r": 1, "c": 1, "value": "changed in the copy", "formula": null, "style_id": null }]
+            }
+          },
+          {
+            "seq": 15,
+            "op_type": "duplicate_sheet",
+            "payload": { "sheet_id": "$S3", "source": "$S2", "name": "Copy of copy", "position": 2 }
+          },
+          { "seq": 16, "op_type": "resize", "payload": { "sheet_id": "$S1", "rows": { "2": null, "3": 0 } } },
+          { "seq": 19, "op_type": "delete_sheet", "payload": { "sheet_id": "$S2" } },
+          { "seq": 20, "op_type": "add_sheet", "payload": { "sheet_id": "$S10", "name": "Filler 1", "position": 3 } },
+          { "seq": 21, "op_type": "add_sheet", "payload": { "sheet_id": "$S11", "name": "Filler 2", "position": 4 } },
+          { "seq": 22, "op_type": "add_sheet", "payload": { "sheet_id": "$S12", "name": "Filler 3", "position": 5 } },
+          { "seq": 23, "op_type": "add_sheet", "payload": { "sheet_id": "$S13", "name": "Filler 4", "position": 6 } },
+          { "seq": 24, "op_type": "add_sheet", "payload": { "sheet_id": "$S14", "name": "Filler 5", "position": 7 } },
+          { "seq": 25, "op_type": "add_sheet", "payload": { "sheet_id": "$S15", "name": "Filler 6", "position": 8 } },
+          { "seq": 26, "op_type": "add_sheet", "payload": { "sheet_id": "$S16", "name": "Filler 7", "position": 9 } },
+          { "seq": 27, "op_type": "add_sheet", "payload": { "sheet_id": "$S17", "name": "Filler 8", "position": 10 } },
+          { "seq": 28, "op_type": "add_sheet", "payload": { "sheet_id": "$S18", "name": "Filler 9", "position": 11 } },
+          { "seq": 29, "op_type": "add_sheet", "payload": { "sheet_id": "$S19", "name": "Filler 10", "position": 12 } },
+          { "seq": 30, "op_type": "add_sheet", "payload": { "sheet_id": "$S20", "name": "Filler 11", "position": 13 } },
+          { "seq": 31, "op_type": "add_sheet", "payload": { "sheet_id": "$S21", "name": "Filler 12", "position": 14 } },
+          { "seq": 32, "op_type": "add_sheet", "payload": { "sheet_id": "$S22", "name": "Filler 13", "position": 15 } },
+          { "seq": 33, "op_type": "add_sheet", "payload": { "sheet_id": "$S23", "name": "Filler 14", "position": 16 } },
+          { "seq": 34, "op_type": "add_sheet", "payload": { "sheet_id": "$S24", "name": "Filler 15", "position": 17 } },
+          { "seq": 35, "op_type": "add_sheet", "payload": { "sheet_id": "$S25", "name": "Filler 16", "position": 18 } },
+          { "seq": 36, "op_type": "add_sheet", "payload": { "sheet_id": "$S26", "name": "Filler 17", "position": 19 } },
+          { "seq": 37, "op_type": "add_sheet", "payload": { "sheet_id": "$S27", "name": "Filler 18", "position": 20 } }
         ]
       },
       "conflicts": []

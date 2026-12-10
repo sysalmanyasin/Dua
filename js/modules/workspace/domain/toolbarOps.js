@@ -271,6 +271,37 @@ export function resizeAxis(sheet, axis, sizes) {
   return { ok: true, ops: [buildOp('resize', { sheet_id: sheet.id, [axis === 'row' ? 'rows' : 'cols']: sizes })] };
 }
 
+// Hide rows or columns (a size of 0, migration 1115) and show them again. Hidden ones keep their data and their formulas; at least one row and
+// one column must stay shown. Showing brings back the standard size.
+const sizesOf = (sheet, axis) => (axis === 'row' ? sheet.row_sizes : sheet.col_sizes) ?? {};
+const word = (axis) => (axis === 'row' ? 'row' : 'column');
+export function hideAxis(sheet, axis, ids) {
+  if (ids.length === 0) return fail(`Select a ${word(axis)} to hide.`);
+  const order = axis === 'row' ? sheet.row_order : sheet.col_order;
+  const sizes = sizesOf(sheet, axis);
+  const gone = new Set(ids);
+  if (!order.some((id) => !gone.has(id) && sizes[id] !== 0)) return fail(`At least one ${word(axis)} must stay shown.`);
+  const fresh = ids.filter((id) => sizes[id] !== 0);
+  if (fresh.length === 0) return { ok: true, ops: [] };
+  return {
+    ok: true,
+    ops: [buildOp('resize', { sheet_id: sheet.id, [axis === 'row' ? 'rows' : 'cols']: Object.fromEntries(fresh.map((id) => [id, 0])) })],
+  };
+}
+// ids = the ones to show, or null for every hidden one on the sheet
+export function showAxis(sheet, axis, ids = null) {
+  const sizes = sizesOf(sheet, axis);
+  const order = axis === 'row' ? sheet.row_order : sheet.col_order;
+  const hidden = order.filter((id) => sizes[id] === 0 && (ids === null || ids.includes(id)));
+  if (hidden.length === 0) return fail(`No ${word(axis)}s are hidden${ids === null ? '' : ' there'}.`);
+  return {
+    ok: true,
+    ops: [
+      buildOp('resize', { sheet_id: sheet.id, [axis === 'row' ? 'rows' : 'cols']: Object.fromEntries(hidden.map((id) => [id, null])) }),
+    ],
+  };
+}
+
 // Frozen panes: the first `rows` rows and `cols` columns stay in view while the rest scrolls (0 to 20 rows, 0 to 10 columns).
 export function freezeAxes(sheet, rows, cols) {
   if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 0 || cols < 0)

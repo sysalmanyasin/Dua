@@ -10,7 +10,7 @@
 // position and style is set through the DOM style API, and only values that passed sanitizeStyle ever get there. Cell text
 // is always set with textContent.
 import { colLabel } from '../domain/spreadsheet.js';
-import { axisLayout, describeCell, GRID, indexAt, scrollToShow, visibleRange } from '../domain/grid.js';
+import { axisLayout, describeCell, GRID, indexAt, nearestShown, scrollToShow, visibleRange } from '../domain/grid.js';
 import { rectContains, rectKind, rectLabel, rectOf, step } from '../domain/selection.js';
 import { REF_COLOURS } from '../domain/pointMode.js';
 
@@ -39,6 +39,7 @@ const schedule = (fn) => (globalThis.requestAnimationFrame ? globalThis.requestA
 // measure() may be passed to override the size of the viewport (tests; a hidden tab reports 0).
 // onRange(info | null) tells the toolbar what is selected: { r1, c1, r2, c2, rowIds, colIds, count, label, kind } (indexes are 0-based).
 // canExtend() -> false while the editor holds unsaved text (a range cannot grow then).
+// onUnhide({ axis: 'row' | 'col', ids }) -> the small marker on a header next to hidden rows or columns was pressed: show those again.
 // canFill() -> true when the small square (the fill handle) may be shown at the corner of the selection. Dragging it calls
 // onFill({ dir, count }) (dir: 'down' | 'up' | 'right' | 'left'; count: rows or columns beyond the selection); double-clicking it calls
 // onFillAuto().
@@ -54,6 +55,7 @@ export function createGridView(
     canExtend = () => true,
     isPointing = () => false,
     onPoint = () => {},
+    onUnhide = () => {},
     canFill = () => false,
     onFill = () => {},
     onFillAuto = () => {},
@@ -173,8 +175,9 @@ export function createGridView(
     const fc = frozenCols();
     const rr = visibleRange(rows, sy, bodyH, { frozen: fr });
     const cr = visibleRange(cols, sx, bodyW, { frozen: fc });
-    const rowIdx = [...range(0, fr), ...range(rr.from, rr.to)];
-    const colIdx = [...range(0, fc), ...range(cr.from, cr.to)];
+    // a hidden row or column (size 0) is not drawn at all
+    const rowIdx = [...range(0, fr), ...range(rr.from, rr.to)].filter((j) => rows.starts[j + 1] > rows.starts[j]);
+    const colIdx = [...range(0, fc), ...range(cr.from, cr.to)].filter((i) => cols.starts[i + 1] > cols.starts[i]);
     const X = (i) => HW + cols.starts[i] - (i < fc ? 0 : sx);
     const Y = (j) => HH + rows.starts[j] - (j < fr ? 0 : sy);
     const W = (i) => cols.starts[i + 1] - cols.starts[i];
@@ -233,6 +236,7 @@ export function createGridView(
       h.textContent = colLabel(i);
       h.dataset.col = String(i);
       if (rect && i >= rect.c1 && i <= rect.c2) h.classList.add('is-active');
+      hiddenMarkers(h, 'col', cols, sheet.col_sizes, i);
     }
     for (const j of scrolledFirst(rowIdx, fr)) {
       const h = el('div', 'ws-head ws-head-row', layers.head);
@@ -242,6 +246,7 @@ export function createGridView(
       h.textContent = String(j + 1);
       h.dataset.row = String(j);
       if (rect && j >= rect.r1 && j <= rect.r2) h.classList.add('is-active');
+      hiddenMarkers(h, 'row', rows, sheet.row_sizes, j);
     }
     const corner = el('div', 'ws-head ws-head-corner', layers.head);
     corner.dataset.corner = '1';
@@ -254,6 +259,29 @@ export function createGridView(
     // browser measures once.
     for (const span of stage.querySelectorAll('.ws-cell.is-number .ws-cell-text')) {
       if (span.scrollWidth > span.clientWidth) span.textContent = '####';
+    }
+  }
+
+  // Next to hidden rows or columns the header carries a small marker that shows them again: before it for the hidden run just ahead of this item,
+  // and after it for a run that goes to the end of the sheet.
+  function hiddenMarkers(head, axis, layout, sizes, index) {
+    const hiddenAt = (k) => layout.starts[k + 1] === layout.starts[k] && sizes?.[String(layout.ids[k])] === 0;
+    const run = [];
+    for (let k = index - 1; k >= 0 && hiddenAt(k); k -= 1) run.unshift(layout.ids[k]);
+    const tail = [];
+    if (index === nearestShown(layout, layout.ids.length - 1, -1))
+      for (let k = index + 1; k < layout.ids.length && hiddenAt(k); k += 1) tail.push(layout.ids[k]);
+    for (const [ids, where] of [
+      [run, 'before'],
+      [tail, 'after'],
+    ]) {
+      if (ids.length === 0) continue;
+      const m = el('span', `ws-unhide ws-unhide-${where}`, head);
+      m.dataset.axis = axis;
+      m.dataset.ids = ids.join(',');
+      m.setAttribute('role', 'button');
+      m.setAttribute('aria-label', `Show ${ids.length} hidden ${axis === 'row' ? 'row' : 'column'}${ids.length === 1 ? '' : 's'}`);
+      m.textContent = axis === 'row' ? '⋯' : '⋮';
     }
   }
 
@@ -427,6 +455,10 @@ export function createGridView(
       : { dir: 'left', count: -dc, rect: { r1: r.r1, r2: r.r2, c1: r.c1 + dc, c2: r.c1 - 1 } };
   };
   stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest?.('.ws-unhide')) {
+      mouseHandled = false; // the click that follows shows the rows or columns; no selection, no drag
+      return;
+    }
     const handle = sheet && e.target.closest?.('.ws-fill-handle');
     if (handle && canFill() && (e.pointerType !== 'mouse' || e.button === 0)) {
       e.preventDefault();
@@ -533,6 +565,12 @@ export function createGridView(
     if (sheet && canFill() && e.target.closest?.('.ws-fill-handle')) onFillAuto();
   });
   stage.addEventListener('click', (e) => {
+    const unhide = e.target.closest?.('.ws-unhide');
+    if (unhide) {
+      e.preventDefault();
+      onUnhide({ axis: unhide.dataset.axis, ids: unhide.dataset.ids.split(',').map(Number) });
+      return;
+    }
     if (swallowClick) {
       swallowClick = false;
       mouseHandled = false;
@@ -607,6 +645,8 @@ export function createGridView(
     }
     let j = cur ? cur.rowIndex : 0;
     let i = cur ? cur.colIndex : 0;
+    const startJ = j;
+    const startI = i;
     const page = Math.max(Math.floor((viewport().height - GRID.headerHeight) / GRID.rowHeight) - 1, 1);
     const moves = {
       ArrowUp: () => (j -= 1),
@@ -633,11 +673,18 @@ export function createGridView(
         rows.ids.length,
         cols.ids.length,
       );
-      select(rows.ids[to.row], cols.ids[to.col], { extend: true });
+      select(
+        rows.ids[nearestShown(rows, to.row, to.row >= startJ ? 1 : -1)],
+        cols.ids[nearestShown(cols, to.col, to.col >= startI ? 1 : -1)],
+        { extend: true },
+      );
       return;
     }
     if (cur) moves[e.key]();
-    select(rows.ids[clamp(j, 0, rows.ids.length - 1)], cols.ids[clamp(i, 0, cols.ids.length - 1)]);
+    select(
+      rows.ids[nearestShown(rows, clamp(j, 0, rows.ids.length - 1), j >= startJ ? 1 : -1)],
+      cols.ids[nearestShown(cols, clamp(i, 0, cols.ids.length - 1), i >= startI ? 1 : -1)],
+    );
   });
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(queue) : null;
   observer?.observe(scroller);
@@ -664,7 +711,10 @@ export function createGridView(
     move(dRow, dCol) {
       const cur = selectionInfo();
       if (!cur || rows.ids.length === 0 || cols.ids.length === 0) return;
-      select(rows.ids[clamp(cur.rowIndex + dRow, 0, rows.ids.length - 1)], cols.ids[clamp(cur.colIndex + dCol, 0, cols.ids.length - 1)]);
+      select(
+        rows.ids[nearestShown(rows, clamp(cur.rowIndex + dRow, 0, rows.ids.length - 1), dRow >= 0 ? 1 : -1)],
+        cols.ids[nearestShown(cols, clamp(cur.colIndex + dCol, 0, cols.ids.length - 1), dCol >= 0 ? 1 : -1)],
+      );
     },
     getSelection: selectionInfo,
     getRange: rangeInfo,

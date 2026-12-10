@@ -15,10 +15,11 @@ export const GRID = Object.freeze({
   overscan: 3, // extra rows and columns drawn beyond the edge so a fast swipe does not show blanks
 });
 
-const validSize = (v) => (Number.isInteger(v) && v >= GRID.minSize && v <= GRID.maxSize ? v : null);
+// A size of 0 is a hidden row or column (migration 1115); anything else must be a whole number from minSize to maxSize.
+const validSize = (v) => (Number.isInteger(v) && (v === 0 || (v >= GRID.minSize && v <= GRID.maxSize)) ? v : null);
 
 // Where each item of one axis starts. `sizes` is the stored object keyed by id (as text); anything not a whole number from
-// 10 to 2000 falls back to the default. starts has one more entry than ids: starts[n] is the total.
+// 10 to 2000 falls back to the default (0 means hidden). starts has one more entry than ids: starts[n] is the total.
 export function axisLayout(order, sizes, fallback) {
   const ids = Array.isArray(order) ? order : [];
   const starts = new Array(ids.length + 1);
@@ -32,12 +33,24 @@ export function axisLayout(order, sizes, fallback) {
 
 export const sizeAt = (layout, index) => layout.starts[index + 1] - layout.starts[index];
 
+// The closest item that is shown (not hidden), looking first in direction `dir` (+1 or -1) from `index` and then the other way.
+// Returns `index` itself when it is shown, and -1 when everything is hidden.
+export function nearestShown(layout, index, dir = 1) {
+  const n = layout.ids.length;
+  if (n === 0) return -1;
+  const at = Math.min(Math.max(index, 0), n - 1);
+  for (const d of [dir >= 0 ? 1 : -1, dir >= 0 ? -1 : 1]) {
+    for (let k = at; k >= 0 && k < n; k += d) if (sizeAt(layout, k) > 0) return k;
+  }
+  return -1;
+}
+
 // The index whose span holds `offset`, clamped to the ends. -1 when the axis is empty.
 export function indexAt(layout, offset) {
   const n = layout.ids.length;
   if (n === 0) return -1;
-  if (offset <= 0) return 0;
-  if (offset >= layout.total) return n - 1;
+  if (offset <= 0) return nearestShown(layout, 0, 1);
+  if (offset >= layout.total) return nearestShown(layout, n - 1, -1);
   let lo = 0;
   let hi = n - 1;
   while (lo < hi) {
