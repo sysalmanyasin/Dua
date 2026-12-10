@@ -218,3 +218,8 @@ Google blocks its sign-in inside an app's embedded browser, so **Send via Gmail 
 - A bill count on the widget (needs the Candela feed to carry it).
 - iOS: not planned for the Android app; automatic iPhone attendance uses Apple Shortcuts instead (`docs/IPHONE_ATTENDANCE_DESIGN.md`).
 - An owner action to remove or revoke an **Android** phone in Manager > Attendance (proposal in `docs/modules/android.progress.md`; asked before building).
+
+## 9. Inventory Lookup (third app, documented 11 Dec 2026)
+
+`inventory-lookup/` is a standalone Flutter app (`pubspec.yaml`, one source file `lib/main.dart`, built by `.github/workflows/inventory-lookup-build.yml`; tags `inventory-v*` publish a signed APK to a GitHub Release). It is **not** part of the Capacitor shell. It signs in through the same `staff-login` Edge Function (username and 4-digit PIN), keeps only the refresh token in the phone's secure storage (`flutter_secure_storage`), refreshes through Supabase Auth, and calls two database functions with the person's token: `inventory_search` and `inventory_product_detail`. It carries the project URL and the publishable key, which are public by design; access is limited by row-level security and the person's `inventory.search` / `inventory.view` rights. It uses the Dua release signing secrets and needs no Firebase secret. Status: builds in CI; **no unit tests and no device acceptance recorded**.
+
