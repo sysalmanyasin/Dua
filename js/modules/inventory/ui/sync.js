@@ -57,7 +57,7 @@ export async function mount(el) {
     if (loadError) return render(el, errorCard('the sync history'));
     render(
       el,
-      html`${hero({ label: 'Inventory', title: 'Sync', sub: 'Update the stock data now' })}
+      html`${hero({ title: 'Sync', sub: 'Update the stock data now' })}
         <section class="card">
           <p>
             <strong>${latest?.synced_at ? `Last checked ${dayTime(latest.synced_at)}` : 'Never synced'}</strong>

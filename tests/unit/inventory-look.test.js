@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // Inventory paper (the print root and every print rule) is frozen: it is what people print with the PDF button.
@@ -58,4 +58,39 @@ describe('Inventory CSS uses tokens only', () => {
     run(`${file} has no pill radius`, () => expect(css).not.toMatch(/border-radius:\s*999px/));
     run(`${file} sets type sizes from the scale only`, () => expect(css.match(/font-size:\s*[\d.]+(rem|px|em)/g) ?? []).toEqual([]));
   }
+});
+
+describe('Inventory page furniture', () => {
+  const open = outsideFrozen(readFileSync('css/inventory.css', 'utf8'));
+  it('pins the search under the shell bars, not behind them', () => {
+    expect(open).toMatch(/\.inv-top \{[^}]*top:\s*var\(--stick-top, 0px\)/);
+  });
+  it('draws products as one ruled sheet, not a box each', () => {
+    expect(open).toMatch(/\.inv-list \{[^}]*border:\s*1px solid var\(--border\)/);
+    expect(open).not.toMatch(/\.inv-row \{[^}]*border-radius/);
+    expect(open).toMatch(/\.inv-row \{[^}]*border-top:\s*1px solid var\(--border\)/);
+  });
+  it('lays a row out as a grid from 900 px, only for rows built with an id block', () => {
+    expect(open).toMatch(/@media \(min-width: 900px\) \{[\s\S]*\.inv-main:has\(> \.inv-id\)/);
+  });
+  it('does not fill the selected tab with solid teal, so its focus ring still shows', () => {
+    const on = open.match(/\.inv-chip\.on[^{]*\{([^}]*)\}/)?.[1] ?? '';
+    expect(on).not.toMatch(/background:\s*var\(--primary\);/);
+    expect(on).toMatch(/background:\s*var\(--primary-soft\)/);
+    expect(open).toMatch(/\.inv-chip \{[^}]*min-height:\s*40px/);
+  });
+  it('keeps a long figure on one line', () => {
+    expect(open).toMatch(/\.inv-qty \{[^}]*white-space:\s*nowrap/);
+  });
+});
+
+describe('Inventory screens use the plain page header', () => {
+  const dir = 'js/modules/inventory/ui';
+  const sources = readdirSync(dir)
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => [f, readFileSync(`${dir}/${f}`, 'utf8')]);
+  it('passes no label to the page header', () => {
+    for (const [f, text] of sources) expect(text, f).not.toMatch(/hero\(\{[^}]*label:/s);
+    expect(readFileSync(`${dir}/frame.js`, 'utf8')).not.toMatch(/label = 'Inventory'/);
+  });
 });

@@ -55,7 +55,7 @@ export async function mount(el) {
 
   render(
     el,
-    html`${hero({ label: 'Inventory', title: 'Deactivated', sub: 'Products the stock file no longer lists' })}
+    html`${hero({ title: 'Deactivated', sub: 'Products the stock file no longer lists' })}
       <section class="card">
         <p class="muted small">
           These are left out of audits and the other stock screens. The quantity shown is the last one seen before the product left the

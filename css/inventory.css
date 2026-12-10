@@ -1,7 +1,12 @@
-/* Inventory pages: status line, search, product rows. Colours and spacing come from tokens.css. */
+/* Inventory pages in the Dispensary Register look: one ruled sheet of rows per list, a ledger total where a figure is a true sum,
+   plain filter tabs. Colours, type sizes, radii and spacing come from tokens.css; shared parts (the ledger total, status word
+   and info note) live in components.css. */
+
+/* ── the page: header, pinned search, notes ── */
+/* Overview pins its search under the shell's status bar and page tabs; the shell publishes their height as --stick-top. */
 .inv-top {
   position: sticky;
-  top: 0;
+  top: var(--stick-top, 0px);
   z-index: 3;
 }
 .inv-status {
@@ -9,47 +14,110 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-3);
+}
+.inv-status-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.inv-register .ledger-total-label {
+  margin-top: var(--space-3);
+}
+.inv-register .ledger-total {
+  margin-bottom: 0;
+}
+/* While a search is typed the top card keeps the count and Refresh and folds the sum away. */
+.inv-register.is-searching .ledger-total,
+.inv-register.is-searching .ledger-total-label {
+  display: none;
 }
 .inv-hint {
   margin: 0 0 var(--space-3);
+  font-size: var(--fs-2);
 }
+
+/* ── the register sheet: rows ruled with hairlines inside one bordered sheet ── */
 .inv-list {
   list-style: none;
   margin: 0 0 var(--space-4);
   padding: 0;
-  display: grid;
-  gap: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  box-shadow: var(--shadow);
 }
 .inv-row {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+}
+.inv-row:first-child {
+  border-top: 0;
 }
 .inv-main {
   display: grid;
   gap: 2px;
+  flex: 1 1 auto;
   min-width: 0;
 }
-.inv-main strong {
+.inv-main strong,
+.inv-id {
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+.inv-name {
+  font-weight: 600;
+}
+.inv-id {
+  display: grid;
+  gap: 2px;
+}
+.inv-meta,
+.inv-facts,
+.inv-main .muted {
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.inv-meta,
+.inv-facts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.inv-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.inv-extra {
+  min-width: 0;
 }
 .inv-qty {
   display: grid;
   justify-items: end;
   align-content: start;
+  flex: none;
   font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  text-align: right;
 }
 .inv-qty b {
-  font-size: 1.15rem;
+  font-size: var(--fs-4);
+  font-weight: 600;
 }
 .inv-qty span {
-  font-size: 0.72rem;
+  font-family: var(--font);
+  font-size: var(--fs-0);
   color: var(--text-muted);
 }
 .inv-qty.zero b {
@@ -58,8 +126,72 @@
 .inv-qty.neg b {
   color: var(--danger);
 }
+@media (min-width: 900px) {
+  .inv-row {
+    align-items: center;
+    padding: var(--space-3) var(--space-5);
+  }
+  .inv-main:has(> .inv-id) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    column-gap: var(--space-5);
+    align-items: center;
+  }
+  .inv-main:has(> .inv-id) > .inv-id {
+    grid-column: 1;
+  }
+  .inv-main:has(> .inv-id) > .inv-facts {
+    grid-column: 2;
+  }
+  .inv-main:has(> .inv-id) > .inv-side {
+    grid-column: 3;
+    margin-top: 0;
+    justify-content: flex-end;
+  }
+  .inv-main:has(> .inv-id) > .inv-extra {
+    grid-column: 1 / -1;
+  }
+  .inv-qty {
+    min-width: 9rem;
+  }
+}
 
-/* report screens */
+/* ── list totals: the ledger total, with the count and the exports beside it ── */
+.inv-total {
+  display: grid;
+  gap: var(--space-2);
+}
+.inv-total-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.inv-total-count {
+  color: var(--text-muted);
+  font-size: var(--fs-2);
+}
+.inv-total-count b {
+  color: var(--text);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.inv-total .ledger-total {
+  margin: 0;
+}
+.inv-total .ledger-total + .ledger-total-label {
+  margin-top: var(--space-3);
+}
+/* Excel / PDF / CSV buttons sit together at the end of the totals card. */
+.inv-exports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* ── filter tabs and controls ── */
 .inv-chips {
   display: flex;
   flex-wrap: wrap;
@@ -67,25 +199,32 @@
   margin-bottom: var(--space-3);
 }
 .inv-chip {
-  border: 1px solid var(--border);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-1);
   background: var(--surface);
   color: var(--text);
-  border-radius: 999px;
-  padding: 6px 12px;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-2);
   cursor: pointer;
 }
-.inv-chip.on {
-  background: var(--primary);
+.inv-chip:hover {
+  background: var(--surface-2);
+}
+/* The selected tab is outlined, bold and underlined in teal, never filled: a filled one hides its own focus ring. */
+.inv-chip.on,
+.inv-chip[aria-selected='true'] {
   border-color: var(--primary);
-  color: var(--primary-text);
+  background: var(--primary-soft);
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--primary);
 }
 .inv-controls {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  gap: 0 var(--space-3);
 }
 .inv-check {
   display: flex;
@@ -97,26 +236,18 @@
 .inv-num {
   width: 5.5rem;
 }
-.inv-total {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-.inv-total div,
+
+/* ── summary lines, charts, groups, status words (screens not yet redrawn keep these) ── */
 .inv-kpi {
   display: grid;
   gap: 2px;
 }
-.inv-total b,
 .inv-kpi b {
   font-family: var(--mono);
-  font-size: 1.15rem;
+  font-size: var(--fs-4);
 }
-.inv-total span,
 .inv-kpi span {
-  font-size: 0.78rem;
+  font-size: var(--fs-0);
   color: var(--text-muted);
 }
 .inv-kpis {
@@ -133,56 +264,67 @@
   height: 230px;
 }
 .inv-group {
-  margin: var(--space-4) 0 var(--space-2);
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
-  font-size: 0.95rem;
+  margin: var(--space-5) 0 var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--control-border);
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
 }
 .inv-badge {
   display: inline-block;
-  border-radius: 999px;
-  padding: 2px 9px;
-  font-size: 0.72rem;
-  background: var(--surface-2);
+  padding: 0 var(--space-2);
   border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-weight: 600;
+  line-height: 1.6;
 }
 .inv-badge-excess {
-  background: #d97706;
-  border-color: #d97706;
-  color: #fff;
+  color: var(--attention-text);
+  border-color: var(--attention);
 }
 .inv-badge-retained {
-  background: var(--primary);
+  color: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-text);
 }
+
+/* ── the links to the other screens: one ruled list, hairlines drawn by the gap ── */
 .inv-menu {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: 1fr;
+  gap: 1px;
+  margin-bottom: var(--space-4);
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  overflow: hidden;
 }
 .inv-menu a {
   display: grid;
   gap: 2px;
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
   background: var(--surface);
   color: var(--text);
   text-decoration: none;
 }
+.inv-menu a:hover {
+  background: var(--surface-2);
+}
+.inv-menu a strong {
+  font-weight: 600;
+}
 .inv-menu a span {
-  font-size: 0.78rem;
+  font-size: var(--fs-1);
   color: var(--text-muted);
 }
-
-/* Excel / PDF / CSV buttons sit together at the end of the totals card. */
-.inv-exports {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-left: auto;
+@media (min-width: 900px) {
+  .inv-menu {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 /* paper:begin Inventory print root: what a person prints with the PDF button */

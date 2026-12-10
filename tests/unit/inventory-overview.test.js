@@ -138,9 +138,44 @@ describe('overview', () => {
     expect(row).toContain('₨ 12.50 each'); // not 13
   });
 
-  it('writes the stock worth with the rupee sign', async () => {
+  it('writes the stock worth as a ledger total with the rupee sign', async () => {
     const el = await open(OWNER);
-    expect(el.querySelector('#inv-status').textContent).toMatch(/stock worth ₨ [\d,]+/);
+    expect(el.querySelector('#inv-status .ledger-total-label').textContent).toBe('Stock worth');
+    expect(el.querySelector('#inv-status .ledger-total').textContent).toMatch(/^₨ [\d,]+$/);
+  });
+
+  it('has no small label above the page title', async () => {
+    const el = await open(OWNER);
+    expect(el.querySelector('.hero .htitle').textContent).toBe('Overview');
+    expect(el.querySelector('.hero .hlabel')).toBeNull();
+  });
+
+  it('pins only the search card, and keeps the register header out of the pinned part', async () => {
+    const el = await open(OWNER);
+    const pinned = el.querySelector('.inv-top');
+    expect(pinned.querySelector('#inv-q')).not.toBeNull();
+    expect(pinned.querySelector('#inv-status')).toBeNull();
+    expect(el.querySelectorAll('.inv-top')).toHaveLength(1);
+  });
+
+  it('shows the links to the other screens until a search is typed, then gives the room to the results', async () => {
+    const el = await open(OWNER);
+    expect(el.querySelectorAll('.inv-menu a').length).toBeGreaterThan(0);
+    type(el, 'zinc');
+    expect(el.querySelector('.inv-menu')).toBeNull();
+    type(el, '');
+    expect(el.querySelectorAll('.inv-menu a').length).toBeGreaterThan(0);
+  });
+
+  it('folds the stock worth away while a search is typed, so the results get the room, and brings it back', async () => {
+    const el = await open(OWNER);
+    const card = el.querySelector('.inv-register');
+    expect(card.classList.contains('is-searching')).toBe(false);
+    type(el, 'zinc');
+    expect(card.classList.contains('is-searching')).toBe(true);
+    expect(card.querySelector('[data-act="refresh"]')).not.toBeNull(); // the count and Refresh stay
+    type(el, '  ');
+    expect(card.classList.contains('is-searching')).toBe(false);
   });
 
   it('does not invent a pack breakdown when the pack size is unknown', async () => {
@@ -154,16 +189,16 @@ describe('overview', () => {
 
   it('a person with inventory.view sees sales figures and stock value; one without never does, and never downloads them', async () => {
     const owner = await open(OWNER);
-    expect(owner.querySelector('#inv-status').textContent).toContain('stock worth');
+    expect(owner.querySelector('#inv-status .ledger-total-label').textContent).toBe('Stock worth');
     type(owner, 'zinc');
-    expect(owner.querySelector('.inv-row').textContent).toContain('Sold: 4 in 30 days · 12 in 90 days');
+    expect(owner.querySelector('.inv-row').textContent).toContain('Sold 4 in 30 days, 12 in 90 days');
     expect(server.calls).toContain('sales');
 
     vi.resetModules();
     document.body.innerHTML = '';
     server.calls = [];
     const staff = await open(STAFF);
-    expect(staff.querySelector('#inv-status').textContent).not.toContain('stock worth');
+    expect(staff.querySelector('#inv-status .ledger-total')).toBeNull();
     type(staff, 'zinc');
     expect(staff.querySelector('.inv-row').textContent).not.toContain('Sold');
     expect(server.calls).not.toContain('sales');
