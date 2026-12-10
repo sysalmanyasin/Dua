@@ -1,4 +1,5 @@
-// Manager reports: pick a month and a report, tick anyone to leave off the page (only for this print), then Print or save as PDF.
+// Manager reports: pick a month and a report, tick anyone to leave off the page, then Print or save as PDF.
+// The people left off are remembered on this device only (browser storage, nothing is sent to the database) and apply to every report.
 // The figures come from the same database functions as the Credit, Salary and Generic pages; nothing is calculated differently here.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
@@ -12,6 +13,23 @@ import { errorCard, monthButtons, openDialog, toast } from './parts.js';
 
 const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 });
 const cell = (v) => html`<td class="num">${m(v)}</td>`;
+
+// People left off printed reports: one list for this device, shared by all four reports.
+const HIDE_KEY = 'dua.manager.reports.hidden';
+const loadHidden = () => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(HIDE_KEY) || '[]'));
+  } catch {
+    return new Set();
+  }
+};
+const saveHidden = (set) => {
+  try {
+    localStorage.setItem(HIDE_KEY, JSON.stringify([...set]));
+  } catch {
+    /* storage blocked: the choice still works until the popup closes */
+  }
+};
 
 const tables = {
   'credit-summary': (people, hidden) => {
@@ -202,7 +220,7 @@ export async function mount(el, { ctx }) {
     } catch {
       return toast('Could not load that report. Try again.', 'error');
     }
-    const hidden = new Set();
+    const hidden = loadHidden();
     let showReversals = false;
     const dlg = openDialog(html`<div id="rp"></div>`, { label: def.title });
     dlg.classList.add('payslip-dlg');
@@ -225,7 +243,8 @@ export async function mount(el, { ctx }) {
               : ''
           }
           <details class="no-print">
-            <summary class="small">Leave people off this print (${hidden.size} left off)</summary>
+            <summary class="small">Leave people off this print (${hidden.size} left off, remembered on this device)</summary>
+            ${hidden.size ? html`<button type="button" class="btn btn-ghost btn-sm" data-show-all>Show everyone</button>` : ''}
             ${people.map((p) => html`<label class="field mg-hide small"><input type="checkbox" data-hide="${p.staff_id}" ${hidden.has(p.staff_id) ? 'checked' : ''} /> ${p.full_name}</label>`)}
           </details>
           <div class="actions">
@@ -244,10 +263,18 @@ export async function mount(el, { ctx }) {
       if (!id2) return;
       if (e.target.checked) hidden.add(id2);
       else hidden.delete(id2);
+      saveHidden(hidden);
       paintDlg();
       dlg.querySelector('details')?.setAttribute('open', '');
     });
     dlg.addEventListener('click', (e) => {
+      if (e.target.closest('[data-show-all]')) {
+        hidden.clear();
+        saveHidden(hidden);
+        paintDlg();
+        dlg.querySelector('details')?.setAttribute('open', '');
+        return;
+      }
       if (!e.target.closest('[data-print]')) return;
       document.body.classList.add('printing-payslip');
       window.addEventListener('afterprint', () => document.body.classList.remove('printing-payslip'), { once: true });

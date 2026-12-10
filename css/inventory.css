@@ -273,7 +273,7 @@
   width: 5.5rem;
 }
 
-/* ── summary lines, charts, groups, status words (screens not yet redrawn keep these) ── */
+/* ── summary lines, charts and groups ── */
 /* A ruled line of figures: the label on the left, the figure on the right, a hairline between lines. */
 .inv-kpis {
   display: block;
@@ -367,16 +367,6 @@
 .inv-windows li {
   padding: 2px 0;
   border-top: 1px solid var(--border);
-}
-.inv-badge {
-  display: inline-block;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-1);
-  color: var(--text-muted);
-  font-size: var(--fs-1);
-  font-weight: 600;
-  line-height: 1.6;
 }
 
 /* ── the links to the other screens: one ruled list, hairlines drawn by the gap ── */

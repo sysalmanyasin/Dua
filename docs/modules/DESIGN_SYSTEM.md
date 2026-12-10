@@ -65,6 +65,18 @@ Audit follows the same register look with no accent of its own (crimson was reti
 
 A status is `.aud-badge` plus a state class: a thin-boxed word coloured by what it means (green: compiled, final, submitted, verified, approved, sold, has all; amber: draft, locked, counting, unverified, near expiry, has some; red: conflict, rejected, disabled, discarded; teal: open; grey: anything else). Do not add a second status style. A wide table gets `aud-stack` and a `data-label` on each cell, so it becomes labelled lines under 520 px. Printed, CSV and PDF paper is never restyled.
 
+## Shared register parts, and Inventory's rows
+
+Three parts live in `css/components.css` so any module can use them (Inventory is the first to):
+
+- **`.ledger-total`** (with `.ledger-total-label` above it): hairline above, `4px double` below, mono figure at `--fs-6`; add `neg` for a loss, which turns it red. One per card, a true sum only.
+- **`.status-word`** plus one of `is-open` (teal), `is-ok` (green), `is-attention` (amber text, amber border), `is-bad` (red); with no state class it is plain grey. A thin-boxed word, never a filled pill.
+- **`.note-info`**: the neutral note (offline, saved on this device). Emergency Billing uses it too, so do not move it back into a module stylesheet.
+
+Inventory writes figures with `ui/fmt.js` (screen only; Excel, CSV and the printed page keep their own formatters): `rs(n)` is `₨ 1,234`, a loss `(₨ 1,234)`; `rsClass(n)` returns `neg` for a loss; `unitPrice(n)` shows paisa only when there are some; `qty(n)` keeps up to three decimals and drops float noise, so loose stock reads `0.125`.
+
+A list of products is one ruled sheet: `ul.inv-list` of rows made by `productRow` in `ui/parts.js` (`.inv-id` name and meta, `.inv-facts` with one `.inv-fact` per phrase, `.inv-side` for a status word or button, `.inv-qty` for the figure). From 900 px a row built with an id block is a grid of name, facts and side. A list inside a card is hairline rows only (no second border). A summary line is `.inv-kpi`: label left, figure right, a hairline between lines. Charts read `chartTheme().primary` when drawn, never a literal colour.
+
 ## Pinned totals under the page tabs
 
 The header and the module's page tabs are both sticky, so a total that pins itself to `top: 0` hides behind them. The shell publishes the height of the two as `--stick-top` (`js/core/stickTop.js`, wired in `js/core/shell.js`; it follows the tabs wrapping to two rows). Anything that sticks to the top of the content uses `top: var(--stick-top, 0)`: the register total (`.card.total-card`), the Deposit selection bar, the Check List rail. A bar that sticks to the bottom on a phone clears the fixed bottom bar with `bottom: calc(64px + env(safe-area-inset-bottom, 0px))`.

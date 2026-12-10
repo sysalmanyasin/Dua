@@ -4,6 +4,26 @@
 
 Branch `module/inventory` was merged into `main`. Live project: `DuaPharmaPlus` (`sdsynzsflubdxnelgthh`).
 
+## Session I-D (9–10 Dec 2026): Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change)
+
+Look and layout only. Spec `docs/superpowers/specs/2026-12-09-inventory-redesign-design.md`; plan `docs/superpowers/plans/2026-12-09-inventory-redesign.md`. This redesign's own commits changed nothing in `data/`, `domain/`, `ui/print.js`, `ui/export.js` or the manifest (`git diff 9106f9c 6906c1b` is empty for all of them). Main's live "Sync now" (`data/feed.js`, `ui/sync.js`, merged in on 10 Dec) sits on top and keeps the new rows and status words.
+
+| Step | What | State | Tested |
+|---|---|---|---|
+| T1 | Look guard (`inventory-look.test.js`) and a saved copy of the print rules (`tests/fixtures/inventory-paper-blocks.css`); paper regions fenced in `css/inventory.css` | done | fixture test fails if a print rule changes |
+| T2 | `.ledger-total`, `.status-word`, `.note-info` moved to `css/components.css` so Emergency Billing keeps its `.note-info` look | done | `shared-register-parts` |
+| T3 | `ui/fmt.js`: `rs` writes `₨ 1,234` and a loss `(₨ 1,234)`; `rsClass`; `unitPrice` keeps paisa; `qty` keeps up to three decimals and drops float noise | done | `inventory-fmt` (15) |
+| T4 | Page furniture, `productRow` in `ui/parts.js`, frame and Overview (stock worth is a ledger total, only the search is pinned, menu and total fold away while searching) | done | `inventory-parts`, `inventory-overview` |
+| T5 | Stock Ledger and Reorder | done | `inventory-screens` |
+| T6 | Excess Working and Deactivated | done | `inventory-screens`, `inventory-deactivated` |
+| T7 | Health (no doughnut; two bar charts in the theme colour; fixes "Canvas is already in use") | done | `inventory-screens` |
+| T8 | Sync, and every token rule of the look guard switched on (`ALLOWED` is empty) | done | `inventory-look` |
+| T9 | 7 screens x 390/1280 x light/dark, every tab walked, overflow and focus ring probes | done, nothing to fix | harness outside the repo |
+
+Not changed on purpose: every figure, rule, permission, export, the printed page, the on-device product copy (`data/local.js`) that Emergency Billing reads, and the manifest.
+
+Found and fixed on the way: two chart draws overlapping while Chart.js loaded drew on one canvas; the global input rule made the Reorder checkboxes full width; a test overwrote the mocked `feed.inTransit` and never restored it, hiding later failures.
+
 ## Session I-A (12 Nov 2026)
 
 | Step | What | State | Tested |
