@@ -56,7 +56,7 @@
     {
       "id": "returns_by_date",
       "file": "reports/returns_by_date.sql",
-      "sha256": "cde912c547808d7c6eaba0eda048da6df3b066772e9844da5aaa6a513aa425a7",
+      "sha256": "c5ef84edfb6282a3b9fd30287f5a2af711cdf06cfbeffb3101cb728bb7e7a895",
       "jsonKey": "rows",
       "schemaVersion": 1,
       "timeoutSec": 60,
@@ -119,7 +119,7 @@
     {
       "id": "product_ledger",
       "file": "reports/product_ledger.sql",
-      "sha256": "591ced74fb46ff27c1062f57b668ef438c0c3381894f7f3f59cdf9f9bebfb570",
+      "sha256": "b7132fa5d1320ffad9e96236b39b103bfc70943bf6d9b9c2b691adb9ae6da816",
       "jsonKey": "rows",
       "schemaVersion": 1,
       "timeoutSec": 60,
@@ -188,7 +188,7 @@
     {
       "id": "bill_lines",
       "file": "reports/bill_lines.sql",
-      "sha256": "30d4829631594a9197a9aef470798693ffd56657b09429cb78fdf05c108cf5b8",
+      "sha256": "fc26a310710b208b230f7f3b71d1f9624d410a10047df3f90b3dc6939e02bcfe",
       "jsonKey": "rows",
       "schemaVersion": 1,
       "timeoutSec": 60,
@@ -258,7 +258,7 @@
     {
       "id": "top_bills",
       "file": "reports/top_bills.sql",
-      "sha256": "e0a92645c16d636cf89a6081a38a12e12c82b5b5fe35f2585be4714629ac20bf",
+      "sha256": "ac07bf168527e9db3f2693da190f268437471f869abcff0f40c0030c032c33db",
       "jsonKey": "rows",
       "schemaVersion": 1,
       "timeoutSec": 60,

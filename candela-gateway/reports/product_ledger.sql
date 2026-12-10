@@ -16,14 +16,14 @@ moves AS (
     SELECT sl.sale_date AS MovedAt,
            CASE WHEN sli.qty < 0 THEN 'Sales Return' ELSE 'Sales' END AS MoveType,
            CAST('' AS nvarchar(200)) AS Branch,
-           CAST(sl.invoice_no AS nvarchar(40)) AS RefNo,
+           CAST(sl.sale_id AS nvarchar(40)) AS RefNo,
            CAST('' AS nvarchar(400)) AS Comments,
            SUM(-sli.qty) AS Change
     FROM tblSalesLineItems sli WITH (NOLOCK)
     INNER JOIN tblSales sl WITH (NOLOCK) ON sli.sale_id = sl.sale_id AND sli.shop_id = sl.shop_id
     WHERE sli.shop_id = 10 AND sli.Product_Item_ID IN (SELECT Product_Item_ID FROM items)
       AND sl.sale_date >= @From AND ISNULL(sl.IsVoided, 0) = 0
-    GROUP BY sl.sale_date, sl.invoice_no, CASE WHEN sli.qty < 0 THEN 'Sales Return' ELSE 'Sales' END
+    GROUP BY sl.sale_date, sl.sale_id, CASE WHEN sli.qty < 0 THEN 'Sales Return' ELSE 'Sales' END
     UNION ALL
     SELECT s.receive_date, 'STR-IN', CAST(sh.shop_name AS nvarchar(200)), CAST(s.str_number AS nvarchar(40)),
            CAST(s.comments AS nvarchar(400)), SUM(si.receive_quantity)
