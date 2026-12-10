@@ -7,8 +7,8 @@
 **Update, 2 Dec 2026:** `main` is at `5898da8` (PR #152, Workspace Sheets toolbar). The live Supabase project was re-read and migration `1113` was applied to it on 2 Dec (owner approved); the migration registry now has 153 rows, the same versions as the 153 files. Unit tests were re-run at `5898da8`: 235 files, 4,203 tests, plus lint, format, secret and vendor checks, all passing. The database suite, Deno checks, Gradle and the GitHub Pages deploy status were **not** re-run or read for this update. See "Live re-check (2 Dec 2026)" below.
 
 <!-- repo-facts -->
-- Migration files: 162
-- Database test files: 148
+- Migration files: 167
+- Database test files: 151
 - Registered modules: 15
 - Edge Functions: 11
 <!-- /repo-facts -->

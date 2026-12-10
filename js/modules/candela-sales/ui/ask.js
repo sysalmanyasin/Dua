@@ -4,7 +4,7 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { addDays, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
-import { ago, buildParams, COLUMNS, GIVE_UP_MS, isOnline, isStale, totals } from '../domain/ask.js';
+import { ago, buildParams, COLUMNS, GIVE_UP_MS, isOnline, isStale, textCell, totals } from '../domain/ask.js';
 import { emptyCard, errorCard, loadingCard, m, stamp } from './parts.js';
 
 const POLL_MS = 2000;
@@ -12,7 +12,18 @@ const WAITING = { queued: 'Waiting for the shop computer…', running: 'Reading 
 
 export async function mount(el) {
   const today = todayPkt();
-  const state = { info: null, loadError: false, queryId: '', from: addDays(today, -6), to: today, code: '', job: null, message: '' };
+  const state = {
+    info: null,
+    loadError: false,
+    queryId: '',
+    from: addDays(today, -6),
+    to: today,
+    code: '',
+    invoice: '',
+    top: '10',
+    job: null,
+    message: '',
+  };
   let timer = null;
   let gone = false;
 
@@ -20,7 +31,9 @@ export async function mount(el) {
 
   async function load() {
     try {
-      state.info = await api.reportsList();
+      const info = await api.reportsList();
+      // Only reports this screen knows how to show are offered (the stock update "Sync now" has its own screen).
+      state.info = { ...info, reports: (info.reports ?? []).filter((r) => COLUMNS[r.query_id]) };
       state.queryId = state.info.reports[0]?.query_id ?? '';
       state.loadError = false;
     } catch {
@@ -83,15 +96,32 @@ export async function mount(el) {
     const columns = COLUMNS[job.queryId];
     const sums = totals(columns, job.rows);
     const cell = (value, kind) =>
-      kind === 'money' ? m(value) : kind === 'qty' ? Number(value).toLocaleString('en-US') : kind === 'day' ? shortDate(value) : value;
+      kind === 'money'
+        ? m(value)
+        : kind === 'qty'
+          ? Number(value).toLocaleString('en-US')
+          : kind === 'day'
+            ? shortDate(value)
+            : textCell(value);
     const current = job.queryId === 'product_ledger' ? job.rows.at(-1)?.currentStock : undefined;
+    const p = job.params;
+    const scope = [p.from && `${p.from} to ${p.to}`, p.top && `top ${p.top}`, p.code, p.invoice && `bill ${p.invoice}`]
+      .filter(Boolean)
+      .join(' · ');
+    const head = job.queryId === 'bill_lines' ? job.rows[0] : undefined;
+    const bill = head
+      ? html`<p>
+            Bill <b>${textCell(head.invoiceNo)}</b> · ${textCell(head.soldAt)} · ${textCell(head.userName)} · Bill total
+            <b>${m(head.billTotal)}</b>
+          </p>
+          ${Number(head.isVoided) === 1 ? html`<p class="note note-error" role="alert">This bill is voided.</p>` : ''}`
+      : '';
     return html`<div class="card">
       <p class="${isStale(job.extractedAt) ? 'note note-error' : 'note note-ok'}" role="status">
         ${isStale(job.extractedAt) ? 'Old answer, run again. ' : ''}Read from Candela ${stamp(job.extractedAt)} (${ago(job.extractedAt)}) ·
-        ${job.rows.length} row${job.rows.length === 1 ? '' : 's'} · ${job.params.from} to
-        ${job.params.to}${job.params.code ? ` · ${job.params.code}` : ''}
+        ${job.rows.length} row${job.rows.length === 1 ? '' : 's'} · ${scope}
       </p>
-      ${current === undefined ? '' : html`<p>Stock when read: <b>${Number(current).toLocaleString('en-US')}</b></p>`}
+      ${bill} ${current === undefined ? '' : html`<p>Stock when read: <b>${Number(current).toLocaleString('en-US')}</b></p>`}
       ${
         job.rows.length
           ? html`<div class="gw-scroll">
@@ -155,14 +185,36 @@ export async function mount(el) {
                 </select></label
               >
               ${
+                report().params.invoice
+                  ? html`<label class="field span-all"
+                      ><span>Bill number</span
+                      ><input data-f="invoice" value="${state.invoice}" maxlength="50" autocomplete="off" inputmode="numeric"
+                    /></label>`
+                  : ''
+              }
+              ${
                 report().params.code
                   ? html`<label class="field span-all"
                       ><span>Product code</span><input data-f="code" value="${state.code}" maxlength="50" autocomplete="off"
                     /></label>`
                   : ''
               }
-              <label class="field"><span>From</span><input type="date" data-f="from" value="${state.from}" max="${today}" /></label>
-              <label class="field"><span>To</span><input type="date" data-f="to" value="${state.to}" max="${today}" /></label>
+              ${
+                report().params.top
+                  ? html`<label class="field span-all"
+                      ><span>How many (1 to ${report().params.top.max ?? 100})</span
+                      ><input data-f="top" value="${state.top}" inputmode="numeric" maxlength="3" autocomplete="off"
+                    /></label>`
+                  : ''
+              }
+              ${
+                report().params.from
+                  ? html`<label class="field"
+                        ><span>From</span><input type="date" data-f="from" value="${state.from}" max="${today}"
+                      /></label>
+                      <label class="field"><span>To</span><input type="date" data-f="to" value="${state.to}" max="${today}" /></label>`
+                  : ''
+              }
             </div>
             ${state.message ? html`<p class="note note-error" role="alert">${state.message}</p>` : ''}
             <button type="submit" class="btn btn-primary" ${busy ? 'disabled' : ''}>Get report</button>

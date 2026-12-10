@@ -147,6 +147,7 @@ export function createSheetTabs(bar, { getSheets, getActiveId, canEdit, manager,
       const act = b.dataset.tabAct;
       closeMenu(false);
       if (act === 'rename') startRename(id);
+      else if (act === 'duplicate') manager.duplicateSheet(id);
       else if (act === 'delete') manager.deleteSheet(id);
       else if (act === 'earlier') manager.moveSheet(id, -1);
       else if (act === 'later') manager.moveSheet(id, 1);

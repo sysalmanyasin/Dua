@@ -1,10 +1,10 @@
-import { loadContext } from './auth.js';
+import { consumeRecoveryLink, loadContext } from './auth.js';
 import { startNative } from './native.js';
 import { loadOfflineContext } from './offlineContext.js';
 import { getConfig } from './config.js';
 import { installGlobalHandlers, log } from './logger.js';
 import { loadManifests, setBrokenHandler } from './registry.js';
-import { showBlocked, showLogin, showMfa } from './screens.js';
+import { showBlocked, showLogin, showMfa, showNewPassword } from './screens.js';
 import { startShell } from './shell.js';
 import { html, render } from '../shared/html.js';
 import { installSignOutGuard, registerManifestOutboxes } from '../shared/outbox.js';
@@ -55,7 +55,12 @@ async function boot() {
   db().auth.onAuthStateChange((event) => {
     if (event === 'SIGNED_OUT') route();
   });
-  await route();
+  // A reset-password email lands here with the session in the address; the new-password screen replaces the normal start.
+  const link = await consumeRecoveryLink();
+  if (link.kind === 'recovery') showNewPassword(root, { onDone: route });
+  else if (link.kind === 'error')
+    showLogin(root, { onDone: route, tab: 'admin', message: 'That reset link has expired or was already used. Request a new one.' });
+  else await route();
   // After the first screen is up: keep a saved copy of the app so the next visit opens fast (and Emergency Billing opens offline). Never blocks or breaks start-up.
   import('./swRegister.js').then((m) => m.registerWorkerWhenIdle()).catch(() => {});
 }

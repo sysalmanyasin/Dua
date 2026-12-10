@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { captureInverse, createStacks, MAX_STEPS, settle, undoOps } from '../../js/modules/workspace/domain/history.js';
+import { sortPlan } from '../../js/modules/workspace/domain/sort.js';
 import { deleteAxis, insertAxis } from '../../js/modules/workspace/domain/toolbarOps.js';
 import { applyOps, buildOp, createWorkbook, findSheet, liveSheets } from '../../js/modules/workspace/domain/spreadsheet.js';
 
@@ -364,8 +365,8 @@ describe('undo of rows, columns and sheets (migration 1114)', () => {
     expect(ops.slice(1).every((o) => o.operation_type === 'set_cells')).toBe(true);
   });
 
-  it('an operation nobody can reverse yet (sort) is a barrier with a reason in words', () => {
-    const out = captureInverse(make(), [{ operation_id: 'x', operation_type: 'sort_range', payload: { sheet_id: S1 } }]);
+  it('an operation nobody can reverse yet (moving rows) is a barrier with a reason in words', () => {
+    const out = captureInverse(make(), [{ operation_id: 'x', operation_type: 'move_rows', payload: { sheet_id: S1 } }]);
     expect(out.ok).toBe(false);
     expect(out.reason).toMatch(/cannot be undone/);
   });
@@ -454,5 +455,76 @@ describe('rebase: older entries follow when a newer one is undone', () => {
     expect(byKey['1:1'].prev).toBe(before);
     expect(byKey['7:7'].prev).toBe(0);
     expect(byKey['1:1'].base).toBeGreaterThan(before);
+  });
+});
+
+describe('undo of a sort and of duplicating a sheet', () => {
+  function stock() {
+    const wb = make();
+    applyOps(wb, [
+      buildOp('set_cells', {
+        sheet_id: S1,
+        base_seq: wb.head_seq,
+        cells: [
+          { r: 4, c: 1, value: 'c' },
+          { r: 5, c: 1, value: 'a' },
+          { r: 6, c: 1, value: 'b' },
+          { r: 4, c: 2, formula: '=A4&"!"' },
+        ],
+      }),
+    ]);
+    return wb;
+  }
+  const colA = (wb) => [4, 5, 6].map((r) => findSheet(wb, S1).cells.get(`${r}:1`)?.value ?? null);
+  const sorted = (wb) => sortPlan(findSheet(wb, S1), { r1: 3, c1: 0, r2: 5, c2: 1 }, [{ col: 0, dir: 'asc' }], { baseSeq: wb.head_seq });
+
+  it('undo puts the block back in one operation, redo sorts it again', () => {
+    const wb = stock();
+    const plan = sorted(wb);
+    expect(plan.ops).toHaveLength(1);
+    const done = doChange(wb, plan.ops);
+    expect(colA(wb)).toEqual(['a', 'b', 'c']);
+    expect(done.entry.label).toBe('a sort');
+    const undoOpsList = undoOps(done.entry);
+    expect(undoOpsList.map((o) => o.operation_type)).toEqual(['sort_range']);
+    const undo = doChange(wb, undoOpsList);
+    expect(undo.results[0].status).toBe('applied');
+    expect(colA(wb)).toEqual(['c', 'a', 'b']);
+    expect(findSheet(wb, S1).cells.get('4:2').formula).toBe('=A4&"!"');
+    const redo = doChange(wb, undoOps(undo.entry));
+    expect(redo.results[0].status).toBe('applied');
+    expect(colA(wb)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('undo is refused WHOLE when somebody changed a cell of the block after the sort, and nothing is written', () => {
+    const wb = stock();
+    const done = doChange(wb, sorted(wb).ops);
+    applyOps(wb, [buildOp('set_cells', { sheet_id: S1, base_seq: wb.head_seq, cells: [{ r: 5, c: 1, value: 'theirs' }] })]);
+    const before = colA(wb);
+    const undo = applyOps(wb, undoOps(done.entry)).results[0];
+    expect(undo.status).toBe('conflict');
+    expect(undo.applied_cells).toBe(0);
+    expect(colA(wb)).toEqual(before);
+  });
+
+  it('a sort the database refused leaves nothing to undo', () => {
+    const wb = stock();
+    const view = wb.head_seq;
+    applyOps(wb, [buildOp('set_cells', { sheet_id: S1, base_seq: view, cells: [{ r: 5, c: 1, value: 'theirs' }] })]);
+    const plan = sortPlan(findSheet(wb, S1), { r1: 3, c1: 0, r2: 5, c2: 1 }, [{ col: 0, dir: 'asc' }], { baseSeq: view });
+    expect(doChange(wb, plan.ops).entry).toBeNull();
+  });
+
+  it('duplicating a sheet can be undone (the copy goes) and redone (it comes back)', () => {
+    const wb = stock();
+    const S5 = '0a000000-0000-4000-8000-0000000000f5';
+    const dup = doChange(wb, [buildOp('duplicate_sheet', { sheet_id: S1, new_id: S5, name: 'One copy' })]);
+    expect(liveSheets(wb).map((x) => x.name)).toEqual(['One', 'Two', 'One copy']);
+    expect(dup.entry.label).toBe('duplicating a sheet');
+    const undo = doChange(wb, undoOps(dup.entry));
+    expect(liveSheets(wb).map((x) => x.name)).toEqual(['One', 'Two']);
+    doChange(wb, undoOps(undo.entry));
+    expect(liveSheets(wb).map((x) => x.name)).toEqual(['One', 'Two', 'One copy']);
+    expect(findSheet(wb, S5).cells.get('4:1').value).toBe('c');
   });
 });

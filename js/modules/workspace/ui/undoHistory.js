@@ -35,7 +35,9 @@ export function createHistory({ sender, getWorkbook, onChange = () => {} }) {
 
   // See stacks.rebase: the cells this undo or redo wrote make the older entries expect the new seq instead of the one just reversed.
   function rebase(cap, operation, res) {
-    if (operation.operation_type !== 'set_cells' || (res.status !== 'applied' && res.status !== 'conflict')) return;
+    const sorted = operation.operation_type === 'sort_range'; // all or nothing: only an applied one wrote anything
+    if ((operation.operation_type !== 'set_cells' && !sorted) || (res.status !== 'applied' && (sorted || res.status !== 'conflict')))
+      return;
     const refused = new Set((res.conflicts ?? []).map((x) => `${x.r}:${x.c}`));
     for (const cell of operation.payload.cells) {
       if (refused.has(`${cell.r}:${cell.c}`)) continue;

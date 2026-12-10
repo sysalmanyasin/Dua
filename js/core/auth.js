@@ -1,7 +1,9 @@
 import { isNetworkDown, loadOfflineContext, saveOfflineContext } from './offlineContext.js';
+import { getConfig } from './config.js';
 import { callFunction, db } from './supabase.js';
 import { log } from './logger.js';
 import { stopNative } from './native.js';
+import { parseRecoveryHash } from './recoveryLink.js';
 
 export async function adminSignIn(email, password) {
   const { error } = await db().auth.signInWithPassword({ email: String(email).trim(), password });
@@ -33,6 +35,48 @@ export async function mfaEnroll() {
 export async function mfaVerify(factorId, code) {
   const { error } = await db().auth.mfa.challengeAndVerify({ factorId, code: String(code).trim() });
   return error ? { ok: false, message: 'That code is not correct.' } : { ok: true };
+}
+
+// ── Password reset / change (owner and manager accounts; staff PINs are reset by the owner) ──
+export async function requestReset(email) {
+  await db().auth.resetPasswordForEmail(String(email).trim(), { redirectTo: location.origin + location.pathname });
+  return { ok: true }; // same answer whether or not the email has an account
+}
+
+// The reset email links back here with the tokens in the address. Take them, then clear the address bar.
+export async function consumeRecoveryLink() {
+  const link = parseRecoveryHash(globalThis.location?.hash);
+  if (link.kind === 'none') return link;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (link.kind === 'error') return link;
+  const { error } = await db().auth.setSession({ access_token: link.accessToken, refresh_token: link.refreshToken });
+  return error ? { kind: 'error', code: 'session' } : { kind: 'recovery' };
+}
+
+export async function setNewPassword(password) {
+  if (String(password).length < 10) return { ok: false, message: 'Use at least 10 characters.' };
+  const { error } = await db().auth.updateUser({ password });
+  if (!error) return { ok: true };
+  return {
+    ok: false,
+    message: /different|same/i.test(error.message)
+      ? 'Choose a password you have not used before.'
+      : 'Could not save the new password. Try again.',
+  };
+}
+
+export async function changePassword(current, next) {
+  const { data } = await db().auth.getUser();
+  const email = data?.user?.email;
+  if (!email) return { ok: false, message: 'Only owner / manager accounts can change a password here.' };
+  // Check the old password on a throwaway client so this session (already past MFA) is left alone.
+  const cfg = getConfig();
+  const probe = globalThis.supabase.createClient(cfg.url, cfg.publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'dua.pwcheck' },
+  });
+  const { error } = await probe.auth.signInWithPassword({ email, password: current });
+  if (error) return { ok: false, message: 'Current password is wrong.' };
+  return setNewPassword(next);
 }
 
 export async function loadContext() {

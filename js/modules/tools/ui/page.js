@@ -3,7 +3,7 @@ import { html, render } from '../../../shared/html.js';
 import { hero, sectionLabel } from '../../../shared/ui.js';
 import { alertLabel } from '../../../shared/alerts.js';
 import { shortDate } from '../../../shared/format.js';
-import { ackNotification, toolsOverview } from '../data/api.js';
+import { ackNotification, changePassword, toolsOverview } from '../data/api.js';
 import { mountMenuLayout } from './menuLayout.js';
 import {
   ageText,
@@ -112,11 +112,45 @@ export async function mount(el, { ctx, modules } = {}) {
                 }`
           }
         </section>
-        <div data-slot="menu-layout"></div>`,
+        <div data-slot="menu-layout"></div>
+        ${sectionLabel('Account')}
+        <section class="card">
+          <form data-form="pw" autocomplete="off">
+            <label class="field"
+              ><span>Current password</span><input name="current" type="password" autocomplete="current-password" required
+            /></label>
+            <label class="field"
+              ><span>New password (10+ characters)</span
+              ><input name="next" type="password" autocomplete="new-password" minlength="10" required
+            /></label>
+            <button class="btn btn-primary" type="submit">Change password</button>
+            <p id="pw-status" class="note" role="status"></p>
+          </form>
+        </section>`,
     );
     el.querySelector('[data-slot="menu-layout"]')?.replaceWith(...(canArrange ? [layoutHost] : []));
   }
 
+  el.onsubmit = async (e) => {
+    const form = e.target.closest('[data-form="pw"]');
+    if (!form) return;
+    e.preventDefault();
+    const status = form.querySelector('#pw-status');
+    const btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    status.className = 'note';
+    status.textContent = 'Checking…';
+    let r;
+    try {
+      r = await changePassword(form.elements.current.value, form.elements.next.value);
+    } catch {
+      r = { ok: false, message: 'That did not work. Please try again.' };
+    }
+    btn.disabled = false;
+    status.className = r.ok ? 'note' : 'note note-error';
+    status.textContent = r.ok ? 'Password changed.' : r.message;
+    if (r.ok) form.reset();
+  };
   el.onclick = async (e) => {
     const btn = e.target.closest('[data-act="ack"]');
     if (!btn) return;

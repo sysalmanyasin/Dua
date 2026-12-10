@@ -1,7 +1,7 @@
 // Signed-out screens: login (staff / admin) and MFA. Staff logins are created by the owner; there is no self sign-up.
 import { html, raw, render } from '../shared/html.js';
 import { icon } from '../shared/icons.js';
-import { adminSignIn, mfaEnroll, mfaState, mfaVerify, signOut, staffSignIn } from './auth.js';
+import { adminSignIn, mfaEnroll, mfaState, mfaVerify, requestReset, setNewPassword, signOut, staffSignIn } from './auth.js';
 
 const frame = (inner) =>
   html`<main class="auth">
@@ -34,6 +34,7 @@ export function showLogin(root, { onDone, tab = 'staff', message = '', kind = 'e
     ${field('Email', 'email', 'type="email" autocomplete="username"')}
     ${field('Password', 'password', 'type="password" autocomplete="current-password"')}
     <button class="btn btn-primary" type="submit">Continue</button>
+    <p class="links"><button type="button" class="link" data-go="forgot">Forgot password?</button></p>
   </form>`;
   render(
     root,
@@ -43,7 +44,7 @@ export function showLogin(root, { onDone, tab = 'staff', message = '', kind = 'e
     ),
   );
   bind(root, {
-    go: (to) => showLogin(root, { onDone, tab: to }),
+    go: (to) => (to === 'forgot' ? showForgot(root, { onDone }) : showLogin(root, { onDone, tab: to })),
     staff: async (f) => submit(root, await staffSignIn(f.username, f.pin), onDone),
     admin: async (f) => submit(root, await adminSignIn(f.email, f.password), onDone),
   });
@@ -88,6 +89,68 @@ export async function showMfa(root, { onDone }) {
     go: () => signOut(),
     mfa: async (f) => {
       const r = await mfaVerify(factorId, f.code);
+      if (r.ok) onDone();
+      else setStatus(root, r.message, 'error');
+    },
+  });
+}
+
+export function showForgot(root, { onDone }) {
+  render(
+    root,
+    frame(
+      html`<h2>Reset password</h2>
+        <form data-form="forgot">
+          ${field('Owner / Manager email', 'email', 'type="email" autocomplete="username"')}
+          <button class="btn btn-primary" type="submit">Send reset link</button>
+        </form>
+        <p id="status" class="note" role="status"></p>
+        <p class="muted small">Staff: ask the owner to reset your PIN.</p>
+        <p class="links"><button type="button" class="link" data-go="back">Back</button></p>`,
+    ),
+  );
+  bind(root, {
+    go: () => showLogin(root, { onDone, tab: 'admin' }),
+    forgot: async (f) => {
+      await requestReset(f.email);
+      setStatus(root, 'If that email has an account, a reset link is on its way.', 'info');
+    },
+  });
+}
+
+// Opened from the reset email. The session from the link has not passed MFA, and Supabase refuses a password change until it has,
+// so the authenticator code is asked for first.
+export async function showNewPassword(root, { onDone }) {
+  const { factorId } = await mfaState();
+  render(
+    root,
+    frame(
+      html`<h2>Choose a new password</h2>
+        <form data-form="newpw">
+          ${field('New password (10+ characters)', 'password', 'type="password" autocomplete="new-password" minlength="10"')}
+          ${
+            factorId
+              ? field(
+                  '6-digit code from your app',
+                  'code',
+                  'inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"',
+                )
+              : ''
+          }
+          <button class="btn btn-primary" type="submit">Save password</button>
+        </form>
+        <p id="status" class="note" role="status"></p>
+        <p class="links"><button type="button" class="link" data-go="out">Cancel</button></p>`,
+    ),
+  );
+  bind(root, {
+    go: () => signOut(),
+    newpw: async (f) => {
+      if (factorId) {
+        const v = await mfaVerify(factorId, f.code);
+        if (!v.ok) return setStatus(root, v.message, 'error');
+      }
+      const r = await setNewPassword(f.password);
       if (r.ok) onDone();
       else setStatus(root, r.message, 'error');
     },
