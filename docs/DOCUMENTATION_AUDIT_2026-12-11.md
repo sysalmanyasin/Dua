@@ -17,7 +17,7 @@ Base: `main` at `757e3c2`. Branch: `docs/full-documentation-reconciliation`. Sco
 | **Historical (kept, not edited)** | `PROJECT_PROGRESS.md`, `docs/MODULE_PROGRESS_REGISTER.md`, `docs/AUDIT_0_BASELINE.md`, `docs/PROJECT_AUDIT_2026-11-21.md`, `docs/PROJECT_AUDIT_2026-11-22.md`, `docs/SESSIONS.md`, `docs/OPERATIONS_REDESIGN_PLAN.md`, `docs/IPHONE_*.md`, `docs/SALES_DESIGN.md`, all `docs/superpowers/**`, all `docs/ops/**`, the other `docs/modules/*.progress.md`, `*.next-session.md`, `*.session-prompt.md`, `*.audit-*.md`, `*.acceptance.md` |
 | **Not inspected in this pass** | `docs/ios/*`, `docs/modules/{access,audit*,closing,ebill*,invoice-desk,manager,str,tools,workspace*,DESIGN_SYSTEM}.md`, `android-mailroutine/docs/MANUAL_TEST.md`, `vendor/workspace/build/BUILD.md`, `docs/modules/workspace-browser-harness/README.md` |
 | **Missing** | A per-module accepted-on-device record for anything after 29 Nov 2026; the reason for the 10 Dec move back to Dropbox (owner says it is temporary; no reason given); unit tests for `inventory-lookup/` |
-| **Blocked** | Live comparison of deployed function bodies; Auth settings (beyond the advisor); local database and Deno runs |
+| **Blocked** | Byte comparison of 8 of the 10 deployed function bodies (2 done, see KI-10); Auth settings (beyond the advisor); local database and Deno runs |
 
 ## Discrepancy register (code or live state versus documents)
 
