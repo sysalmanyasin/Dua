@@ -16,6 +16,8 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 
 **Update, 2 Dec 2026:** `main` is at `5898da8` (PR #152, Workspace Sheets toolbar). The live Supabase project was re-read and migration `1113` was applied to it on 2 Dec (owner approved); the migration registry now has 153 rows, the same versions as the 153 files. Unit tests were re-run at `5898da8`: 235 files, 4,203 tests, plus lint, format, secret and vendor checks, all passing. The database suite, Deno checks, Gradle and the GitHub Pages deploy status were **not** re-run or read for this update. See "Live re-check (2 Dec 2026)" below.
 
+**Owner update, 11 Dec 2026 (evening):** the owner reports that the Dropbox App Secret was changed (KI-14 closed), that phone and printer testing is done and working, that Emergency Billing is now shared with the senior team, and that being back on Dropbox is intentional. The Dropbox Sync now button is restored (KI-18). Checked live the same evening: the newest stock runs are `dropbox` and succeeding, but at 23:37 PKT one person holds `ebill.use` and **no `ebill.*` right is granted to the Senior or Junior role** (the first read, earlier that evening, found none). The test results are the owner's statement and were not re-run here.
+
 <!-- repo-facts -->
 - Migration files: 167
 - Database test files: 151

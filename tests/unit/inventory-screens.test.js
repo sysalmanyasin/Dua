@@ -13,6 +13,7 @@ const srv = vi.hoisted(() => ({
   history: [],
   requestError: null,
   statusAnswer: { status: 'done' },
+  syncAnswer: { ok: true },
   failRetain: false,
   downloads: [],
 }));
@@ -67,6 +68,10 @@ vi.mock('../../js/modules/inventory/data/feed.js', () => {
       return { id };
     },
     stockUpdateStatus: async () => srv.statusAnswer,
+    syncNow: async (body) => {
+      srv.calls.push(['sync', body]);
+      return srv.syncAnswer;
+    },
   };
 });
 vi.mock('../../js/modules/inventory/data/prefs.js', () => ({ loadSettings: async (_k, d) => ({ ...d }), saveSettings: () => {} }));
@@ -165,6 +170,7 @@ beforeEach(() => {
   srv.history = [];
   srv.requestError = null;
   srv.statusAnswer = { status: 'done' };
+  srv.syncAnswer = { ok: true };
   srv.failRetain = false;
   srv.products = [
     prod('NS1', { sold: '', received: ago(200), qty: 25, pack: 10, price: 4 }), // never sold: 2 whole packs = 20 units
@@ -758,33 +764,36 @@ describe('Sync', () => {
     expect(el.querySelector('[style]')).toBeNull();
   });
 
-  it('has one live Sync now and none of the old Dropbox buttons', async () => {
+  const GATEWAY_RUN = {
+    synced_at: '2026-11-14T10:00:00Z',
+    source: 'gateway',
+    result: 'changed',
+    status: 'ok',
+    item_count: 5900,
+    added_count: 1,
+    changed_count: 2,
+    removed_count: 0,
+  };
+
+  it('under the Gateway there is one live Sync now and no Dropbox buttons', async () => {
+    srv.history = [GATEWAY_RUN];
     const el = await open('sync');
     expect(el.querySelectorAll('[data-act="sync"]').length).toBe(1);
-    expect(el.querySelector('[data-act="force"]')).toBeNull();
     expect(el.querySelector('[data-act="recheck"]')).toBeNull();
+    expect(el.textContent).not.toContain('Dropbox');
   });
 
   it('Sync now asks the shop computer and reports when it is done', async () => {
-    srv.history = [
-      {
-        synced_at: '2026-11-14T10:00:00Z',
-        source: 'gateway',
-        result: 'changed',
-        status: 'ok',
-        item_count: 5900,
-        added_count: 1,
-        changed_count: 2,
-        removed_count: 0,
-      },
-    ];
+    srv.history = [GATEWAY_RUN];
     const el = await open('sync');
     click(el, '[data-act="sync"]');
     await vi.waitFor(() => expect(el.textContent).toContain('Done. 5,900 products: 1 added, 2 changed, 0 removed.'), { timeout: 6000 });
     expect(srv.calls.filter((c) => c[0] === 'request').length).toBe(1);
+    expect(srv.calls.some((c) => c[0] === 'sync')).toBe(false);
   });
 
   it('shows a plain message when it is switched off, not allowed or too soon', async () => {
+    srv.history = [GATEWAY_RUN];
     const el = await open('sync');
     for (const [code, text] of [
       ['55000', 'switched off'],
@@ -799,12 +808,55 @@ describe('Sync', () => {
 
   it('a failed or expired request says the old data is still in place', async () => {
     srv.statusAnswer = { status: 'failed', error: 'BUSY: another run' };
+    srv.history = [GATEWAY_RUN];
     const el = await open('sync');
     click(el, '[data-act="sync"]');
     await vi.waitFor(() => expect(el.textContent).toContain('previous stock data is still in place'), { timeout: 6000 });
     srv.statusAnswer = { status: 'expired' };
     click(el, '[data-act="sync"]');
     await vi.waitFor(() => expect(el.textContent).toContain('did not answer'), { timeout: 6000 });
+  });
+
+  it('on Dropbox it says so and Sync now reads the Dropbox file, not the shop computer', async () => {
+    srv.history = [
+      { ...GATEWAY_RUN, status: 'failed', result: 'failed' },
+      { ...GATEWAY_RUN, source: 'dropbox' },
+    ];
+    srv.syncAnswer = { ok: true, result: 'changed', added: 1, changed: 2, removed: 0, unchanged: 5 };
+    const el = await open('sync');
+    expect(el.textContent).toContain('Source: Dropbox.');
+    click(el, '[data-act="sync"]');
+    await vi.waitFor(() => expect(el.textContent).toContain('1 added, 2 changed'));
+    expect(srv.calls).toEqual([['sync', {}]]);
+  });
+
+  it('re-reads the whole Dropbox file, and says so when it has not changed', async () => {
+    srv.syncAnswer = { ok: true, skipped: true, result: 'unchanged' };
+    const el = await open('sync');
+    click(el, '[data-act="recheck"]');
+    await vi.waitFor(() => expect(el.textContent).toContain('has not changed since the last sync'));
+    expect(srv.calls).toEqual([['sync', { recheck: true }]]);
+  });
+
+  it('a refused removal only syncs anyway after an explicit confirmation', async () => {
+    srv.syncAnswer = { ok: false, status: 422, refused: true, wouldRemove: 2000, active: 5900 };
+    const el = await open('sync');
+    click(el, '[data-act="sync"]');
+    await vi.waitFor(() => expect(el.textContent).toContain('would remove 2,000 of 5,900'));
+    expect(srv.calls).toEqual([['sync', {}]]);
+    srv.syncAnswer = { ok: true, result: 'changed', added: 0, changed: 0, removed: 2000, unchanged: 3900 };
+    click(el, '[data-act="force"]');
+    await vi.waitFor(() => expect(srv.calls).toContainEqual(['sync', { recheck: true, confirmRemoval: true }]));
+  });
+
+  it('a busy answer and an error from Dropbox are shown plainly', async () => {
+    srv.syncAnswer = { ok: false, status: 409, error: 'busy' };
+    const el = await open('sync');
+    click(el, '[data-act="sync"]');
+    await vi.waitFor(() => expect(el.textContent).toContain('already running'));
+    srv.syncAnswer = { ok: false, status: 500, error: 'Sync failed; previous data kept' };
+    click(el, '[data-act="sync"]');
+    await vi.waitFor(() => expect(el.textContent).toContain('Sync failed; previous data kept'));
   });
 });
 

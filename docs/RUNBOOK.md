@@ -99,7 +99,7 @@ Copy the pattern of `js/modules/sales/`: `manifest.js`, `domain/`, `data/`, `ui/
 ### Candela gateway (client on SERVER16; deployed, dormant since 10 Dec 2026)
 Design: `docs/modules/gateway-design.md`. State on 7 Dec 2026: the client runs by hand on SERVER16 and writes `D:\file\gateway\out\snapshot.json`; nothing is scheduled; nothing is sent to Supabase; migrations `1500`–`1502` and the Edge Function `ingest-candela-snapshot` exist in the repo only.
 **Housekeeping (owner, before anything else):**
-1. Rotate the Dropbox App Secret in the Dropbox App Console (KI-14), put the new value only into the old export script, and delete `sync.txt` from the BT01 copy of the folder and from anywhere else it was copied. Never paste the value in chat.
+1. Dropbox App Secret (KI-14): changed, per the owner on 11 Dec 2026. Delete `sync.txt` from the BT01 copy of the folder and from anywhere else it was copied, if not already done. Never paste a secret in chat.
 2. On SERVER16, restrict `D:\candela-gateway` (Properties > Security) so only Administrators can modify it. Anyone who can edit the scripts or `queries.json` can run anything as `fdpp` (KI-13).
 3. Copy the latest `Compare-Snapshot.ps1` from the repo to SERVER16 (the first version compared different products by mistake).
 **Commands on SERVER16** (PowerShell opened from the `D:\candela-gateway` address bar; one at a time):
