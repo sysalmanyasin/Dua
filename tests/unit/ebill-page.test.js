@@ -282,21 +282,26 @@ describe('Candela-style layout details', () => {
     expect(el.querySelector('#eb-copies').disabled).toBe(false);
     expect(el.querySelector('#eb-rsearch').disabled).toBe(false);
   });
-  it('Cancel / New clears the bill after confirmation, and only then', () => {
+  it('Cancel / New clears the bill after confirmation, and only then', async () => {
     const sku = el.querySelector('#eb-sku');
     sku.value = 'A100';
     key(sku, 'Enter');
     type(el.querySelector('#eb-customer'), 'Mr Ali');
-    const ask = vi.spyOn(window, 'confirm');
-    ask.mockReturnValueOnce(false);
+    const native = vi.spyOn(window, 'confirm');
+    const answer = async (act) => {
+      el.querySelector(`#eb-dialog [data-act="${act}"]`).click();
+      await new Promise((r) => setTimeout(r));
+    };
     el.querySelector('[data-act="new"]').click();
+    await answer('no');
     expect(el.querySelectorAll('#eb-lines tbody tr[data-id]')).toHaveLength(1);
-    ask.mockReturnValueOnce(true);
     el.querySelector('[data-act="cancel"]').click();
+    await answer('yes');
     expect(el.querySelectorAll('#eb-lines tbody tr[data-id]')).toHaveLength(0);
     expect(el.querySelector('#eb-customer').value).toBe('');
     expect(el.querySelector('#eb-net').textContent).toBe('0.00');
-    ask.mockRestore();
+    expect(native).not.toHaveBeenCalled(); // the browser box would end full screen
+    native.mockRestore();
   });
 });
 
@@ -461,12 +466,13 @@ describe('saving', () => {
     saveInvoice.mockClear();
     addOne();
     type(el.querySelector('#eb-cash'), '10');
-    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
     el.querySelector('#eb-save').click();
     await tick();
-    expect(ask).toHaveBeenCalled();
+    expect(el.querySelector('#eb-dialog').textContent).toContain('Cash received is less than the net total');
+    el.querySelector('#eb-dialog [data-act="no"]').click();
+    await tick();
     expect(el.querySelector('#eb-dialog [data-f="pin"]')).toBeNull();
-    ask.mockRestore();
+    expect(saveInvoice).not.toHaveBeenCalled();
   });
 });
 

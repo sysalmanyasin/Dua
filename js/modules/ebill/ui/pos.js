@@ -518,19 +518,22 @@ export async function mount(el, { ctx }) {
     return { ok: true, ref: rec.local_ref };
   }
 
+  /** A yes/no question drawn inside the page. The browser's own confirm box would end full screen. */
+  const confirmInPage = async (title) => !!(await ask(q('#eb-dialog'), { title, fields: [] }));
+
   async function save() {
     if (saving || !cart.lines.length) return;
     const t = totals();
-    if (
-      cashEntryEnabled &&
-      bill.mode === 'Cash' &&
-      payment(t.netTotal, bill.cash).due > 0 &&
-      !window.confirm('Cash received is less than the net total. Save anyway?')
-    )
-      return;
-    saving = true;
+    saving = true; // set before the question, so a second Ctrl+S cannot ask twice
     syncSave();
     try {
+      if (
+        cashEntryEnabled &&
+        bill.mode === 'Cash' &&
+        payment(t.netTotal, bill.cash).due > 0 &&
+        !(await confirmInPage('Cash received is less than the net total. Save anyway?'))
+      )
+        return;
       let local = navigator.onLine === false;
       if (!local && device.status !== 'active') await registerThisDevice();
       if (device.status === 'deactivated') return;
@@ -738,15 +741,15 @@ export async function mount(el, { ctx }) {
     });
   }
 
-  function newBill() {
-    if (cart.lines.length && !window.confirm('Clear this bill? The items will be removed.')) return;
+  async function newBill() {
+    if (cart.lines.length && !(await confirmInPage('Clear this bill? The items will be removed.'))) return;
     saved = null;
     resetBill();
     drawStatus();
   }
   async function cancelCurrent() {
     if (!bill.heldId) return newBill();
-    if (!window.confirm('Discard this held bill? It will be permanently removed.')) return;
+    if (!(await confirmInPage('Discard this held bill? It will be permanently removed.'))) return;
     const id = bill.heldId;
     const result = await held.release(id);
     if (!result.ok) {
@@ -947,7 +950,7 @@ export async function mount(el, { ctx }) {
     sync.syncNow().catch(() => {}); // sends the hold to the server when there is a connection
   }
   async function resumeHeld(id) {
-    if (cart.lines.length && !window.confirm('Replace the bill on the screen? Hold it first if you want to keep it.')) return;
+    if (cart.lines.length && !(await confirmInPage('Replace the bill on the screen? Hold it first if you want to keep it.'))) return;
     const r = await held.load(id);
     if (!r.ok) {
       note = r.message;
@@ -1048,7 +1051,7 @@ export async function mount(el, { ctx }) {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') {
       e.preventDefault();
       e.stopPropagation();
-      if (!closeHelp && !closeHeld) save();
+      if (!closeHelp && !closeHeld && !q('#eb-dialog .eb-modal')) save(); // never over an open question
     }
   };
   document.addEventListener('keydown', onSaveShortcut, { capture: true });
