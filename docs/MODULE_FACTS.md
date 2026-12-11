@@ -214,7 +214,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 86; module-level permission: none (each page names its own).
 - 3 routes; 3 lazy-loaded files, all exist.
-- Unit test files whose name starts with `workspace-`: 49 (other test files may also cover this module).
+- Unit test files whose name starts with `workspace-`: 51 (other test files may also cover this module).
 - Module documents: `docs/modules/workspace.acceptance.md`, `docs/modules/workspace.audit-2026-12-03.md`, `docs/modules/workspace.design.md`, `docs/modules/workspace.formulas.md`, `docs/modules/workspace.md`, `docs/modules/workspace.next-session.md`, `docs/modules/workspace.progress.md`, `docs/modules/workspace.session-prompt.md`.
 
 | Route | Title | Permission |
