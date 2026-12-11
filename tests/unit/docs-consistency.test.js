@@ -237,3 +237,24 @@ describe('docs/MODULE_FACTS.md is generated from the source', () => {
     expect(read('docs/MODULE_FACTS.md')).not.toContain('MISSING');
   });
 });
+
+describe('config.toml and the functions agree', () => {
+  it('every [functions.x] entry in config.toml is a real function folder with verify_jwt = false', () => {
+    const toml = read('supabase/config.toml');
+    const names = [...toml.matchAll(/\[functions\.([\w-]+)\]\s*\nverify_jwt = (\w+)/g)];
+    const dirs = edgeDirs();
+    for (const [, name, v] of names) {
+      expect(dirs, name).toContain(name);
+      expect(v, name).toBe('false');
+    }
+  });
+  it('the lockout numbers stated in SECURITY_MODEL match the code', () => {
+    const v = read('supabase/functions/_shared/validate.ts');
+    const user = /MAX_FAILS_PER_USER = (\d+)/.exec(v)[1];
+    const ip = /MAX_FAILS_PER_IP = (\d+)/.exec(v)[1];
+    const win = /LOCK_WINDOW_MIN = (\d+)/.exec(v)[1];
+    const doc = read('docs/SECURITY_MODEL.md');
+    expect(doc).toContain(`${user} failed attempts per username and ${ip} per address`);
+    expect(doc).toContain(`within ${win} minutes`);
+  });
+});

@@ -11,6 +11,17 @@
 
 > The complete list of permission keys, role templates and where each is used: [PERMISSIONS.md](PERMISSIONS.md).
 
+
+## Authentication and function surface: source-verified facts (11 Dec 2026)
+
+Read from the code on `main` (`757e3c2`); not tested against a live browser or real Auth for this audit.
+
+- **Staff PIN lockout:** 5 failed attempts per username and 30 per address (hashed) within 60 minutes (`MAX_FAILS_PER_USER`, `MAX_FAILS_PER_IP`, `LOCK_WINDOW_MIN` in `supabase/functions/_shared/validate.ts`). The attempt is reserved in the database before Supabase Auth is called, under per-username and per-address advisory locks (`login_attempt_reserve`, migration `1409`), and a locked caller records nothing, so it cannot extend the lock. `isWeakPin` (same file) refuses 0000 and simple runs when the owner sets a PIN.
+- **Owner and admin rights:** an admin holds every permission only at MFA level `aal2`; this is enforced inside `has_perm` in the database (migration `0001`, `coalesce(auth.jwt() ->> 'aal', '') = 'aal2'`), so `admin-users` and every `has_perm` check inherit it. Whether the owner account has a verified second factor in Supabase Auth, and the Auth password and rate-limit settings, were **not read** here.
+- **CORS (browser-called functions):** `corsHeaders` in `_shared/http.ts` allows exactly one origin, the Edge secret `ALLOWED_ORIGIN`; any other origin (including the text `null`) gets no `Access-Control-Allow-Origin`. Allowed methods `POST, OPTIONS`. Device and scheduler endpoints are not browser endpoints and rely on their own secret or token instead. Not exercised against the live origin here.
+- **Shared secrets:** the scheduler and backup calls to the push sender send `x-ops-secret` and are compared in constant time (`safeEqual`) against `NOTIFY_DRAIN_SECRET` or `OPS_REPORT_SECRET`. Secret values were never read.
+- **Function surface:** 11 function folders; `supabase/config.toml` sets `verify_jwt = false` for the functions that check their own credential; `notify-ntfy` is not listed there and is not deployed.
+
 ## Identity
 | Who | Sign-in | Notes |
 |---|---|---|
