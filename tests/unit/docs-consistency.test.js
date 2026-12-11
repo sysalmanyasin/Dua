@@ -56,3 +56,143 @@ describe('every non-historical doc that names a count agrees with the repository
     }
   });
 });
+
+// ---- Added by the 11 Dec 2026 documentation reconciliation. Everything below derives its expected values from the repository.
+const walk = (dir, re, out = []) => {
+  for (const e of readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${e.name}`;
+    if (e.isDirectory()) {
+      if (e.name !== 'node_modules') walk(rel, re, out);
+    } else if (re.test(e.name)) out.push(rel);
+  }
+  return out;
+};
+const edgeDirs = () =>
+  readdirSync(path.join(root, 'supabase/functions'), { withFileTypes: true })
+    .filter((d) => d.isDirectory() && !d.name.startsWith('_') && d.name !== 'node_modules')
+    .map((d) => d.name);
+
+// The documents a new reader trusts as current. History and dated records are deliberately not in this list.
+const CURRENT_DOCS = [
+  'README.md',
+  'docs/README.md',
+  'docs/PROJECT_STATUS.md',
+  'docs/ARCHITECTURE.md',
+  'docs/MODULES.md',
+  'docs/DATABASE_DESIGN.md',
+  'docs/SECURITY_MODEL.md',
+  'docs/SETUP.md',
+  'docs/TESTING.md',
+  'docs/TEST_ACCEPTANCE_MATRIX.md',
+  'docs/RUNBOOK.md',
+  'docs/USER_GUIDE.md',
+  'docs/ADMIN_GUIDE.md',
+  'docs/ROADMAP.md',
+  'docs/KNOWN_ISSUES.md',
+  'docs/CHANGELOG.md',
+  'docs/ANDROID_ARCHITECTURE.md',
+  'docs/BUSINESS_RULES.md',
+  'candela-gateway/README.md',
+];
+
+describe('more repo-facts, all derived from source', () => {
+  it('lists unit test files and workflows', () => {
+    expect(fact('Unit test files')).toBe(walk('tests', /\.test\.js$/).length);
+    expect(fact('GitHub workflows')).toBe(count('.github/workflows', /\.ya?ml$/));
+  });
+  it('every folder under js/modules that has a manifest is registered, and nothing else is', async () => {
+    const { MODULE_IDS } = await import('../../js/modules/index.js');
+    const dirs = readdirSync(path.join(root, 'js/modules'), { withFileTypes: true })
+      .filter((d) => d.isDirectory() && walk(`js/modules/${d.name}`, /^manifest\.js$/).length > 0)
+      .map((d) => d.name);
+    expect([...MODULE_IDS].sort()).toEqual(dirs.sort());
+  });
+  it('migration versions are unique four-digit numbers with a name', () => {
+    const files = readdirSync(path.join(root, 'supabase/migrations'));
+    const versions = files.map((f) => /^(\d{4})_[a-z0-9_]+\.sql$/.exec(f)?.[1]);
+    expect(files.filter((_, i) => !versions[i])).toEqual([]);
+    expect(new Set(versions).size).toBe(versions.length);
+  });
+  it('every Edge Function folder has an index.ts and a handler test', () => {
+    const tests = readdirSync(path.join(root, 'tests/unit'))
+      .filter((f) => f.startsWith('edge-'))
+      .join(' ');
+    const covered = { 'widget-today': 'device-endpoints', 'attendance-event': 'device-endpoints', 'notify-push': 'device-endpoints' };
+    for (const name of edgeDirs()) {
+      expect(readdirSync(path.join(root, 'supabase/functions', name)), name).toContain('index.ts');
+      expect(tests, name).toContain(covered[name] ?? name.replace('sync-inventory-from-dropbox', 'sync-inventory'));
+    }
+  });
+});
+
+describe('current documentation is internally valid', () => {
+  it('all required current documents exist', () => {
+    for (const f of CURRENT_DOCS) expect(() => read(f), f).not.toThrow();
+  });
+  it('relative Markdown links resolve', () => {
+    const bad = [];
+    for (const f of CURRENT_DOCS) {
+      for (const m of read(f).matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)) {
+        const t = m[1];
+        if (/^(https?:|mailto:)/.test(t)) continue;
+        try {
+          readFileSync(path.join(root, path.dirname(f), t));
+        } catch (e) {
+          if (e.code === 'EISDIR') continue;
+          bad.push(`${f} -> ${t}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('backticked source paths exist (old-repository references in MODULES.md section 9.1 are exempt)', () => {
+    const bad = [];
+    const re =
+      /`((?:docs|js|supabase|tests|tools|candela-gateway|android-app|android-mailroutine|inventory-lookup|css|\.github)\/[A-Za-z0-9_./-]+\.[A-Za-z0-9]+)`/g;
+    for (const f of CURRENT_DOCS) {
+      let text = read(f);
+      if (f === 'docs/MODULES.md') text = text.replace(/### 9\.1 Where the old rules live[\s\S]*?(?=\n##? )/, '');
+      for (const m of text.matchAll(re)) {
+        const rel = m[1];
+        if (/[*<>]/.test(rel)) continue;
+        const candidates = [rel, f.startsWith('candela-gateway/') ? `candela-gateway/${rel}` : null].filter(Boolean);
+        if (
+          !candidates.some((c) => {
+            try {
+              readFileSync(path.join(root, c));
+              return true;
+            } catch {
+              return false;
+            }
+          })
+        )
+          bad.push(`${f}: ${rel}`);
+      }
+    }
+    // A file that is only named as a future or generated output is listed here with the reason; keep this list empty if you can.
+    expect(bad).toEqual([]);
+  });
+  it('every workflow and every application folder is named in the README or ARCHITECTURE', () => {
+    const text = read('README.md') + read('docs/ARCHITECTURE.md') + read('docs/TESTING.md');
+    for (const w of walk('.github/workflows', /\.ya?ml$/)) expect(text, w).toContain(path.basename(w));
+    for (const a of ['android-app', 'android-mailroutine', 'inventory-lookup', 'candela-gateway'])
+      expect(read('README.md'), a).toContain(a);
+  });
+  it('current documents state no Edge Function count other than the folder count or the deployed count (one fewer)', () => {
+    const n = edgeDirs().length;
+    const bad = [];
+    for (const f of ['README.md', 'docs/SETUP.md', 'docs/ARCHITECTURE.md', 'docs/TESTING.md', 'docs/KNOWN_ISSUES.md']) {
+      for (const m of read(f).matchAll(/\b(\d+) Edge Function(?:s| folders?)/gi)) {
+        if (![n, n - 1].includes(Number(m[1]))) bad.push(`${f}: ${m[0]}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('the status document keeps its evidence structure and a dated audit snapshot', () => {
+    const top = status.split('## Earlier snapshots')[0];
+    expect(top).toMatch(/\*\*Audit snapshot:\*\* \d{1,2} [A-Z][a-z]{2} 2026/);
+    for (const h of ['### Evidence ladder', '### Production state in one table', '### Documentation audit status'])
+      expect(top, h).toContain(h);
+    expect(top).toMatch(/live read/i);
+  });
+});
