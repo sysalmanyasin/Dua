@@ -133,7 +133,7 @@ Phone first; touch targets ≥ 44 px, text ≥ 0.8 rem, status never colour-only
 | `/audit/expiry`, `/audit/expiry/racks` | Expiry Tracking | `audit.expiry_log`, `audit.expiry_manage` |
 | `/audit/barcode` (+ master, register, queue, conflicts, history) | Barcode Center | `audit.barcode_*` |
 | `/audit/team` | Audit part of the Staff tab: apply bundles, per-key switches | Owner only |
-| `/audit/settings` | `audit.` settings | `audit.manage` |
+| `/audit/settings` | `audit.` settings | `audit.manage` — **not built**: no such route exists in `js/modules/audit/manifest.js` (checked 11 Dec 2026); the screens that exist are listed in `docs/MODULE_FACTS.md` |
 
 ## 7. Interfaces
 

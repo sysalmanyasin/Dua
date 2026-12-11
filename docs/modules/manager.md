@@ -1,6 +1,6 @@
 > **Visual pass (5 Dec 2026):** every Manager screen is restyled in the Dispensary Register look (tokens only, ledger figures, grids kept on phones). Behaviour, data and printed paper are unchanged. See `docs/CHANGELOG.md`.
 >
-> **Current status (22 Nov 2026):** Manager features through Credit Inbox (`0108`), dashboard and reports are integrated on `main`; migrations `0101`–`0108` are present in the live registry. CI #444 and Pages deployment #244 passed on the current main baseline. Owner phone try-outs #2–#4 and testing the inbox against real Closing feed data remain. Attendance is deliberately deferred. See `manager.progress.md`, `MODULE_PROGRESS_REGISTER.md` and the [22 Nov audit](../PROJECT_AUDIT_2026-11-22.md).
+> **Current status (22 Nov 2026):** Manager features through Credit Inbox (`0108`), dashboard and reports are integrated on `main`; migrations `0101`–`0108` are present in the live registry (11 Dec 2026: the Manager range now has 14 files, `0101`–`0114`, all in the live registry). CI #444 and Pages deployment #244 passed on the current main baseline. Owner phone try-outs #2–#4 and testing the inbox against real Closing feed data remain. Attendance is deliberately deferred. See `manager.progress.md`, `MODULE_PROGRESS_REGISTER.md` and the [22 Nov audit](../PROJECT_AUDIT_2026-11-22.md).
 
 # Manager — brief
 

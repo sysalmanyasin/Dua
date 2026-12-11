@@ -21,7 +21,7 @@
 - `js/modules/access/ui/page.js`: Users & Access page, including the By permission view (`buildPermissionRows` / `filterPermissionRows` in `permissionGroups.js`).
 - `js/shared/permissionPanel.js` + `permissionGroups.js` + `css/permissions.css`: the grouped checkbox list (also used by Audit team access). A checkbox shows the final result; the stored value is the smallest change (nothing when it matches the role preset, else a personal Allow or Deny). One logged `set_user_permission` call per change; the list updates in place and a failed save puts the row back.
 - `supabase/functions/staff-login/` and `admin-users/`: staff authentication and owner-managed account operations.
-- `tests/unit/access-domain.test.js`: domain permission tests. `tests/unit/permission-groups.test.js`, `permission-panel.test.js`: grouping, checkbox rules and the panel in a DOM.
+- `tests/unit/permission-groups.test.js`, `permission-panel.test.js`: grouping, checkbox rules and the panel in a DOM; `tests/unit/edge-admin-users.test.js`, `edge-staff-login.test.js`, `manager-staff-login.test.js`: the account functions and the registry login screen. (A file `access-domain.test.js` named here before 11 Dec 2026 does not exist; the module has no `domain/` folder.) The Access module itself (`js/modules/access/`: `data/api.js`, `ui/page.js`) has no unit test file of its own.
 
 ## Security boundaries
 
