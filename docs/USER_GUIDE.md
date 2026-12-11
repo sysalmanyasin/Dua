@@ -100,7 +100,7 @@ For people with the Individual Audit permission. Open **Audit → Individual aud
 See the Admin Guide.
 
 ## 7. Sending reports by Gmail
-*Send via Gmail* opens a small box: type one or more addresses (separate with commas), check the subject, press **Send**. The first time, Google opens a window asking you to allow **sending** from your own Gmail. The app can never read your mail. The addresses are remembered for next time.
+*Send via Gmail* opens a small box: type one or more addresses (separate with commas), check the subject, press **Send**. The first time, Google opens a window asking you to allow **sending** from your own Gmail. The app can never read your mail. Sale Report and Daily Check List each keep their own list of addresses. To change a list, edit the addresses and press **Save list**. If you send edited addresses without saving, they are used that one time only. (A report with no list of its own saves the addresses of its first send.)
 
 ## 8. If something goes wrong
 | You see | What to do |

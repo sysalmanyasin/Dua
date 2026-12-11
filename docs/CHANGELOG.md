@@ -2,6 +2,11 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 11 Dec — Send via Gmail: a separate saved list for each report (branch `fix/separate-mail-lists`; web only, no database change)
+- Sale Report and Daily Check List each keep their own recipient list; before, they shared one.
+- **Save list** in the send window stores the addresses without sending. Sending edited addresses applies once and leaves the saved list alone (the first send of a report with no list of its own saves it).
+- Both reports start from the old shared list until their own is saved. Lists are per person, as before.
+
 ## 11 Dec — Workspace Sheets: filter (branch `workspace/filter`; web only, no database change)
 - **Filter** button in the Sheets toolbar: show only the rows you want in a column: pick values from a list (with search), text (contains, begins, ends, equals), number (greater, at least, less, at most, equals, does not equal, between), empty or not empty. Several columns narrow together. The line "12 of 40 rows shown" has a Clear button. It is your own view: nothing in the workbook changes, other people do not see it, and it ends when the tab is closed.
 - **While a filter is on,** a change that would write into a row you cannot see (paste, fill, delete, cut) is refused whole with a sentence; formatting still works; Copy takes only the rows you can see; Sort still works.

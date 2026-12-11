@@ -121,6 +121,7 @@ export async function mount(el, { ctx }) {
   function sendReport() {
     const rep = report();
     openMailDialog({
+      list: 'sale_report',
       subject: reportSubject(BRAND.branch, state.date),
       html: buildEmailHtml(rep, rctx()),
       text: buildPlainText(rep, rctx()),

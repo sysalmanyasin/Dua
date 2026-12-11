@@ -567,6 +567,7 @@ ${state.fields.notes ?? ''}</textarea>`;
       case 'gmail':
         await flush();
         return openMailDialog({
+          list: 'checklist',
           subject: reportSubject(state.fields.branch, state.date),
           html: buildEmailHtml(model()),
           text: buildPlainText(model()),
