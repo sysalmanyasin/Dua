@@ -77,6 +77,7 @@ const CURRENT_DOCS = [
   'README.md',
   'docs/README.md',
   'docs/PROJECT_STATUS.md',
+  'docs/PERMISSIONS.md',
   'docs/ARCHITECTURE.md',
   'docs/MODULES.md',
   'docs/DATABASE_DESIGN.md',
@@ -194,5 +195,33 @@ describe('current documentation is internally valid', () => {
     for (const h of ['### Evidence ladder', '### Production state in one table', '### Documentation audit status'])
       expect(top, h).toContain(h);
     expect(top).toMatch(/live read/i);
+  });
+});
+
+describe('docs/PERMISSIONS.md matches the source', () => {
+  const doc = read('docs/PERMISSIONS.md');
+  const documented = [...doc.matchAll(/^\| `([a-z_]+\.[a-z_]+)` \|/gm)].map((m) => m[1]);
+  const migrations = walk('supabase/migrations', /\.sql$/)
+    .map((f) => read(f))
+    .join('\n');
+  const jsFiles = walk('js', /\.js$/);
+  it('lists each key once and the count in its intro is the number of rows', () => {
+    expect(new Set(documented).size).toBe(documented.length);
+    expect(Number(/the (\d+) permission keys/.exec(doc)?.[1])).toBe(documented.length);
+  });
+  it('every documented key exists in the migrations', () => {
+    for (const k of documented) expect(migrations, k).toContain(`'${k}'`);
+  });
+  it('every key used by a manifest or a can()/hasPerm() call in js/ is documented', () => {
+    const used = new Set();
+    for (const f of jsFiles) {
+      const t = read(f);
+      for (const m of t.matchAll(/(?:permission:|can\(|hasPerm\(|requirePerm\()\s*'([a-z_]+\.[a-z_]+)'/g)) used.add(m[1]);
+    }
+    expect([...used].filter((k) => !documented.includes(k))).toEqual([]);
+  });
+  it('every has_perm() literal in the migrations is documented', () => {
+    const used = new Set([...migrations.matchAll(/has_perm\(\s*'([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1]));
+    expect([...used].filter((k) => !documented.includes(k))).toEqual([]);
   });
 });

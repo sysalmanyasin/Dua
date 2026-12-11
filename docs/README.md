@@ -1,6 +1,6 @@
 # Dua documentation index
 
-> Current verified snapshot: [Audit 0 baseline, 27 Nov 2026](AUDIT_0_BASELINE.md). The 21/22 Nov audits are historical. Historical session notes remain useful but are not the source of truth for current state.
+> **Current verified snapshot: [PROJECT_STATUS.md](PROJECT_STATUS.md) (documentation audit, 11 Dec 2026, `main` at `757e3c2`; how it was done and what was not checked: [DOCUMENTATION_AUDIT_2026-12-11.md](DOCUMENTATION_AUDIT_2026-12-11.md)).** The 27 Nov Audit 0 baseline, the 21/22 Nov audits and all session notes are historical evidence, kept but not the source of truth for current state.
 
 Start with these documents; dated history is not a substitute for current status.
 
@@ -9,7 +9,8 @@ Start with these documents; dated history is not a substitute for current status
 - [Canonical project status](PROJECT_STATUS.md) — current verified snapshot (rewritten in Audit 0).
 - [Known issues and remaining work](KNOWN_ISSUES.md) — defects, risks, test gaps, what was not verified.
 - [Test acceptance matrix](TEST_ACCEPTANCE_MATRIX.md) — per module: tests, results, missing coverage, acceptance criteria.
-- [Audit 0 baseline](AUDIT_0_BASELINE.md) — commands run and results.
+- [Documentation audit, 11 Dec 2026](DOCUMENTATION_AUDIT_2026-12-11.md) — method, limits, per-document classification, discrepancy register.
+- [Audit 0 baseline](AUDIT_0_BASELINE.md) — historical: commands run and results on 27 Nov 2026.
 - [Master module progress register](MODULE_PROGRESS_REGISTER.md) — all registered modules, non-registered work, branches, evidence and outstanding work.
 - [22 Nov 2026 code and live Supabase audit](PROJECT_AUDIT_2026-11-22.md) — historical; live findings not re-checked.
 - [21 Nov 2026 repository and live-system audit](PROJECT_AUDIT_2026-11-21.md) — historical snapshot, superseded for current state.
@@ -22,6 +23,8 @@ Start with these documents; dated history is not a substitute for current status
 - [Architecture](ARCHITECTURE.md)
 - [Database design](DATABASE_DESIGN.md)
 - [Security model](SECURITY_MODEL.md)
+- [Permissions reference](PERMISSIONS.md) — all 80 permission keys, role templates and where each is used.
+- [Android applications](ANDROID_ARCHITECTURE.md) — Dua shell, Mail Routine and Inventory Lookup.
 - [Business rules](BUSINESS_RULES.md)
 - [Owner decisions](DECISIONS.md)
 

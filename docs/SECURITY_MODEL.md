@@ -8,6 +8,9 @@
 
 
 
+
+> The complete list of permission keys, role templates and where each is used: [PERMISSIONS.md](PERMISSIONS.md).
+
 ## Identity
 | Who | Sign-in | Notes |
 |---|---|---|
