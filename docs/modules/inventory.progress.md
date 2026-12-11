@@ -45,6 +45,8 @@ Read from the source and the unit tests; **no real device was used**. T9 above (
 | Sync screen | **Changed from the spec.** The old Dropbox "Sync now" buttons were removed (#198); the one button asks the shop computer and answers "switched off" while on-demand requests are off, which is the state on 10 Dec 2026 (KI-18) | `ui/sync.js`, `docs/KNOWN_ISSUES.md` |
 | Light and dark themes, 390 px and 1280 px, printing, real-device behaviour | **Not verified by this audit.** jsdom tests and the builder's harness only; **real-device acceptance not recorded** | none |
 
+**Re-checked 11 Dec 2026 on `main` at `fe443fe`**, after the review-fix commit `fadaaed` (Reorder Top N box on the All tab, Overview focus ring and empty-stock wording, red loss note, per-product Retain labels, Health chart image role and failed-load recovery): still no hex literal outside the paper region, no inline `style=` or `innerHTML` in Inventory UI, no doughnut or pie chart; the changes touch only `css/inventory.css`, `ui/excess.js`, `ui/health.js`, `ui/overview.js` and tests. `data/`, `domain/`, `print.js` and `export.js` unchanged by it. Still jsdom only, not real-device.
+
 The spec header says "not merged to main"; it was merged (PR #202, 10 Dec). The spec and plan are kept unchanged as the historical design record.
 
 ## Session I-A (12 Nov 2026)

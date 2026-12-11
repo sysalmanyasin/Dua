@@ -1,5 +1,7 @@
 # Tools — module brief
 
+> **Reading this file (11 Dec 2026):** status lines and counts in this document are dated snapshots (most are from 22 Nov 2026) and are **not** kept current. For what the code contains now (routes, permissions, migration ranges, tests) see [MODULE_FACTS.md](../MODULE_FACTS.md); for what is deployed, tested or accepted see [PROJECT_STATUS.md](../PROJECT_STATUS.md) and [TEST_ACCEPTANCE_MATRIX.md](../TEST_ACCEPTANCE_MATRIX.md).
+
 **Purpose:** give the owner a permission-gated operational overview of notifications, encrypted database backups and the Inventory feed.
 
 ## Current implementation

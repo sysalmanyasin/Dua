@@ -1,5 +1,7 @@
 # Audit — brief
 
+> **Reading this file (11 Dec 2026):** status lines and counts in this document are dated snapshots (most are from 22 Nov 2026) and are **not** kept current. For what the code contains now (routes, permissions, migration ranges, tests) see [MODULE_FACTS.md](../MODULE_FACTS.md); for what is deployed, tested or accepted see [PROJECT_STATUS.md](../PROJECT_STATUS.md) and [TEST_ACCEPTANCE_MATRIX.md](../TEST_ACCEPTANCE_MATRIX.md).
+
 Status: **Integrated; Audit 2.0, expiry/racks, Barcode and Audit 3.0 are built and live; Audit 3.0 phone tests PHONE 5 to 10 passed and the owner accepted it on 24 Nov 2026** · Owner approval: yes (16 Nov 2026, "go")
 Branch history: `module/audit` · Migration range: `0400–0499` · Prefix: `audit_` · Permissions: `audit.*` · Route prefix: `/audit` · Nav order: 50
 

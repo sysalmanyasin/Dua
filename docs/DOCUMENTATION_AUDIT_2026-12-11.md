@@ -6,7 +6,7 @@ Base: `main` at `757e3c2`. Branch: `docs/full-documentation-reconciliation`. Sco
 
 - Source facts (counts, routes, modules, functions, workflows) were read from the repository. Live facts were read **read-only** from the Supabase project `DuaPharmaPlus` on 10 Dec 2026 (about 19:00 UTC): migration registry, Edge Function list, catalogue counts, cron jobs, Gateway and inventory log tables, backup log, permission grants. No write was made and no secret value was read.
 - Run locally: `npm ci`, lint, format check, secret scan, vendor check, the whole unit suite (293 files, 5,123 tests on `main`; 5,133 on the branch tip), `build:sw`, the Android shell check. CI results (database suite, `deno check`, `actionlint`) were read from the GitHub Actions API for `757e3c2`; they were **not** run locally (no PostgreSQL, Deno or Gradle in the auditing environment).
-- **Not done / not claimed:** Supabase security and performance advisors, Auth settings, comparison of deployed function bodies with the repository (KI-10), Windows server and SQL Server login checks, real-device acceptance of anything, a restore drill. 105 Markdown files exist; the module-level documents under `docs/modules/` were checked only where they concern the Gateway, Inventory, Candela Sales, Tasks and Inbox, so the rest are classified "partially verified" or "historical", not "verified".
+- **Run later the same day (11 Dec 2026 about 07:56 UTC):** the Supabase security and performance advisors, read-only; findings are KI-20 and KI-21. **Not done / not claimed:** the Auth settings other than what the advisor reports, comparison of deployed function bodies with the repository (KI-10), Windows server and SQL Server login checks, real-device acceptance of anything, a restore drill. 105 Markdown files exist; the module-level documents under `docs/modules/` were checked only where they concern the Gateway, Inventory, Candela Sales, Tasks and Inbox, so the rest are classified "partially verified" or "historical", not "verified".
 
 ## Classification (105 Markdown files)
 
@@ -17,7 +17,7 @@ Base: `main` at `757e3c2`. Branch: `docs/full-documentation-reconciliation`. Sco
 | **Historical (kept, not edited)** | `PROJECT_PROGRESS.md`, `docs/MODULE_PROGRESS_REGISTER.md`, `docs/AUDIT_0_BASELINE.md`, `docs/PROJECT_AUDIT_2026-11-21.md`, `docs/PROJECT_AUDIT_2026-11-22.md`, `docs/SESSIONS.md`, `docs/OPERATIONS_REDESIGN_PLAN.md`, `docs/IPHONE_*.md`, `docs/SALES_DESIGN.md`, all `docs/superpowers/**`, all `docs/ops/**`, the other `docs/modules/*.progress.md`, `*.next-session.md`, `*.session-prompt.md`, `*.audit-*.md`, `*.acceptance.md` |
 | **Not inspected in this pass** | `docs/ios/*`, `docs/modules/{access,audit*,closing,ebill*,invoice-desk,manager,str,tools,workspace*,DESIGN_SYSTEM}.md`, `android-mailroutine/docs/MANUAL_TEST.md`, `vendor/workspace/build/BUILD.md`, `docs/modules/workspace-browser-harness/README.md` |
 | **Missing** | A per-module accepted-on-device record for anything after 29 Nov 2026; the reason for the 10 Dec move back to Dropbox (owner says it is temporary; no reason given); unit tests for `inventory-lookup/` |
-| **Blocked** | Live comparison of deployed function bodies; Auth settings; advisors; local database and Deno runs |
+| **Blocked** | Live comparison of deployed function bodies; Auth settings (beyond the advisor); local database and Deno runs |
 
 ## Discrepancy register (code or live state versus documents)
 

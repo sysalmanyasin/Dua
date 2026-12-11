@@ -271,13 +271,13 @@ Copy the helper block at the top of `supabase/tests/0006_checklist_test.sql` (`a
 1. **Identity:** staff are rows in core `staff`; each login links to a `staff` record via `profiles`. Your module references `staff.id`. **Never create your own staff or user table.** Never delete a staff row; disable it.
 2. **Settings:** shared settings live in `settings` (`till_float`, `per_customer_charge`, thresholds…). Add module settings with a module prefix (`closing.xxx`) through your migration. Changes go through `settings_set(...)`, which logs and versions them.
 3. **Per-person preferences:** use `user_prefs` through `core/prefs.js` (`getPref`, `setPref`).
-4. **Notifications to the owner (built, live since 12 Nov 2026; D-36, D-37).** Foundation F4 is done. Modules only *ask* for a notification and never talk to ntfy:
+4. **Notifications to the owner (built, live since 12 Nov 2026; D-36, D-37).** Foundation F4 is done. Modules only *ask* for a notification and never talk to the push service. **Update 11 Dec 2026: the sender is now `notify-push` (Firebase Cloud Messaging, since 26 Nov 2026); `notify-ntfy` is retired and not deployed. The live `notify-drain` cron job posts to `/notify-push` (read 10 Dec 2026). Read "ntfy" below as "the push sender".**
    - **How to call it:** from inside your own RPC, `perform public.notify_owner('<module>.<event>', jsonb_build_object('...', ...))`. The signature is exactly `notify_owner(text, jsonb) returns uuid`. Guard with `to_regprocedure('public.notify_owner(text, jsonb)') is not null` if your code must also run where it may not exist (as Closing does). It is callable only from inside the database (not by signed-in users).
    - **It can never block your action:** it never raises. Bad input, a duplicate, a full backlog or any internal problem just returns `null`. Do not wrap it in your own error handling.
    - **Kind:** lowercase letters, digits, `_` and `.`, up to 60 characters, shaped like `closing.submitted`. A new kind shows a generic message until Foundation adds wording in `supabase/functions/_shared/ntfy.ts` and `js/shared/alerts.js`; ask Foundation (§3.3).
-   - **Payload:** ids and dates only, at most 4 KB. **Never amounts, names or other business values:** the push goes through a public ntfy server. Optional `dedupe_key` in the payload drops repeats while the earlier alert is unacknowledged.
-   - **Where it goes:** the `notifications` table (status `pending|sent|failed`, attempts, last error) is the permanent record. The sender (`notify-ntfy`) retries 5 times with backoff and every failure stays visible: failed or long-unsent alerts appear in the Cover's "Needs attention" and in the owner-only Tools tab (`tools.view`). The ntfy topic and secrets live only in Edge Function secrets, never in Git.
-   - **Do not** edit `notify-ntfy`, the `notifications` table or `cover_summary()` to add your alert. The Cover reads alerts through `notifications_attention()`, separate from `cover_summary()`, so your Cover signals stay yours.
+   - **Payload:** ids and dates only, at most 4 KB. **Never amounts, names or other business values:** the push goes through an external push service (ntfy when this was written; Firebase today). Optional `dedupe_key` in the payload drops repeats while the earlier alert is unacknowledged.
+   - **Where it goes:** the `notifications` table (status `pending|sent|failed`, attempts, last error) is the permanent record. The sender (today `notify-push`; originally `notify-ntfy`) retries 5 times with backoff and every failure stays visible: failed or long-unsent alerts appear in the Cover's "Needs attention" and in the owner-only Tools tab (`tools.view`). The push secrets (`FCM_SERVICE_ACCOUNT`, `NOTIFY_DRAIN_SECRET`, `OPS_REPORT_SECRET`; formerly `NTFY_TOPIC`) live only in Edge Function secrets, never in Git.
+   - **Do not** edit `notify-push`, the `notifications` table or `cover_summary()` to add your alert. The Cover reads alerts through `notifications_attention()`, separate from `cover_summary()`, so your Cover signals stay yours.
    - Do not copy the old ntfy Edge Functions.
 5. **Printing, copy and Gmail send:** reuse what Sales built (`js/modules/sales/ui/print.js`, `js/shared/mailDialog.js`, `js/core/gmail.js`). Do not import from the sales module; ask Foundation to promote what you need (§3.3).
 6. **Reads on the Free plan:** pull deltas (`updated_at > last_sync`), paginate (Supabase returns at most 1000 rows; see `fetchAll` in `sales/data/api.js`), use summary views for dashboards, cache static lists. Targets: first screen < 2.5 s, navigation < 1 s.
@@ -401,7 +401,7 @@ The old apps used shared `anon` access in places and kept the Dropbox sync funct
 | OD-1 | Who owns credit? | **Decided** | Closing records credit (staff-facing). Manager (owner-only) files it by hand from a Credit Inbox into the right ledger. See §8.2 |
 | OD-2 | Attendance now or later? | **Decided and built** | With the Android app, inside Manager (25 Nov 2026). See §8.3 |
 | OD-3 | Inventory history: dated snapshots or latest only? | **Decided** | **Latest inventory only. No dated snapshots.** Each sync replaces the current stock rows. This overrides the "dated snapshots" wording in D-07 (Candela is still the source of truth). See §8.4 |
-| OD-4 | How the owner is notified | **Decided and built; transport changing** | **ntfy** (live) is being replaced by Firebase push (`notify-push`, 25 Nov 2026, cutover pending; see `docs/ANDROID_ARCHITECTURE.md` §8). Same `notifications` table and `notify_owner` call. Originally via a `notifications` table plus one send function, `notify-ntfy` (§6.4; D-36, D-37). Live since 12 Nov 2026. Modules call `notify_owner(text, jsonb)` and never call ntfy themselves |
+| OD-4 | How the owner is notified | **Decided and built; transport changed** | **Firebase push** (`notify-push`) replaced ntfy on 26 Nov 2026 (`docs/ANDROID_ARCHITECTURE.md` §5); the live `notify-drain` job posts to `/notify-push`. Same `notifications` table and `notify_owner` call. Originally via a `notifications` table plus one send function, `notify-ntfy` (§6.4; D-36, D-37). Live since 12 Nov 2026. Modules call `notify_owner(text, jsonb)` and never call ntfy themselves |
 | OD-6 | Offline outbox library for Audit | Open | Foundation request when Audit starts |
 | OD-7 | Free-tier limits with all modules in one project | Open | Review after each accepted module |
 
@@ -431,7 +431,7 @@ A slice is done only when **all** are true:
   - **F1** — this contract and the three module briefs.
   - **F2** — Sales finished and accepted (it is the pattern everyone copies).
   - **F3** — Inventory feed: move the Dropbox sync Edge Function and the product/sync tables into this project as **latest-only** (§8.4); publish the interfaces of §8.1. No screens.
-  - **F4** — Notification mechanism on ntfy (§6.4) and any shared helpers other modules request.
+  - **F4** — Notification mechanism (ntfy at first, Firebase push since 26 Nov 2026; §6.4) and any shared helpers other modules request.
 
 ---
 
