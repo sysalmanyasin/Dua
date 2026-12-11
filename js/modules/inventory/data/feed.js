@@ -71,8 +71,8 @@ export const requestStockUpdate = (id) => call('gw_request_create', { p_id: id, 
 export const stockUpdateStatus = (id) => call('gw_request_get', { p_id: id });
 
 /**
- * The old route: pull the file from Dropbox now. Not shown while the shop computer is the source of the stock data, because it would
- * put an older Dropbox file over newer data. Kept so going back to Dropbox is a small change to the Sync screen.
+ * The Dropbox route: read the file in Dropbox now. The Sync screen offers it only while Dropbox is the source of the stock data,
+ * because under the Gateway it would put an older Dropbox file over newer data. Needs inventory.sync.
  */
 export async function syncNow(body = {}) {
   const { data, error } = await db().functions.invoke('sync-inventory-from-dropbox', { body });

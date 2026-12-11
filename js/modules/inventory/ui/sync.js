@@ -1,9 +1,11 @@
-// Sync (owner): bring the stock data up to date now, and see what the last runs did. The shop computer updates it by itself every hour;
-// "Sync now" asks it to do the same full read right away ("I just received goods"). The old Dropbox buttons are gone: they would put an
-// older file over the newer data from the shop computer.
+// Sync (owner): bring the stock data up to date now, and see what the last runs did. There are two routes, and the screen follows
+// whichever one wrote the stock last (the newest successful run):
+//   Dropbox (the shop computer exports a file to Dropbox; the hourly job reads it): "Sync now" reads that file right away.
+//   Candela Gateway (the shop computer uploads the stock itself): "Sync now" asks it to do the same full read right away.
+// The Dropbox buttons are never offered while the Gateway is the source: they would put an older file over newer data.
 import { hero } from '../../../shared/ui.js';
 import { html, render } from '../../../shared/html.js';
-import { latestSync, requestStockUpdate, stockUpdateStatus, syncHistory } from '../data/feed.js';
+import { latestSync, requestStockUpdate, stockUpdateStatus, syncHistory, syncNow } from '../data/feed.js';
 import { dayTime, qty } from './fmt.js';
 import { errorCard, loadingCard, productRow } from './parts.js';
 
@@ -24,7 +26,8 @@ const newId = () => globalThis.crypto.randomUUID();
 const WORD = { changed: 'is-ok', unchanged: 'is-ok', failed: 'is-bad', refused: 'is-bad' };
 
 export async function mount(el) {
-  let state = 'idle'; // idle | waiting | reading | done | stopped
+  let state = 'idle'; // idle | waiting | reading | downloading | done | stopped
+  let result = null; // what the Dropbox sync answered
   let message = null; // what to tell the person after a try that did not finish
   let history = [];
   let latest = null;
@@ -43,6 +46,36 @@ export async function mount(el) {
     }
   }
 
+  // The route follows the newest run that went through; with no such run it is Dropbox.
+  const viaGateway = () => history.find((h) => h.status === 'ok')?.source === 'gateway';
+  const isBusy = () => state === 'waiting' || state === 'reading' || state === 'downloading';
+
+  function dropboxResult() {
+    if (result.ok)
+      return html`<p class="note note-ok" role="status">
+        ${
+          result.skipped
+            ? 'The Dropbox file has not changed since the last sync, so there was nothing to download.'
+            : `Done. ${qty(result.added ?? 0)} added, ${qty(result.changed ?? 0)} changed, ${qty(result.removed ?? 0)} removed, ${qty(result.unchanged ?? 0)} unchanged.`
+        }
+      </p>`;
+    if (result.refused)
+      return html`<section class="card">
+        <p class="note note-error" role="status">
+          The Dropbox file would remove ${qty(result.wouldRemove)} of ${qty(result.active)} products (more than 20%). Nothing was changed.
+          This usually means the file from the shop computer is wrong or incomplete.
+        </p>
+        <div class="inv-actions">
+          <button type="button" class="btn btn-sm" data-act="force">I checked the file: sync anyway</button>
+        </div>
+      </section>`;
+    if (result.status === 409)
+      return html`<p class="note note-info" role="status">A sync is already running. Wait a minute and look at the recent runs below.</p>`;
+    return html`<p class="note note-error" role="status">
+      ${result.error || 'The sync did not complete.'} The previous stock data is still in place.
+    </p>`;
+  }
+
   function doneText() {
     const h = history[0];
     if (!h || h.status !== 'ok') return 'Done. The stock data is up to date.';
@@ -50,6 +83,9 @@ export async function mount(el) {
   }
 
   function resultCard() {
+    if (state === 'downloading')
+      return html`<p class="note note-info" role="status">Reading the file from Dropbox and updating the stock…</p>`;
+    if (result) return dropboxResult();
     if (state === 'waiting') return html`<p class="note note-info" role="status">Waiting for the shop computer…</p>`;
     if (state === 'reading')
       return html`<p class="note note-info" role="status">Reading Candela and updating the stock. This takes about a minute.</p>`;
@@ -60,7 +96,8 @@ export async function mount(el) {
 
   function draw() {
     if (loadError) return render(el, errorCard('the sync history'));
-    const busy = state === 'waiting' || state === 'reading';
+    const busy = isBusy();
+    const gateway = viaGateway();
     render(
       el,
       html`${hero({ title: 'Sync', sub: 'Update the stock data now' })}
@@ -69,9 +106,27 @@ export async function mount(el) {
             <strong>${latest?.synced_at ? `Last checked ${dayTime(latest.synced_at)}` : 'Never synced'}</strong>
             ${latest ? html`<span class="muted"> · ${qty(latest.active_count ?? 0)} products</span>` : ''}
           </p>
-          <p class="muted">The shop computer also updates it by itself every hour, a few minutes before the hour.</p>
+          ${
+            gateway
+              ? html`<p class="muted">The shop computer also updates it by itself every hour, a few minutes before the hour.</p>`
+              : html`<p class="muted">
+                    <strong>Source: Dropbox.</strong> The shop computer saves the stock file to Dropbox, and the system reads it by itself
+                    every hour.
+                  </p>
+                  <p class="muted">
+                    Sync now reads the newest file in Dropbox straight away. It cannot make the shop computer write a new file. Re-read the
+                    whole file does the same, even if the file looks unchanged.
+                  </p>`
+          }
           <div class="inv-actions">
             <button type="button" class="btn" data-act="sync" ${busy ? 'disabled' : ''}>${busy ? 'Syncing…' : 'Sync now'}</button>
+            ${
+              gateway
+                ? ''
+                : html`<button type="button" class="btn btn-sm" data-act="recheck" ${busy ? 'disabled' : ''}>
+                    Re-read the whole file
+                  </button>`
+            }
           </div>
         </section>
         ${resultCard()}
@@ -112,8 +167,24 @@ export async function mount(el) {
     if (!gone) draw();
   }
 
+  async function runDropbox(body) {
+    if (isBusy()) return;
+    state = 'downloading';
+    result = null;
+    message = null;
+    draw();
+    let answer;
+    try {
+      answer = await syncNow(body);
+    } catch {
+      answer = { ok: false, error: 'Could not reach the server.' };
+    }
+    result = answer;
+    await finish('idle');
+  }
+
   async function run() {
-    if (state === 'waiting' || state === 'reading') return;
+    if (isBusy()) return;
     const id = newId();
     const startedAt = Date.now();
     state = 'waiting';
@@ -149,7 +220,13 @@ export async function mount(el) {
   }
 
   el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-act="sync"]')) run();
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'sync') {
+      if (viaGateway()) run();
+      else runDropbox({});
+    }
+    if (act === 'recheck') runDropbox({ recheck: true });
+    if (act === 'force') runDropbox({ recheck: true, confirmRemoval: true });
   });
 
   await load();
