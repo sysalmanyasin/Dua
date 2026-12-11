@@ -23,6 +23,7 @@ Start with these documents; dated history is not a substitute for current status
 - [Architecture](ARCHITECTURE.md)
 - [Database design](DATABASE_DESIGN.md)
 - [Security model](SECURITY_MODEL.md)
+- [Module facts (generated from source)](MODULE_FACTS.md) — routes, permissions, migration ranges and test counts per module.
 - [Permissions reference](PERMISSIONS.md) — all 80 permission keys, role templates and where each is used.
 - [Android applications](ANDROID_ARCHITECTURE.md) — Dua shell, Mail Routine and Inventory Lookup.
 - [Business rules](BUSINESS_RULES.md)

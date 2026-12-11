@@ -4,6 +4,8 @@
 
 # Manager — brief
 
+> **Reading this file (11 Dec 2026):** status lines and counts in this document are dated snapshots (most are from 22 Nov 2026) and are **not** kept current. For what the code contains now (routes, permissions, migration ranges, tests) see [MODULE_FACTS.md](../MODULE_FACTS.md); for what is deployed, tested or accepted see [PROJECT_STATUS.md](../PROJECT_STATUS.md) and [TEST_ACCEPTANCE_MATRIX.md](../TEST_ACCEPTANCE_MATRIX.md).
+
 Status: **Integrated; core scope built, owner acceptance pending** (migrations 0101–0108 recorded live) · Owner approval: **yes, 12 Nov 2026** ("GO, all defaults")
 Branch history: `module/manager` · Migration range: `0100–0199` · Prefix: `mgmt_` · Permissions: `mgmt.*`, `credit.*` · Route prefix: `/manager` · Nav order: 20
 

@@ -78,6 +78,7 @@ const CURRENT_DOCS = [
   'docs/README.md',
   'docs/PROJECT_STATUS.md',
   'docs/PERMISSIONS.md',
+  'docs/MODULE_FACTS.md',
   'docs/ARCHITECTURE.md',
   'docs/MODULES.md',
   'docs/DATABASE_DESIGN.md',
@@ -223,5 +224,16 @@ describe('docs/PERMISSIONS.md matches the source', () => {
   it('every has_perm() literal in the migrations is documented', () => {
     const used = new Set([...migrations.matchAll(/has_perm\(\s*'([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1]));
     expect([...used].filter((k) => !documented.includes(k))).toEqual([]);
+  });
+});
+
+describe('docs/MODULE_FACTS.md is generated from the source', () => {
+  it('equals the output of tools/gen-module-facts.mjs (run `node tools/gen-module-facts.mjs` to refresh it)', async () => {
+    const { buildModuleFacts } = await import('../../tools/gen-module-facts.mjs');
+    const generated = await buildModuleFacts();
+    expect(read('docs/MODULE_FACTS.md')).toBe(generated);
+  });
+  it('every lazy-loaded file named by a manifest exists', () => {
+    expect(read('docs/MODULE_FACTS.md')).not.toContain('MISSING');
   });
 });

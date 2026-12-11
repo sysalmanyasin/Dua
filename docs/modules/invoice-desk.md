@@ -1,5 +1,7 @@
 # Invoice Desk — Module Brief
 
+> **Reading this file (11 Dec 2026):** status lines and counts in this document are dated snapshots (most are from 22 Nov 2026) and are **not** kept current. For what the code contains now (routes, permissions, migration ranges, tests) see [MODULE_FACTS.md](../MODULE_FACTS.md); for what is deployed, tested or accepted see [PROJECT_STATUS.md](../PROJECT_STATUS.md) and [TEST_ACCEPTANCE_MATRIX.md](../TEST_ACCEPTANCE_MATRIX.md).
+
 **Current status (22 Nov 2026):** Module source and three routes are integrated on `main`; CI run #444 and Pages deployment #244 passed on commit `18283f176`. Migrations 1000–1003 are live under their four-digit repository versions. Remaining: workbook/logo fidelity, Android/Windows browser and physical 80mm printer acceptance.
 
 ## Purpose

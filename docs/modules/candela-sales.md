@@ -1,5 +1,7 @@
 # Candela Sales — brief
 
+> **Reading this file (11 Dec 2026):** status lines and counts in this document are dated snapshots (most are from 22 Nov 2026) and are **not** kept current. For what the code contains now (routes, permissions, migration ranges, tests) see [MODULE_FACTS.md](../MODULE_FACTS.md); for what is deployed, tested or accepted see [PROJECT_STATUS.md](../PROJECT_STATUS.md) and [TEST_ACCEPTANCE_MATRIX.md](../TEST_ACCEPTANCE_MATRIX.md).
+
 > **State of the Gateway (11 Dec 2026):** deployed but dormant. Live read 10 Dec 2026: shadow mode, on-demand reports switched off, Dropbox is the live stock writer. Where this file says the Gateway is live, that was true 9 to 10 Dec 2026 only. See `docs/PROJECT_STATUS.md` and `docs/RUNBOOK.md`.
 
 Status (22 Nov 2026): Built and integrated; owner phone acceptance and ongoing hourly history-capture monitoring remain pending. Owner approval: yes (13–14 Nov 2026)

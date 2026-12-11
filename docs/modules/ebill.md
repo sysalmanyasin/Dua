@@ -1,5 +1,7 @@
 # Emergency Billing (`ebill`)
 
+> **Reading this file (11 Dec 2026):** status lines and counts in this document are dated snapshots (most are from 22 Nov 2026) and are **not** kept current. For what the code contains now (routes, permissions, migration ranges, tests) see [MODULE_FACTS.md](../MODULE_FACTS.md); for what is deployed, tested or accepted see [PROJECT_STATUS.md](../PROJECT_STATUS.md) and [TEST_ACCEPTANCE_MATRIX.md](../TEST_ACCEPTANCE_MATRIX.md).
+
 > **Current status (22 Nov 2026):** Emergency Billing is integrated on `main`, with POS, hold/resume, PIN save, offline queue/sync, history, corrections/refunds, reports and CSV/Excel/PDF export. Live registry includes schema/feature migrations `0601`–`0642`. Owner/device acceptance, staff permission grants, receipt settings and physical printer checks remain; see [ebill.progress.md](ebill.progress.md).
 
 Branch `feature/backup-emergency-pos` (merged into `main`; kept for Phase 5). Migration range **0600–0699** (already assigned to Emergency Billing in `docs/MODULES.md` §5.1; the migration files are present in the repository). Table and function prefix `ebill_`, permission prefix `ebill.`, route `/ebill`.

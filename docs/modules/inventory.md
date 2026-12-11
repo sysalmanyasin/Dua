@@ -1,5 +1,7 @@
 # Inventory — brief and implementation status
 
+> **Reading this file (11 Dec 2026):** status lines and counts in this document are dated snapshots (most are from 22 Nov 2026) and are **not** kept current. For what the code contains now (routes, permissions, migration ranges, tests) see [MODULE_FACTS.md](../MODULE_FACTS.md); for what is deployed, tested or accepted see [PROJECT_STATUS.md](../PROJECT_STATUS.md) and [TEST_ACCEPTANCE_MATRIX.md](../TEST_ACCEPTANCE_MATRIX.md).
+
 **Status snapshot: 17 Nov 2026 — complete and live.** This document began as the original module brief. The implementation has since evolved; use the addendum below as the current status and design correction. The original scope and business-rule notes remain useful historical requirements.
 
 ## Current implementation addendum

@@ -1,3 +1,5 @@
+> **Reading this file (11 Dec 2026):** status lines and counts in this document are dated snapshots (most are from 22 Nov 2026) and are **not** kept current. For what the code contains now (routes, permissions, migration ranges, tests) see [MODULE_FACTS.md](../MODULE_FACTS.md); for what is deployed, tested or accepted see [PROJECT_STATUS.md](../PROJECT_STATUS.md) and [TEST_ACCEPTANCE_MATRIX.md](../TEST_ACCEPTANCE_MATRIX.md).
+
 **Current status (22 Nov 2026):** Closing's 14-section ledger, submit/reopen, shared drafts/live sync, Credit and Misc ledgers, Manager credit feed, Closing Book/PDF, CC/RBD/MEDIQ history, Review, Settings and Inventory Audit card are integrated on `main`. Live registry confirms migrations `0201`–`0218` under four-digit repo versions. Owner phone try-out #5, formal acceptance and the audit-gate decision remain. Earlier session entries below are historical.
 
 Status: **Built; owner acceptance pending** · Owner approval: yes (9 Nov 2026, "go")
