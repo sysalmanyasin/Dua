@@ -77,6 +77,8 @@ const CURRENT_DOCS = [
   'README.md',
   'docs/README.md',
   'docs/PROJECT_STATUS.md',
+  'docs/PERMISSIONS.md',
+  'docs/MODULE_FACTS.md',
   'docs/ARCHITECTURE.md',
   'docs/MODULES.md',
   'docs/DATABASE_DESIGN.md',
@@ -182,8 +184,8 @@ describe('current documentation is internally valid', () => {
     const n = edgeDirs().length;
     const bad = [];
     for (const f of ['README.md', 'docs/SETUP.md', 'docs/ARCHITECTURE.md', 'docs/TESTING.md', 'docs/KNOWN_ISSUES.md']) {
-      for (const m of read(f).matchAll(/\b(\d+) Edge Function(?:s| folders?)/gi)) {
-        if (![n, n - 1].includes(Number(m[1]))) bad.push(`${f}: ${m[0]}`);
+      for (const m of read(f).matchAll(/\b(\d+) Edge Function(?:s| folders?)|Edge Functions \((\d+) folders/gi)) {
+        if (![n, n - 1].includes(Number(m[1] ?? m[2]))) bad.push(`${f}: ${m[0]}`);
       }
     }
     expect(bad).toEqual([]);
@@ -194,5 +196,65 @@ describe('current documentation is internally valid', () => {
     for (const h of ['### Evidence ladder', '### Production state in one table', '### Documentation audit status'])
       expect(top, h).toContain(h);
     expect(top).toMatch(/live read/i);
+  });
+});
+
+describe('docs/PERMISSIONS.md matches the source', () => {
+  const doc = read('docs/PERMISSIONS.md');
+  const documented = [...doc.matchAll(/^\| `([a-z_]+\.[a-z_]+)` \|/gm)].map((m) => m[1]);
+  const migrations = walk('supabase/migrations', /\.sql$/)
+    .map((f) => read(f))
+    .join('\n');
+  const jsFiles = walk('js', /\.js$/);
+  it('lists each key once and the count in its intro is the number of rows', () => {
+    expect(new Set(documented).size).toBe(documented.length);
+    expect(Number(/the (\d+) permission keys/.exec(doc)?.[1])).toBe(documented.length);
+  });
+  it('every documented key exists in the migrations', () => {
+    for (const k of documented) expect(migrations, k).toContain(`'${k}'`);
+  });
+  it('every key used by a manifest or a can()/hasPerm() call in js/ is documented', () => {
+    const used = new Set();
+    for (const f of jsFiles) {
+      const t = read(f);
+      for (const m of t.matchAll(/(?:permission:|can\(|hasPerm\(|requirePerm\()\s*'([a-z_]+\.[a-z_]+)'/g)) used.add(m[1]);
+    }
+    expect([...used].filter((k) => !documented.includes(k))).toEqual([]);
+  });
+  it('every has_perm() literal in the migrations is documented', () => {
+    const used = new Set([...migrations.matchAll(/has_perm\(\s*'([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1]));
+    expect([...used].filter((k) => !documented.includes(k))).toEqual([]);
+  });
+});
+
+describe('docs/MODULE_FACTS.md is generated from the source', () => {
+  it('equals the output of tools/gen-module-facts.mjs (run `node tools/gen-module-facts.mjs` to refresh it)', async () => {
+    const { buildModuleFacts } = await import('../../tools/gen-module-facts.mjs');
+    const generated = await buildModuleFacts();
+    expect(read('docs/MODULE_FACTS.md')).toBe(generated);
+  });
+  it('every lazy-loaded file named by a manifest exists', () => {
+    expect(read('docs/MODULE_FACTS.md')).not.toContain('MISSING');
+  });
+});
+
+describe('config.toml and the functions agree', () => {
+  it('every [functions.x] entry in config.toml is a real function folder with verify_jwt = false', () => {
+    const toml = read('supabase/config.toml');
+    const names = [...toml.matchAll(/\[functions\.([\w-]+)\]\s*\nverify_jwt = (\w+)/g)];
+    const dirs = edgeDirs();
+    for (const [, name, v] of names) {
+      expect(dirs, name).toContain(name);
+      expect(v, name).toBe('false');
+    }
+  });
+  it('the lockout numbers stated in SECURITY_MODEL match the code', () => {
+    const v = read('supabase/functions/_shared/validate.ts');
+    const user = /MAX_FAILS_PER_USER = (\d+)/.exec(v)[1];
+    const ip = /MAX_FAILS_PER_IP = (\d+)/.exec(v)[1];
+    const win = /LOCK_WINDOW_MIN = (\d+)/.exec(v)[1];
+    const doc = read('docs/SECURITY_MODEL.md');
+    expect(doc).toContain(`${user} failed attempts per username and ${ip} per address`);
+    expect(doc).toContain(`within ${win} minutes`);
   });
 });

@@ -27,7 +27,7 @@ If the repository is renamed or transferred, update `.github/workflows/backup.ym
 | `IP_HASH_SECRET`, `ALLOWED_ORIGIN` | Supabase → Edge Functions → Secrets | Git |
 | GitHub token | the person pushing; short-lived, one repo, Contents read/write | the repo, chat (if pasted, revoke) |
 | Publishable key and Google client ID | `js/core/config.js` (public by design) | — |
-| `NTFY_TOPIC` (works like a password), `NOTIFY_DRAIN_SECRET`, `OPS_REPORT_SECRET` | Supabase → Edge Functions → Secrets | Git, chat |
+| `FCM_SERVICE_ACCOUNT`, `NOTIFY_DRAIN_SECRET`, `OPS_REPORT_SECRET` (and, only for the retired `notify-ntfy`, `NTFY_TOPIC`, which works like a password; remove it if it is still set) | Supabase → Edge Functions → Secrets | Git, chat |
 | Vault: `notify_drain_secret` (same value as `NOTIFY_DRAIN_SECRET`), `ops_function_base_url` (a plain `https://…/functions/v1`, no Markdown link), `inventory_sync_secret` | Supabase → Database → Vault | Git, chat |
 | GitHub environment `backup`: secrets `SUPABASE_DB_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `OPS_REPORT_SECRET`, and either `BACKUP_PASSPHRASE` (no-computer mode) or the variable `BACKUP_AGE_RECIPIENT` (public key); variable `OPS_FUNCTION_URL` | GitHub → Settings → Environments → backup (restricted to `main`) | Git, chat |
 | age **private** key (decrypts backups; key mode only) or the backup **passphrase** | offline, two places (password manager + a second copy). The private key is **never** on GitHub, Supabase or this repo; the passphrase also lives in the GitHub secret. Losing it makes every backup unreadable | Git, chat |

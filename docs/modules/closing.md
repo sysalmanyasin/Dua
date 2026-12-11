@@ -1,3 +1,5 @@
+> **Reading this file (11 Dec 2026):** status lines and counts in this document are dated snapshots (most are from 22 Nov 2026) and are **not** kept current. For what the code contains now (routes, permissions, migration ranges, tests) see [MODULE_FACTS.md](../MODULE_FACTS.md); for what is deployed, tested or accepted see [PROJECT_STATUS.md](../PROJECT_STATUS.md) and [TEST_ACCEPTANCE_MATRIX.md](../TEST_ACCEPTANCE_MATRIX.md).
+
 **Current status (22 Nov 2026):** Closing's 14-section ledger, submit/reopen, shared drafts/live sync, Credit and Misc ledgers, Manager credit feed, Closing Book/PDF, CC/RBD/MEDIQ history, Review, Settings and Inventory Audit card are integrated on `main`. Live registry confirms migrations `0201`–`0218` under four-digit repo versions. Owner phone try-out #5, formal acceptance and the audit-gate decision remain. Earlier session entries below are historical.
 
 Status: **Built; owner acceptance pending** · Owner approval: yes (9 Nov 2026, "go")
@@ -19,7 +21,7 @@ In scope:
 - Credit Ledger and Misc/Ongoing Ledger views
 - Closing Book (flip-through, multi-page PDF), Register Book, CC / Returns-Book-Deposit / MEDIQ history tabs
 - Closing settings (strips, credit accounts, the 31 inventory-audit codes, per-customer charge, till float)
-- Owner alert on submit (through Foundation F4, ntfy). The push shows the closing's figures (D-62): Net cash, Target sale, Variance, Book Bills, Manual Returns, Carried CC, Total Deposits, then Opening Credit, each credit line and Total Credit. A correction (one-step or a reopened revision) raises its own push with the same figures, headed by the revision and reason (D-63)
+- Owner alert on submit (through Foundation F4; delivered by Firebase push since 26 Nov 2026, by ntfy before that). The push shows the closing's figures (D-62): Net cash, Target sale, Variance, Book Bills, Manual Returns, Carried CC, Total Deposits, then Opening Credit, each credit line and Total Credit. A correction (one-step or a reopened revision) raises its own push with the same figures, headed by the revision and reason (D-63)
 - **Credit feed for Manager** (`closing_credit_feed`, MODULES.md §8.2)
 
 Out of scope: salary, staff credit ledgers, petty cash (Manager); stock data (Inventory); Android widgets (later); Google Drive backup (Dua's own backup plan); the old sync engine, PIN login and PWA cache.

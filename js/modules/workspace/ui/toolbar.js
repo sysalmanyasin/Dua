@@ -305,6 +305,40 @@ export function createToolbar(host, deps) {
   });
   reg(filterBtn, () => {}, { readOnlyOk: true }); // a filter changes only this person's screen, so a reader can use it
 
+  // ── file: import and export (CSV) ──
+  const fileGroup = group('Import and export');
+  const fileBtn = button(fileGroup, {
+    label: 'File',
+    title: 'Import a CSV file, or download this sheet as CSV',
+    text: 'File ▾',
+    wideText: true,
+    menu: true,
+    onClick: (anchor) =>
+      showMenu(anchor, (menu, close) => {
+        const go = (fn) => () => {
+          close();
+          fn();
+        };
+        menuItem(
+          menu,
+          'Import a CSV file…',
+          go(() => deps.file.importFile()),
+          { disabled: !state.editable },
+        );
+        menuItem(
+          menu,
+          'Download this sheet as CSV',
+          go(() => deps.file.download('sheet')),
+        );
+        menuItem(
+          menu,
+          'Download the selected cells as CSV',
+          go(() => deps.file.download('selection')),
+        );
+      }),
+  });
+  reg(fileBtn, () => {}, { self: true }); // needs no selection, and a reader may export
+
   // ── fill and AutoSum (a phone has no Ctrl key; the square at the corner of the selection can also be dragged) ──
   const fillGroup = group('Fill');
   const fillDown = button(fillGroup, {

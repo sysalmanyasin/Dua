@@ -1234,3 +1234,21 @@ textarea.ws-incell[hidden] {
 .ws-filter-count {
   flex: 0 0 auto;
 }
+
+/* ── import a CSV file ── */
+.ws-import-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-2) 0;
+}
+.ws-import-field input,
+.ws-import-field select {
+  min-height: 40px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.ws-import-summary {
+  margin: var(--space-2) 0;
+  overflow-wrap: anywhere;
+}

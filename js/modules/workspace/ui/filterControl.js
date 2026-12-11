@@ -145,6 +145,8 @@ export function createFilterControl({ bar, getContext, getSheet, workbookId, sto
     open,
     clear: clearAll,
     isOn: () => !!filter,
+    // The Set of row ids the filter hides now (empty when there is no filter).
+    hiddenRows: () => hidden,
     // Row ids from `ids` that the filter hides.
     hiddenAmong: (ids) => ids.filter((id) => hidden.has(id)),
     shown: (ids) => ids.filter((id) => !hidden.has(id)),

@@ -1,5 +1,7 @@
 # Dua Workspace — brief
 
+> **Reading this file (11 Dec 2026):** status lines and counts in this document are dated snapshots (most are from 22 Nov 2026) and are **not** kept current. For what the code contains now (routes, permissions, migration ranges, tests) see [MODULE_FACTS.md](../MODULE_FACTS.md); for what is deployed, tested or accepted see [PROJECT_STATUS.md](../PROJECT_STATUS.md) and [TEST_ACCEPTANCE_MATRIX.md](../TEST_ACCEPTANCE_MATRIX.md).
+
 Status (22 Nov 2026): Notes integrated; Sheets DB and browser reference model/fixture parity are merged; Sheets UI/data layer, formulas, offline sync and attachments remain incomplete · Owner approval: yes (18 Nov 2026, plan N-1 to N-17 and Foundation requests M-1 to M-10)
 Branch history: `module/workspace` merged to main at `468873a` · Migration range: 1100–1199        Prefix: workspace\_        Permissions: workspace.\*
 
