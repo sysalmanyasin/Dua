@@ -4,6 +4,8 @@
 
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
+**`main` moved after this audit began (11 Dec 2026):** the audit measured `757e3c2`; `main` is now `fe443fe` (PR #206 Workspace Sheets filter, an Inventory review-fix commit, the merged documentation reconciliation #207 and a unit-test-count correction #208). No migration, Edge Function, workflow or module was added by those changes (167 migration files, 11 function folders, 15 modules, 5 workflows still derived from source below); unit test files are now 295. The CI and local test results in "Evidence, 11 Dec 2026" are for `757e3c2` unless a row says otherwise.
+
 ### Current facts (11 Dec 2026)
 
 The block below is checked by `tests/unit/docs-consistency.test.js` against the repository. Update it in the same change as any migration, database test file, module, function, workflow or unit-test file.
