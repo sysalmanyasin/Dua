@@ -8,6 +8,7 @@ Start with these documents; dated history is not a substitute for current status
 
 - [Canonical project status](PROJECT_STATUS.md) — current verified snapshot (rewritten in Audit 0).
 - [Known issues and remaining work](KNOWN_ISSUES.md) — defects, risks, test gaps, what was not verified.
+- [Real-device acceptance checklist](DEVICE_ACCEPTANCE_CHECKLIST.md) — blank, step by step, with sign-off; nothing in it has been run.
 - [Test acceptance matrix](TEST_ACCEPTANCE_MATRIX.md) — per module: tests, results, missing coverage, acceptance criteria.
 - [Documentation audit, 11 Dec 2026](DOCUMENTATION_AUDIT_2026-12-11.md) — method, limits, per-document classification, discrepancy register.
 - [Audit 0 baseline](AUDIT_0_BASELINE.md) — historical: commands run and results on 27 Nov 2026.

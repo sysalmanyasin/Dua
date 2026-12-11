@@ -118,7 +118,7 @@ Print uses a print layout and the browser's Save as PDF, with a small local prin
 
 1. S-0 housekeeping: **done** (`main` at `c86e1c0`).
 2. S-A `domain/` ports with golden fixtures: **done** (51 tests).
-3. S-B database `0500`–`0504` with tests and mutation checks: **done, not applied live**.
+3. S-B database `0500`–`0504` with tests and mutation checks: **done; applied live** (the live registry holds `0500`–`0505`, the same 6 files as `supabase/migrations/05xx`, read 10 Dec 2026; this line said "not applied live" until 11 Dec 2026).
 4. S-C data layer, manifest, `/str` and `/str/detail`: **done (89 STR tests), phone try-out #1 pending**.
 5. S-D Report and Zero Dispatch, preferences, print: **done (102 STR tests), phone try-out #2 pending**.
 6. S-E: migrations **applied live 14 Nov** (0500–0504 registered); Foundation wording request below is still open.
