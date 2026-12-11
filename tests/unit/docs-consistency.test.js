@@ -183,8 +183,8 @@ describe('current documentation is internally valid', () => {
     const n = edgeDirs().length;
     const bad = [];
     for (const f of ['README.md', 'docs/SETUP.md', 'docs/ARCHITECTURE.md', 'docs/TESTING.md', 'docs/KNOWN_ISSUES.md']) {
-      for (const m of read(f).matchAll(/\b(\d+) Edge Function(?:s| folders?)/gi)) {
-        if (![n, n - 1].includes(Number(m[1]))) bad.push(`${f}: ${m[0]}`);
+      for (const m of read(f).matchAll(/\b(\d+) Edge Function(?:s| folders?)|Edge Functions \((\d+) folders/gi)) {
+        if (![n, n - 1].includes(Number(m[1] ?? m[2]))) bad.push(`${f}: ${m[0]}`);
       }
     }
     expect(bad).toEqual([]);

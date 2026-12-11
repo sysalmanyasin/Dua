@@ -56,7 +56,7 @@ Staff with the basic permission see only the **latest closed day's total** (toda
 
 - **Tasks → My Tasks** (`tasks.view_own`): the tasks given to you. Hand a task in when it is done; the owner (or a person the owner trusts to verify) checks it and may send it back. If you need a deadline or detail changed, make a change request from the task.
 - **Tasks → To Verify** appears only for the person the owner has allowed to verify. **All Tasks, Requests, Schedules and the Owner guide** are for the owner.
-- **Inbox** (`ntf.view_own`): your own messages and reminders. A task that is overdue reminds only the person holding it, at 08:00 Pakistan time. The unread count shows on Home. These messages are not pushed to your phone.
+- **Inbox** (`ntf.view_own`): your own messages and reminders. A task that is overdue reminds only the person holding it, at 08:00 Pakistan time. The unread count shows on Home. Inbox messages are shown in the app; no phone push is built for them (D-58). Which alerts reach which phones is set by the owner's push rules (`docs/ANDROID_ARCHITECTURE.md` section 5).
 - This section describes the screens from their routes and the module documents; it has not been walked on a real phone for this edit.
 
 ### Ask Candela, Gateway and Sync now (owner)
