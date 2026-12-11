@@ -64,6 +64,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 | `npm run format:check` | pass |
 | `npm run check:secrets`, `npm run check:vendor` | pass |
 | `npm test` (vitest, run as four shards because of a 300 s tool limit) | pass: 293 files, 5,123 tests on `main` `757e3c2` (shards 1,476 + 1,160 + 1,239 + 1,248; 0 failed); 5,133 on the branch tip after the 10 added documentation tests (re-run: 1,476 + 1,170 + 1,239 + 1,248; 0 failed) |
+| Re-run on `fe443fe` plus the follow-up documentation branch (lint, format, secrets, vendor, `build:sw` no drift, `npm test` in four shards) | pass: 295 files, 5,225 tests (1,480 + 1,148 + 1,287 + 1,310; 0 failed) |
 | GitHub Actions CI, push run on `757e3c2` (run 48580472862) | pass: jobs `app`, `database` (all 167 migrations on an empty PostgreSQL 16, then `supabase/tests/run.sh`), `functions` (`deno check` of the 11 function folders) |
 | GitHub Pages deployment on `757e3c2` | success |
 | `android-build.yml` (main) | last run 29 Nov 2026 at `d86da26`, success; `main` has Android changes since (`a15605c`) that no Actions run has built |
