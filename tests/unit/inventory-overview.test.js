@@ -123,7 +123,7 @@ describe('overview', () => {
     const el = await open(OWNER);
     type(el, 'pana cream');
     const row = el.querySelector('.inv-row').textContent;
-    expect(row).toContain('7'); // in stock
+    expect(el.querySelector('.inv-row .inv-qty b').textContent).toBe('7'); // in stock
     expect(row).toContain('0 packs + 7'); // 7 units of a pack of 10
     type(el, 'panadol');
     expect(el.querySelector('.inv-row').textContent).toContain('1 pack (pack of 10)');
@@ -236,6 +236,15 @@ describe('overview', () => {
     el.querySelector('[data-act="refresh"]').click();
     await vi.waitFor(() => expect(el.querySelector('#inv-status').textContent).toContain('no longer have access'));
     expect(el.querySelector('#inv-status').textContent).toContain('No products yet');
+  });
+
+  it('draws no stock worth when there are no products, rather than a ₨ 0 that looks like a real sum', async () => {
+    const el = await open(OWNER);
+    server.mode = 'denied';
+    el.querySelector('[data-act="refresh"]').click();
+    await vi.waitFor(() => expect(el.querySelector('#inv-status').textContent).toContain('No products yet'));
+    expect(el.querySelector('#inv-status .ledger-total')).toBeNull();
+    expect(el.querySelector('#inv-status .ledger-total-label')).toBeNull();
   });
 
   it('says so when nothing has ever been synced', async () => {

@@ -88,6 +88,19 @@ describe('Inventory page furniture', () => {
   it('does not draw a box inside a card: a list in a card is hairline rows only', () => {
     expect(open).toMatch(/\.card \.inv-list \{[^}]*border:\s*0[^}]*box-shadow:\s*none/);
   });
+  it('hides a hidden control: a [hidden] field is display none although .field is a grid', () => {
+    expect(open).toMatch(/\.inv-controls \.field\[hidden\] \{[^}]*display:\s*none/);
+  });
+  it('insets the focus ring on the menu links, which fill an overflow-hidden box', () => {
+    expect(open).toMatch(/\.inv-menu a:focus-visible \{[^}]*outline-offset:\s*-3px/);
+  });
+  it('folds the stock worth away while searching (the class alone does nothing without this rule)', () => {
+    expect(open).toMatch(/\.inv-register\.is-searching \.ledger-total-label \{[^}]*display:\s*none/);
+    expect(open).toMatch(/\.inv-register\.is-searching \.ledger-total,\s*\.inv-register\.is-searching/);
+  });
+  it('writes a loss in red in the note under a figure too, not only in the figure', () => {
+    expect(open).toMatch(/\.inv-qty\.neg span \{[^}]*color:\s*var\(--danger\)/);
+  });
   it('keeps a long figure on one line', () => {
     expect(open).toMatch(/\.inv-qty \{[^}]*white-space:\s*nowrap/);
   });

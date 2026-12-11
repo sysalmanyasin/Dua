@@ -75,6 +75,7 @@ vi.mock('../../js/shared/chartjs.js', () => ({
   chartTheme: () => ({ text: '#000', grid: '#ccc', primary: '#123456' }),
   loadChartJs: async () => {
     if (srv.chartGate) await srv.chartGate; // a test can hold the library back, as a slow connection would
+    if (srv.chartFail) throw new Error('offline'); // or make it fail to load
     return class FakeChart {
       constructor(canvas, config) {
         if (srv.inUse.has(canvas.id)) throw new Error('Canvas is already in use'); // what Chart.js does
@@ -93,6 +94,7 @@ srv.charts = [];
 srv.destroyed = 0;
 srv.inUse = new Set();
 srv.chartGate = null;
+srv.chartFail = false;
 
 const ago = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 const prod = (code, over = {}) => ({
@@ -155,6 +157,7 @@ beforeEach(() => {
   srv.destroyed = 0;
   srv.inUse = new Set();
   srv.chartGate = null;
+  srv.chartFail = false;
   srv.downloads = [];
   srv.transit = {};
   srv.retained = [];
@@ -382,6 +385,15 @@ describe('Ledger and Reorder in the register look', () => {
     expect(rowOf(el, 'Item RO1').querySelector('.inv-meta').textContent).toContain('Sup A');
   });
 
+  it('Reorder: the Top N box is only there on the Top tab', async () => {
+    const el = await open('reorder');
+    expect(el.querySelector('#ro-topn-box').hidden).toBe(false);
+    click(el, '[data-tab="all"]');
+    expect(el.querySelector('#ro-topn-box').hidden).toBe(true);
+    click(el, '[data-tab="top"]');
+    expect(el.querySelector('#ro-topn-box').hidden).toBe(false);
+  });
+
   it('Reorder: "Other windows" opens and lists every window', async () => {
     const el = await open('reorder');
     const details = rowOf(el, 'Item RO1').querySelector('details');
@@ -518,9 +530,19 @@ describe('Excess Working in the register look', () => {
       expect(el.querySelector(num).closest('label')).toBeNull();
       expect(el.querySelector(num).getAttribute('aria-label')).toMatch(/days/i);
     }
-    el.querySelector('#ex-age').value = '30';
+    const shown = () => el.querySelector('.inv-total-count b').textContent;
+    expect(Number(shown())).toBeGreaterThan(0);
+    el.querySelector('#ex-age-on').checked = true;
+    el.querySelector('#ex-age-on').dispatchEvent(new Event('change', { bubbles: true }));
+    el.querySelector('#ex-age').value = '3650'; // no product is ten years old
     el.querySelector('#ex-age').dispatchEvent(new Event('change', { bubbles: true }));
-    expect(el.querySelector('.inv-total-count b').textContent).toMatch(/\d/); // the list was redrawn with the new number
+    expect(shown()).toBe('0'); // the list was redrawn with the new number
+  });
+
+  it('each Retain button names its product, so a list of them is not a list of identical buttons', async () => {
+    const el = await open('excess');
+    const b = el.querySelector('[data-retain="Item EX1"]');
+    expect(b.getAttribute('aria-label')).toBe('Retain Item EX1');
   });
 
   it('each fact is its own item', async () => {
@@ -583,6 +605,26 @@ describe('Health in the register look', () => {
     await vi.waitFor(() => expect(srv.charts.length).toBe(2));
     expect(el.querySelector('#hl-flags')).toBeNull();
     expect(srv.charts.map((c) => c.color)).toEqual(['#123456', '#123456']); // chartTheme().primary, not a literal
+  });
+
+  it('gives each chart an image role with its name, so a screen reader reads it', async () => {
+    const el = await open('health');
+    await vi.waitFor(() => expect(srv.charts.length).toBe(2));
+    expect([...el.querySelectorAll('canvas')].map((n) => [n.getAttribute('role'), !!n.getAttribute('aria-label')])).toEqual([
+      ['img', true],
+      ['img', true],
+    ]);
+  });
+
+  it('keeps the chart canvases when the library fails to load, so a later Refresh brings the charts back', async () => {
+    srv.chartFail = true;
+    const el = await open('health');
+    await vi.waitFor(() => expect(el.querySelector('.inv-chart-note:not([hidden])')).not.toBeNull());
+    expect(el.querySelectorAll('canvas')).toHaveLength(2);
+    srv.chartFail = false;
+    click(el, '[data-act="refresh"]');
+    await vi.waitFor(() => expect(srv.charts).toHaveLength(2));
+    expect(el.querySelector('.inv-chart-note:not([hidden])')).toBeNull();
   });
 
   it('writes no style attribute anywhere on the page', async () => {
