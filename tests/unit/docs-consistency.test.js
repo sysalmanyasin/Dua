@@ -79,6 +79,7 @@ const CURRENT_DOCS = [
   'docs/PROJECT_STATUS.md',
   'docs/PERMISSIONS.md',
   'docs/MODULE_FACTS.md',
+  'docs/DEVICE_ACCEPTANCE_CHECKLIST.md',
   'docs/ARCHITECTURE.md',
   'docs/MODULES.md',
   'docs/DATABASE_DESIGN.md',
@@ -256,5 +257,41 @@ describe('config.toml and the functions agree', () => {
     const doc = read('docs/SECURITY_MODEL.md');
     expect(doc).toContain(`${user} failed attempts per username and ${ip} per address`);
     expect(doc).toContain(`within ${win} minutes`);
+  });
+});
+
+describe('module documents name only test files that exist', () => {
+  it('every `tests/...` path in docs/modules/<module>.md exists (progress and session notes are history and are not checked)', () => {
+    const docs = readdirSync(path.join(root, 'docs/modules')).filter(
+      (f) => f.endsWith('.md') && !/\.(progress|next-session|session-prompt|audit-[^.]*|acceptance)\.md$/.test(f),
+    );
+    const bad = [];
+    for (const f of docs) {
+      for (const m of read(`docs/modules/${f}`).matchAll(/`(tests\/[A-Za-z0-9_./-]+\.[a-z]+)`/g)) {
+        try {
+          readFileSync(path.join(root, m[1]));
+        } catch {
+          bad.push(`${f}: ${m[1]}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('the device acceptance checklist names real routes and stays blank', () => {
+  const doc = read('docs/DEVICE_ACCEPTANCE_CHECKLIST.md');
+  it('every `/route` in it exists in a module manifest', () => {
+    const manifests = walk('js/modules', /^manifest\.js$/)
+      .map((f) => read(f))
+      .join('\n');
+    const have = new Set([...manifests.matchAll(/path: '(\/[^']*)'/g)].map((m) => m[1]));
+    const used = [...doc.matchAll(/`(\/[a-z][a-z0-9/_-]*)`/g)].map((m) => m[1]);
+    expect(used.filter((r) => !have.has(r))).toEqual([]);
+  });
+  it('has no recorded result: every step row has an empty P/F/N cell', () => {
+    const rows = doc.split('\n').filter((l) => /^\| \d+\.\d+ \|/.test(l));
+    expect(rows.length).toBeGreaterThan(40);
+    for (const r of rows) expect(r.split('|')[4].trim(), r).toBe('');
   });
 });
