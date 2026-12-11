@@ -319,5 +319,38 @@ Screen:
   header next to a hidden run shows it again (tap it; finger-sized target). Undo covers it (it is a resize).
 - **Duplicate** in the menu of a sheet tab: offers "<name> copy" (or "copy 2"...), the copy goes at the end; Undo removes it, Redo brings it back.
 - **Filter is NOT in this part.** Decision (written down as the brief asks): a filter is kept on the person's own screen, per workbook and sheet (in the browser's session storage), not in the
-  database. It hides rows for the person who set it, changes no data, and is not shared; storing it per person in the database would need a new table for little gain. It comes in the next part.
-- **Not built:** filter, move rows and columns, sort by colour, sort that changes more than 5,000 cells.
+  database. It hides rows for the person who set it, changes no data, and is not shared; storing it per person in the database would need a new table for little gain. It comes in the next part (feature 4, part 2, below).
+- **Not built:** move rows and columns, sort by colour, sort that changes more than 5,000 cells.
+
+## Filter (feature 4, part 2; 10 Dec 2026; no migration)
+
+**What it is.** A filter hides the rows of a block of data that do not match, on the screen of the person who set it. It changes no cell, is not shared, and is not in the database (decision of 4 Dec 2026, above). It lives in the browser's session storage under `ws-filter:<workbook id>:<sheet id>`; closing the tab ends it. Storage that is missing, full or holds nonsense is ignored: the sheet then shows every row.
+
+**What is stored.** `{ v: 1, top, bottom, header, conditions }`. `top` and `bottom` are ROW IDS (never positions), so inserted and moved rows stay inside the block; `header` says the top row is a header (it is never hidden); `conditions` is `{ <column id>: condition }`. A row is shown when it passes EVERY condition (AND between columns). If the top or bottom row, or a column that has a condition, no longer exists (deleted by anybody), the filter is dropped and the person is told in one sentence. The block is the current region around the selected cell (as for Sort), and "my data has a header" is guessed with `looksLikeHeader` and can be changed in the dialog.
+
+**Conditions** (one per column; the text of a cell is what the grid shows, formulas count by their result, numbers by their value):
+
+- `values`: a list of shown texts to keep (capitals do not matter), with a separate "(Blanks)" choice.
+- `text`: contains, begins with, ends with, equals; capitals do not matter; an empty cell never matches. Numbers match on the text they show.
+- `number`: greater than, at least, less than, at most, equals, does not equal, between (both ends included; the two ends may be typed in either order). Only numbers match, except "does not equal", which also matches text and empty cells (as in Excel).
+- `empty` and `notEmpty`. A cell holding an empty formula result or only a format counts as empty.
+- An error value (`#DIV/0!` and so on) is text for `values`, `text` and `empty` purposes and never a number.
+
+**On the screen.** Filtered-out rows are not drawn (they take no height, the arrow keys step over them, row numbers keep their real numbers so the gaps show). They are NOT hidden rows: there is no "show again" marker, and Undo does not touch them. A line above the grid says "12 of 40 rows shown" with a Clear button; the header row and every row outside the block stay as they are. A column with a condition shows a small mark in its header. The filter is evaluated again on every change (mine, someone else's, an undo): a row I edit so that it no longer matches disappears when I finish the edit. Opening the menu on a column header or the toolbar button shows: sort A to Z / Z to A (the existing sort), the value list with search, the text and number choices, and Clear for the column. A phone gets the same menu as a dialog.
+
+**What is refused while a filter is on** (the one rule: *nothing is written into a row you cannot see*). Every write passes `toolbarAct`; a pure check (`filterGuard`) reads the finished operations and refuses the WHOLE action, changing nothing, with "Some rows are hidden by the filter. Clear the filter, or work on the rows you can see, and try again." when:
+
+- a cell write changes the VALUE or FORMULA of a cell in a filtered-out row (paste, fill, delete contents, cut, AutoSum, typing into a selection). A write that only changes the format (bold, colour, borders, number format) is allowed on hidden rows too, so formatting a whole column works;
+- rows that are filtered out are deleted or restored;
+- rows are inserted inside the block (an inserted empty row would vanish at once; add rows below the block, or clear the filter).
+
+**Sort** is allowed: it rearranges the whole block as always (hidden rows are sorted with the others) and the filter is evaluated again on the new order, so the rows you see are in the new order. **Copy** takes only the rows that are shown (as Excel); Cut is refused if any selected row is filtered out. **Fill** and **paste** are refused whole if the target covers a filtered-out row; filling or pasting into a block with nothing filtered out works as before. Hide and show rows work as before and are independent of the filter. Typing in a visible cell always works.
+
+**Undo and Redo** are not held back by the rule: they put back what was there before, even in a row the filter hides (the person asked to go back, and the cells return to exactly their earlier state). **A person who can only read** can filter (it changes nothing). **Header menu:** a menu on the column headers is not built; the toolbar **Filter** button works on the column the cursor is in (on a phone a header tap selects the column first). A key or tap with no button of its own (Delete over a selection, Ctrl+B/I/U) now says why when it was refused.
+
+**Built on 11 Dec 2026** (branch `workspace/filter`): `domain/filter.js`, `ui/filterControl.js`, `ui/filterDialog.js`, a `hiddenIds` argument for `axisLayout`, `grid.setFilter`. No migration.
+
+**Limits.** The value list shows at most 500 distinct texts (the rest are searchable but not listed; the person is told). Evaluating is done in one pass over the block (at most 10,000 rows by 100 columns), never per cell on draw.
+
+**Not built here:** filtering by colour, saving a filter for other people, several filters on one sheet (a new filter on another block replaces the old one, after asking), a date-aware filter (dates are numbers or text until feature 5 settles them).
+

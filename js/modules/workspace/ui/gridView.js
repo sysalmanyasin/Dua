@@ -89,6 +89,8 @@ export function createGridView(
   let calc = null; // calculated results for formula cells (domain/formulas/sheetCalc.js), or null
   let rows = axisLayout([], null, GRID.rowHeight);
   let cols = axisLayout([], null, GRID.colWidth);
+  let filterHidden = null; // Set of row ids a filter hides (not drawn, no "show again" marker)
+  let filterCols = new Set(); // column ids that carry a filter condition (a small mark in the header)
   let sel = null; // the active cell { row: rowId, col: colId }: where typing goes
   let extendMode = false; // a tap extends the range (for a finger: there is no Shift key)
   let ext = null; // the far corner of a range { row, col }, or null for a single cell
@@ -235,6 +237,10 @@ export function createGridView(
       h.setAttribute('aria-colindex', String(i + 2));
       h.textContent = colLabel(i);
       h.dataset.col = String(i);
+      if (filterCols.has(cols.ids[i])) {
+        h.classList.add('is-filtered');
+        h.setAttribute('aria-label', `${colLabel(i)}, filtered`);
+      }
       if (rect && i >= rect.c1 && i <= rect.c2) h.classList.add('is-active');
       hiddenMarkers(h, 'col', cols, sheet.col_sizes, i);
     }
@@ -361,8 +367,22 @@ export function createGridView(
     schedule(draw);
   }
 
+  function adoptFilter({ hiddenRows = null, columns = null } = {}) {
+    filterHidden = hiddenRows && hiddenRows.size > 0 ? hiddenRows : null;
+    filterCols = columns ?? new Set();
+  }
+
+  // The active cell may be in a row the filter now hides: move to the closest row that is shown.
+  function leaveHiddenRow() {
+    if (!sel || !filterHidden || !filterHidden.has(sel.row)) return;
+    const at = nearestShown(rows, rows.ids.indexOf(sel.row), 1);
+    if (at < 0) return;
+    sel = { row: rows.ids[at], col: sel.col };
+    ext = null;
+  }
+
   function layout() {
-    rows = axisLayout(sheet?.row_order, sheet?.row_sizes, GRID.rowHeight);
+    rows = axisLayout(sheet?.row_order, sheet?.row_sizes, GRID.rowHeight, filterHidden);
     cols = axisLayout(sheet?.col_order, sheet?.col_sizes, GRID.colWidth);
     sizer.style.width = `${GRID.headerWidth + cols.total}px`;
     sizer.style.height = `${GRID.headerHeight + rows.total}px`;
@@ -692,16 +712,28 @@ export function createGridView(
   return {
     // Show a sheet. Keeps the scroll position when it is the same sheet (a refresh); starts at the top for another one.
     // `nextCalc` gives formula cells their calculated results.
-    setSheet(next, nextCalc = null) {
+    setSheet(next, nextCalc = null, nextFilter = undefined) {
       const same = sheet && next && sheet.id === next.id;
       sheet = next;
       calc = nextCalc;
+      if (nextFilter !== undefined) adoptFilter(nextFilter);
       layout();
+      if (same) leaveHiddenRow();
       if (!same) {
         scroller.scrollTop = 0;
         scroller.scrollLeft = 0;
         sel = null;
       }
+      draw();
+      onSelect(selectionInfo());
+      onRange(rangeInfo());
+    },
+    // The rows a filter hides (Set of row ids) and the columns that carry a condition (Set of column ids). Passing nothing clears both.
+    // If the active cell sits in a row that is now hidden, the closest row that is shown becomes active.
+    setFilter(view = {}) {
+      adoptFilter(view);
+      layout();
+      leaveHiddenRow();
       draw();
       onSelect(selectionInfo());
       onRange(rangeInfo());

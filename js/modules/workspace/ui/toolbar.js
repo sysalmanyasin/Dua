@@ -296,6 +296,14 @@ export function createToolbar(host, deps) {
       }),
   });
   reg(sortBtn, () => {});
+  const filterBtn = button(sortGroup, {
+    label: 'Filter',
+    title: 'Show only the rows you want in this column (only on your screen)',
+    text: 'Filter',
+    wideText: true,
+    onClick: () => deps.filter.open(),
+  });
+  reg(filterBtn, () => {}, { readOnlyOk: true }); // a filter changes only this person's screen, so a reader can use it
 
   // ── fill and AutoSum (a phone has no Ctrl key; the square at the corner of the selection can also be dragged) ──
   const fillGroup = group('Fill');
