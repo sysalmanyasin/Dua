@@ -24,6 +24,8 @@ import { askFilter } from './filterDialog.js';
 import { createHistory } from './undoHistory.js';
 import { showAxis } from '../domain/toolbarOps.js';
 import { createToolbar } from './toolbar.js';
+import { createCsvControl } from './csvControl.js';
+import { askImport } from './csvDialog.js';
 import { clearContents, formatPatch } from '../domain/toolbarOps.js';
 import { toolbarState } from '../domain/toolbarState.js';
 
@@ -236,6 +238,28 @@ export async function mount(el, { measure = null } = {}) {
     setView: (view) => grid.setFilter(view),
   });
 
+  // ── import and export (CSV) ──
+  const fileControl = createCsvControl({
+    getWorkbook: () => s.wb,
+    getTitle: () => s.info.title,
+    getSheet: () => activeSheet(),
+    getContext: () => makeContext(),
+    getHidden: () => filterControl.hiddenRows(), // a filter's hidden rows are left out of a download
+    runBatch: (ops) => runBatch(ops),
+    canEdit,
+    notify(text) {
+      s.notice = text;
+      drawBanner();
+    },
+    ask: askImport,
+    selectSheet(id) {
+      if (findLiveSheet(s.wb, id)) {
+        s.sheetId = id;
+        drawAll();
+      }
+    },
+  });
+
   // ── the toolbar ──
   const styleAtActive = (sheet, range) => {
     if (!sheet || !range) return {};
@@ -368,6 +392,7 @@ export async function mount(el, { measure = null } = {}) {
     fill: fillControl,
     sort: sortControl,
     filter: filterControl,
+    file: fileControl,
     history: historyControl,
     ask: askText,
     confirm: confirmAction,
