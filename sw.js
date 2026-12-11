@@ -432,6 +432,7 @@ const PRECACHE = [
   "js/shared/html.js",
   "js/shared/icons.js",
   "js/shared/mailDialog.js",
+  "js/shared/nativeFiles.js",
   "js/shared/navLayout.js",
   "js/shared/navLayoutStore.js",
   "js/shared/ops.js",
