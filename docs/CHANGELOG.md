@@ -6,7 +6,7 @@ Dates are 2026. Counts are as of the end of each step.
 ## 11 Dec 2026: documentation reconciliation (docs and documentation tests only)
 
 - Branch `docs/full-documentation-reconciliation` from `main` at `757e3c2`. No application code, migration, Edge Function, workflow or database change.
-- `docs/PROJECT_STATUS.md` rewritten as a dated, evidence-labelled snapshot: 167 migration files (the same 167 versions live), 15 modules, 11 Edge Function folders (10 deployed), 293 unit test files / 5,123 tests, CI green on `757e3c2`, live read-only catalogue figures.
+- `docs/PROJECT_STATUS.md` rewritten as a dated, evidence-labelled snapshot: 167 migration files (the same 167 versions live), 15 modules, 11 Edge Function folders (10 deployed), 293 unit test files / 5,123 tests on `main` (5,133 with this branch), CI green on `757e3c2`, live read-only catalogue figures.
 - Corrected: PROJECT_STATUS, RUNBOOK, `gateway-design.md` and the Gateway README said the Gateway was live and the Dropbox pull off; the live project showed the Dropbox cron active, Gateway in shadow mode, and the device silent since 10 Dec 06:58 UTC (KI-19).
 - Corrected stale counts and statements in README, ARCHITECTURE, DATABASE_DESIGN, SECURITY_MODEL, SETUP, TESTING, ADMIN_GUIDE, KNOWN_ISSUES and ROADMAP; documented the Inventory Lookup (Flutter) app for the first time; recorded the Inventory register-look verification.
 - Documentation tests strengthened (`tests/unit/docs-consistency.test.js`).
