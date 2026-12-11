@@ -2,14 +2,11 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
-
-## 11 Dec 2026: documentation reconciliation (docs and documentation tests only)
-
-- Branch `docs/full-documentation-reconciliation` from `main` at `757e3c2`. No application code, migration, Edge Function, workflow or database change.
-- `docs/PROJECT_STATUS.md` rewritten as a dated, evidence-labelled snapshot: 167 migration files (the same 167 versions live), 15 modules, 11 Edge Function folders (10 deployed), 293 unit test files / 5,123 tests on `main` (5,133 with this branch), CI green on `757e3c2`, live read-only catalogue figures.
-- Corrected: PROJECT_STATUS, RUNBOOK, `gateway-design.md` and the Gateway README said the Gateway was live and the Dropbox pull off; the live project showed the Dropbox cron active, Gateway in shadow mode, and the device silent since 10 Dec 06:58 UTC (KI-19).
-- Corrected stale counts and statements in README, ARCHITECTURE, DATABASE_DESIGN, SECURITY_MODEL, SETUP, TESTING, ADMIN_GUIDE, KNOWN_ISSUES and ROADMAP; documented the Inventory Lookup (Flutter) app for the first time; recorded the Inventory register-look verification.
-- Documentation tests strengthened (`tests/unit/docs-consistency.test.js`).
+## 11 Dec — Workspace Sheets: filter (branch `workspace/filter`; web only, no database change)
+- **Filter** button in the Sheets toolbar: show only the rows you want in a column: pick values from a list (with search), text (contains, begins, ends, equals), number (greater, at least, less, at most, equals, does not equal, between), empty or not empty. Several columns narrow together. The line "12 of 40 rows shown" has a Clear button. It is your own view: nothing in the workbook changes, other people do not see it, and it ends when the tab is closed.
+- **While a filter is on,** a change that would write into a row you cannot see (paste, fill, delete, cut) is refused whole with a sentence; formatting still works; Copy takes only the rows you can see; Sort still works.
+- Delete over a selection and Ctrl+B/I/U now say why when they are refused instead of doing nothing.
+- Tests: 75 new; mutation check 55 of 56 caught, 1 equivalent.
 
 ## 10 Dec — Gateway: live Sync now, four more reports, bill numbers fixed, Gateway guide in the app (PRs #198–#204; migrations 1506–1508)
 - **Live "Sync now" (migration `1507`, off until switched on):** the Inventory Sync screen asks the shop computer for the same full read as the hourly cycle and shows "Done. N products: X added, Y changed, Z removed." (tested 10 Dec 11:17: 5,774 products, 6 changed, stock matched Candela). Shop-wide limit of one update per 5 minutes. The old Dropbox buttons are gone from that screen.
@@ -28,14 +25,16 @@ Dates are 2026. Counts are as of the end of each step.
 - **Health:** the doughnut is removed (the counts are in the class tabs); the two bar charts take the theme colour and show compact axis numbers with rupee tooltips. Fixed a console error, "Canvas is already in use", that appeared when two redraws overlapped.
 - **Fixed:** Reorder's checkboxes were full width; the Excess filter numbers sat inside the checkbox sentence and wrapped badly; Health drew with literal hex colours and inline styles (both gone, now guarded).
 - **Kept:** every figure, rule, permission, export and the printed page (pinned by a saved copy of the print CSS); Emergency Billing's `.note-info` look (the class moved to the shared stylesheet).
-- **Still rough:** the Overview search hint is cut off at 390 px; Reorder's Sort menu cuts "Least cover first" on a phone; "days old" and "days of cover" wrap under their number box in the Excess filters at 390 px; "1 days of cover" keeps its old wording; chart axes use K, M, B where a reader may expect lakh and crore; printed paper, CSV and Excel still write a loss with a minus sign while the screen uses brackets; checked in a browser harness with stub data, not yet on a real phone or against live data.
-- **Tests:** `inventory-look`, `inventory-fmt`, `inventory-parts` added; `shared-register-parts` added; overview, screens and deactivated tests extended. 5,116 passing (with the work merged in from main).
+- **Review fixes (11 Dec, branch `redesign/inventory-review-fixes`):** Reorder's "Top N" box now really hides on the All tab (a grid `.field` was beating the hidden attribute); the keyboard focus ring on the Overview menu links is no longer clipped; Overview writes no "₨ 0" stock worth when there are no products; a loss in the note under a figure is red too; every Retain button names its product; Health's charts have an image role, and a failed chart load keeps the canvases so a later Refresh brings the charts back (it used to throw). Several tests that could not fail were tightened.
+- **Still rough:** the Overview search hint is cut off at 390 px; Reorder's Sort menu cuts "Least cover first" on a phone; "days old" and "days of cover" wrap under their number box in the Excess filters at 390 px; "1 days of cover" keeps its old wording; chart axes use K, M, B where a reader may expect lakh and crore; printed paper, CSV and Excel still write a loss with a minus sign while the screen uses brackets; touch targets are below the app's 44 px (tabs 40, small buttons 36, "Other windows" 32; all pass the 24 px minimum); tab lists have no name and no arrow-key movement (as before); checked in a browser harness with stub data, not yet on a real phone or against live data.
+- **Tests:** `inventory-look`, `inventory-fmt`, `inventory-parts` added; `shared-register-parts` added; overview, screens and deactivated tests extended. 5,132 passing.
 
 ## 9 Dec — Candela Gateway cut over; Ask Candela live (PRs #189, #192, #195, #196; migrations 1503–1505)
 - **Cut-over done, step by step with the owner:** Dropbox pull (cron job 1) off, `GATEWAY_INGEST_MODE` = `live`, first live apply `HTTP 200`, hourly task at minute 57. Rollback stays available.
 - **Phase 2 queue (`1503`, `1504`):** request queue, allow-list of reports, master and per-report switches, owner Gateway screen, Ask Candela. First reports: sales by date, returns by date, product ledger, all reconciled with Candela by the owner.
 - **Timeout (`1505`):** `service_role` statement timeout 30 s (was 8 s); the earlier hourly runs that hit "statement timeout" are gone (12 of 12 ok since).
 - **Gateway screen polish:** "last heard" turns red after 2 minutes (the poller checks in every minute), old disabled devices are hidden, a blank return reason shows a dash.
+
 
 ## 8 Dec — Audit in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change; merged to main 9 Dec)
 - **All 20 Audit pages redrawn on the shared tokens:** Overview, Tools, Engagements, Engagement, Round, Counting, Review, Corrections, Final, Reports, Individual audits (monthly overview, rounds and progress, review, reports, start), Templates, Expiry, Racks, Barcode, Team access. Same pages, tabs and routes; no navigation change.

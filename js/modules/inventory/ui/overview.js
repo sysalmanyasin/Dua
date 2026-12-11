@@ -104,7 +104,8 @@ export async function mount(el, { ctx }) {
     const box = el.querySelector('#inv-status');
     if (!box) return;
     const count = products.length;
-    const value = canSales ? products.reduce((s, p) => s + (p.qty > 0 ? p.qty * p.price : 0), 0) : null;
+    // no sum is written when there is nothing to sum: a ₨ 0 under "No products yet" would look like a real figure
+    const value = canSales && products.length ? products.reduce((s, p) => s + (p.qty > 0 ? p.qty * p.price : 0), 0) : null;
     render(
       box,
       html`<div class="inv-status">

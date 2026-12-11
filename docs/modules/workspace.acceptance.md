@@ -67,3 +67,14 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 7. On two phones/browsers: while one is open, change a cell inside the table on the other, then sort on the first: it says nothing was sorted, and nothing moved.
 
 (Not yet in this script: everything after these.)
+
+## Filter (feature 4, part 2; no database change)
+1. Type a small table: A1 Item, B1 Qty, C1 Price; then Panadol 10 50, Brufen 0 85.5, Augmentin 12 400, Calpol 5 60 under it. Tap a cell in the Price column, then **Filter**.
+2. Choose **Number is greater than**, type 60, **Apply**. Only Brufen and Augmentin (and the header row) remain. Above the grid it says "2 of 4 rows shown". The Price header has a small dot. The row numbers skip (the hidden rows are not gone).
+3. Tap **Clear** (next to the count): all rows are back. Nothing was changed in any cell.
+4. Filter again, then on a different column choose **Pick from the list**, untick some values, **Apply**: both rules apply together.
+5. With a filter on, select two rows with a hidden row between them and press Delete (or paste, or Ctrl+D): it refuses and says some rows are hidden by the filter; nothing changed. Select one visible row and Delete: it works.
+6. Select rows with a hidden row between them and Copy, then paste somewhere else: only the rows you could see are pasted.
+7. Reload the page: the filter is still there. Open the same workbook in another browser or tab: it is not (it is only on your screen).
+8. As a viewer (can only read): the Filter button works too.
+

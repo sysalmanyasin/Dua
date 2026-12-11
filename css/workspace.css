@@ -1160,3 +1160,77 @@ textarea.ws-incell[hidden] {
   min-height: 40px;
   max-width: 100%;
 }
+
+/* ── filter (the person's own view) ── */
+.ws-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+}
+.ws-filter-bar[hidden] {
+  display: none;
+}
+.ws-filter-bar .btn {
+  min-height: 40px;
+  min-width: 40px;
+}
+.ws-head.is-filtered::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--grid-accent);
+  vertical-align: middle;
+}
+.ws-filter-choice {
+  width: 100%;
+  min-height: 40px;
+  margin: var(--space-2) 0;
+}
+.ws-filter-search,
+.ws-filter-input input {
+  min-height: 40px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.ws-filter-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: var(--space-2) 0;
+}
+.ws-filter-input input {
+  flex: 1 1 8em;
+}
+.ws-filter-bulk {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+.ws-filter-bulk .btn {
+  min-height: 40px;
+}
+.ws-filter-rows {
+  max-height: 40vh;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.ws-filter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-2);
+}
+.ws-filter-text {
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+.ws-filter-count {
+  flex: 0 0 auto;
+}

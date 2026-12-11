@@ -9,9 +9,9 @@ import { createSheetCalc } from '../domain/formulas/sheetCalc.js';
 
 const sameText = (a, b) => String(a).replace(/\r\n?/g, '\n').replace(/\n$/, '') === String(b).replace(/\r\n?/g, '\n').replace(/\n$/, '');
 
-// deps: getContext() -> { sheet, range, baseSeq } | null; act(build, options) -> Promise<{ kind, message }>; canEdit(); notify(text);
+// deps: getContext() -> { sheet, range, baseSeq } | null; filter (optional: isOn, hiddenAmong, shown); act(build, options) -> Promise<{ kind, message }>; canEdit(); notify(text);
 //       mark(rect | null) draws or removes the frame around what was copied: { sheetId, rowIds, colIds }.
-export function createClipboardControl({ getContext, act, canEdit, notify, mark }) {
+export function createClipboardControl({ getContext, filter = null, act, canEdit, notify, mark }) {
   let clip = null; // what was last copied or cut from a sheet in this page
 
   async function toSystem(text) {
@@ -31,13 +31,26 @@ export function createClipboardControl({ getContext, act, canEdit, notify, mark 
       notify('Select some cells first.');
       return null;
     }
-    const made = copyBlock(ctx.sheet, ctx.range, createSheetCalc(ctx.sheet), { cut });
+    let range = ctx.range;
+    if (filter?.isOn()) {
+      // a filter hides rows: copying takes the rows you can see; cutting would take the hidden ones too, so it is refused
+      if (cut && filter.hiddenAmong(range.rowIds).length > 0) {
+        notify('Some rows in your selection are hidden by the filter. Clear the filter, or select only rows you can see, to cut.');
+        return null;
+      }
+      range = { ...range, rowIds: filter.shown(range.rowIds) };
+      if (range.rowIds.length === 0) {
+        notify('Every selected row is hidden by the filter.');
+        return null;
+      }
+    }
+    const made = copyBlock(ctx.sheet, range, createSheetCalc(ctx.sheet), { cut });
     if (!made.ok) {
       notify(made.error);
       return null;
     }
     clip = made.clip;
-    mark({ sheetId: ctx.sheet.id, rowIds: ctx.range.rowIds, colIds: ctx.range.colIds });
+    mark({ sheetId: ctx.sheet.id, rowIds: range.rowIds, colIds: ctx.range.colIds });
     return clip;
   }
 

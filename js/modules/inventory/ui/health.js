@@ -41,11 +41,13 @@ export async function mount(el, { ctx }) {
         html`<div id="hl-kpis"></div>
           <section class="card">
             <h3 class="inv-card-title">Stock value by supplier</h3>
-            <div class="inv-chart"><canvas id="hl-suppliers" aria-label="Stock value by supplier"></canvas></div>
+            <div class="inv-chart"><canvas id="hl-suppliers" role="img" aria-label="Stock value by supplier"></canvas></div>
+            <p class="muted inv-chart-note" hidden>Charts could not be loaded.</p>
           </section>
           <section class="card">
             <h3 class="inv-card-title">Best sellers, last 30 days</h3>
-            <div class="inv-chart"><canvas id="hl-movers" aria-label="Best sellers"></canvas></div>
+            <div class="inv-chart"><canvas id="hl-movers" role="img" aria-label="Best sellers"></canvas></div>
+            <p class="muted inv-chart-note" hidden>Charts could not be loaded.</p>
           </section>
           <section class="card">
             <h3 class="inv-card-title">Products</h3>
@@ -95,8 +97,10 @@ export async function mount(el, { ctx }) {
         charts = [];
         const Chart = await loadChartJs().catch(() => null);
         if (mine !== drawToken) return; // a newer draw is on its way and will make the charts
-        if (!Chart) return body.querySelectorAll('.inv-chart').forEach((b) => (b.textContent = 'Charts could not be loaded.'));
-        if (!el.isConnected) return;
+        // a failed load keeps the canvases (a later Refresh may succeed) and shows a note beside them
+        body.querySelectorAll('.inv-chart-note').forEach((n) => (n.hidden = !!Chart));
+        body.querySelectorAll('.inv-chart').forEach((b) => (b.hidden = !Chart));
+        if (!Chart || !el.isConnected) return;
         const th = chartTheme();
         const axis = { ticks: { color: th.text, font: { size: 10 } }, grid: { color: th.grid } };
         const bars = (canvas, labels, values) =>

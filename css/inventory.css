@@ -130,6 +130,9 @@
 .inv-qty.zero b {
   color: var(--text-muted);
 }
+.inv-qty.neg span {
+  color: var(--danger);
+}
 .inv-qty.neg b {
   color: var(--danger);
 }
@@ -227,6 +230,9 @@
   color: var(--text);
   font-weight: 700;
   box-shadow: inset 0 -3px 0 var(--primary);
+}
+.inv-controls .field[hidden] {
+  display: none; /* .field is a grid, which would otherwise win over the hidden attribute */
 }
 .inv-controls {
   display: grid;
@@ -326,6 +332,10 @@
 .inv-negative {
   margin-bottom: var(--space-4);
 }
+.inv-chart-note {
+  margin: 0;
+  font-size: var(--fs-2);
+}
 .inv-chart {
   position: relative;
   height: 230px;
@@ -387,6 +397,9 @@
   background: var(--surface);
   color: var(--text);
   text-decoration: none;
+}
+.inv-menu a:focus-visible {
+  outline-offset: -3px; /* the links fill an overflow-hidden box, so the ring is drawn inside them */
 }
 .inv-menu a:hover {
   background: var(--surface-2);

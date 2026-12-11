@@ -24,6 +24,8 @@ Look and layout only. Spec `docs/superpowers/specs/2026-12-09-inventory-redesign
 
 Not changed on purpose: every figure, rule, permission, export, the printed page, the on-device product copy (`data/local.js`) that Emergency Billing reads, and the manifest.
 
+Whole-branch review (fresh read-only reviewer, 11 Dec): no Critical; 2 Important and 4 Minor, all fixed or ledgered (see the changelog, "Review fixes"). Not fixed on purpose: tab and button sizes below 44 px (spec sets chips at 40 px).
+
 Found and fixed on the way: two chart draws overlapping while Chart.js loaded drew on one canvas; the global input rule made the Reorder checkboxes full width; a test overwrote the mocked `feed.inTransit` and never restored it, hiding later failures.
 
 ### Verification of the register-look redesign against the code (documentation audit, 11 Dec 2026, `main` at `757e3c2`)

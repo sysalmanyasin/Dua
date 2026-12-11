@@ -19,6 +19,8 @@ import { createClipboardControl } from './clipboardControl.js';
 import { createFillControl } from './fillControl.js';
 import { createSortControl } from './sortControl.js';
 import { askSort } from './sortDialog.js';
+import { createFilterControl } from './filterControl.js';
+import { askFilter } from './filterDialog.js';
 import { createHistory } from './undoHistory.js';
 import { showAxis } from '../domain/toolbarOps.js';
 import { createToolbar } from './toolbar.js';
@@ -104,6 +106,7 @@ export async function mount(el, { measure = null } = {}) {
       <div id="ws-banner" role="status" aria-live="polite"></div>
       <div class="ws-toolbar-host" id="ws-toolbar"></div>
       <div class="ws-formula" id="ws-formula"></div>
+      <div class="ws-filter-bar" id="ws-filter-bar" role="status" hidden></div>
       <div class="ws-grid-host" id="ws-grid"></div>
       <div class="ws-tabs-row">
         <div class="ws-sheet-tabs ws-grow" id="ws-tabs" role="tablist" aria-label="Sheets"></div>
@@ -192,7 +195,7 @@ export async function mount(el, { measure = null } = {}) {
       editor.startInCell(typed);
     },
     onClear(range) {
-      if (range && range.count > 1) toolbarAct((ctx) => clearContents(ctx.sheet, ctx.range, ctx.baseSeq));
+      if (range && range.count > 1) actAndTell((ctx) => clearContents(ctx.sheet, ctx.range, ctx.baseSeq));
       else editor.clear();
     },
     onRange(range) {
@@ -211,6 +214,27 @@ export async function mount(el, { measure = null } = {}) {
 
   inCellBox = grid.inCell;
   gridRef = grid;
+
+  // ── filter (the person's own view; session storage) ──
+  const filterControl = createFilterControl({
+    bar: $('#ws-filter-bar'),
+    getContext: () => makeContext(),
+    getSheet: () => activeSheet(),
+    workbookId: id,
+    storage: (() => {
+      try {
+        return window.sessionStorage;
+      } catch {
+        return null;
+      }
+    })(),
+    ask: askFilter,
+    notify(text) {
+      s.notice = text;
+      drawBanner();
+    },
+    setView: (view) => grid.setFilter(view),
+  });
 
   // ── the toolbar ──
   const styleAtActive = (sheet, range) => {
@@ -256,7 +280,19 @@ export async function mount(el, { measure = null } = {}) {
     const plan = build(ctx, extra);
     if (!plan.ok) return { kind: 'failed', message: plan.error };
     if (plan.ops.length === 0) return { kind: 'applied', message: '' };
+    const allowed = filterControl.guard(ctx.sheet, plan.ops); // nothing is written into a row the filter hides
+    if (!allowed.ok) return { kind: 'failed', message: allowed.error };
     return runBatch(plan.ops);
+  }
+  // A key or tap that has no button of its own to report back: say what happened if the action was refused or failed.
+  function actAndTell(build) {
+    return toolbarAct(build).then((out) => {
+      if (out && out.message) {
+        s.notice = out.message;
+        drawBanner();
+      }
+      return out;
+    });
   }
   // The small marker on a header next to hidden rows or columns
   async function showHidden(axis, ids) {
@@ -290,6 +326,7 @@ export async function mount(el, { measure = null } = {}) {
   const applyMark = () => grid.setCopyRect(copyMark && copyMark.sheetId === activeSheet()?.id ? copyMark : null);
   const clipboard = createClipboardControl({
     getContext: makeContext,
+    filter: filterControl,
     act: toolbarAct,
     canEdit,
     notify(text) {
@@ -330,6 +367,7 @@ export async function mount(el, { measure = null } = {}) {
     clipboard,
     fill: fillControl,
     sort: sortControl,
+    filter: filterControl,
     history: historyControl,
     ask: askText,
     confirm: confirmAction,
@@ -363,10 +401,10 @@ export async function mount(el, { measure = null } = {}) {
       fillControl.copy('right');
     } else if (key === 'z' && !e.shiftKey) historyControl.undo();
     else if (key === 'y' || (key === 'z' && e.shiftKey)) historyControl.redo();
-    else if (key === 'b') toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { weight: ctx.state.bold ? null : 'bold' }, ctx.baseSeq));
-    else if (key === 'i') toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { italic: ctx.state.italic ? null : true }, ctx.baseSeq));
+    else if (key === 'b') actAndTell((ctx) => formatPatch(ctx.sheet, ctx.range, { weight: ctx.state.bold ? null : 'bold' }, ctx.baseSeq));
+    else if (key === 'i') actAndTell((ctx) => formatPatch(ctx.sheet, ctx.range, { italic: ctx.state.italic ? null : true }, ctx.baseSeq));
     else if (key === 'u')
-      toolbarAct((ctx) => formatPatch(ctx.sheet, ctx.range, { underline: ctx.state.underline ? null : true }, ctx.baseSeq));
+      actAndTell((ctx) => formatPatch(ctx.sheet, ctx.range, { underline: ctx.state.underline ? null : true }, ctx.baseSeq));
     else return;
     e.preventDefault();
   });
@@ -425,7 +463,8 @@ export async function mount(el, { measure = null } = {}) {
     drawHead();
     drawBanner();
     drawTabs();
-    grid.setSheet(activeSheet(), calcFor(activeSheet()));
+    const sheetNow = activeSheet();
+    grid.setSheet(sheetNow, calcFor(sheetNow), filterControl.evaluate(sheetNow, calcFor(sheetNow)));
     applyMark();
     $('#ws-grid').hidden = !activeSheet();
     manager.redraw();

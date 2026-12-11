@@ -175,6 +175,7 @@ export async function mount(el, { ctx }) {
                               class="btn btn-sm"
                               data-retain="${r.name}"
                               data-on="${r.status === 'Retained' ? '0' : '1'}"
+                              aria-label="${r.status === 'Retained' ? 'Stop retaining' : 'Retain'} ${r.name}"
                             >
                               ${r.status === 'Retained' ? 'Stop retaining' : 'Retain'}
                             </button>`,

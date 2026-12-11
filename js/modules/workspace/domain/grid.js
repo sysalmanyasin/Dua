@@ -20,12 +20,14 @@ const validSize = (v) => (Number.isInteger(v) && (v === 0 || (v >= GRID.minSize 
 
 // Where each item of one axis starts. `sizes` is the stored object keyed by id (as text); anything not a whole number from
 // 10 to 2000 falls back to the default (0 means hidden). starts has one more entry than ids: starts[n] is the total.
-export function axisLayout(order, sizes, fallback) {
+// `hiddenIds` (optional Set of ids) takes items out of sight without touching `sizes`: the rows a filter hides (feature 4, part 2).
+export function axisLayout(order, sizes, fallback, hiddenIds = null) {
   const ids = Array.isArray(order) ? order : [];
   const starts = new Array(ids.length + 1);
   starts[0] = 0;
   for (let i = 0; i < ids.length; i += 1) {
-    const stored = sizes && typeof sizes === 'object' ? validSize(sizes[String(ids[i])]) : null;
+    const away = hiddenIds ? hiddenIds.has(ids[i]) : false;
+    const stored = away ? 0 : sizes && typeof sizes === 'object' ? validSize(sizes[String(ids[i])]) : null;
     starts[i + 1] = starts[i] + (stored ?? fallback);
   }
   return { ids, starts, total: starts[ids.length] };
