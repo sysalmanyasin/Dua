@@ -378,6 +378,8 @@ We rebuild, we do not copy code. The old code is for understanding. Follow this 
 
 ### 9.1 Where the old rules live
 
+_The paths in this table are in the **old, separate repositories** (BT-Sale-Data2, Closing, Random), not in this one; they are not expected to exist here and the documentation checks skip this table._
+
 | Topic | Look here |
 |---|---|
 | Sales, daily check list, targets | BT-Sale-Data2 `js/sales/`, `js/shared/summary-calc.js` (already ported; see `docs/SALES_DESIGN.md`) |

@@ -4,19 +4,21 @@
 
 ## Current baseline (reproducible)
 
+Measured by the documentation audit on 11 Dec 2026 at `main` `757e3c2` (earlier figures are in `docs/PROJECT_STATUS.md` history). "CI" means the GitHub Actions push run 48580472862 on that commit; "local" means run by the auditor, whose environment had no PostgreSQL, Deno or Gradle.
+
 | Check | Command | Result |
 |---|---|---|
-| Lint | `npm run lint` | pass |
-| Formatting | `npm run format:check` | pass (`.md`, `.ts`, `.sql`, `android-app/` are excluded by `.prettierignore`) |
-| Unit and page tests | `npm test` | pass: 218 files, 3,927 tests (re-measured 29 Nov 2026 at `e254a95`) (197 files and 3,514 tests at the first baseline); no `.skip`, `.only` or `.todo` |
-| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 143 migrations applied to an empty database, 132 test files, 3,710 `pass:` lines and 1,275 refusal checks (`pass (...)`), 0 FAIL/ERROR |
-| Edge Function types | `deno check --no-lock <fn>/index.ts` for all 9 | pass |
-| Edge Function handlers | `tests/unit/edge-*.test.js` | All 9 handlers, against fake Supabase, Dropbox and ntfy clients. Not covered: real Auth, real Dropbox/ntfy, Firebase delivery in `notify-push` |
-| Workflow lint | `actionlint` | pass |
+| Lint | `npm run lint` | pass (local, CI) |
+| Formatting | `npm run format:check` | pass (local, CI; `.md`, `.ts`, `.sql`, `android-app/` are excluded by `.prettierignore`) |
+| Unit and page tests | `npm test` | pass: 293 files, 5,123 tests on `main` `757e3c2` (local, in four shards; CI also green); 5,133 on the branch tip with the 10 added documentation tests. No unconditional `.skip`, `.only` or `.todo`; five look-guard tests contain a conditional `it.skip` that applies only to files listed in an `ALLOWED` array, and every `ALLOWED` is empty |
+| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16) | **CI only:** the `database` job passed on `757e3c2` (all 167 migrations on an empty database, then 151 `*_test.sql` files). Not run locally. Assertion counts (`pass:` lines) were last recorded at `e254a95` (3,710 `pass:` lines, 1,275 refusal checks, 143 migrations) and are history |
+| Edge Function types | `deno check --no-lock <fn>/index.ts` for each folder in the `ci.yml` list | **CI only:** the `functions` job passed (11 folders). The list equals the folder list, enforced by `tests/unit/docs-consistency.test.js` |
+| Edge Function handlers | `tests/unit/edge-*.test.js` | 11 test files covering all 11 function folders (`widget-today`, `attendance-event` and `notify-push` are covered together in `edge-device-endpoints`; `edge-shared` covers the `_shared` helpers; `edge-attendance-ios` covers the iPhone enrolment path), against fake Supabase, Dropbox and ntfy clients. Not covered: real Auth, real Dropbox/ntfy, Firebase delivery in `notify-push`, a real Gateway device |
+| Workflow lint | `actionlint` | pass in CI (the `app` job runs it); not run locally |
 | Secrets and vendor | `npm run check:secrets`, `npm run check:vendor` | pass |
-| Service-worker precache | `npm run build:sw` | no drift |
-| Coverage | `npm run test:coverage` | 89.5% statements, 86.8% branches, 88.3% functions, 89.5% lines over `js/**` and `supabase/functions/**/*.ts` (v8; not a quality gate) (measured, not enforced) |
-| Android | `node android-app/scripts/check-shell.mjs` | pass. Gradle unit test and APK build run only in GitHub Actions |
+| Service-worker precache | `npm run build:sw` | no drift (local, 11 Dec: 453 files, working tree unchanged) |
+| Coverage | `npm run test:coverage` | **not re-measured on 11 Dec;** 29 Nov figures: 89.5% statements, 86.8% branches, 88.3% functions, 89.5% lines over `js/**` and `supabase/functions/**/*.ts` (v8; not a quality gate) (measured, not enforced) |
+| Android | `node android-app/scripts/check-shell.mjs` | pass (local, 11 Dec: 11 plugin methods, 8 permissions). Gradle unit tests and APK builds run only in GitHub Actions: `android-build.yml` last ran on `main` on 29 Nov 2026 (`d86da26`), so Android changes after that (`a15605c`) have not been built by CI; `mailroutine-build.yml` and `inventory-lookup-build.yml` last succeeded on `main` on 29 Nov and 8 Dec |
 
 A passing jsdom or local PostgreSQL test proves only its own scope. It does not prove real-device behaviour, Google integration, a production restore, the live database's state, or any owner workflow.
 
@@ -86,3 +88,9 @@ These statements come from module progress records. Before production changes, q
 - PostgreSQL 17 (the live version per older documents); the suite runs on 16 (KI-7).
 
 A passing jsdom or local PostgreSQL test proves only its test scope. It does not prove real-device usability, Google integration, production restore, or every live permission path.
+
+## Candela Gateway tests (added 11 Dec 2026)
+
+- Database: `1500_gw_test.sql`, `1503_gw_requests_test.sql`, `1504_gw_reports_test.sql`, `1505_gw_service_role_timeout_test.sql`, `1507_gw_stock_refresh_test.sql`. Migrations `1501`, `1502`, `1506` and `1508` have no test file named for them (functions in `1501`/`1502` are exercised through the `1500` and later tests; not separately proven here).
+- Unit: `edge-ingest-candela-snapshot`, `edge-gateway-requests`, `gateway-queries`, `gateway-reports`, `gateway-schema-probe`, `gateway-guide`; the query hash lock and SQL read-only guard are also checked by `candela-gateway/tools/check-gateway-queries.mjs`.
+- **Not tested by any automated check:** the PowerShell client on the real shop server, SQL Server access rights of the Gateway login, the Windows scheduled tasks, DPAPI token storage, and a real live-mode apply (the live-mode apply on 9 Dec was observed through the database log, not tested).

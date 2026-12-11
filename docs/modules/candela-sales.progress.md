@@ -1,5 +1,7 @@
 # Candela Sales — progress
 
+> **State of the Gateway (11 Dec 2026):** deployed but dormant. Live read 10 Dec 2026: shadow mode, on-demand reports switched off, Dropbox is the live stock writer. Where this file says the Gateway is live, that was true 9 to 10 Dec 2026 only. See `docs/PROJECT_STATUS.md` and `docs/RUNBOOK.md`.
+
 Last updated: 10 Dec 2026
 Branch: `module/candela-sales` merged to `main`.
 Status: Integrated; migration `0900` is live and registered; four owner screens and staff-safe daily total pill are present. Owner phone acceptance and ongoing hourly history-capture monitoring remain.

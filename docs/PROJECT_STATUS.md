@@ -1,9 +1,12 @@
 # Project status
 
-**Snapshot:** 29 Nov 2026, `main` at `d86da26` (PR #142, Android arrival push). The structural facts below and the live Supabase project were re-read on 29 Nov; the test-run numbers in the Evidence table were measured earlier (at `e254a95`) and were **not** re-run for this update. First baseline: 27 Nov, commit `07e87e4`, merged as PR #111. **Method:** every statement below was checked against the source or by running the check; `docs/AUDIT_0_BASELINE.md` lists the commands. The previous status text (22 Nov) was replaced because it contradicted the code in many places; it remains in git history. Other dated documents (`PROJECT_PROGRESS.md`, `CHANGELOG.md`, `PROJECT_AUDIT_*`, `MODULE_PROGRESS_REGISTER.md`, `modules/*.progress.md`) are history, not current status.
+**Audit snapshot:** 11 Dec 2026, documentation reconciliation on branch `docs/full-documentation-reconciliation`, based on `main` at `757e3c2` (PR #205, "Gateway guide in the app"). Everything in this section was measured on that day; where a fact comes from the live Supabase project it carries the time of the read. Older snapshots further down are **history**, kept so the trail is not lost, and some of their numbers are superseded here.
 
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
+### Current facts (11 Dec 2026)
+
+The block below is checked by `tests/unit/docs-consistency.test.js` against the repository. Update it in the same change as any migration, database test file, module, function, workflow or unit-test file.
 **Workspace update, 11 Dec 2026:** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry (167 rows) matched the 167 migration files by version number. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`.
 
 **Update, 10 Dec 2026:** the Candela Gateway is live: the shop computer uploads the stock every hour (cut over 9 Dec, Dropbox pull off), Ask Candela and a live Sync now work, and migrations `1500`–`1508` are applied. Details: `docs/modules/gateway-design.md`, RUNBOOK ("Current state"), KNOWN_ISSUES KI-15 to KI-18, and the in-app Gateway guide. The test and migration counts in the facts block below are kept by a test.
@@ -16,9 +19,80 @@
 - Database test files: 151
 - Registered modules: 15
 - Edge Functions: 11
+- Unit test files: 293
+- GitHub workflows: 5
 <!-- /repo-facts -->
 
-The block above is checked by `tests/unit/docs-consistency.test.js`. Update it when you add a migration, a database test file, a module or a function. The test runs in the Evidence table were measured at `e254a95`, when the repository had 143 migrations and 132 database test files; it now has 146 and 136, and the suite was not re-run for this update. "Edge Functions: 9" counts folders in the repository; 8 are deployed (`notify-ntfy` is retired and not deployed, see KI-9).
+"Edge Functions: 11" counts folders under `supabase/functions/` (not `_shared`). **10 are deployed**; `notify-ntfy` is in the repository (and type-checked in CI) but is **not deployed** live (read 10 Dec 2026).
+
+### Evidence ladder (what each claim rests on)
+
+| Level | Meaning | Where it is recorded below |
+|---|---|---|
+| Implemented in source | The code is on `main` | sections 1 to 3 |
+| Tested locally | Run by the auditor in this session | "Evidence, 11 Dec 2026" |
+| Tested in CI | GitHub Actions result for a named commit | "Evidence, 11 Dec 2026" |
+| Deployed / verified live | Read from the live Supabase project, with the time of the read | "Live verification, 10 Dec 2026" |
+| Accepted on a real device | Owner or device confirmation | not collected in this audit; see "Acceptance" |
+
+### Production state in one table (live read, 10 Dec 2026 about 19:00 UTC)
+
+| Area | State | Evidence |
+|---|---|---|
+| Migrations | 167 rows in the live registry, the same 167 versions as the 167 files on `main` (no version missing either way) | live `list_migrations` compared with `supabase/migrations/` |
+| Edge Functions | 10 deployed, all `verify_jwt = false` (each checks its own caller): `admin-users`, `attendance-enrol`, `attendance-event`, `attendance-health`, `gateway-requests`, `ingest-candela-snapshot`, `notify-push`, `staff-login`, `sync-inventory-from-dropbox`, `widget-today`. `notify-ntfy` is not deployed. Function bodies were **not** compared with the repository (KI-10) | live function list |
+| `public` schema | 148 tables, 0 without RLS; 8 views (all `security_invoker`); 477 routines, 409 SECURITY DEFINER, 0 without a pinned `search_path`; 83 triggers; 111 policies; 306 indexes; 80 permission keys; `anon` can run 0 functions and read 0 tables | live catalog queries |
+| Extensions | `pg_cron` 1.6.4, `pg_net` 0.20.4, `supabase_vault` 0.3.1, `pgcrypto`, `uuid-ossp`, `pg_stat_statements`, `plpgsql` | live |
+| Cron jobs | 12, all active (names in RUNBOOK) | live |
+| Vault | 3 secret names present (values never read) | live |
+| **Inventory feed (who writes the stock)** | **The Dropbox path.** Cron job 1 `inventory-hourly-sync` is **active** and the last sync log rows (source `dropbox`) run hourly up to 10 Dec 19:00 UTC. The Gateway wrote the stock from 9 Dec 06:08 to 10 Dec 06:17 UTC (27 rows with source `gateway`) and has not written since | live `inventory_sync_log`, `cron.job` |
+| **Candela Gateway** | **Deployed but dormant, in shadow mode.** `gw_status.last_mode` is `shadow` for all six datasets, last ok 10 Dec 06:58 UTC; the one active device was last seen 10 Dec 06:58 UTC (nothing since); `gw_settings.requests_enabled` is `false` (Ask Candela on-demand is off); last request 10 Dec 06:34 UTC | live `gw_status`, `gw_devices`, `gw_settings`, `gw_requests` |
+| Backups | `backup_log`: 30 rows, 27 ok, 3 not ok; newest ok daily row is 10 Dec 2026; **no `restore_drill` row** (a restore into a separate real project has never been recorded, KI-5). GitHub `backup.yml` scheduled runs succeeded on 5, 6, 8 and 10 Dec (cadence irregular; not proven daily) | live `backup_log`; GitHub Actions API |
+| Emergency Billing | 6 `ebill.*` permissions defined; granted to no role and no user | live `permissions`, `role_permissions`, `user_permissions` |
+
+**Reading the Inventory and Gateway rows.** Earlier text in this file, in RUNBOOK, `docs/modules/gateway-design.md` and KNOWN_ISSUES said the Gateway was live and the Dropbox pull was off ("cut over 9 Dec"). That was true from 9 Dec until about 10 Dec 06:17 UTC. The live database now shows the rollback described in the in-app Gateway guide has been carried out (Dropbox cron active, mode `shadow`, on-demand switch off). The owner stated on 11 Dec 2026 that the move back to Dropbox is deliberate and temporary and that the Gateway will return (reason and exact time not given; the database puts it between 06:17 and 06:58 UTC on 10 Dec). Whether the Windows scheduled tasks `CandelaGateway-Cycle` and `CandelaGateway-Poller` were unregistered or only paused, and whether the old `SyncInventory` script is the thing now feeding Dropbox, cannot be seen from the database and was **not verified**.
+
+### Evidence, 11 Dec 2026 (run by the auditor on `757e3c2`)
+
+| Check | Result |
+|---|---|
+| `npm ci` | pass |
+| `npm run lint` | pass |
+| `npm run format:check` | pass |
+| `npm run check:secrets`, `npm run check:vendor` | pass |
+| `npm test` (vitest, run as four shards because of a 300 s tool limit) | pass: 293 files, 5,123 tests on `main` `757e3c2` (shards 1,476 + 1,160 + 1,239 + 1,248; 0 failed); 5,133 on the branch tip after the 10 added documentation tests (re-run: 1,476 + 1,170 + 1,239 + 1,248; 0 failed) |
+| GitHub Actions CI, push run on `757e3c2` (run 48580472862) | pass: jobs `app`, `database` (all 167 migrations on an empty PostgreSQL 16, then `supabase/tests/run.sh`), `functions` (`deno check` of the 11 function folders) |
+| GitHub Pages deployment on `757e3c2` | success |
+| `android-build.yml` (main) | last run 29 Nov 2026 at `d86da26`, success; `main` has Android changes since (`a15605c`) that no Actions run has built |
+| `mailroutine-build.yml`, `inventory-lookup-build.yml` | last main runs success (29 Nov and 8 Dec) |
+| Database suite, `deno check`, Gradle run **locally by the auditor** | **not run**: the auditing environment has no PostgreSQL, Deno or Gradle. The CI result above is the evidence for the database and Edge Function checks |
+
+### Applications in the repository
+
+| Application | Folder | Status |
+|---|---|---|
+| Dua web app (15 modules) | `index.html`, `js/`, `css/`, `vendor/` | on `main`, deployed by GitHub Pages |
+| Dua Android shell (Capacitor): attendance, push, widget | `android-app/` | compiled in Actions on 29 Nov; no device test recorded |
+| Mail Routine (independent Android app) | `android-mailroutine/` | compiled in Actions on 29 Nov |
+| **Inventory Lookup** (Flutter, standalone: staff login, product search and detail through `inventory_search` and `inventory_product_detail`) | `inventory-lookup/` | built by `inventory-lookup-build.yml` (8 Dec); first listed in these docs on 11 Dec 2026 |
+| Candela Gateway client (PowerShell on the shop server) | `candela-gateway/` | installed once on the shop server; dormant since 10 Dec (see above) |
+
+### Acceptance (unchanged from 29 Nov, restated)
+
+On 29 Nov 2026 the owner stated that everything built to that date is tested and accepted. That statement predates the Gateway cut-over and rollback (9 to 10 Dec), the Inventory register-look redesign, Reports printing changes and the Gateway guide. For those, **no real-device or owner acceptance is recorded**, and browser screenshots or automated tests are not acceptance.
+
+### Documentation audit status
+
+This reconciliation covers the current documents listed in the README. Per-document results and the discrepancy register are in `docs/DOCUMENTATION_AUDIT_2026-12-11.md`. Dated documents (`PROJECT_PROGRESS.md`, `docs/CHANGELOG.md`, `docs/PROJECT_AUDIT_*`, `docs/MODULE_PROGRESS_REGISTER.md`, `docs/AUDIT_0_BASELINE.md`, `docs/modules/*.progress.md`) remain historical.
+
+## Earlier snapshots (history; numbers superseded by the section above)
+
+**Snapshot (history):** 29 Nov 2026, `main` at `d86da26` (PR #142, Android arrival push). The structural facts below and the live Supabase project were re-read on 29 Nov; the test-run numbers in the Evidence table were measured earlier (at `e254a95`) and were **not** re-run for this update. First baseline: 27 Nov, commit `07e87e4`, merged as PR #111. **Method:** every statement below was checked against the source or by running the check; `docs/AUDIT_0_BASELINE.md` lists the commands. The previous status text (22 Nov) was replaced because it contradicted the code in many places; it remains in git history. Other dated documents (`PROJECT_PROGRESS.md`, `CHANGELOG.md`, `PROJECT_AUDIT_*`, `MODULE_PROGRESS_REGISTER.md`, `modules/*.progress.md`) are history, not current status.
+
+**Update, 10 Dec 2026 (superseded the same day, see "Production state" above):** the text that stood here said the Candela Gateway was live with the Dropbox pull off. The live database shows the Gateway wrote the stock only from 9 Dec 06:08 to 10 Dec 06:17 UTC and the Dropbox path is active again.
+
+**Update, 2 Dec 2026 (history):** `main` is at `5898da8` (PR #152, Workspace Sheets toolbar). The live Supabase project was re-read and migration `1113` was applied to it on 2 Dec (owner approved); the migration registry now has 153 rows, the same versions as the 153 files. Unit tests were re-run at `5898da8`: 235 files, 4,203 tests, plus lint, format, secret and vendor checks, all passing. The database suite, Deno checks, Gradle and the GitHub Pages deploy status were **not** re-run or read for this update. See "Live re-check (2 Dec 2026)" below.
+
 
 ## What the words mean
 
@@ -87,7 +161,7 @@ Project `DuaPharmaPlus` (PostgreSQL 17, ap-south-1), the same project `js/core/c
 
 Not checked: the performance advisor, Auth settings beyond the advisor's finding, the bodies of seven deployed functions, real devices, Gmail, Drive.
 
-## Evidence
+## Evidence (history: 29 Nov 2026, superseded by "Evidence, 11 Dec 2026" above)
 
 Run on this branch at the merged tip of `main` (see `docs/AUDIT_0_BASELINE.md` for the baseline before Audit 0 and for what could not be run):
 
