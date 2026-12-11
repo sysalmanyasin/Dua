@@ -78,3 +78,14 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 7. Reload the page: the filter is still there. Open the same workbook in another browser or tab: it is not (it is only on your screen).
 8. As a viewer (can only read): the Filter button works too.
 
+## CSV import and export (feature 5, part 1; no database change)
+1. In a sheet type: A1 Item, B1 Barcode, C1 Qty, D1 Received; then Panadol, 6281001234567, 10, and a date as 05/03/2026 typed as text. Add an Urdu word in another cell.
+2. Tap **File ▾** → **Download this sheet as CSV**. A file called "<workbook> - <sheet>.csv" is saved. A line says how many rows and columns were saved and that CSV keeps values only.
+3. Open that file in Excel or Google Sheets: the Urdu reads correctly and the barcode is all there.
+4. Back in Workspace: **File ▾** → **Import a CSV file…**, choose that same file. The dialog shows the sheet name, the date choice and a one-line count. Tap **Import**.
+5. A new sheet appears and is shown. The barcode is still text, the date is a real date (right-aligned, shown 05/03/2026), the old sheet is unchanged.
+6. Try **Import** again choosing "Leave dates as text": the date stays as typed.
+7. Select a few cells, **File ▾** → **Download the selected cells as CSV**: only those cells are in the file.
+8. As a viewer (can only read): **File ▾** works, **Import** is greyed out.
+9. Try a file over 5 MB (or any non-text file): it says so and imports nothing.
+

@@ -354,3 +354,33 @@ Screen:
 
 **Not built here:** filtering by colour, saving a filter for other people, several filters on one sheet (a new filter on another block replaces the old one, after asking), a date-aware filter (dates are numbers or text until feature 5 settles them).
 
+  database. It hides rows for the person who set it, changes no data, and is not shared; storing it per person in the database would need a new table for little gain. It comes in the next part.
+- **Not built:** filter, move rows and columns, sort by colour, sort that changes more than 5,000 cells.
+
+## CSV import and export (feature 5, part 1; 11 Dec 2026; no migration)
+
+Excel files (`.xlsx`) and printing come in later parts. This part is plain CSV only. CSV keeps values only: no formatting, no sheets, no live formulas.
+
+**Date numbers, settled once for the whole module.** A date is a whole number of days since 30 December 1899 (the system Excel and Google Sheets use, so a number pasted from Excel means the same date). A time of day is the fraction of a day. The stored number has no time zone; "today" and "now" (feature 6g) are worked out in Pakistan time. Dates before 1 January 1901 and after 31 December 2199 are not read as dates (this avoids Excel's wrong 29 February 1900). This replaces the PROVISIONAL note in `domain/grid.js`.
+
+**Import goes into a NEW sheet, never over existing cells.** The new sheet is named from the file (a free name; the person may change it in the dialog). If the workbook already has 20 sheets, or the import would take it past 50,000 filled cells, or the file has more than 10,000 rows, 100 columns, a cell longer than 32,767 characters, or is over 5 MB (checked before reading), nothing is imported and the sentence says which limit and by how much. Nothing is ever cut off to make it fit.
+
+**Reading the file.** UTF-8 with or without a BOM; UTF-16 with a BOM; a file that is not valid UTF-8 is read as Windows-1252 (what older Excel calls "CSV") and the dialog says so and warns that Urdu text would not survive that format (save again as "CSV UTF-8"). A file with a zero byte is refused as not a text file. Delimiter: a first line `sep=;` is obeyed; otherwise comma, semicolon, tab or bar, whichever splits the first lines into the most consistent number of columns (comma on a tie). Standard quoting (RFC 4180): quoted fields may hold the delimiter, line breaks and doubled quotes; CRLF, LF and CR all end a row; a quote that is never closed is an error naming the line; short rows are padded; empty lines at the end are dropped, empty lines in the middle stay as empty rows.
+
+**What a field becomes** (one rule list, the same for every cell):
+
+1. An empty field is an empty cell.
+2. A field that starts with `=` is TEXT, never a formula. (Importing must not run anything.) If it is edited later it becomes a formula like any typed text.
+3. A plain number (`12`, `-3.5`, `.5`, `1,234.50` with the commas in the right places) becomes a number. Kept as TEXT instead: digits with a leading zero (`007`, `03001234567`), 12 or more digits in a row (barcodes, phone and CNIC numbers), more than 15 significant digits, anything with an exponent (`1E5`), a percent sign, a currency word or `(3)`. Spaces around a number are ignored.
+4. A date, only if the person chose to read dates (the dialog's choice, default **day/month/year**, the way dates are written in Pakistan; the other choices are month/day/year and "leave dates as text"). Read: `yyyy-mm-dd` (always), and `d/m/yyyy`, `d-m-yyyy`, `d.m.yyyy` in the order chosen; the day, month and year must be a real date. They become a date number with the format `dd/mm/yyyy`. A date with a time of day stays text.
+5. Everything else is text exactly as written (not trimmed).
+The dialog counts what it will do: "340 rows × 8 columns; 12 dates read; 31 numbers kept as text because they have a leading zero or 12+ digits".
+
+**Sending it.** One batch: add the sheet, add the date format if one is needed, add rows and columns beyond the first 100 × 26 (ids from 1000, at most 1,000 per operation), then the cells in operations of 2,000 each (row by row). A batch is not all-or-nothing, so if it stops half way the screen sends a delete for the new sheet and says so; if even that fails it says the sheet is incomplete and names it. Undo does not cover an import (it ends the Undo history, and says so, like other changes that cannot be undone); delete the new sheet instead.
+
+**Export.** From the toolbar's File menu: the whole used part of the sheet (from A1 to the last filled row and column), or the selected cells. UTF-8 with a BOM (so Excel shows Urdu), commas, CRLF, quotes where needed. A formula cell is written as its result; an error as its text (`#DIV/0!`). A cell with a number format is written as it is shown (so a date reads `05/03/2026` and a price `Rs 1,200.00`); an unformatted number is written in full without an exponent. Text that starts with `=`, `+`, `-` or `@` gets an apostrophe in front so Excel never runs it (the shared writer in `js/shared/csv.js`). Rows a filter hides are left out and the message says how many were; rows hidden by hand are included. A person who can only read may export. The file name is `<workbook> - <sheet>.csv` with anything unsafe removed.
+
+**Not built here:** importing into an existing sheet at the cursor (would overwrite), an import preview grid, other encodings, `.xlsx`, printing.
+
+**Built on 11 Dec 2026** (branch `workspace/csv`): `domain/csv.js`, `ui/csvControl.js`, `ui/csvDialog.js`, a **File** button (menu: import, download the sheet, download the selected cells) in the toolbar group "Import and export". The File button works without a selection and for a person who can only read (the import item is disabled for them, and the control refuses too). A person who cancels the file chooser, or picks nothing, changes nothing.  Export leaves out the rows a filter hides (`getHidden`, from `filterControl.hiddenRows()`).
+

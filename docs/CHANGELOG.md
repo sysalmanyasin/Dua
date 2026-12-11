@@ -8,6 +8,12 @@ Dates are 2026. Counts are as of the end of each step.
 - Delete over a selection and Ctrl+B/I/U now say why when they are refused instead of doing nothing.
 - Tests: 75 new; mutation check 55 of 56 caught, 1 equivalent.
 
+## 11 Dec — Workspace Sheets: import and export CSV files (branch `workspace/csv`; web only, no database change)
+- **File ▾** in the Sheets toolbar: **Import a CSV file…** makes a NEW sheet from the file (your other sheets are never touched); **Download this sheet as CSV** and **Download the selected cells as CSV** save a file that Excel opens correctly, Urdu included.
+- Import keeps barcodes, phone numbers and numbers with a leading zero as text, never turns anything into a formula, understands commas, semicolons and tabs, quoted text with line breaks, and files saved by old Excel. You choose how dates are read (day/month/year is the default). Files over 5 MB, or over 10,000 rows or 100 columns, are refused with a sentence; nothing is cut off.
+- Export writes what you see (a date as 05/03/2026, a price as PKR 1,200.00), the result of a formula, and a note that CSV keeps values only.
+- Tests: 79 new; mutation check 60 changes, every one explained.
+
 ## 10 Dec — Gateway: live Sync now, four more reports, bill numbers fixed, Gateway guide in the app (PRs #198–#204; migrations 1506–1508)
 - **Live "Sync now" (migration `1507`, off until switched on):** the Inventory Sync screen asks the shop computer for the same full read as the hourly cycle and shows "Done. N products: X added, Y changed, Z removed." (tested 10 Dec 11:17: 5,774 products, 6 changed, stock matched Candela). Shop-wide limit of one update per 5 minutes. The old Dropbox buttons are gone from that screen.
 - **Four more reports (migration `1506`, off by default):** bill lines, top bills by value, top products by quantity and by value. Top bills, top products by value and bill lines reconciled with Candela on 10 Dec. A bill number in a list is now a button that opens that bill (PR #204).
