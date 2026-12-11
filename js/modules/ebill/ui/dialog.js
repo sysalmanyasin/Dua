@@ -68,6 +68,6 @@ export function ask(host, { title, intro = '', error = '', confirm = 'OK', field
       if (act === 'no') done(null);
       if (act === 'yes') done(values());
     });
-    root.querySelector('input[data-f], select[data-f]')?.focus();
+    root.querySelector('input[data-f], select[data-f], [data-act="yes"]').focus(); // no fields: Enter answers yes
   });
 }

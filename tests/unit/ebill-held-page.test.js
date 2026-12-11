@@ -237,13 +237,12 @@ describe('holding bills on the screen', () => {
     await vi.waitFor(() => expect(el.querySelector('[data-resume="0"]')).not.toBeNull());
     el.querySelector('[data-resume="0"]').click();
     await vi.waitFor(() => expect(itemRows()).toHaveLength(1));
-    const ask = vi.spyOn(window, 'confirm').mockReturnValue(true);
     el.querySelector('[data-act="cancel"]').click();
+    expect(el.querySelector('#eb-dialog').textContent).toContain('Discard this held bill? It will be permanently removed.');
+    press('yes');
     await vi.waitFor(() => expect(itemRows()).toHaveLength(0));
     await vi.waitFor(() => expect(el.querySelector('#eb-held-n').textContent).toBe('0'));
     await vi.waitFor(async () => expect((await heldRecords()).filter((h) => !h.release_pending)).toHaveLength(0));
-    expect(ask).toHaveBeenCalledWith('Discard this held bill? It will be permanently removed.');
-    ask.mockRestore();
   });
   it('asks before replacing a bill that is on the screen when resuming', async () => {
     await seedReady();
@@ -253,12 +252,11 @@ describe('holding bills on the screen', () => {
     addItem();
     await openHeldList();
     await vi.waitFor(() => expect(el.querySelector('[data-resume="0"]')).not.toBeNull());
-    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
     el.querySelector('[data-resume="0"]').click();
-    await vi.waitFor(() => expect(ask).toHaveBeenCalled());
+    await vi.waitFor(() => expect(el.querySelector('#eb-dialog').textContent).toContain('Replace the bill on the screen?'));
+    press('no');
     expect(itemRows()).toHaveLength(1);
     expect(el.querySelector('#eb-note').textContent).not.toContain('brought back');
-    ask.mockRestore();
   });
   it('deletes a held bill from the list, after asking', async () => {
     await seedReady();
