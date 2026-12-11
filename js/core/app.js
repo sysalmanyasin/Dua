@@ -8,6 +8,7 @@ import { showBlocked, showLogin, showMfa, showNewPassword } from './screens.js';
 import { startShell } from './shell.js';
 import { html, render } from '../shared/html.js';
 import { installSignOutGuard, registerManifestOutboxes } from '../shared/outbox.js';
+import { installNativeFiles } from '../shared/nativeFiles.js';
 
 const root = document.getElementById('app');
 let stopRouter = null;
@@ -39,6 +40,7 @@ async function route() {
 
 async function boot() {
   installGlobalHandlers();
+  installNativeFiles(); // Android app only: saving, opening and outside links (does nothing in a browser)
   setBrokenHandler((id, reason) => log.error('module manifest failed', { module: id, message: String(reason) }));
   if (!getConfig().configured) {
     return render(
