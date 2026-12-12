@@ -115,7 +115,7 @@ export function lateSections(h) {
   };
 
   const invaudit = () =>
-    html`<h2 class="cls-sr">Inventory Audit</h2>
+    html`<h2 class="cls-sr">6 · Inventory Audit</h2>
       ${auditCard()}
       ${
         h.canManage
@@ -129,13 +129,13 @@ export function lateSections(h) {
       }`;
 
   const misc = () =>
-    html`<h2 class="cls-sr">Ongoing / Miscellaneous Charges (C)</h2>
+    html`<h2 class="cls-sr">7 · Ongoing / Miscellaneous Charges (C)</h2>
       <p class="cls-meta">Charges still open from earlier closings carry over here. Strike a row out when it is settled.</p>
       ${rowsTable('misc', 1, (r) => html`${textCell('misc', r, 'label', 'Charge')} ${numCell('misc', r, 'amount', 'Amount')}`)}
       ${add('misc', '＋ Add Row')} ${total('Total Misc (C)', 'misc')}`;
 
   const cc = () =>
-    html`<h2 class="cls-sr">Credit Card Summary (D)</h2>
+    html`<h2 class="cls-sr">8 · Credit Card Summary (D)</h2>
       ${
         !S.opening
           ? field('overrides.prev_cc', 'Carried CC from Previous', {
@@ -151,10 +151,10 @@ export function lateSections(h) {
       ${total('Total CC', 'ccTotal')}`;
 
   const till = () =>
-    html`<h2 class="cls-sr">Till Cash (E)</h2>
+    html`<h2 class="cls-sr">9 · Till Cash (E)</h2>
       ${countRows('till')} ${total('Total Till Cash (E)', 'till')}`;
   const vault = () =>
-    html`<h2 class="cls-sr">Draw Cash (F)</h2>
+    html`<h2 class="cls-sr">10 · Draw Cash (F)</h2>
       ${countRows('vault')} ${total('Total Draw Cash (F)', 'vault')}`;
 
   // named lines grouped by account, in the order the accounts first appear
@@ -169,7 +169,7 @@ export function lateSections(h) {
   };
 
   const credit = () =>
-    html`<h2 class="cls-sr">Credit Detail (G)</h2>
+    html`<h2 class="cls-sr">11 · Credit Detail (G)</h2>
       <p class="cls-meta">Enter this shift's NEW credit only. What was carried in is shown separately.</p>
       ${amber('Carried Debt from Previous Shift', S.carry?.credit)}
       <div class="cls-row">
@@ -254,7 +254,7 @@ export function lateSections(h) {
       ${add('credit.free', '＋ Add Aux Row')} ${total('Total Credit Detail (G)', 'debt')}`;
 
   const deposits = () =>
-    html`<h2 class="cls-sr">Cash Deposit Details (H)</h2>
+    html`<h2 class="cls-sr">12 · Cash Deposit Details (H)</h2>
       ${amber('Carried Deposits from Previous', S.carry?.deposits)}
       ${rowsTable('deposits', 1, (r) => html`${textCell('deposits', r, 'label', 'Deposit')} ${numCell('deposits', r, 'amount', 'Amount')}`)}
       ${add('deposits', '＋ Add Row')} ${total('Total Cash Deposits (H)', 'deposits')}`;
@@ -271,7 +271,7 @@ export function lateSections(h) {
     </div>`;
 
   const audit = () =>
-    html`<h2 class="cls-sr">Final Audit</h2>
+    html`<h2 class="cls-sr">13 · Final Audit</h2>
       <div class="cls-row">
         <span class="cls-lbl">Grand Total (A+B+C+D+E+F+G+H)</span><strong class="cls-val" data-total="grand">–</strong>
       </div>
@@ -286,7 +286,7 @@ export function lateSections(h) {
       ${banner('Reconciliation', S.mode === 'final' ? 'Whole period since the last Final' : 'This shift only', 'b')}`;
 
   const final = () =>
-    html`<h2 class="cls-sr">Final Closing — Period Aggregation</h2>
+    html`<h2 class="cls-sr">14 · Final Closing — Period Aggregation</h2>
       <div class="cls-row"><span class="cls-lbl">Shifts since last Final</span><strong class="cls-val" data-total="shifts">–</strong></div>
       <h3 class="sec-label">Part 1 — Net Final Sale (POS)</h3>
       <div class="cls-row">

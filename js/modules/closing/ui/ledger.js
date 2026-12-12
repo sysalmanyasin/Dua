@@ -910,7 +910,7 @@ export async function mount(el, { ctx } = {}) {
     </div>`;
 
   const sectionPos = () =>
-    html`<h2 class="cls-sr">POS</h2>
+    html`<h2 class="cls-sr">1 · POS</h2>
       ${field('sys_cash', 'System Cash Sales Total')} ${field('last_bill_no', 'Last Bill Number')}
       ${field('last_bill_amt', 'Last Bill Amount')} ${field('comp_sale', 'Computer Card Sale')}
       ${field('alfalah', 'Bank Alfalah Card Machine')} ${field('keenu', 'Keenu Card Machine')}
@@ -969,7 +969,7 @@ export async function mount(el, { ctx } = {}) {
     </button>`;
 
   const sectionMediq = () =>
-    html`<h2 class="cls-sr">MEDIQ</h2>
+    html`<h2 class="cls-sr">2 · MEDIQ</h2>
       ${field('prev_mediq', 'Previous MEDIQ amount collected')}
       <div class="cls-table cls-cols-3">
         <div class="cls-trow is-head">
@@ -996,7 +996,7 @@ export async function mount(el, { ctx } = {}) {
   };
 
   const sectionShift = () =>
-    html`<h2 class="cls-sr">Shift</h2>
+    html`<h2 class="cls-sr">3 · Shift</h2>
       ${field('overrides.shift_sale', "This Shift's Sales (delta)", { note: 'Leave empty to use the calculated figure. A typed 0 counts.' })}
       ${field('book.0', 'Book Bill 1')} ${field('book.1', 'Book Bill 2')}
       ${field('overrides.customers', 'Customers This Shift (delta)', { note: 'Leave empty to use the calculated count.' })}
@@ -1011,7 +1011,7 @@ export async function mount(el, { ctx } = {}) {
       }`;
 
   const sectionHs = () =>
-    html`<h2 class="cls-sr">HS</h2>
+    html`<h2 class="cls-sr">4 · HS</h2>
       <div class="cls-table cls-cols-1">
         ${S.form.hs.map(
           (r) =>
@@ -1026,7 +1026,7 @@ export async function mount(el, { ctx } = {}) {
   const groupOf = (r) => (r.strip_id ? (strips.find((x) => x.id === r.strip_id)?.group_name ?? '') : '');
   const sectionStrips = () => {
     let lastGroup = null;
-    return html`<h2 class="cls-sr">Strips</h2>
+    return html`<h2 class="cls-sr">5 · Strips</h2>
       <p class="cls-meta">Item names and prices are fixed by the owner. Enter only the quantity sold.</p>
       <div class="cls-table cls-table-strips cls-cols-3">
         <div class="cls-trow is-head"><span>Item</span><span>Price</span><span>Qty</span><span>Total</span><span></span></div>
@@ -1092,7 +1092,7 @@ export async function mount(el, { ctx } = {}) {
     const def = SECTIONS[S.section];
     return def.built
       ? BUILT[S.section]()
-      : html`<h2 class="cls-sr">${def.title}</h2>
+      : html`<h2 class="cls-sr">${S.section + 1} · ${def.title}</h2>
           <div class="cls-soon">This section is built in the next session. Nothing here is saved yet.</div>`;
   };
 

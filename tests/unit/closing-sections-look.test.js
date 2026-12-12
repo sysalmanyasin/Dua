@@ -112,14 +112,13 @@ describe('Closing ledger sections', () => {
     await goTo(12);
     expect(el.querySelector('[data-total="netCash"]').closest('.ledger-total').classList.contains('cls-sum-net')).toBe(true);
   });
-  it('keeps one heading per section for screen readers but draws none, and no section emoji or numbered title', async () => {
+  it('keeps one heading per section for screen readers but draws none, and no section emoji', async () => {
     await ledger();
     for (let i = 0; i < 14; i++) {
       await goTo(i);
       const h = el.querySelector('.cls-sec h2');
       expect(h, `section ${i + 1}`).not.toBeNull();
       expect(h.classList.contains('cls-sr'), `section ${i + 1} heading is read, not drawn`).toBe(true);
-      expect(h.textContent).not.toMatch(/^\d+\s*·/);
       expect(el.querySelector('.cls-grid').textContent, `section ${i + 1}`).not.toMatch(/📋/);
     }
   });
