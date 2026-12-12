@@ -4,7 +4,7 @@
 
 ## P0 — Deployment, migration and security confidence
 
-0. **Inventory writer decision and record (added 11 Dec 2026, live read 10 Dec):** the Dropbox pull is the live writer of the stock and the Candela Gateway is deployed but dormant in shadow mode (RUNBOOK, PROJECT_STATUS, KI-19). The owner has said (11 Dec) that the move to Dropbox is temporary and the Gateway will return; the date is not set. Meanwhile: record the reason and date of the 10 Dec rollback in the RUNBOOK incident log; restore a working manual stock button if Dropbox stays (KI-18); rotate the Dropbox App Secret and delete the copied `sync.txt` (KI-14, still open); and, if the Gateway is retired for good, retire the `gw_*` cron job, tables, functions and the installed tasks in a reviewed PR (a merge deploys, KI-15).
+0. **Inventory writer (added 11 Dec 2026, updated 12 Dec):** the Dropbox pull is the live writer and the Candela Gateway is deployed but dormant in shadow mode (live read 12 Dec 2026; RUNBOOK, PROJECT_STATUS, KI-19). The owner has said the move to Dropbox is intentional and temporary and the Gateway will return; no date is set. KI-14 (Dropbox App Secret changed, per the owner) and KI-18 (Dropbox Sync now restored) are closed. Still open: the reason for the move is not recorded; deleting every copied `sync.txt` was not confirmed; and, if the Gateway is retired for good, retiring its `gw_*` cron job, tables, functions and the installed tasks in a reviewed PR (a merge deploys, KI-15).
 1. **Migration registry numbering:** **Reconciled.** On 29 Nov 2026 the live registry has 146 rows with the same versions as the 146 migration files on `main`, and none uses a timestamp version. `0015_core_trigger_search_path.sql` is on `main` (never reapply it). Do not edit applied migrations or insert duplicate rows. Migration `0214_closing_staff_see_all` is present in both repository and live registry; the old missing-file warning was incorrect.
 2. **Security advisor review:** review the 289 authenticated-callable SECURITY DEFINER functions (security advisor, 29 Nov; it was 220 on 22 Nov) for explicit permission checks and least-privilege grants; migration `0015` fixed the two trigger search-path findings. Do not blanket-revoke RPCs without mapping required clients.
 3. **Real backup restore drill:** restore an actual encrypted Drive backup into a separate empty Supabase project. The local 39/39 round-trip and upload checksum do not prove the real restore path, and `backup_log` has no `restore_drill` row (29 Nov).
@@ -23,13 +23,16 @@
 8. **Invoice Desk:** rerun full repository and database verification; compare all three rendered invoices to source workbooks; include Safari Book Land logo; Android/Windows browser and physical 80mm printer tests.
 9. **Home:** real-device acceptance of Home 2.0 and its permission-filtered shortcuts.
 
+**11 Dec 2026:** the owner reports that phone and printer testing is done and working. The items above were not individually re-checked.
+
 On 29 Nov 2026 the owner stated that everything built so far is tested and accepted (`docs/PROJECT_STATUS.md`); the items above are the recorded gaps that the owner waived, not closed ones.
 
 ## P2 — Finish active module scope
 
 ### Emergency Billing
 - **Done (21 Nov 2026):** Phase 5 (partial refunds by item and quantity, receipt settings and printing in the shop's own slip layout, Search receipt, reports and CSV/Excel/PDF exports with pending/failed warnings) and migrations `0633`, `0634`, `0640`, `0641`, `0642`, all applied live with the owner's approval. Phase 6 automated testing (money fuzz, preview-vs-database cross-check, large data, real print-engine layout, screenshots).
-- **Owner actions:** grant the `ebill.*` rights (none are granted yet; confirmed live 29 Nov: 6 defined, none granted to any role or user), fill in Settings > Receipt, and run the real-device and real-printer checklist in `docs/modules/ebill-phase6.md` section 3.
+- **11 Dec 2026:** the owner says Emergency Billing is now shared with the senior team and that phone and printer testing is done. A live read late that evening found `ebill.use` granted to one person and no `ebill.*` right on the Senior or Junior role, so the rest of the senior team may still lack it: check in Access.
+- **Owner actions:** confirm the `ebill.*` grant and that Settings > Receipt is filled in.
 - Open decisions: whether counter "Return" bills are wanted (refunds are a manager action in History today); Settings "Device settings" panel (last sync, pending/failed counts).
 
 ### Audit
@@ -63,7 +66,7 @@ On 29 Nov 2026 the owner stated that everything built so far is tested and accep
 ## Decisions still requiring the owner
 
 - Whether the Closing Inventory Audit gate should be re-enabled.
-- Emergency Billing: grant the `ebill.*` rights and complete the real-device and printer checklist (`docs/modules/ebill-phase6.md`).
+- Emergency Billing: confirm the `ebill.*` grant for the whole senior team (live on 11 Dec 2026: `ebill.use` for one person, none on a role).
 - Audit Barcode is built; confirm owner acceptance of scanner/offline workflows and complete Foundation OD-6 shared outbox/sign-out hardening.
 - Senior vs Junior permission differences.
 - Whether to port Bar Race, briefing email and other Sales extras.

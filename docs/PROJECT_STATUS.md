@@ -9,12 +9,8 @@
 ### Current facts (11 Dec 2026)
 
 The block below is checked by `tests/unit/docs-consistency.test.js` against the repository. Update it in the same change as any migration, database test file, module, function, workflow or unit-test file.
-**Workspace update, 11 Dec 2026:** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry (167 rows) matched the 167 migration files by version number. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`.
 
-**Update, 10 Dec 2026:** the Candela Gateway is live: the shop computer uploads the stock every hour (cut over 9 Dec, Dropbox pull off), Ask Candela and a live Sync now work, and migrations `1500`–`1508` are applied. Details: `docs/modules/gateway-design.md`, RUNBOOK ("Current state"), KNOWN_ISSUES KI-15 to KI-18, and the in-app Gateway guide. The test and migration counts in the facts block below are kept by a test.
-
-
-**Update, 2 Dec 2026:** `main` is at `5898da8` (PR #152, Workspace Sheets toolbar). The live Supabase project was re-read and migration `1113` was applied to it on 2 Dec (owner approved); the migration registry now has 153 rows, the same versions as the 153 files. Unit tests were re-run at `5898da8`: 235 files, 4,203 tests, plus lint, format, secret and vendor checks, all passing. The database suite, Deno checks, Gradle and the GitHub Pages deploy status were **not** re-run or read for this update. See "Live re-check (2 Dec 2026)" below.
+**Owner update, 11 Dec 2026 (evening):** the owner reports that the Dropbox App Secret was changed (KI-14 closed), that phone and printer testing is done and working, that Emergency Billing is now shared with the senior team, and that being back on Dropbox is intentional. The Dropbox Sync now button is restored (KI-18). Checked live the same evening: the newest stock runs are `dropbox` and succeeding, but at 23:37 PKT one person holds `ebill.use` and **no `ebill.*` right is granted to the Senior or Junior role** (the first read, earlier that evening, found none). The test results are the owner's statement and were not re-run here.
 
 <!-- repo-facts -->
 - Migration files: 167
@@ -50,8 +46,9 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 | Vault | 3 secret names present (values never read) | live |
 | **Inventory feed (who writes the stock)** | **The Dropbox path.** Cron job 1 `inventory-hourly-sync` is **active** and the last sync log rows (source `dropbox`) run hourly up to 10 Dec 19:00 UTC. The Gateway wrote the stock from 9 Dec 06:08 to 10 Dec 06:17 UTC (27 rows with source `gateway`) and has not written since | live `inventory_sync_log`, `cron.job` |
 | **Candela Gateway** | **Deployed but dormant, in shadow mode.** `gw_status.last_mode` is `shadow` for all six datasets, last ok 10 Dec 06:58 UTC; the one active device was last seen 10 Dec 06:58 UTC (nothing since); `gw_settings.requests_enabled` is `false` (Ask Candela on-demand is off); last request 10 Dec 06:34 UTC | live `gw_status`, `gw_devices`, `gw_settings`, `gw_requests` |
+| Live re-read, 12 Dec 2026 03:49 UTC | Dropbox is still the live stock writer (job 1 active, last ok Dropbox sync 12 Dec 03:00 UTC, last Gateway row 10 Dec 06:17 UTC); the Gateway is unchanged and dormant (shadow, last ok 10 Dec 06:58 UTC, on-demand off); 167 migrations in the live registry; Emergency Billing: 6 `ebill.*` keys, granted to **no role and 1 user** (it was 0 users on 10 Dec, matching the owner's report that it is now shared) | live `cron.job`, `inventory_sync_log`, `gw_status`, `gw_settings`, `schema_migrations`, `role_permissions`, `user_permissions` |
 | Backups | `backup_log`: 30 rows, 27 ok, 3 not ok; newest ok daily row is 10 Dec 2026; **no `restore_drill` row** (a restore into a separate real project has never been recorded, KI-5). GitHub `backup.yml` scheduled runs succeeded on 5, 6, 8 and 10 Dec (cadence irregular; not proven daily) | live `backup_log`; GitHub Actions API |
-| Emergency Billing | 6 `ebill.*` permissions defined; granted to no role and no user | live `permissions`, `role_permissions`, `user_permissions` |
+| Emergency Billing | 6 `ebill.*` permissions defined; on 10 Dec granted to no role and no user; on 12 Dec granted to no role and **1 user** (see the 12 Dec row) | live `permissions`, `role_permissions`, `user_permissions` |
 
 **Reading the Inventory and Gateway rows.** Earlier text in this file, in RUNBOOK, `docs/modules/gateway-design.md` and KNOWN_ISSUES said the Gateway was live and the Dropbox pull was off ("cut over 9 Dec"). That was true from 9 Dec until about 10 Dec 06:17 UTC. The live database now shows the rollback described in the in-app Gateway guide has been carried out (Dropbox cron active, mode `shadow`, on-demand switch off). The owner stated on 11 Dec 2026 that the move back to Dropbox is deliberate and temporary and that the Gateway will return (reason and exact time not given; the database puts it between 06:17 and 06:58 UTC on 10 Dec). Whether the Windows scheduled tasks `CandelaGateway-Cycle` and `CandelaGateway-Poller` were unregistered or only paused, and whether the old `SyncInventory` script is the thing now feeding Dropbox, cannot be seen from the database and was **not verified**.
 
@@ -83,7 +80,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 
 ### Acceptance (unchanged from 29 Nov, restated)
 
-On 29 Nov 2026 the owner stated that everything built to that date is tested and accepted. That statement predates the Gateway cut-over and rollback (9 to 10 Dec), the Inventory register-look redesign, Reports printing changes and the Gateway guide. For those, **no real-device or owner acceptance is recorded**, and browser screenshots or automated tests are not acceptance. A blank step-by-step checklist with sign-off, ready to run, is `docs/DEVICE_ACCEPTANCE_CHECKLIST.md` (11 Dec 2026; nothing in it has been run).
+On 29 Nov 2026 the owner stated that everything built to that date is tested and accepted. That statement predates the Gateway cut-over and rollback (9 to 10 Dec), the Inventory register-look redesign, Reports printing changes and the Gateway guide. For those, **no real-device or owner acceptance is recorded**, and browser screenshots or automated tests are not acceptance. **Owner statement, 11 Dec 2026 (evening): phone and printer testing is done and working.** It does not say which devices, which screens or which steps, no per-step result was handed over, and it was not re-run here; it is therefore recorded as an owner statement, not as step-level acceptance. To turn it into evidence, record the results in the checklist. A blank step-by-step checklist with sign-off, ready to run, is `docs/DEVICE_ACCEPTANCE_CHECKLIST.md` (11 Dec 2026; nothing in it has been run).
 
 ### Documentation audit status
 
@@ -91,12 +88,17 @@ This reconciliation covers the current documents listed in the README. Per-docum
 
 ## Earlier snapshots (history; numbers superseded by the section above)
 
+**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry (167 rows) matched the 167 migration files by version number. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`.
+
+**Update, 10 Dec 2026 (history, superseded by the live read in "Production state"):** the text that stood here said the Candela Gateway was live with the Dropbox pull off. The Gateway wrote the stock only from 9 Dec 06:08 to 10 Dec 06:17 UTC; the owner moved back to Dropbox on purpose (KI-19). The Gateway notes it referred to: `docs/modules/gateway-design.md`, RUNBOOK, KNOWN_ISSUES KI-15 to KI-19 and the in-app Gateway guide.
+
+**Update, 2 Dec 2026 (history):** `main` is at `5898da8` (PR #152, Workspace Sheets toolbar). The live Supabase project was re-read and migration `1113` was applied to it on 2 Dec (owner approved); the migration registry now has 153 rows, the same versions as the 153 files. Unit tests were re-run at `5898da8`: 235 files, 4,203 tests, plus lint, format, secret and vendor checks, all passing. The database suite, Deno checks, Gradle and the GitHub Pages deploy status were **not** re-run or read for this update. See "Live re-check (2 Dec 2026)" below.
+
 **Snapshot (history):** 29 Nov 2026, `main` at `d86da26` (PR #142, Android arrival push). The structural facts below and the live Supabase project were re-read on 29 Nov; the test-run numbers in the Evidence table were measured earlier (at `e254a95`) and were **not** re-run for this update. First baseline: 27 Nov, commit `07e87e4`, merged as PR #111. **Method:** every statement below was checked against the source or by running the check; `docs/AUDIT_0_BASELINE.md` lists the commands. The previous status text (22 Nov) was replaced because it contradicted the code in many places; it remains in git history. Other dated documents (`PROJECT_PROGRESS.md`, `CHANGELOG.md`, `PROJECT_AUDIT_*`, `MODULE_PROGRESS_REGISTER.md`, `modules/*.progress.md`) are history, not current status.
 
 **Update, 10 Dec 2026 (superseded the same day, see "Production state" above):** the text that stood here said the Candela Gateway was live with the Dropbox pull off. The live database shows the Gateway wrote the stock only from 9 Dec 06:08 to 10 Dec 06:17 UTC and the Dropbox path is active again.
 
 **Update, 2 Dec 2026 (history):** `main` is at `5898da8` (PR #152, Workspace Sheets toolbar). The live Supabase project was re-read and migration `1113` was applied to it on 2 Dec (owner approved); the migration registry now has 153 rows, the same versions as the 153 files. Unit tests were re-run at `5898da8`: 235 files, 4,203 tests, plus lint, format, secret and vendor checks, all passing. The database suite, Deno checks, Gradle and the GitHub Pages deploy status were **not** re-run or read for this update. See "Live re-check (2 Dec 2026)" below.
-
 
 ## What the words mean
 

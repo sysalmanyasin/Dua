@@ -1,6 +1,7 @@
 // The service worker is what lets the page itself open with no connection. It is registered when Emergency Billing is used.
 // Nothing here is needed for online billing; if it is unsupported or fails, billing simply stays online-only.
-const SW_CACHE = 'dua-shell-v3';
+// The worker names its cache after the build (dua-shell-<build>), so look at every saved build, not one fixed name.
+const SW_CACHE_PREFIX = 'dua-shell-';
 const REFRESH_KEY = 'dua.ebill.swrefresh';
 const REFRESH_EVERY_MS = 6 * 3600_000;
 
@@ -30,8 +31,12 @@ export async function registerServiceWorker({
 export async function shellReady({ nav = globalThis.navigator, cacheStorage = globalThis.caches } = {}) {
   try {
     if (!nav?.serviceWorker?.controller || !cacheStorage) return false;
-    const c = await cacheStorage.open(SW_CACHE);
-    return !!(await c.match('js/modules/ebill/ui/pos.js')) && !!(await c.match('index.html'));
+    for (const name of await cacheStorage.keys()) {
+      if (!name.startsWith(SW_CACHE_PREFIX) || name.endsWith('-rt')) continue;
+      const c = await cacheStorage.open(name);
+      if ((await c.match('js/modules/ebill/ui/pos.js')) && (await c.match('index.html'))) return true;
+    }
+    return false;
   } catch {
     return false;
   }

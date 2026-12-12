@@ -1,6 +1,6 @@
 # Real-device acceptance checklist
 
-Written 11 Dec 2026 from the routes and permissions on `main` (`docs/MODULE_FACTS.md`, `docs/PERMISSIONS.md`). **Nothing in this file has been run.** Every result column is empty on purpose: a result is recorded only when a person using a real phone, tablet, printer or computer says so. Browser screenshots, jsdom tests and CI are **not** acceptance (`docs/PROJECT_STATUS.md`, evidence ladder).
+**Owner statement, 11 Dec 2026 (evening): phone and printer testing is done and working.** That statement names no devices, screens or steps and no per-step result was handed over; this checklist is how to record it as evidence. Written 11 Dec 2026 from the routes and permissions on `main` (`docs/MODULE_FACTS.md`, `docs/PERMISSIONS.md`). **Nothing in this file has been run.** Every result column is empty on purpose: a result is recorded only when a person using a real phone, tablet, printer or computer says so. Browser screenshots, jsdom tests and CI are **not** acceptance (`docs/PROJECT_STATUS.md`, evidence ladder).
 
 ## How to use it
 
@@ -50,7 +50,7 @@ Routes: `/inventory` Overview, `/inventory/ledger` Stock Ledger, `/inventory/reo
 | 2.8 | Reports: **CSV** and **Excel** export, open the file on the phone/PC | Same figures as on screen | | |
 | 2.9 | Keyboard or screen-reader (desktop): tab through Overview | Focus ring is visible and not cut off on the menu links | | |
 | 2.10 | Junior login: open `/inventory` | Can search products; cannot open screens that need `inventory.view` or see cost prices | | |
-| 2.11 | Sync screen | Shows when stock last updated and the source. **While the Gateway is dormant** (live read 10 Dec 2026): "Sync now" answers that it is switched off | | |
+| 2.11 | Sync screen (owner or a person with `inventory.sync`) | Shows when stock last updated and "Source: Dropbox". **While the Gateway is dormant** (live read 12 Dec 2026) it offers **Sync now** (reads the newest Dropbox file at once; it cannot make the shop computer write a new one) and **Re-read the whole file**; a sync that would remove more than 20% of products is refused with an explicit confirmation | | |
 
 ## 3. Inventory Lookup app (Android, Flutter)
 
@@ -143,7 +143,7 @@ The Gateway is **deployed but dormant** (live read 10 Dec 2026): the Dropbox pul
 |---|---|---|---|---|
 | 10.1 | `/candela-sales` Overview and Daily History | Totals agree with Candela on the shop server for the same day | | |
 | 10.2 | `/candela-sales/gateway` | Shows shadow mode, last check-in, on-demand switch OFF | | |
-| 10.3 | `/inventory/sync` "Sync now" | Answers that it is switched off (expected while dormant) | | |
+| 10.3 | `/inventory/sync` "Sync now" | Reads the newest Dropbox file and the Stock time moves (expected while Dropbox is the source) | | |
 | 10.4 | After cut-over: switch on-demand reports on, run one report in `/candela-sales/ask` | Report returns within about a minute; figures agree with Candela | | |
 | 10.5 | After cut-over: Stock pill time moves hourly and no Dropbox rows are written | `inventory_sync_log` shows source `gateway` only | | |
 | 10.6 | Rehearse the way back to Dropbox once | Stock keeps updating after the switch back | | |

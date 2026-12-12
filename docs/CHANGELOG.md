@@ -2,6 +2,11 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 11 Dec — Inventory Sync: Dropbox "Sync now" is back (branch `fix/dropbox-sync-button`; web only, no database change)
+- While Dropbox is the source of the stock, Inventory → Sync says "Source: Dropbox" and offers **Sync now** and **Re-read the whole file**, with a short description. A file that would remove more than 20% of products still needs an explicit confirmation.
+- The screen follows the newest successful run: when the Gateway writes the stock again, the Dropbox buttons disappear and the live Sync now returns.
+- Notes updated: KI-14 and KI-18 closed, owner's phone/printer test statement, Emergency Billing sharing (see ROADMAP).
+
 ## 11 Dec — Send via Gmail: a separate saved list for each report (branch `fix/separate-mail-lists`; web only, no database change)
 - Sale Report and Daily Check List each keep their own recipient list; before, they shared one.
 - **Save list** in the send window stores the addresses without sending. Sending edited addresses applies once and leaves the saved list alone (the first send of a report with no list of its own saves it).
