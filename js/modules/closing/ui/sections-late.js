@@ -265,7 +265,9 @@ export function lateSections(h) {
       <div class="cls-meta">${sub}</div>
       <div class="cls-banner-row"><span>Target Net Sales</span><strong data-total="${k}Target">–</strong></div>
       <div class="cls-banner-row"><span>Net Cash Available</span><strong data-total="${k}Cash">–</strong></div>
-      <div class="cls-banner-row"><span data-total="${k}VarLabel">Variance</span><strong data-total="${k}Var">–</strong></div>
+      <div class="cls-banner-row">
+        <span class="status-word" data-total="${k}VarLabel">Variance</span><strong data-total="${k}Var">–</strong>
+      </div>
     </div>`;
 
   const audit = () =>
