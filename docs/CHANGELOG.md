@@ -2,11 +2,17 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 12 Dec — Workspace Sheets: print and save as PDF (branch `workspace/print`; web only, no database change)
+- **File ▾ → Print or save as PDF…**: print the whole sheet or only the selected cells, portrait or landscape (A4), made to fit the page width, with gridlines, row numbers and column letters if you want them, the frozen rows repeated on every page, and a title line with the date and time (Pakistan time). It looks like the grid: number formats, fonts, colours, borders, bold. Rows or columns you hid, and rows a filter hides, are not printed. For a PDF, choose "Save as PDF" in the print window.
+- Very big sheets (over 100,000 cells) ask you to select part of the sheet.
+- Tests: 43 new; mutation check 57 changes, every one explained. NOT yet checked on a real printer or phone.
+
 ## 12 Dec — Workspace Sheets: import and export Excel files (branch `workspace/xlsx`; web only, no database change)
 - **File ▾ → Import a CSV or Excel file…** now also takes `.xlsx`: a file with several worksheets shows a list and one is imported as a NEW sheet. You get the values and dates as Excel shows them; a number stored as text (a barcode, `007`) stays text; a formula becomes its result (the message says how many). Colours, merged cells, notes and pictures are not imported.
 - **File ▾ → Download this sheet as Excel** saves a real `.xlsx` with your values, dates, number formats (currency, percent, date), bold and other fonts, colours, borders, alignment, hidden rows and columns, sizes and frozen panes. Formulas are saved as their results. Rows a filter hides are left out.
 - No third-party library: a small reader of our own with hard limits (a booby-trapped file is refused). Checked against files from Python (openpyxl) and LibreOffice. Not yet checked in Microsoft Excel itself.
 - Tests: about 72 new; mutation check 85 changes, every one explained.
+
 
 ## 12 Dec — STR: the warehouse receipts card shows yesterday only (branch `str/received-yesterday`; web only, no database change)
 - **Received from warehouse** now shows yesterday's receipts by warehouse with a total, instead of the last 3 days. The awaiting-receipt line is removed.
