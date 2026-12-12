@@ -148,3 +148,40 @@ describe('Closing page chrome (Task 4)', () => {
     expect(rule).not.toMatch(/uppercase|letter-spacing/);
   });
 });
+
+describe('Start and Saved closing look (Task 5)', () => {
+  const css = read('css/closing.css');
+  const rule = (sel) => css.match(new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+  it('the sideways chip row and the uppercase pill badges are gone', () => {
+    expect(css).not.toContain('.cls-chips');
+    expect(css).not.toContain('.cls-badge');
+  });
+  it('the page links are a wrapped two-column list that never scrolls sideways', () => {
+    const r = rule('.cls .cls-pagelinks');
+    expect(r).toContain('display: grid');
+    expect(r).toMatch(/grid-template-columns:\s*repeat\(2/);
+    expect(r).not.toContain('overflow-x');
+  });
+  it('from 1100px Start is two columns: the day and records on the left, pages and calendar on the right', () => {
+    expect(css).toMatch(
+      /@media \(min-width: 1100px\)\s*\{[\s\S]*?\.cls \.cls-start\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/,
+    );
+  });
+  it('the draft to continue is the one bold card: a primary outline and a serif slot name', () => {
+    expect(rule('.cls .cls-day.has-draft')).toContain('border: 2px solid var(--primary)');
+    expect(css).toMatch(/\.cls \.cls-day \.cls-rec strong\s*\{[^}]*font-family: var\(--font-display\)/);
+  });
+  it('record rows are ruled by a hairline, not boxed', () => {
+    const r = rule('.cls .cls-list li');
+    expect(r).toContain('border-bottom: 1px solid var(--border)');
+    expect(r).not.toContain('border-radius');
+    expect(rule('.cls .cls-list')).not.toContain('border:');
+  });
+  it('the selected calendar day is the primary colour with its own text colour; today is underlined, not only outlined', () => {
+    expect(rule('.cls .cls-cal-day.is-sel')).toMatch(/background: var\(--primary\)[\s\S]*color: var\(--primary-text\)/);
+  });
+  it('the saved closing rule-off draws on the shared ledger total and keeps a loss red', () => {
+    expect(css).toMatch(/\.cls \.cls-ruleoff \.ledger-total/);
+    expect(css).not.toMatch(/\.cls-ruleoff[^{]*\{[^}]*var\(--cls-navy\)/);
+  });
+});

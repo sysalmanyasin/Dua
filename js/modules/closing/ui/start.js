@@ -10,7 +10,7 @@ import { buildClosingBookPdf, pdfFileName } from '../domain/sheet.js';
 import { KINDS, kindLabel, slotLabel, suggestNext } from '../domain/slots.js';
 import { newKey, setOpen, setView } from '../domain/store.js';
 import { saveBlob } from './book.js';
-import { errorCard, keepFocus, loadingCard, toast } from './parts.js';
+import { errorCard, keepFocus, loadingCard, statusWord, toast } from './parts.js';
 
 const dot = (kind) => html`<span class="dot dot-${kind}" aria-hidden="true"></span>`;
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -65,10 +65,9 @@ export async function mount(el, { ctx } = {}) {
     KINDS.map((k) => html`<option value="${k.kind}" ${k.kind === selected ? 'selected' : ''}>${k.label}</option>`);
 
   const badges = (r) =>
-    html`${r.status === 'draft' ? html`<span class="cls-badge cls-badge-draft">${r.supersedes_id ? 'Correction' : r.is_opening ? 'Opening' : 'Draft'}</span>` : ''}
+    html`${r.status === 'draft' ? statusWord(r.supersedes_id ? 'Correction' : r.is_opening ? 'Opening' : 'Draft', 'attention') : ''}
     ${r.status === 'draft' && r.mine === false ? html`<span class="cls-meta">shared</span>` : ''}
-    ${r.mode === 'final' ? html`<span class="cls-badge cls-badge-final">Final</span>` : ''}
-    ${r.status === 'submitted' && r.is_opening ? html`<span class="cls-badge">Opening</span>` : ''}`;
+    ${r.mode === 'final' ? statusWord('Final', 'open') : ''} ${r.status === 'submitted' && r.is_opening ? statusWord('Opening') : ''}`;
 
   // who is responsible for the closing and, once it is saved, how much the cash was out by (in words, never by colour alone)
   const details = (r) => {
@@ -147,14 +146,14 @@ export async function mount(el, { ctx } = {}) {
   const dayPanel = () => {
     const open = drafts.filter((r) => r.business_date === sel);
     if (open.length)
-      return html`<section class="card" id="cls-day">
+      return html`<section class="card cls-day has-draft" id="cls-day">
         <h2>${longDate(sel)}</h2>
         <ul class="cls-list">
           ${open.map(recordRow)}
         </ul>
       </section>`;
     const suggested = suggestForDate(sel, recent);
-    return html`<section class="card" id="cls-day">
+    return html`<section class="card cls-day" id="cls-day">
       <h2>${longDate(sel)}</h2>
       ${
         suggested
@@ -186,7 +185,7 @@ export async function mount(el, { ctx } = {}) {
   const records = () => {
     const list = [...drafts, ...submitted];
     const shown = showAll ? list : list.slice(0, 6);
-    return html`<section class="card">
+    return html`<section class="card" id="cls-records">
       <h2>Saved records</h2>
       ${
         shown.length
@@ -205,15 +204,18 @@ export async function mount(el, { ctx } = {}) {
     </section>`;
   };
 
-  // The old app's chip row: every other closing page is one tap away, nothing else is shown.
-  const chip = (href, name) => html`<a class="cls-navchip" href="${href}">${name}</a>`;
-  const chips = () =>
-    html`<nav class="cls-chips" aria-label="Closing pages">
-      ${chip('#/closing/bills', 'Bill Number Sheet')} ${canBooks ? chip('#/closing/credit', 'Credit Ledger') : ''}
-      ${canBooks ? chip('#/closing/misc', 'Misc Ledger') : ''} ${canBooks ? chip('#/closing/book', 'Closing Book') : ''}
-      ${canBooks ? chip('#/closing/history/cc', 'CC history') : ''} ${canBooks ? chip('#/closing/history/rbd', 'RBD history') : ''}
-      ${canBooks ? chip('#/closing/history/mediq', 'MEDIQ history') : ''} ${canReview ? chip('#/closing/review', 'Review') : ''}
-      ${canOpen ? chip('#/closing/settings', 'Settings') : ''}
+  // Every other closing page is one tap away, as a wrapped list so none of them hides off the edge of a phone.
+  const chip = (href, name) => html`<li><a class="cls-navchip" href="${href}">${name}</a></li>`;
+  const pages = () =>
+    html`<nav class="card cls-pages" aria-label="Closing pages">
+      <h2>Pages</h2>
+      <ul class="cls-pagelinks">
+        ${chip('#/closing/bills', 'Bill Number Sheet')} ${canBooks ? chip('#/closing/credit', 'Credit Ledger') : ''}
+        ${canBooks ? chip('#/closing/misc', 'Misc Ledger') : ''} ${canBooks ? chip('#/closing/book', 'Closing Book') : ''}
+        ${canBooks ? chip('#/closing/history/cc', 'CC history') : ''} ${canBooks ? chip('#/closing/history/rbd', 'RBD history') : ''}
+        ${canBooks ? chip('#/closing/history/mediq', 'MEDIQ history') : ''} ${canReview ? chip('#/closing/review', 'Review') : ''}
+        ${canOpen ? chip('#/closing/settings', 'Settings') : ''}
+      </ul>
     </nav>`;
 
   const draw = () => keepFocus(el, paint);
@@ -222,9 +224,8 @@ export async function mount(el, { ctx } = {}) {
       el,
       html`<div class="cls">
         <h1 class="cls-sr">Closing</h1>
-        ${chips()}
-        <div class="cls-grid">
-          ${calendar()} ${dayPanel()} ${records()}
+        <div class="cls-grid cls-start">
+          ${dayPanel()} ${pages()} ${calendar()} ${records()}
           ${
             canOpen && !hasOpening
               ? html`<section class="card">

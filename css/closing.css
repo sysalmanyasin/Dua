@@ -98,23 +98,6 @@
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   align-items: end;
 }
-.cls .cls-list {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cls .cls-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
 .cls .cls-meta {
   color: var(--text-muted);
   font-size: 0.8rem;
@@ -128,24 +111,88 @@
 .cls .cls-rec-sub {
   overflow-wrap: anywhere;
 }
-.cls .cls-badge {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 2px 8px;
-  border-radius: 99px;
-  background: var(--surface-2);
-  color: var(--text-muted);
+/* Start: the draft to continue leads, the pages are a wrapped list, the records are ruled rows */
+.cls .cls-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.cls .cls-badge-draft {
-  background: var(--cls-amber-bg);
-  color: var(--cls-amber);
+.cls .cls-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
 }
-.cls .cls-badge-final {
-  background: var(--cls-navy);
-  color: #fff;
-  box-shadow: inset 0 0 0 1px var(--cls-navy-edge);
+.cls .cls-list li:last-child {
+  border-bottom: 0;
+}
+.cls .cls-day.has-draft {
+  border: 2px solid var(--primary);
+}
+.cls .cls-day .cls-rec strong {
+  font-family: var(--font-display);
+  font-size: var(--fs-5);
+}
+.cls .cls-pagelinks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cls .cls-navchip {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cls .cls-navchip:hover {
+  text-decoration: underline;
+}
+@media (min-width: 1100px) {
+  .cls .cls-start {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .cls .cls-start > #cls-day {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .cls .cls-start > #cls-records {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+  }
+  .cls .cls-start > .cls-pages {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .cls .cls-start > .cls-cal {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+/* the saved closing opens with its result, ruled off */
+.cls .cls-ruleoff {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+.cls .cls-ruleoff .ledger-total {
+  margin: 0;
+}
+.cls .cls-ruleoff-var {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.cls .cls-ruleoff-var .status-word {
+  font-size: var(--fs-3);
 }
 
 /* ledger: progress, jump-nav, save chip */
@@ -572,12 +619,12 @@
   cursor: default;
 }
 .cls .cls-cal-day.is-today {
-  border-color: var(--cls-teal);
+  border-color: var(--primary);
 }
 .cls .cls-cal-day.is-sel {
-  background: var(--cls-teal);
-  border-color: var(--cls-teal);
-  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-text);
 }
 .cls .cls-cal-dots {
   display: flex;
@@ -747,35 +794,6 @@
 /* Closing-only view: the old app's chip row, and the hidden status bar / tabs. */
 .status-bar[hidden] {
   display: none;
-}
-.cls .cls-chips {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 2px 0 10px;
-  margin-bottom: 4px;
-  -webkit-overflow-scrolling: touch;
-}
-/* the page links on the start page. These used to be .cls-chip too, so the save-chip rule (more specific) shrank them to ~22px tall */
-.cls .cls-navchip {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
-  font-size: 0.9rem;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.cls .cls-navchip:hover,
-.cls .cls-navchip:focus-visible {
-  border-color: var(--cls-teal-text);
-  color: var(--cls-teal-text);
 }
 
 .cls-backrow {
@@ -1650,17 +1668,6 @@
 }
 
 /* ── lists and history cards ── */
-.cls .cls-list {
-  border: 1px solid var(--g-line);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.cls .cls-list li {
-  border-bottom: 1px solid var(--g-line);
-}
-.cls .cls-list li:last-child {
-  border-bottom: 0;
-}
 .cls .cls-snap {
   border: 1.5px solid var(--g-edge);
   border-radius: 10px;
