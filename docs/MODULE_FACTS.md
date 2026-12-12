@@ -255,7 +255,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 | Range | Owner | Migration files | Database test files |
 |---|---|---|---|
-| `0001`–`0099` | Foundation + Sales (core, sales, checklist, dashboard views, shared settings, inventory feed F3) | 19 | 15 |
+| `0001`–`0099` | Foundation + Sales (core, sales, checklist, dashboard views, shared settings, inventory feed F3) | 18 | 14 |
 | `0100`–`0199` | Manager | 14 | 14 |
 | `0200`–`0299` | Closing | 28 | 21 |
 | `0300`–`0399` | Inventory (screens/reports; the feed itself is Foundation F3) | 13 | 11 |
@@ -263,6 +263,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `0500`–`0599` | STR | 7 | 7 |
 | `0600`–`0699` | Emergency Billing | 16 | 16 |
 | `0700`–`0749` | Operations Dashboard (Home read RPCs, alert rules, activity feed; prefix `ops_`) — reserved 21 Nov 2026 | 5 | 5 |
+| `0800`–`0899` | Sales and Daily Check List additions (prefix `checklist_`) — reserved 12 Dec 2026 by the owner's request | 1 | 1 |
 | `0900`–`0999` | Candela Sales (assigned by the owner, 14 Nov 2026) | 2 | 3 |
 | `1000`–`1099` | Invoice Desk (assigned by the owner; recorded here 18 Nov 2026) | 6 | 5 |
 | `1100`–`1199` | Dua Workspace (assigned by the owner, 18 Nov 2026) | 9 | 11 |

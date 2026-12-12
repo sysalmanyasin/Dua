@@ -1,4 +1,4 @@
--- 0019 (Sales): checklist_autofill(p_date), the browser-facing door for the Daily Check List item 24 (Stocks Report) auto-fill.
+-- 0800 (Sales and Daily Check List range): checklist_autofill(p_date), the browser-facing door for the Daily Check List item 24 (Stocks Report) auto-fill.
 --
 -- A check list dated D uses the sale report of D minus 1 (the "sale day"). Needs checklist.fill, like checklist_save_day. It reads
 -- Sales' own tables for the sale day and asks the two providers for the rest through their internal functions

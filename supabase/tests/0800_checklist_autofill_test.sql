@@ -1,4 +1,4 @@
--- Tests for 0019_checklist_autofill (Sales door over the STR and Inventory internal reads). All figures and codes are invented.
+-- Tests for 0800_checklist_autofill (Sales door over the STR and Inventory internal reads). All figures and codes are invented.
 \set ON_ERROR_STOP on
 begin;
 create function pg_temp.as_user(uid uuid, lvl text default 'aal1') returns void language plpgsql as $$

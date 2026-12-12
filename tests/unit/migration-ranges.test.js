@@ -27,6 +27,7 @@ describe('migration ranges (docs/MODULES.md §5.1)', () => {
     expect(has(700, 749)).toBe(true); // Operations Dashboard
     expect(has(1200, 1299)).toBe(true); // Task Master
     expect(has(1300, 1399)).toBe(true); // Notifications & Reminders
+    expect(has(800, 899)).toBe(true); // Sales and Daily Check List additions
   });
 
   it('keeps every migration file inside a reserved range', () => {
