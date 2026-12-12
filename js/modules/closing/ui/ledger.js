@@ -281,7 +281,9 @@ export async function mount(el, { ctx } = {}) {
     if (!c) return;
     const [text, tone] = chipText();
     c.textContent = text;
-    c.className = `cls-chip cls-chip-${tone}`;
+    // the shared status word: its words carry the state, the colour only backs them up
+    const word = { ok: 'is-ok', busy: '', warn: 'is-attention', bad: 'is-bad' }[tone];
+    c.className = `cls-chip cls-chip-${tone} status-word ${word}`.trim();
     // only a state that can be retried is a working button; the rest are just the status text
     c.disabled = !['failed', 'offline', 'dirty', 'invalid', 'conflict'].includes(S.status);
   };
@@ -1149,26 +1151,28 @@ export async function mount(el, { ctx } = {}) {
       el,
       html`<div class="cls cls-swipe">
         <div class="cls-titlebar">
-          <button type="button" class="btn btn-sm" data-act="leave" aria-label="Back to days">
-            <span aria-hidden="true">‹</span> Days
-          </button>
-          <div class="cls-tb-text">
-            <h1 class="cls-tb-title">${slotLabel(S.kind, S.seq)} closing</h1>
-            <p class="cls-tb-sub">${longDate(S.date)} · ${S.opening ? 'Opening' : S.mode === 'final' ? 'Final' : 'Shift'}</p>
+          <div class="cls-tb-top">
+            <button type="button" class="btn btn-sm" data-act="leave" aria-label="Back to days">
+              <span aria-hidden="true">‹</span> Days
+            </button>
+            <span class="cls-status" role="status" aria-live="polite"><button type="button" id="cls-chip" class="cls-chip"></button></span>
           </div>
-          <span class="cls-status" role="status" aria-live="polite"><button type="button" id="cls-chip" class="cls-chip"></button></span>
-          ${
-            isOwner && !S.opening
-              ? html`<button
-                  type="button"
-                  class="btn btn-sm"
-                  data-act="mode"
-                  aria-label="Change closing type, now ${S.mode === 'final' ? 'Final' : 'Shift'}"
-                >
-                  Type: ${S.mode === 'final' ? 'Final' : 'Shift'}
-                </button>`
-              : ''
-          }
+          <h1 class="cls-tb-title">${slotLabel(S.kind, S.seq)} closing</h1>
+          <p class="cls-tb-sub">
+            <span>${longDate(S.date)} · ${S.opening ? 'Opening' : S.mode === 'final' ? 'Final' : 'Shift'}</span>
+            ${
+              isOwner && !S.opening
+                ? html`<button
+                    type="button"
+                    class="btn btn-sm"
+                    data-act="mode"
+                    aria-label="Change closing type, now ${S.mode === 'final' ? 'Final' : 'Shift'}"
+                  >
+                    Type: ${S.mode === 'final' ? 'Final' : 'Shift'}
+                  </button>`
+                : ''
+            }
+          </p>
         </div>
         <div class="cls-anchor" aria-hidden="true"></div>
         <div class="cls-bar">
@@ -1192,6 +1196,15 @@ export async function mount(el, { ctx } = {}) {
                 </button>`,
             )}
           </nav>
+          ${
+            /* Till to Deposit: the two figures the cashier is working towards, once Audit has shown them (paintTotals un-hides it) */
+            S.section >= 8 && S.section <= 11
+              ? html`<div class="cls-strip" hidden aria-label="Net cash and variance">
+                  <span>Net cash <strong data-total="bCash">–</strong></span>
+                  <span><span class="status-word" data-total="bVarLabel">Variance</span> <strong data-total="bVar">–</strong></span>
+                </div>`
+              : ''
+          }
         </div>
         <div class="cls-grid">
           <p id="cls-errors" class="cls-warn" role="alert"></p>
@@ -1214,8 +1227,8 @@ export async function mount(el, { ctx } = {}) {
         </div>
         ${prevCard()}
         <div class="cls-tools">
-          <button type="button" class="btn" data-act="draft"><span aria-hidden="true">💾</span> Save as Draft</button>
-          <button type="button" class="btn" data-act="viewall"><span aria-hidden="true">⊞</span> View all</button>
+          <button type="button" class="btn" data-act="draft">Save as Draft</button>
+          <button type="button" class="btn" data-act="viewall">View all</button>
         </div>
         <p class="cls-meta">Back to days saves your draft first. Continue it later from the calendar or Saved records.</p>
         <div class="cls-nav">
@@ -1241,9 +1254,6 @@ export async function mount(el, { ctx } = {}) {
   // The progress bar and section pills are sticky: they must stop below the (also sticky) app header, whatever its height is on this
   // screen, and the pill of the current section must be inside the scrolling row.
   function paintOffsets() {
-    const root = el.querySelector('.cls');
-    const header = document.querySelector('.app-header');
-    if (root && header) root.style.setProperty('--cls-hdr', `${header.offsetHeight}px`);
     const row = el.querySelector('.cls-jump');
     const now = row?.querySelector('[aria-current="step"]');
     if (row && now) row.scrollLeft = Math.max(0, now.offsetLeft - (row.clientWidth - now.offsetWidth) / 2);
@@ -1430,6 +1440,14 @@ export async function mount(el, { ctx } = {}) {
         'pExtra',
       ].forEach((k) => set(k, S.status === 'saved' ? '–' : 'updates after saving'));
     }
+    // the variance word: a shortfall is bad, a clean close is ok, a surplus stays plain (its words say which)
+    el.querySelectorAll('[data-total$="VarLabel"]').forEach((n) => {
+      n.classList.toggle('is-bad', n.textContent.startsWith('▼'));
+      n.classList.toggle('is-ok', n.textContent.startsWith('✓'));
+    });
+    // the pinned strip waits for the preview and for the person to have opened Audit in this sitting
+    const strip = el.querySelector('.cls-strip');
+    if (strip) strip.hidden = !(S.seen.has(12) && p && S.status === 'saved');
   }
 
   // ── events (delegated, so typing never redraws the page) ──

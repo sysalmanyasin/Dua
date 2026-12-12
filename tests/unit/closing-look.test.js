@@ -185,3 +185,41 @@ describe('Start and Saved closing look (Task 5)', () => {
     expect(css).not.toMatch(/\.cls-ruleoff[^{]*\{[^}]*var\(--cls-navy\)/);
   });
 });
+
+describe('Ledger frame look (Task 6)', () => {
+  const css = read('css/closing.css');
+  const rule = (sel) => css.match(new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+  it('the bar sticks under the shell bars through --stick-top, not the old measured header height', () => {
+    expect(rule('.cls .cls-bar')).toContain('top: var(--stick-top, 0)');
+    expect(css).not.toContain('--cls-hdr');
+    expect(read('js/modules/closing/ui/ledger.js')).not.toContain('--cls-hdr');
+  });
+  it('the progress ticks are drawn from tokens', () => {
+    expect(rule('.cls .cls-progress > i.is-on')).toContain('var(--primary)');
+  });
+  it('the jump bar is a row of text tabs with an underline on the current one, not pills', () => {
+    expect(rule('.cls .cls-jump button')).not.toMatch(/border-radius: 99px/);
+    expect(css).toMatch(/\.cls \.cls-jump button\[aria-current='step'\]\s*\{[^}]*border-bottom: 3px solid var\(--primary\)/);
+  });
+  it('the save chip has a 44px hit area without growing, and keeps a visible edge', () => {
+    expect(css).toMatch(/\.cls button\.cls-chip::after\s*\{[^}]*inset: -8px/);
+    expect(rule('.cls button.cls-chip')).toContain('position: relative');
+  });
+  it('the strip is two figures on one slim line and un-hides only with the attribute', () => {
+    expect(rule('.cls .cls-strip')).toContain('display: flex');
+  });
+  it('on a phone Back and Next are pinned above the bottom bar and stop being pinned while a box has focus', () => {
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)\s*\{[\s\S]*?\.cls \.cls-nav\s*\{[^}]*position: sticky;[^}]*bottom: calc\(64px \+ env\(safe-area-inset-bottom, 0px\)\)/,
+    );
+    expect(css).toMatch(/\.cls\.cls-swipe:has\(input:focus, textarea:focus, select:focus\) \.cls-nav\s*\{[^}]*position: static/);
+  });
+  it('the pinned action bar covers the gap above the shell bottom bar, and the step line is tight', () => {
+    expect(css).toMatch(/\.cls \.cls-nav\s*\{[^}]*box-shadow: 0 4px 0 var\(--bg\)/);
+    expect(rule('.cls .cls-step')).toContain('line-height: 1.2');
+  });
+  it('the header is two lines: the title is serif and the type button sits on the date line', () => {
+    expect(rule('.cls .cls-tb-title')).toContain('font-family: var(--font-display)');
+    expect(css).toMatch(/\.cls \.cls-tb-top\s*\{[^}]*justify-content: space-between/);
+  });
+});
