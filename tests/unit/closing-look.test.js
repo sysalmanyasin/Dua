@@ -289,3 +289,36 @@ describe('Ledger sections look (Task 7)', () => {
     expect(css).toMatch(/\.cls\.cls-swipe \.cls-grid,[^{]*\{[^}]*max-width: 44rem/);
   });
 });
+
+describe('Credit, Misc and history look (Task 8)', () => {
+  const css = read('css/closing.css');
+  const esc = (sel) => sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rule = (sel) => css.match(new RegExp(`${esc(sel)}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+  it('a stored snapshot is one ruled sheet: a single .cls-snap rule, a hairline between snapshots, no inner box', () => {
+    expect(css.match(/\.cls \.cls-snap\s*\{/g)).toHaveLength(1);
+    const r = rule('.cls .cls-snap');
+    expect(r).toContain('border-top: 1px solid');
+    expect(r).not.toContain('border-radius');
+    expect(r).not.toMatch(/background:/);
+  });
+  it('the figures in a snapshot are mono, tabular and on the right, with a hairline under each line', () => {
+    const dd = rule('.cls .cls-kv dd');
+    expect(dd).toContain('var(--mono)');
+    expect(dd).toContain('text-align: right');
+    expect(rule('.cls .cls-kv > div')).toContain('border-bottom: 1px solid var(--border)');
+  });
+  it('the stored total inside a snapshot has no side margin, because the sheet is already its own width', () => {
+    expect(rule('.cls .cls-kv > .ledger-total.cls-sum')).toContain('margin: var(--space-2) 0 0');
+  });
+  it('a Misc amount is mono, right-aligned and stays on one line (the name wraps instead); there is no age colour rule', () => {
+    const r = rule('.cls .cls-amount');
+    expect(r).toContain('var(--mono)');
+    expect(r).toContain('text-align: right');
+    expect(r).toContain('white-space: nowrap');
+    expect(css).not.toMatch(/cls-(age|old|late)/);
+  });
+  it('the history tab row is text tabs with a 3px underline on the current page, 44px tall', () => {
+    expect(rule('.cls .cls-tabs a')).toContain('min-height: 44px');
+    expect(css).toMatch(/\.cls \.cls-tabs a\[aria-current='page'\]\s*\{[^}]*border-bottom: 3px solid var\(--primary\)/);
+  });
+});

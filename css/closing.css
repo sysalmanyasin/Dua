@@ -304,43 +304,39 @@
 }
 
 /* ── Credit Ledger and Misc Ledger (Session C) ── */
-.cls .cls-snap {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--border);
-}
-.cls .cls-snap:first-of-type {
-  border-top: 0;
-}
 .cls .cls-snap header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
+/* a stored figure per line: label left, mono figure right, a hairline under each */
 .cls .cls-kv {
   display: grid;
-  gap: 4px;
+  gap: 0;
   margin: 0;
 }
 .cls .cls-kv > div {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: var(--space-3);
-  font-size: 0.9rem;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-2);
 }
-.cls .cls-kv dt,
-.cls .cls-kv dd {
+.cls .cls-kv dt {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 .cls .cls-kv dd {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
-}
-.cls .cls-kv-total {
-  border-top: 1px solid var(--border);
-  padding-top: 4px;
-  font-weight: 700;
+  flex: none;
+  margin: 0;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 .cls .cls-list li a {
   min-height: 44px;
@@ -907,12 +903,6 @@
 .cls [role='table'] {
   border: 1px solid var(--dua-grid-line);
 }
-.cls .cls-snap {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-3);
-  background: var(--surface);
-}
 
 /* ══ Ledger sections: a ruled register page ══
    One sheet per section. Label on the left, figure on the right, one hairline between rows.
@@ -1048,7 +1038,8 @@
   margin: 0;
   font-size: var(--fs-2);
 }
-.cls .ledger-total.cls-sum > strong {
+.cls .ledger-total.cls-sum > strong,
+.cls .ledger-total.cls-sum > dd {
   min-width: 0;
   margin-left: auto;
   font-family: var(--mono);
@@ -1262,6 +1253,52 @@
   margin: var(--space-1) 0;
 }
 
+/* ══ Credit Ledger, Misc Ledger and the histories: ruled sheets ══
+   The date card is the sheet. Each stored closing in it is a block between two hairlines, not a box in a box.
+   The figures are what the database stored, so they are mono and sit on the right edge. */
+.cls .cls-snap {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--control-border);
+}
+.cls .cls-snap:first-of-type {
+  border-top: 0;
+}
+.cls .cls-kv > .ledger-total.cls-sum {
+  margin: var(--space-2) 0 0;
+  border-bottom-width: 4px;
+}
+.cls .cls-amount {
+  flex: none;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+/* the three history pages share one row of text tabs; the page you are on is underlined, not only bold */
+.cls .cls-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.cls .cls-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border-bottom: 3px solid transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cls .cls-tabs a[aria-current='page'] {
+  border-bottom: 3px solid var(--primary);
+  color: var(--text);
+}
+
 /* on a wide screen the sheet stays a readable width, so a label is never far from its figure */
 .cls.cls-swipe .cls-grid,
 .cls.cls-swipe .cls-prev,
@@ -1273,14 +1310,6 @@
 /* Back and Next */
 .cls .cls-nav .btn {
   flex: 1;
-}
-
-/* ── lists and history cards ── */
-.cls .cls-snap {
-  border: 1px solid var(--border);
-  border-radius: var(--r-2);
-  padding: var(--space-3);
-  margin-bottom: var(--space-3);
 }
 
 /* paper:begin grid-print */

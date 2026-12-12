@@ -46,7 +46,7 @@ export async function mount(el) {
                             >Since ${shortDate(c.first_date)} · ${daysText(c.age_days)}</span
                           ></span
                         >
-                        <strong>${amt(c.amount)}</strong>
+                        <strong class="cls-amount">${amt(c.amount)}</strong>
                       </li>`,
                   )}
                 </ul>`
@@ -66,7 +66,7 @@ export async function mount(el) {
                             >${shortDate(c.first_date)} to ${shortDate(c.last_date)} · open ${daysText(c.age_days)}</span
                           ></span
                         >
-                        <span>${amt(c.amount)}</span>
+                        <span class="cls-amount">${amt(c.amount)}</span>
                       </li>`,
                   )}
                 </ul>`
