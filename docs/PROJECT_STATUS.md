@@ -4,7 +4,7 @@
 
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
-**`main` moved after this audit began (11 Dec 2026):** the audit measured `757e3c2`; `main` is now `fe443fe` (PR #206 Workspace Sheets filter, an Inventory review-fix commit, the merged documentation reconciliation #207 and a unit-test-count correction #208). No migration, Edge Function, workflow or module was added by those changes (167 migration files, 11 function folders, 15 modules, 5 workflows still derived from source below); unit test files are now 295. The CI and local test results in "Evidence, 11 Dec 2026" are for `757e3c2` unless a row says otherwise.
+**`main` moved after this audit began (11 Dec 2026):** the audit measured `757e3c2`; `main` is now `fe443fe` (PR #206 Workspace Sheets filter, an Inventory review-fix commit, the merged documentation reconciliation #207 and a unit-test-count correction #208). No migration, Edge Function, workflow or module was added by those changes (168 migration files, 11 function folders, 15 modules, 5 workflows still derived from source below); unit test files are now 295. The CI and local test results in "Evidence, 11 Dec 2026" are for `757e3c2` unless a row says otherwise.
 
 ### Current facts (11 Dec 2026)
 
@@ -13,8 +13,8 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 **Owner update, 11 Dec 2026 (evening):** the owner reports that the Dropbox App Secret was changed (KI-14 closed), that phone and printer testing is done and working, that Emergency Billing is now shared with the senior team, and that being back on Dropbox is intentional. The Dropbox Sync now button is restored (KI-18). Checked live the same evening: the newest stock runs are `dropbox` and succeeding, but at 23:37 PKT one person holds `ebill.use` and **no `ebill.*` right is granted to the Senior or Junior role** (the first read, earlier that evening, found none). The test results are the owner's statement and were not re-run here.
 
 <!-- repo-facts -->
-- Migration files: 167
-- Database test files: 151
+- Migration files: 168
+- Database test files: 152
 - Registered modules: 15
 - Edge Functions: 11
 - GitHub workflows: 5
@@ -87,7 +87,7 @@ This reconciliation covers the current documents listed in the README. Per-docum
 
 ## Earlier snapshots (history; numbers superseded by the section above)
 
-**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry (167 rows) matched the 167 migration files by version number. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`.
+**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. **Current branch now has 168 migration files.**
 
 **Update, 10 Dec 2026 (history, superseded by the live read in "Production state"):** the text that stood here said the Candela Gateway was live with the Dropbox pull off. The Gateway wrote the stock only from 9 Dec 06:08 to 10 Dec 06:17 UTC; the owner moved back to Dropbox on purpose (KI-19). The Gateway notes it referred to: `docs/modules/gateway-design.md`, RUNBOOK, KNOWN_ISSUES KI-15 to KI-19 and the in-app Gateway guide.
 
