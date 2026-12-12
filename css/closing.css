@@ -1,65 +1,63 @@
-/* Closing module: the guided ledger. Everything is scoped under .cls so it cannot touch other pages.
-   Look kept from the original Closing app (owner decision CLS-15): teal, navy, amber = carried-forward values,
-   red = shortages and errors only, Night / Morning / Evening shift marks.
-   Colour roles (audit of 21 Nov 2026):
-     teal   = the one action colour inside Closing (primary buttons, active step, progress, headings)
-     amber  = carried-forward values, drafts, cautions
-     red    = shortages (variance) and errors only; returns and reductions are NOT red
-     shifts = Night indigo, Morning sky, Evening fuchsia, Handover teal; each also has its own SHAPE, never colour alone */
+/* Closing module. Everything is scoped under .cls so it cannot touch other pages. The look is the Dispensary Register: shared tokens only.
+   Roles: teal (--primary) is the one action colour; amber marks carried-forward values, drafts and cautions;
+   red means money is wrong or an error, never a routine deduction; shift marks are --mark-* and each also has its own shape. */
 .cls {
-  --cls-teal: #0b7d6a; /* fills that carry white text: 5.05:1 */
-  --cls-teal-text: #0a6f5e; /* teal as text or an edge on a light surface: 5.4:1 even on surface-2 */
-  --cls-fill: #0b7d6a; /* progress fill */
-  --cls-navy: #0e241f;
+  --cls-teal: var(--primary);
+  --cls-teal-text: var(--primary);
+  --cls-fill: var(--primary);
+  --cls-amber: var(--attention-text);
+  --cls-amber-bg: color-mix(in srgb, var(--attention) 14%, var(--surface));
+  --cls-red: var(--danger);
+  --cls-navy: #0e241f; /* solid blocks: replaced by ruled totals in Tasks 5 and 7 */
   --cls-navy-edge: transparent;
-  --cls-amber: #9a5208; /* 5.3:1 on the amber tint */
-  --cls-amber-bg: #fdf3e3;
-  --cls-red: #c0392b;
   --cls-hdr: 70px; /* height of the sticky app header; ledger.js measures the real one */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .cls {
-    --cls-amber: #f2b84b;
-    --cls-amber-bg: #2a2110;
-    --cls-red: #f97066;
-    --cls-teal-text: #3dd6bf;
-    --cls-fill: #3dd6bf; /* 7.9:1 on the track; the light-mode teal was 2.8:1 */
-    --cls-navy: #1d4f7a; /* the near-black navy was 1.02:1 against the dark page */
+    --cls-navy: #1d4f7a;
     --cls-navy-edge: #a0b2c9;
   }
 }
 :root[data-theme='dark'] .cls {
-  --cls-amber: #f2b84b;
-  --cls-amber-bg: #2a2110;
-  --cls-red: #f97066;
-  --cls-teal-text: #3dd6bf;
-  --cls-fill: #3dd6bf;
   --cls-navy: #1d4f7a;
   --cls-navy-edge: #a0b2c9;
 }
 
-/* Closing's own hero and buttons: teal, not the shell's blue, so every control in the module is one colour family */
-.cls .hero {
-  background: linear-gradient(135deg, #0e241f, #0b7d6a);
-  color: #fff;
-  padding: 26px 28px;
-  border: 0;
-  border-radius: var(--radius-lg);
+/* every control a cashier taps is at least 44px, on a phone and at a desk */
+.cls .btn,
+.cls .btn-sm,
+.cls .btn-ghost {
+  min-height: 44px;
 }
-.cls .hlabel,
-.cls .hsub {
-  color: inherit;
+.cls .cls-in,
+.cls select,
+.cls input:not([type='checkbox'], [type='radio']) {
+  min-height: 44px;
 }
-.cls .hlabel {
-  opacity: 0.92; /* was 0.75: 3.6:1 */
+/* the global input rule makes every input full width; a checkbox is a box, not a field */
+.cls input[type='checkbox'],
+.cls input[type='radio'] {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
 }
-.cls .btn-primary {
-  background: var(--cls-teal);
-  border-color: var(--cls-teal);
-  color: #fff;
+/* the hidden attribute must beat the grid and flex display set on these elements */
+.cls [hidden] {
+  display: none !important;
 }
-.cls .btn:hover:not(:disabled) {
-  border-color: var(--cls-teal-text);
+.cls :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* a parent that clips (overflow) would cut the ring off, so it sits inside the control */
+.cls .cls-jump button:focus-visible,
+.cls .cls-list a:focus-visible,
+.cls .cls-navchip:focus-visible,
+.cls .cls-cal-day:focus-visible,
+.cls .cls-viewall .cls-va-row:focus-visible,
+.cls .cls-in:focus-visible {
+  outline-offset: -3px;
 }
 /* shift dots */
 .cls .dot {
@@ -245,14 +243,14 @@
   display: grid;
   gap: var(--space-3);
 }
-/* one heading style for every card title in Closing: small, uppercase, teal */
+/* one heading style for every card title in Closing: the serif display face, sentence case */
 .cls .card > h2:first-child,
 .cls .cls-sec h2 {
   margin: 0 0 var(--space-3);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--cls-teal-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+  font-weight: 700;
+  color: var(--text);
 }
 .cls .cls-row {
   display: grid;

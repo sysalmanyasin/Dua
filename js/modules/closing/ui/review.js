@@ -113,7 +113,7 @@ export async function mount(el, { ctx } = {}) {
     render(
       el,
       html`<div class="cls">
-        ${hero({ label: 'Closing', title: 'Review', sub: 'Submitted closings and their stored figures.' })}
+        ${hero({ title: 'Review', sub: 'Submitted closings and their stored figures.' })}
         <div class="cls-grid">
           <section class="card">
             <p class="cls-meta">

@@ -57,7 +57,7 @@ export async function mount(el, { ctx } = {}) {
     return render(
       el,
       html`<div class="cls">
-        ${hero({ label: 'Closing', title: 'Closing ledger' })}
+        ${hero({ title: 'Closing ledger' })}
         <div class="card">
           <p>No closing is open. <a href="#/closing">Go to Closing</a> to start or continue one.</p>
         </div>
@@ -192,7 +192,7 @@ export async function mount(el, { ctx } = {}) {
       return render(
         el,
         html`<div class="cls">
-          ${hero({ label: 'Closing', title: 'Cannot start this closing' })}
+          ${hero({ title: 'Cannot start this closing' })}
           <div class="card">
             <p>${f.message}</p>
             <p><a class="btn" href="#/closing">Back to Closing</a></p>
@@ -836,7 +836,7 @@ export async function mount(el, { ctx } = {}) {
   };
   const successScreen = () =>
     html`<div class="cls">
-      ${hero({ label: 'Closing', title: S.done.already ? 'Already submitted' : 'Closing submitted ✓', sub: `${slotLabel(S.kind, S.seq)} · ${longDate(S.date)}` })}
+      ${hero({ title: S.done.already ? 'Already submitted' : 'Closing submitted ✓', sub: `${slotLabel(S.kind, S.seq)} · ${longDate(S.date)}` })}
       <div class="card">
         <p>
           ${S.done.already ? 'This closing had already been submitted. Nothing was changed.' : 'Saved and locked. The next shift will pick up the carried card balance, credit, deposits and cash.'}

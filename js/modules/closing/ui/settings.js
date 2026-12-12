@@ -190,7 +190,7 @@ export async function mount(el) {
     render(
       el,
       html`<div class="cls">
-        ${hero({ label: 'Closing', title: 'Closing settings', sub: 'Changes are logged. Submitted closings are never altered.' })}
+        ${hero({ title: 'Closing settings', sub: 'Changes are logged. Submitted closings are never altered.' })}
         <div class="cls-grid">
           <section class="card" id="set-numbers">
             <h2>Numbers</h2>

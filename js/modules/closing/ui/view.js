@@ -60,7 +60,6 @@ export async function mount(el) {
     el,
     html`<div class="cls">
       ${hero({
-        label: 'Closing',
         title: `${slotLabel(page.kind, page.seq)} closing`,
         sub: `${longDate(page.business_date)} · ${page.is_opening ? 'Opening' : page.mode === 'final' ? 'Final' : 'Shift'} · view only`,
       })}

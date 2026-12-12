@@ -117,3 +117,34 @@ describe('Shift marks are tokens', () => {
     }
   });
 });
+
+describe('Closing page chrome (Task 4)', () => {
+  const css = read('css/closing.css');
+  const ui = readdirSync('js/modules/closing/ui').filter((n) => n.endsWith('.js'));
+  it('pages open with the shared plain hero: no Closing gradient banner, no "Closing" label', () => {
+    expect(css).not.toMatch(/\.cls \.hero\s*\{/);
+    for (const f of ui) expect(read(`js/modules/closing/ui/${f}`), f).not.toMatch(/hero\(\{\s*label: 'Closing'/);
+  });
+  it('the primary button is the shared one (one teal), not a Closing override', () => {
+    expect(css).not.toMatch(/\.cls \.btn-primary\s*\{/);
+  });
+  it('every control is at least 44px tall', () => {
+    expect(css).toMatch(/\.cls \.btn,\s*\.cls \.btn-sm,[^{]*\{[^}]*min-height: 44px/);
+    expect(css).toMatch(/\.cls \.cls-in,[^{]*select[^{]*\{[^}]*min-height: 44px/);
+  });
+  it('checkboxes have a size of their own (the global input rule would make them full width)', () => {
+    expect(css).toMatch(/\.cls input\[type='checkbox'\][^{]*\{[^}]*width: 24px[^}]*height: 24px/);
+  });
+  it('hidden always wins over the grid and flex display Closing sets', () => {
+    expect(css).toMatch(/\.cls \[hidden\]\s*\{\s*display: none !important;/);
+  });
+  it('keyboard focus is a visible ring, inset where a clipping parent would cut it off', () => {
+    expect(css).toMatch(/\.cls :focus-visible\s*\{[^}]*outline: 2px solid var\(--focus\)/);
+    expect(css).toMatch(/\.cls \.cls-jump button:focus-visible[^{]*\{[^}]*outline-offset: -3px/);
+  });
+  it('card headings are the serif display face in sentence case, not tracked capitals', () => {
+    const rule = css.match(/\.cls \.card > h2:first-child,[^{]*\{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toContain('font-family: var(--font-display)');
+    expect(rule).not.toMatch(/uppercase|letter-spacing/);
+  });
+});

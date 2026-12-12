@@ -19,7 +19,7 @@ export async function mountTab(el, tab) {
   render(
     el,
     html`<div class="cls">
-      ${hero({ label: 'Closing', title: `${info.label} history`, sub: info.blurb })}
+      ${hero({ title: `${info.label} history`, sub: info.blurb })}
       <div class="cls-grid">
         <section class="card">
           <nav class="cls-bk-bar" aria-label="History tabs">

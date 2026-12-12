@@ -124,7 +124,6 @@ export async function mount(el) {
       el,
       html`<div class="cls">
         ${hero({
-          label: 'Closing',
           title: 'Bill Number Sheet',
           sub: last
             ? `Starts after the last closing (${slotLabel(last.kind, last.seq)}, ${longDate(last.business_date)}): last bill ${padBill(Number(last.inputs?.last_bill_no) || 0)}`
