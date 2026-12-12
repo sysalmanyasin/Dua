@@ -197,12 +197,15 @@ export function suggestImportName(sheets, fileName) {
   return 'Imported';
 }
 
-// What reading a table would do, without making any operation: counts only. -> { rows, cols, cells, numbers, dates, text, keptZero, keptLong }
-export function summarize(rows, options = {}) {
-  const out = { rows: rows.length, cols: rows[0]?.length ?? 0, cells: 0, numbers: 0, dates: 0, text: 0, keptZero: 0, keptLong: 0 };
-  for (const row of rows) {
-    for (const raw of row) {
-      const r = readField(raw, options);
+// A table of strings read field by field with the rules above: field[][] ({ value, kind }). An Excel file gives such a table directly.
+export const readRows = (rows, options = {}) => rows.map((row) => row.map((raw) => readField(raw, options)));
+
+// What reading a table would do, without making any operation: counts only.
+// -> { rows, cols, cells, numbers, dates, text, keptZero, keptLong }
+export function summarizeTyped(typed) {
+  const out = { rows: typed.length, cols: typed[0]?.length ?? 0, cells: 0, numbers: 0, dates: 0, text: 0, keptZero: 0, keptLong: 0 };
+  for (const row of typed) {
+    for (const r of row) {
       if (r.kind === 'empty') continue;
       out.cells += 1;
       if (r.kind === 'number') out.numbers += 1;
@@ -214,6 +217,7 @@ export function summarize(rows, options = {}) {
   }
   return out;
 }
+export const summarize = (rows, options = {}) => summarizeTyped(readRows(rows, options));
 
 export const describeSummary = (s) => {
   const parts = [`${plural(s.rows, 'row')} × ${plural(s.cols, 'column')}`, `${plural(s.cells, 'filled cell')}`];
@@ -223,14 +227,17 @@ export const describeSummary = (s) => {
   return parts.join('; ');
 };
 
-// The operations that make a new sheet from a table. `workbook` is the one on screen. options: { name, dates, baseSeq }.
-// -> { ok: true, ops, sheetId, name, summary } | { ok: false, error }
-export function planImport(workbook, rows, { name, dates = 'dmy', baseSeq }) {
+// The operations that make a new sheet from a table of strings (CSV). `workbook` is the one on screen. options: { name, dates, baseSeq }.
+export const planImport = (workbook, rows, { name, dates = 'dmy', baseSeq }) =>
+  planImportTyped(workbook, readRows(rows, { dates }), { name, baseSeq });
+
+// The same from a table already read (typed fields): -> { ok: true, ops, sheetId, name, summary } | { ok: false, error }
+export function planImportTyped(workbook, typed, { name, baseSeq }) {
   const sheets = liveSheets(workbook);
   if (sheets.length >= LIMITS.sheets) return { ok: false, error: `A workbook can have at most ${LIMITS.sheets} sheets. Delete one first.` };
   const checked = checkSheetName(name, sheets);
   if (!checked.ok) return { ok: false, error: checked.reason };
-  const summary = summarize(rows, { dates });
+  const summary = summarizeTyped(typed);
   const now = sheets.reduce((n, s) => n + (s.filled ?? 0), 0);
   if (now + summary.cells > LIMITS.filledCells) {
     const room = Math.max(LIMITS.filledCells - now, 0);
@@ -253,9 +260,9 @@ export function planImport(workbook, rows, { name, dates = 'dmy', baseSeq }) {
     if (batch.length > 0) ops.push(buildOp('set_cells', { sheet_id: sheetId, base_seq: baseSeq, cells: batch }));
     batch = [];
   };
-  for (let r = 0; r < rows.length; r += 1) {
-    for (let c = 0; c < rows[r].length; c += 1) {
-      const f = readField(rows[r][c], { dates });
+  for (let r = 0; r < typed.length; r += 1) {
+    for (let c = 0; c < typed[r].length; c += 1) {
+      const f = typed[r][c];
       if (f.kind === 'empty') continue;
       batch.push({ r: rowIds[r], c: colIds[c], value: f.value, ...(f.kind === 'date' ? { style_id: 1 } : {}) });
       if (batch.length === CELLS_PER_OPERATION) flush();
@@ -337,8 +344,8 @@ export function exportTable(sheet, calc, { range = null, hidden = null } = {}) {
   return { ok: true, table, rows: kept.length, cols: colIds.length, left: rowIds.length - kept.length };
 }
 
-// "<workbook> - <sheet>.csv" with anything a file system dislikes taken out.
-export function exportFileName(workbookTitle, sheetName) {
+// "<workbook> - <sheet>.csv" (or .xlsx) with anything a file system dislikes taken out.
+export function exportFileName(workbookTitle, sheetName, extension = 'csv') {
   const clean = (s) =>
     [...String(s ?? '')]
       .map((ch) => (ch.charCodeAt(0) < 32 || '\\/:*?"<>|'.includes(ch) ? ' ' : ch))
@@ -348,5 +355,5 @@ export function exportFileName(workbookTitle, sheetName) {
   const a = clean(workbookTitle);
   const b = clean(sheetName);
   const stem = [a, b].filter(Boolean).join(' - ') || 'Sheet';
-  return `${[...stem].slice(0, 100).join('').trim()}.csv`;
+  return `${[...stem].slice(0, 100).join('').trim()}.${extension}`;
 }

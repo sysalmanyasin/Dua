@@ -2,12 +2,19 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 12 Dec — Workspace Sheets: import and export Excel files (branch `workspace/xlsx`; web only, no database change)
+- **File ▾ → Import a CSV or Excel file…** now also takes `.xlsx`: a file with several worksheets shows a list and one is imported as a NEW sheet. You get the values and dates as Excel shows them; a number stored as text (a barcode, `007`) stays text; a formula becomes its result (the message says how many). Colours, merged cells, notes and pictures are not imported.
+- **File ▾ → Download this sheet as Excel** saves a real `.xlsx` with your values, dates, number formats (currency, percent, date), bold and other fonts, colours, borders, alignment, hidden rows and columns, sizes and frozen panes. Formulas are saved as their results. Rows a filter hides are left out.
+- No third-party library: a small reader of our own with hard limits (a booby-trapped file is refused). Checked against files from Python (openpyxl) and LibreOffice. Not yet checked in Microsoft Excel itself.
+- Tests: about 72 new; mutation check 85 changes, every one explained.
+
 ## 12 Dec — STR: the warehouse receipts card shows yesterday only (branch `str/received-yesterday`; web only, no database change)
 - **Received from warehouse** now shows yesterday's receipts by warehouse with a total, instead of the last 3 days. The awaiting-receipt line is removed.
 
 ## 12 Dec — STR: warehouse receipts for the last 3 days (branch `str/received-last-3-days`; web only, no database change)
 - The Transfers page starts with **Received from warehouse**: today and the two days before, by receive date, each split by warehouse, with STR count, retail value and a 3-day total, then what is dispatched to us and still awaiting receipt.
 - Cost columns appear only for people who may see cost (`str_line_costs` decides).
+
 
 ## 11 Dec — Inventory Sync: Dropbox "Sync now" is back (branch `fix/dropbox-sync-button`; web only, no database change)
 - While Dropbox is the source of the stock, Inventory → Sync says "Source: Dropbox" and offers **Sync now** and **Re-read the whole file**, with a short description. A file that would remove more than 20% of products still needs an explicit confirmation.
