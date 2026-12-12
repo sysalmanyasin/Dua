@@ -4,7 +4,7 @@ const framed = (loader, options) => () => import('./ui/frame.js').then((f) => f.
 export default {
   id: 'audit',
   title: 'Audit',
-  icon: 'shield', // an audit icon needs a Foundation request (js/shared/icons.js is Foundation)
+  icon: 'clipboard',
   nav: { order: 50 },
   blurb: 'Stock audits, counting teams and reports',
   hub: true, // its first page lists the other audit pages

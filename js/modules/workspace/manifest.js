@@ -1,7 +1,7 @@
 export default {
   id: 'workspace',
   title: 'Dua Workspace',
-  icon: 'menu',
+  icon: 'grid',
   nav: { order: 86 },
   permission: null, // each page below says who may open it
   routes: [
