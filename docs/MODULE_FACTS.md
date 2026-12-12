@@ -260,7 +260,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `0200`–`0299` | Closing | 28 | 21 |
 | `0300`–`0399` | Inventory (screens/reports; the feed itself is Foundation F3) | 12 | 10 |
 | `0400`–`0499` | Audit | 22 | 21 |
-| `0500`–`0599` | STR | 6 | 6 |
+| `0500`–`0599` | STR | 7 | 7 |
 | `0600`–`0699` | Emergency Billing | 16 | 16 |
 | `0700`–`0749` | Operations Dashboard (Home read RPCs, alert rules, activity feed; prefix `ops_`) — reserved 21 Nov 2026 | 5 | 5 |
 | `0900`–`0999` | Candela Sales (assigned by the owner, 14 Nov 2026) | 2 | 3 |
@@ -271,4 +271,4 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1400`–`1499` | Android app: devices, push rules, home-screen widget (prefix `app_`) — reserved 25 Nov 2026 by the owner's request | 11 | 10 |
 | `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request | 9 | 5 |
 
-Total: 167 migration files, 151 database test files.
+Total: 168 migration files, 152 database test files.
