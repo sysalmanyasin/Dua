@@ -10,7 +10,6 @@
   --cls-red: var(--danger);
   --cls-navy: #0e241f; /* solid blocks: replaced by ruled totals in Tasks 5 and 7 */
   --cls-navy-edge: transparent;
-  --cls-hdr: 70px; /* height of the sticky app header; ledger.js measures the real one */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .cls {
@@ -195,21 +194,22 @@
   font-size: var(--fs-3);
 }
 
-/* ledger: progress, jump-nav, save chip */
+/* ledger: the pinned bar (step, progress, section tabs, strip) */
 .cls .cls-bar {
   position: sticky;
-  top: var(--cls-hdr); /* sits under the sticky app header instead of sliding beneath it */
+  top: var(--stick-top, 0); /* under the shell's header and page tabs, which publish their height as --stick-top */
   z-index: 4;
   background: var(--bg);
-  padding: var(--space-1) 0;
+  padding: var(--space-1) 0 0;
 }
 .cls .cls-step {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-  margin: 0 0 4px;
-  font-size: 0.8rem;
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-2);
+  line-height: 1.2;
 }
 .cls .cls-step strong {
   font-variant-numeric: tabular-nums;
@@ -229,60 +229,49 @@
   background: var(--surface-2);
 }
 .cls .cls-progress > i.is-on {
-  background: var(--cls-fill);
+  background: var(--primary);
 }
+/* the sections are text tabs: the current one is bold with an underline, so it reads without colour */
 .cls .cls-jump {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-1);
   overflow-x: auto;
-  padding: var(--space-1) 0;
-  scrollbar-width: none; /* the grey scrollbar under the pills took height and looked broken */
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none; /* the grey scrollbar under the tabs took height and looked broken */
 }
 .cls .cls-jump::-webkit-scrollbar {
   display: none;
 }
 .cls .cls-jump button {
   flex: 0 0 auto;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  border-radius: 99px;
-  padding: 4px 12px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   cursor: pointer;
 }
 .cls .cls-jump button[aria-current='step'] {
-  background: var(--cls-teal);
-  border-color: var(--cls-teal);
-  color: #fff;
+  border-bottom: 3px solid var(--primary);
+  color: var(--text);
+  font-weight: 700;
 }
-.cls .cls-jump button.is-later {
-  border-style: dashed; /* not-yet-built is marked by the edge, not by fading the text below 4.5:1 */
-  color: var(--text-muted);
+/* Net cash and the variance, pinned on Till to Deposit once Audit has been opened */
+.cls .cls-strip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-2);
 }
-.cls .cls-chip {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 99px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  white-space: nowrap;
-}
-.cls .cls-chip-ok {
-  color: var(--ok);
-}
-.cls .cls-chip-busy {
-  color: var(--text-muted);
-}
-.cls .cls-chip-warn {
-  color: var(--cls-amber);
-  background: var(--cls-amber-bg);
-}
-.cls .cls-chip-bad {
-  color: var(--cls-red);
-  cursor: pointer;
+.cls .cls-strip strong {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ledger: section cards and rows */
@@ -987,16 +976,22 @@
   white-space: nowrap;
   border: 0;
 }
-/* the save chip is a real button now (it retries a failed save); keep it looking like the chip */
+/* the save chip is a status word and a real button (it retries a failed save); a larger invisible area makes it 44px to tap */
 .cls button.cls-chip {
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.4;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   min-height: 28px;
-  padding: 2px 12px;
-  border-radius: 99px;
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--fs-1);
+  font-weight: 600;
   cursor: default;
+}
+.cls button.cls-chip::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
 }
 .cls button.cls-chip:not(:disabled) {
   cursor: pointer;
@@ -1065,31 +1060,33 @@
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 44px;
 }
 
-/* ── ledger title bar (replaces the large hero inside the ledger: the cards start higher on a phone) ── */
+/* ── ledger title bar: Days and the save chip on one line, then the title, then the date (and the owner's Type button) ── */
 .cls .cls-titlebar {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+}
+.cls .cls-tb-top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
-  margin: 0 0 var(--space-2);
-}
-.cls .cls-titlebar .btn {
-  flex: 0 0 auto;
-}
-.cls .cls-tb-text {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 .cls .cls-tb-title {
   margin: 0;
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: var(--fs-6);
+  font-weight: 700;
+  line-height: 1.15;
 }
 .cls .cls-tb-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 
 /* ── submit review: a shortage the cashier must act on is louder than a small one ── */
@@ -1425,12 +1422,6 @@
   border-top: 1px solid var(--g-line);
   border-bottom: 1px solid var(--g-line);
 }
-.cls.cls-swipe .btn-sm {
-  border: 1.5px dashed var(--cls-teal-text);
-  background: var(--surface);
-  color: var(--cls-teal-text);
-  font-weight: 700;
-}
 
 /* ── label | value rows: plain label, input well ── */
 .cls.cls-swipe .cls-row {
@@ -1722,4 +1713,21 @@
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* Back and Next stay in reach on a phone, above the shell's bottom bar; while a box has focus the on-screen keyboard
+   is open, so they go back to the end of the page instead of sitting between the keyboard and the box */
+@media (max-width: 640px) {
+  .cls .cls-nav {
+    position: sticky;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 4;
+    padding: var(--space-2) 0;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 4px 0 var(--bg); /* covers the few pixels between this bar and the shell's bottom bar */
+  }
+  .cls.cls-swipe:has(input:focus, textarea:focus, select:focus) .cls-nav {
+    position: static;
+  }
 }
