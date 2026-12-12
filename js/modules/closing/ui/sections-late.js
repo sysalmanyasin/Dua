@@ -54,8 +54,8 @@ export function lateSections(h) {
     );
 
   const rowsTable = (list, cols, cells, extra = '') =>
-    html`<div class="cls-table" style="--cols: ${cols}">
-      ${h.listOf(list).map((r) => html`<div class="cls-trow ${cols === 1 ? 'cls-trow-1' : ''} ${extra} ${r.deleted ? 'is-struck' : ''}" style="--cols: ${cols}">${cells(r)} ${strike(list, r)}</div>`)}
+    html`<div class="cls-table cls-cols-${cols}">
+      ${h.listOf(list).map((r) => html`<div class="cls-trow cls-cols-${cols} ${cols === 1 ? 'cls-trow-1' : ''} ${extra} ${r.deleted ? 'is-struck' : ''}">${cells(r)} ${strike(list, r)}</div>`)}
     </div>`;
 
   const auditRows = (items) =>
@@ -209,10 +209,10 @@ export function lateSections(h) {
                   </div>
                   ${
                     shown.length
-                      ? html`<div class="cls-table" style="--cols: 1">
+                      ? html`<div class="cls-table cls-cols-1">
                           ${shown.map(
                             (r) =>
-                              html`<div class="cls-trow cls-trow-signed ${r.deleted ? 'is-struck' : ''}" style="--cols: 1">
+                              html`<div class="cls-trow cls-trow-signed cls-cols-1 ${r.deleted ? 'is-struck' : ''}">
                                 ${textCell('credit.named', r, 'desc', 'Description (optional)')}
                                 ${h.signed('credit.named', r, 'amount', acc.label)} ${strike('credit.named', r)}
                               </div>`,

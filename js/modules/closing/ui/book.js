@@ -44,7 +44,7 @@ export async function mount(el) {
     render(
       el,
       html`<div class="cls">
-        ${hero({ label: 'Closing', title: 'Closing Book', sub: 'The saved closing sheets, as a PDF.' })}
+        ${hero({ title: 'Closing Book', sub: 'The saved closing sheets, as a PDF.' })}
         <div class="cls-grid">
           <section class="card">
             <div class="cls-bk-bar" role="group" aria-label="Quick ranges">

@@ -1,77 +1,63 @@
-/* Closing module: the guided ledger. Everything is scoped under .cls so it cannot touch other pages.
-   Look kept from the original Closing app (owner decision CLS-15): teal, navy, amber = carried-forward values,
-   red = shortages and errors only, Night / Morning / Evening shift marks.
-   Colour roles (audit of 21 Nov 2026):
-     teal   = the one action colour inside Closing (primary buttons, active step, progress, headings)
-     amber  = carried-forward values, drafts, cautions
-     red    = shortages (variance) and errors only; returns and reductions are NOT red
-     shifts = Night indigo, Morning sky, Evening fuchsia, Handover teal; each also has its own SHAPE, never colour alone */
+/* Closing module. Everything is scoped under .cls so it cannot touch other pages. The look is the Dispensary Register: shared tokens only.
+   Roles: teal (--primary) is the one action colour; amber marks carried-forward values, drafts and cautions;
+   red means money is wrong or an error, never a routine deduction; shift marks are --mark-* and each also has its own shape. */
 .cls {
-  --cls-teal: #0b7d6a; /* fills that carry white text: 5.05:1 */
-  --cls-teal-text: #0a6f5e; /* teal as text or an edge on a light surface: 5.4:1 even on surface-2 */
-  --cls-fill: #0b7d6a; /* progress fill */
-  --cls-navy: #0e241f;
+  --cls-teal: var(--primary);
+  --cls-teal-text: var(--primary);
+  --cls-fill: var(--primary);
+  --cls-amber: var(--attention-text);
+  --cls-amber-bg: color-mix(in srgb, var(--attention) 14%, var(--surface));
+  --cls-red: var(--danger);
+  --cls-navy: #0e241f; /* solid blocks: replaced by ruled totals in Tasks 5 and 7 */
   --cls-navy-edge: transparent;
-  --cls-amber: #9a5208; /* 5.3:1 on the amber tint */
-  --cls-amber-bg: #fdf3e3;
-  --cls-red: #c0392b;
-  --cls-night: #4f46e5;
-  --cls-morning: #0284c7;
-  --cls-evening: #a21caf;
-  --cls-handover: #0b7d6a;
   --cls-hdr: 70px; /* height of the sticky app header; ledger.js measures the real one */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .cls {
-    --cls-amber: #f2b84b;
-    --cls-amber-bg: #2a2110;
-    --cls-red: #f97066;
-    --cls-teal-text: #3dd6bf;
-    --cls-fill: #3dd6bf; /* 7.9:1 on the track; the light-mode teal was 2.8:1 */
-    --cls-navy: #1d4f7a; /* the near-black navy was 1.02:1 against the dark page */
+    --cls-navy: #1d4f7a;
     --cls-navy-edge: #a0b2c9;
-    --cls-night: #818cf8;
-    --cls-morning: #38bdf8;
-    --cls-evening: #e879f9;
-    --cls-handover: #3dd6bf;
   }
 }
 :root[data-theme='dark'] .cls {
-  --cls-amber: #f2b84b;
-  --cls-amber-bg: #2a2110;
-  --cls-red: #f97066;
-  --cls-teal-text: #3dd6bf;
-  --cls-fill: #3dd6bf;
   --cls-navy: #1d4f7a;
   --cls-navy-edge: #a0b2c9;
-  --cls-night: #818cf8;
-  --cls-morning: #38bdf8;
-  --cls-evening: #e879f9;
-  --cls-handover: #3dd6bf;
 }
 
-/* Closing's own hero and buttons: teal, not the shell's blue, so every control in the module is one colour family */
-.cls .hero {
-  background: linear-gradient(135deg, #0e241f, #0b7d6a);
-  color: #fff;
-  padding: 26px 28px;
-  border: 0;
-  border-radius: var(--radius-lg);
+/* every control a cashier taps is at least 44px, on a phone and at a desk */
+.cls .btn,
+.cls .btn-sm,
+.cls .btn-ghost {
+  min-height: 44px;
 }
-.cls .hlabel,
-.cls .hsub {
-  color: inherit;
+.cls .cls-in,
+.cls select,
+.cls input:not([type='checkbox'], [type='radio']) {
+  min-height: 44px;
 }
-.cls .hlabel {
-  opacity: 0.92; /* was 0.75: 3.6:1 */
+/* the global input rule makes every input full width; a checkbox is a box, not a field */
+.cls input[type='checkbox'],
+.cls input[type='radio'] {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
 }
-.cls .btn-primary {
-  background: var(--cls-teal);
-  border-color: var(--cls-teal);
-  color: #fff;
+/* the hidden attribute must beat the grid and flex display set on these elements */
+.cls [hidden] {
+  display: none !important;
 }
-.cls .btn:hover:not(:disabled) {
-  border-color: var(--cls-teal-text);
+.cls :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* a parent that clips (overflow) would cut the ring off, so it sits inside the control */
+.cls .cls-jump button:focus-visible,
+.cls .cls-list a:focus-visible,
+.cls .cls-navchip:focus-visible,
+.cls .cls-cal-day:focus-visible,
+.cls .cls-viewall .cls-va-row:focus-visible,
+.cls .cls-in:focus-visible {
+  outline-offset: -3px;
 }
 /* shift dots */
 .cls .dot {
@@ -84,19 +70,19 @@
 }
 /* each shift has a colour AND a shape: Night circle, Morning rounded square, Evening diamond, Handover triangle (Draft is a ring) */
 .cls .dot-night {
-  background: var(--cls-night);
+  background: var(--mark-night);
 }
 .cls .dot-morning {
-  background: var(--cls-morning);
+  background: var(--mark-morning);
   border-radius: 2px;
 }
 .cls .dot-evening {
-  background: var(--cls-evening);
+  background: var(--mark-evening);
   border-radius: 1px;
   transform: rotate(45deg) scale(0.85);
 }
 .cls .dot-handover {
-  background: var(--cls-handover);
+  background: var(--mark-handover);
   border-radius: 0;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
@@ -186,16 +172,17 @@
   text-align: right;
 }
 .cls .cls-progress {
+  display: flex;
+  gap: 3px;
   height: 6px;
-  border-radius: 99px;
-  background: var(--surface-2);
-  overflow: hidden;
 }
-.cls .cls-progress > span {
-  display: block;
-  height: 100%;
+.cls .cls-progress > i {
+  flex: 1;
+  border-radius: var(--r-1);
+  background: var(--surface-2);
+}
+.cls .cls-progress > i.is-on {
   background: var(--cls-fill);
-  transition: width 0.2s;
 }
 .cls .cls-jump {
   display: flex;
@@ -256,14 +243,14 @@
   display: grid;
   gap: var(--space-3);
 }
-/* one heading style for every card title in Closing: small, uppercase, teal */
+/* one heading style for every card title in Closing: the serif display face, sentence case */
 .cls .card > h2:first-child,
 .cls .cls-sec h2 {
   margin: 0 0 var(--space-3);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--cls-teal-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+  font-weight: 700;
+  color: var(--text);
 }
 .cls .cls-row {
   display: grid;
@@ -465,6 +452,7 @@
   align-items: center;
 }
 
+/* paper:begin thermal */
 /* 3-inch thermal receipt (CLS-5): only the receipt prints; its own page size so it never depends on Sales CSS */
 #cls-print-root {
   display: none;
@@ -503,6 +491,7 @@
     border-top: 1px dashed #000;
   }
 }
+/* paper:end */
 
 /* ── Closing Book, history, review and settings (Session D) ── */
 .cls .cls-bk-bar {
@@ -1007,11 +996,6 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .cls .cls-progress > span {
-    transition: none;
-  }
-}
 @media (forced-colors: active) {
   .cls .cls-in[aria-invalid='true'] {
     outline: 2px solid Mark;
@@ -1140,6 +1124,7 @@
 .cls .cls-a4-wrap {
   overflow-x: auto;
 }
+/* paper:begin a4 */
 .cls-a4 {
   box-sizing: border-box;
   width: 190mm;
@@ -1266,4 +1251,468 @@
     page: cls-a4;
     background: #fff;
   }
+}
+/* paper:end */
+
+/* ── Moved from css/table-clarity.css (Task 3 of the Closing redesign): same rules, same place in the cascade. Task 7 replaces them. ── */
+/* Editable register grids keep their cell lines: you tab from cell to cell and need to see them. */
+.cls table th,
+.cls table td {
+  border-right: 1px solid var(--dua-grid-line);
+}
+.cls table tr > :first-child {
+  border-left: 1px solid var(--dua-grid-line);
+}
+
+/* Keep dense register grids visually distinct without changing their sizing or behaviour. */
+.cls table,
+.cls [role='table'] {
+  border: 1px solid var(--dua-grid-line);
+}
+
+/* Closing renders ledger lines as CSS-grid rows rather than semantic tables. */
+.cls .cls-table {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border) 55%, var(--text-muted));
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.cls .cls-table > .cls-trow {
+  gap: 0;
+  min-width: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, var(--text-muted));
+  background: var(--surface);
+}
+.cls .cls-table > .cls-trow:last-child {
+  border-bottom: 0;
+}
+.cls .cls-table > .cls-trow > * {
+  min-width: 0;
+  padding: 10px 8px;
+  border-right: 1px solid color-mix(in srgb, var(--border) 45%, var(--text-muted));
+}
+.cls .cls-table > .cls-trow > *:last-child {
+  border-right: 0;
+}
+.cls .cls-table > .cls-trow.is-head {
+  background: color-mix(in srgb, var(--surface-2) 55%, var(--primary) 12%);
+  color: var(--text);
+  border-bottom: 2px solid color-mix(in srgb, var(--border) 35%, var(--text-muted));
+}
+.cls .cls-table > .cls-trow:not(.is-head):nth-child(even) {
+  background: color-mix(in srgb, var(--surface-2) 68%, var(--surface));
+}
+.cls .cls-table > .cls-trow:not(.is-head):hover {
+  background: color-mix(in srgb, var(--blue-100) 55%, var(--surface));
+}
+.cls .cls-table .cls-in {
+  margin: 5px;
+  width: calc(100% - 10px);
+}
+.cls .cls-row {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.cls .cls-row + .cls-row {
+  margin-top: 2px;
+}
+.cls .cls-snap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  background: var(--surface);
+}
+
+/* ── Moved from css/closing-grid.css (Task 3): it loaded last, so it stays last ── */
+/* Closing: middle ground between the old Closing app (calm, one teal accent, grey input wells, tinted group bands)
+   and a visible grid. Lines are light-to-medium and drawn once; inputs are rounded wells inside plain rows.
+   Loaded last so it beats the pale rules in closing.css and table-clarity.css. Scoped to .cls. */
+.cls {
+  --g-line: #c3c9c7; /* row lines */
+  --g-edge: #98a3a2; /* card outline, header rule */
+  --g-band: #eef1ef; /* section title band, table header */
+  --g-group: #e3f1ee; /* pale teal group bands (Returns, Named accounts ...) */
+  --g-well: #f3f4f2; /* input wells */
+  --g-well-edge: #a9b2b1;
+  --g-calc: #e8ebe8; /* values the app fills in */
+  --g-return: #fbebe7;
+  --g-return-edge: #d4958a;
+  --g-radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .cls {
+    --g-line: #38506d;
+    --g-edge: #6c86a6;
+    --g-band: #172b46;
+    --g-group: #12343a;
+    --g-well: #0b182b;
+    --g-well-edge: #5d7899;
+    --g-calc: #1c3250;
+    --g-return: #3a1e1e;
+    --g-return-edge: #a8574f;
+  }
+}
+:root[data-theme='dark'] .cls {
+  --g-line: #38506d;
+  --g-edge: #6c86a6;
+  --g-band: #172b46;
+  --g-group: #12343a;
+  --g-well: #0b182b;
+  --g-well-edge: #5d7899;
+  --g-calc: #1c3250;
+  --g-return: #3a1e1e;
+  --g-return-edge: #a8574f;
+}
+.cls.cls-swipe .cls-sec *,
+.cls.cls-swipe .cls-row,
+.cls.cls-swipe .cls-trow,
+.cls.cls-swipe .cls-tier {
+  box-sizing: border-box;
+}
+
+/* ── cards and bands ── */
+.cls.cls-swipe .cls-grid > .card {
+  border: 1.5px solid var(--g-edge);
+  border-radius: var(--g-radius);
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgb(11 31 58 / 8%);
+  overflow: hidden;
+}
+.cls.cls-swipe .cls-sec > h2 {
+  padding: 13px 14px;
+  background: var(--g-band);
+  border-bottom: 1.5px solid var(--g-edge);
+}
+.cls.cls-swipe .cls-sec > h3.sec-label {
+  margin: 0;
+  padding: 9px 14px;
+  background: var(--g-group);
+  border-top: 1px solid var(--g-line);
+  border-bottom: 1px solid var(--g-line);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cls.cls-swipe .cls-sec > p.cls-meta {
+  margin: 0;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--g-line);
+}
+.cls.cls-swipe .cls-sec > .actions {
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid var(--g-line);
+  border-bottom: 1px solid var(--g-line);
+}
+.cls.cls-swipe .btn-sm {
+  border: 1.5px dashed var(--cls-teal-text);
+  background: var(--surface);
+  color: var(--cls-teal-text);
+  font-weight: 700;
+}
+
+/* ── label | value rows: plain label, input well ── */
+.cls.cls-swipe .cls-row {
+  gap: 10px;
+  padding: 7px 12px;
+  margin: 0;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid var(--g-line);
+  border-radius: 0;
+  background: var(--surface);
+}
+.cls.cls-swipe .cls-row + .cls-row {
+  margin-top: 0;
+}
+.cls.cls-swipe .cls-row:last-child {
+  border-bottom: 0;
+}
+.cls.cls-swipe .cls-row > label,
+.cls.cls-swipe .cls-row > .cls-lbl,
+.cls.cls-swipe .cls-row > .cls-meta {
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* ── input wells (everywhere in Closing) ── */
+.cls.cls-swipe .cls-in {
+  min-height: 46px;
+  margin: 0;
+  width: 100%;
+  background: var(--g-well);
+  border: 1.5px solid var(--g-well-edge);
+  border-radius: 8px;
+  box-shadow: none;
+  color: var(--text);
+}
+.cls.cls-swipe .cls-in:focus {
+  background: var(--surface);
+  border-color: var(--cls-teal-text);
+  outline: 0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cls-teal) 28%, transparent);
+}
+.cls.cls-swipe .cls-in::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+.cls.cls-swipe .cls-in[readonly],
+.cls.cls-swipe .cls-row > strong {
+  background: var(--g-calc);
+  border-color: var(--g-line);
+  font-weight: 700;
+}
+.cls.cls-swipe .cls-row > strong {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 46px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--g-line);
+  border-radius: 8px;
+  text-align: right;
+  font-family: var(--mono);
+}
+.cls.cls-swipe .cls-in.is-carried {
+  background: var(--cls-amber-bg);
+  border-color: var(--cls-amber);
+  color: var(--cls-amber);
+}
+.cls.cls-swipe .cls-in[aria-invalid='true'] {
+  border-color: var(--cls-red);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cls-red) 30%, transparent);
+}
+
+/* returns: pale red band like the old app */
+.cls.cls-swipe .cls-row.cls-return {
+  background: var(--g-return);
+  box-shadow: none;
+}
+.cls.cls-swipe .cls-row.cls-return > label {
+  font-weight: 700;
+}
+.cls.cls-swipe .cls-row.cls-return .cls-in {
+  background: var(--surface);
+  border-color: var(--g-return-edge);
+}
+
+/* ── totals ── */
+.cls.cls-swipe .cls-sec .cls-total {
+  border-top: 1.5px solid var(--g-edge);
+  background: var(--g-band);
+}
+.cls.cls-swipe .cls-sec .cls-total strong {
+  background: var(--surface);
+  border: 1.5px solid var(--g-well-edge);
+}
+.cls.cls-swipe .cls-sec .cls-total-net {
+  background: var(--cls-teal);
+  border-top-color: var(--cls-teal);
+}
+.cls.cls-swipe .cls-sec .cls-total-net strong {
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.7);
+}
+
+/* ── tables: ruled rows, wells in each cell, no vertical rules ── */
+.cls.cls-swipe .cls-table {
+  margin: 0;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: var(--surface);
+}
+.cls.cls-swipe .cls-table > .cls-trow {
+  gap: 6px;
+  padding: 7px 10px;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid var(--g-line);
+  background: var(--surface);
+}
+.cls.cls-swipe .cls-table > .cls-trow:last-child {
+  border-bottom: 0;
+}
+.cls.cls-swipe .cls-table > .cls-trow:not(.is-head):nth-child(even),
+.cls.cls-swipe .cls-table > .cls-trow:not(.is-head):hover {
+  background: var(--surface);
+}
+.cls.cls-swipe .cls-table > .cls-trow > * {
+  min-width: 0;
+}
+.cls.cls-swipe .cls-table > .cls-trow > :not(.cls-in, .cls-meta, .cls-signed) {
+  padding: 0;
+  border: 0;
+}
+.cls.cls-swipe .cls-table > .cls-trow .cls-in {
+  min-height: 46px;
+}
+.cls.cls-swipe .cls-table > .cls-trow.is-head {
+  padding: 9px 10px;
+  background: var(--g-band);
+  border-bottom: 1.5px solid var(--g-edge);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+.cls.cls-swipe .cls-table > .cls-trow.is-head > * {
+  overflow: hidden;
+}
+/* MEDIQ: 3 figure columns; narrower bill-number column */
+.cls.cls-swipe .cls-table.cls-cols-3 > .cls-trow {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 0.9fr) 44px;
+}
+/* calculated cell (Extra) is a shaded well */
+.cls.cls-swipe .cls-table > .cls-trow > .cls-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 46px;
+  padding: 0 8px;
+  background: var(--g-calc);
+  border: 1.5px solid var(--g-line);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--text);
+}
+.cls.cls-swipe .cls-table > .cls-trow.is-head > .cls-meta {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+}
+/* strike-out X: plain, no box */
+.cls.cls-swipe .cls-table > .cls-trow > .icon-btn,
+.cls.cls-swipe .cls-table > .cls-trow > button {
+  width: 100%;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* signed rows (credit): description, then ± | amount | X */
+.cls.cls-swipe .cls-table > .cls-trow.cls-trow-signed {
+  row-gap: 6px;
+}
+.cls.cls-swipe .cls-signed {
+  gap: 6px;
+  align-items: stretch;
+}
+.cls.cls-swipe .cls-signed > .btn {
+  min-height: 46px;
+  min-width: 50px;
+  border: 1.5px solid var(--g-well-edge);
+  border-radius: 8px;
+  background: var(--g-well);
+  color: var(--text);
+}
+
+/* ── credit: named accounts as small cards, staff credit as ruled rows ── */
+.cls.cls-swipe .cls-acct {
+  margin: 10px 12px;
+  padding: 0;
+  gap: 0;
+  border: 1.5px solid var(--g-edge);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.cls.cls-swipe .cls-acct-line {
+  padding: 6px 10px;
+  background: var(--g-band);
+  border-bottom: 1px solid var(--g-line);
+}
+.cls.cls-swipe .cls-acct .cls-table {
+  margin: 0;
+}
+.cls.cls-swipe .cls-tier {
+  gap: 6px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--g-line);
+}
+.cls.cls-swipe .cls-tier > * {
+  min-width: 0;
+}
+.cls.cls-swipe .cls-tier > select.cls-in {
+  padding: 0 28px 0 10px;
+  font-size: 0.9rem;
+}
+
+/* ── lists and history cards ── */
+.cls .cls-list {
+  border: 1px solid var(--g-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.cls .cls-list li {
+  border-bottom: 1px solid var(--g-line);
+}
+.cls .cls-list li:last-child {
+  border-bottom: 0;
+}
+.cls .cls-snap {
+  border: 1.5px solid var(--g-edge);
+  border-radius: 10px;
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+/* paper:begin grid-print */
+@media print {
+  .cls {
+    --g-line: #666;
+    --g-edge: #000;
+  }
+}
+/* paper:end */
+
+/* leftovers: no stray divider in signed rows; more width for names in Misc / HS / aux rows */
+.cls.cls-swipe .cls-table > .cls-trow > .cls-signed {
+  padding: 0;
+  border: 0;
+}
+.cls.cls-swipe .cls-trow.cls-trow-1:not(.cls-trow-signed) {
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) 44px;
+}
+
+/* ── Strips: Item | Price | Qty | Total | (X for extra items) ── */
+.cls.cls-swipe .cls-table.cls-table-strips > .cls-trow {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 40px;
+  gap: 4px;
+}
+.cls.cls-swipe .cls-table-strips > .cls-trow.is-head > :nth-child(n + 2) {
+  text-align: right;
+}
+.cls.cls-swipe .cls-table-strips .cls-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.cls.cls-swipe .cls-table-strips .cls-fixed {
+  overflow: hidden;
+  text-align: right;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+/* group labels (Water, Strips, Pura Water ...) are full-width pale teal bands, like the other sub-headings */
+.cls.cls-swipe .cls-table > h3.sec-label {
+  margin: 0;
+  padding: 9px 14px;
+  background: var(--g-group);
+  border-top: 1px solid var(--g-line);
+  border-bottom: 1px solid var(--g-line);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }

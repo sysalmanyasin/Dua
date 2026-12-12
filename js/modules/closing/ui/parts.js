@@ -18,6 +18,12 @@ export function openDialog(content, { label = 'Details' } = {}) {
   return dlg;
 }
 
+/** The shared status word (text plus a coloured rule, never colour alone). tone: 'ok' | 'attention' | 'bad' | 'open' | '' */
+export const statusWord = (text, tone = '') => html`<span class="${tone ? `status-word is-${tone}` : 'status-word'}">${text}</span>`;
+
+/** 'is-long' for a figure above 12 characters, so the page steps it down one size instead of clipping it. */
+export const longFigure = (text) => (String(text ?? '').length > 12 ? 'is-long' : '');
+
 export const loadingCard = () => html`<div class="card" role="status" aria-busy="true"><p class="muted">Loading…</p></div>`;
 export const errorCard = (what = 'this page', message = '') =>
   html`<div class="card" role="alert">

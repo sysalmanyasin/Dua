@@ -25,7 +25,7 @@ export async function mount(el) {
   render(
     el,
     html`<div class="cls">
-      ${hero({ label: 'Closing', title: 'Misc Ledger', sub: 'Charges still open, oldest first.' })}
+      ${hero({ title: 'Misc Ledger', sub: 'Charges still open, oldest first.' })}
       <div class="cls-grid">
         <section class="card">
           <p class="cls-meta">
