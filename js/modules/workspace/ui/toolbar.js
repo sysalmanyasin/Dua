@@ -309,7 +309,7 @@ export function createToolbar(host, deps) {
   const fileGroup = group('Import and export');
   const fileBtn = button(fileGroup, {
     label: 'File',
-    title: 'Import a CSV file, or download this sheet as CSV',
+    title: 'Import a CSV or Excel file, or download this sheet as CSV or Excel',
     text: 'File ▾',
     wideText: true,
     menu: true,
@@ -321,7 +321,7 @@ export function createToolbar(host, deps) {
         };
         menuItem(
           menu,
-          'Import a CSV file…',
+          'Import a CSV or Excel file…',
           go(() => deps.file.importFile()),
           { disabled: !state.editable },
         );
@@ -334,6 +334,11 @@ export function createToolbar(host, deps) {
           menu,
           'Download the selected cells as CSV',
           go(() => deps.file.download('selection')),
+        );
+        menuItem(
+          menu,
+          'Download this sheet as Excel',
+          go(() => deps.file.download('sheet', 'xlsx')),
         );
       }),
   });
