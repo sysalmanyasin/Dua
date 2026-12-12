@@ -8,19 +8,6 @@
   --cls-amber: var(--attention-text);
   --cls-amber-bg: color-mix(in srgb, var(--attention) 14%, var(--surface));
   --cls-red: var(--danger);
-  --cls-navy: #0e241f; /* solid blocks: replaced by ruled totals in Tasks 5 and 7 */
-  --cls-navy-edge: transparent;
-  --cls-hdr: 70px; /* height of the sticky app header; ledger.js measures the real one */
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .cls {
-    --cls-navy: #1d4f7a;
-    --cls-navy-edge: #a0b2c9;
-  }
-}
-:root[data-theme='dark'] .cls {
-  --cls-navy: #1d4f7a;
-  --cls-navy-edge: #a0b2c9;
 }
 
 /* every control a cashier taps is at least 44px, on a phone and at a desk */
@@ -98,23 +85,6 @@
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   align-items: end;
 }
-.cls .cls-list {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cls .cls-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
 .cls .cls-meta {
   color: var(--text-muted);
   font-size: 0.8rem;
@@ -128,41 +98,106 @@
 .cls .cls-rec-sub {
   overflow-wrap: anywhere;
 }
-.cls .cls-badge {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 2px 8px;
-  border-radius: 99px;
-  background: var(--surface-2);
-  color: var(--text-muted);
+/* Start: the draft to continue leads, the pages are a wrapped list, the records are ruled rows */
+.cls .cls-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.cls .cls-badge-draft {
-  background: var(--cls-amber-bg);
-  color: var(--cls-amber);
+.cls .cls-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
 }
-.cls .cls-badge-final {
-  background: var(--cls-navy);
-  color: #fff;
-  box-shadow: inset 0 0 0 1px var(--cls-navy-edge);
+.cls .cls-list li:last-child {
+  border-bottom: 0;
+}
+.cls .cls-day.has-draft {
+  border: 2px solid var(--primary);
+}
+.cls .cls-day .cls-rec strong {
+  font-family: var(--font-display);
+  font-size: var(--fs-5);
+}
+.cls .cls-pagelinks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cls .cls-navchip {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cls .cls-navchip:hover {
+  text-decoration: underline;
+}
+@media (min-width: 1100px) {
+  .cls .cls-start {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .cls .cls-start > #cls-day {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .cls .cls-start > #cls-records {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+  }
+  .cls .cls-start > .cls-pages {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .cls .cls-start > .cls-cal {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+/* the saved closing opens with its result, ruled off */
+.cls .cls-ruleoff {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+.cls .cls-ruleoff .ledger-total {
+  margin: 0;
+}
+.cls .cls-ruleoff-var {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.cls .cls-ruleoff-var .status-word {
+  font-size: var(--fs-3);
 }
 
-/* ledger: progress, jump-nav, save chip */
+/* ledger: the pinned bar (step, progress, section tabs, strip) */
 .cls .cls-bar {
   position: sticky;
-  top: var(--cls-hdr); /* sits under the sticky app header instead of sliding beneath it */
+  top: var(--stick-top, 0); /* under the shell's header and page tabs, which publish their height as --stick-top */
   z-index: 4;
   background: var(--bg);
-  padding: var(--space-1) 0;
+  padding: var(--space-1) 0 0;
 }
 .cls .cls-step {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-  margin: 0 0 4px;
-  font-size: 0.8rem;
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-2);
+  line-height: 1.2;
 }
 .cls .cls-step strong {
   font-variant-numeric: tabular-nums;
@@ -182,66 +217,55 @@
   background: var(--surface-2);
 }
 .cls .cls-progress > i.is-on {
-  background: var(--cls-fill);
+  background: var(--primary);
 }
+/* the sections are text tabs: the current one is bold with an underline, so it reads without colour */
 .cls .cls-jump {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-1);
   overflow-x: auto;
-  padding: var(--space-1) 0;
-  scrollbar-width: none; /* the grey scrollbar under the pills took height and looked broken */
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none; /* the grey scrollbar under the tabs took height and looked broken */
 }
 .cls .cls-jump::-webkit-scrollbar {
   display: none;
 }
 .cls .cls-jump button {
   flex: 0 0 auto;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  border-radius: 99px;
-  padding: 4px 12px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
   cursor: pointer;
 }
 .cls .cls-jump button[aria-current='step'] {
-  background: var(--cls-teal);
-  border-color: var(--cls-teal);
-  color: #fff;
+  border-bottom: 3px solid var(--primary);
+  color: var(--text);
+  font-weight: 700;
 }
-.cls .cls-jump button.is-later {
-  border-style: dashed; /* not-yet-built is marked by the edge, not by fading the text below 4.5:1 */
-  color: var(--text-muted);
+/* Net cash and the variance, pinned on Till to Deposit once Audit has been opened */
+.cls .cls-strip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-2);
 }
-.cls .cls-chip {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 99px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  white-space: nowrap;
-}
-.cls .cls-chip-ok {
-  color: var(--ok);
-}
-.cls .cls-chip-busy {
-  color: var(--text-muted);
-}
-.cls .cls-chip-warn {
-  color: var(--cls-amber);
-  background: var(--cls-amber-bg);
-}
-.cls .cls-chip-bad {
-  color: var(--cls-red);
-  cursor: pointer;
+.cls .cls-strip strong {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ledger: section cards and rows */
 .cls .cls-sec {
   display: grid;
-  gap: var(--space-3);
+  gap: 0;
 }
 /* one heading style for every card title in Closing: the serif display face, sentence case */
 .cls .card > h2:first-child,
@@ -252,97 +276,8 @@
   font-weight: 700;
   color: var(--text);
 }
-.cls .cls-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(110px, 40%);
-  gap: var(--space-3);
-  align-items: center;
-}
-.cls .cls-row label,
-.cls .cls-row .cls-lbl {
-  font-size: 0.9rem;
-}
-.cls .cls-row small {
-  display: block;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-}
-.cls .cls-in {
-  width: 100%;
-  min-height: 44px;
-  text-align: right;
-  font-family: var(--mono);
-  font-size: 1rem;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-}
-.cls .cls-in:focus {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.cls .cls-in[aria-invalid='true'] {
-  border-color: var(--cls-red);
-}
-.cls .cls-in.is-carried {
-  background: var(--cls-amber-bg);
-  color: var(--cls-amber);
-}
-/* returns are a routine deduction, not a shortage: no red (it is kept for variance and errors) */
-.cls .cls-return label,
-.cls .cls-return .cls-lbl {
-  font-weight: 700;
-}
-.cls .cls-total {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--cls-navy);
-  color: #fff;
-  box-shadow: inset 0 0 0 1px var(--cls-navy-edge);
-}
-.cls .cls-total strong {
-  font-family: var(--mono);
-  font-size: 1.1rem;
-}
-.cls .cls-total-net {
-  background: var(--cls-teal);
-}
 .cls .cls-neg {
   color: var(--cls-red);
-}
-.cls .cls-table {
-  display: grid;
-  gap: var(--space-2);
-}
-.cls .cls-trow {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(var(--cols, 2), minmax(0, 1fr)) 44px; /* the strike button is 44px wide */
-  gap: var(--space-2);
-  align-items: center;
-}
-.cls .cls-trow.is-head {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-.cls .cls-trow.is-struck input {
-  text-decoration: line-through;
-  opacity: 0.5;
-}
-.cls .cls-trow .cls-in {
-  min-height: 40px;
-  padding: 0 var(--space-2);
-}
-.cls .cls-trow .cls-text {
-  text-align: left;
-  font-family: var(--font);
 }
 .cls .cls-nav {
   display: flex;
@@ -356,12 +291,6 @@
   padding: var(--space-4);
   color: var(--text-muted);
 }
-@media (max-width: 480px) {
-  .cls .cls-row {
-    grid-template-columns: 1fr;
-    gap: var(--space-1);
-  }
-}
 
 /* Session B: late sections */
 .cls .cls-signed {
@@ -372,39 +301,6 @@
 .cls .cls-name {
   font-weight: 600;
   align-self: center;
-}
-.cls .cls-val {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-/* a calculated figure in a row is a boxed, right-aligned cell, like the boxes above it (it used to sit bare, left of the cell) */
-.cls .cls-row > strong.cls-val {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 44px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: var(--surface-2);
-  font-family: var(--mono);
-}
-.cls .cls-banner {
-  margin-top: 14px;
-  padding: 12px;
-  border: 2px solid var(--cls-teal);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--cls-teal) 8%, transparent);
-}
-.cls .cls-banner-title {
-  font-weight: 700;
-  color: var(--text);
-  margin-bottom: 4px;
-}
-.cls .cls-banner-row {
-  display: flex;
-  justify-content: space-between;
-  padding: 4px 0;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ── Credit Ledger and Misc Ledger (Session C) ── */
@@ -572,12 +468,12 @@
   cursor: default;
 }
 .cls .cls-cal-day.is-today {
-  border-color: var(--cls-teal);
+  border-color: var(--primary);
 }
 .cls .cls-cal-day.is-sel {
-  background: var(--cls-teal);
-  border-color: var(--cls-teal);
-  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-text);
 }
 .cls .cls-cal-dots {
   display: flex;
@@ -591,39 +487,6 @@
 }
 .cls .cls-legend .dot {
   margin-left: 8px;
-}
-.cls .cls-prev {
-  margin-top: var(--space-4);
-  border: 1px dashed var(--border);
-  background: var(--surface-2);
-}
-.cls .cls-prev-head {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--border);
-}
-.cls .cls-prev-rows {
-  max-height: 340px;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-}
-.cls .cls-prev-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
-  padding: 12px 4px;
-  border-bottom: 1px dashed var(--border);
-  font-size: 0.95rem;
-}
-.cls .cls-prev-row span:last-child {
-  font-weight: 700;
-  text-align: right;
-  white-space: nowrap;
 }
 .cls .cls-tools {
   display: flex;
@@ -681,52 +544,6 @@
   font-size: 0.85rem;
   font-weight: 600;
 }
-.cls .cls-group {
-  margin: var(--space-3) 0 0;
-}
-.cls .cls-fixed {
-  font-family: var(--mono);
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-.cls .cls-acct {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-.cls .cls-acct-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 44px;
-}
-/* staff credit: Group and Name side by side, then the ± and the amount */
-.cls .cls-tier {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 6px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--border);
-}
-.cls .cls-tier > .cls-signed {
-  grid-column: 1 / -1;
-}
-.cls .cls-tier select.cls-in {
-  text-align: left;
-  font-family: inherit; /* names, not figures: left aligned, not the monospace of the number boxes */
-  min-height: 44px;
-  padding: 0 6px;
-  font-size: 0.9rem;
-}
-.cls .sec-label {
-  color: var(--cls-teal-text); /* these were still the shell's blue */
-}
-.cls .cls-acct-head {
-  font-weight: 700;
-  color: var(--cls-teal-text);
-}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .cls .cls-var-ok {
     background: #0f2e25;
@@ -748,35 +565,6 @@
 .status-bar[hidden] {
   display: none;
 }
-.cls .cls-chips {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 2px 0 10px;
-  margin-bottom: 4px;
-  -webkit-overflow-scrolling: touch;
-}
-/* the page links on the start page. These used to be .cls-chip too, so the save-chip rule (more specific) shrank them to ~22px tall */
-.cls .cls-navchip {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
-  font-size: 0.9rem;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.cls .cls-navchip:hover,
-.cls .cls-navchip:focus-visible {
-  border-color: var(--cls-teal-text);
-  color: var(--cls-teal-text);
-}
 
 .cls-backrow {
   margin: 0 0 8px;
@@ -785,9 +573,7 @@
   font-weight: 700;
 }
 
-/* ── Old Closing app look: gridlined rows, label left / figure right, fits the phone screen ──
-   The section card is one bordered table: a header band, then one ruled row per field. Rows stay
-   side by side on a phone (no stacking), figures sit in grey boxes, returns are tinted red. */
+/* ── Swiping on the guided ledger ── */
 .cls .cls-swipe,
 .cls.cls-swipe {
   touch-action: pan-y pinch-zoom;
@@ -798,162 +584,6 @@
 .cls .cls-anchor {
   height: 0;
   scroll-margin-top: 0;
-}
-.cls.cls-swipe .cls-grid {
-  gap: var(--space-2);
-}
-.cls.cls-swipe .cls-grid > .card {
-  padding: 0;
-  margin-bottom: 0;
-  overflow: hidden;
-  border-radius: 12px;
-}
-.cls.cls-swipe .cls-sec {
-  gap: 0;
-}
-.cls.cls-swipe .cls-sec > h2 {
-  margin: 0;
-  padding: 10px 12px;
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--cls-teal-text);
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--border);
-}
-.cls.cls-swipe .cls-sec > :not(h2, .cls-row, .cls-table, .cls-total) {
-  margin: var(--space-2) 12px;
-}
-.cls.cls-swipe .cls-row {
-  grid-template-columns: minmax(0, 1fr) minmax(104px, 44%);
-  gap: var(--space-2);
-  padding: 5px 12px;
-  border-bottom: 1px solid var(--border);
-}
-.cls.cls-swipe .cls-row:last-child {
-  border-bottom: 0;
-}
-.cls.cls-swipe .cls-row label,
-.cls.cls-swipe .cls-row .cls-lbl {
-  font-size: 0.9rem;
-  line-height: 1.25;
-}
-.cls.cls-swipe .cls-in {
-  min-height: 44px;
-  background: var(--surface-2);
-  border-radius: 8px;
-  padding: 0 10px;
-}
-.cls.cls-swipe .cls-in.is-carried {
-  background: var(--cls-amber-bg);
-}
-.cls.cls-swipe .cls-in:focus {
-  background: var(--surface);
-}
-.cls.cls-swipe .cls-val {
-  padding: 0 10px;
-}
-/* returns: neutral band with a solid left edge, bold labels */
-.cls.cls-swipe .cls-row.cls-return {
-  background: var(--surface-2);
-  box-shadow: inset 4px 0 0 var(--text-muted);
-}
-.cls.cls-swipe .cls-row.cls-return label,
-.cls.cls-swipe .cls-row.cls-return .cls-lbl {
-  font-weight: 700;
-}
-.cls.cls-swipe .cls-row.cls-return .cls-in {
-  background: var(--surface);
-  border-color: var(--text-muted);
-}
-/* totals are ruled rows too, not floating bars; the net lines keep the teal emphasis */
-.cls.cls-swipe .cls-sec .cls-total {
-  box-shadow: none; /* the navy edge is only for the standalone navy bars */
-  border-radius: 0;
-  border-top: 2px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text);
-  padding: 10px 12px;
-}
-.cls.cls-swipe .cls-sec .cls-total strong {
-  min-width: 104px;
-  padding: 8px 10px;
-  text-align: right;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-.cls.cls-swipe .cls-sec .cls-total-net {
-  background: var(--cls-teal);
-  color: #fff;
-  border-top-color: var(--cls-teal);
-}
-.cls.cls-swipe .cls-sec .cls-total-net strong {
-  background: transparent;
-  border-color: rgb(255 255 255 / 0.5);
-  color: #fff;
-}
-/* tables (MEDIQ, HS, Strips, deposits, credit, misc): ruled rows */
-.cls.cls-swipe .cls-table {
-  gap: 0;
-}
-.cls.cls-swipe .cls-trow {
-  gap: 6px;
-  padding: 5px 8px;
-  border-bottom: 1px solid var(--border);
-}
-.cls.cls-swipe .cls-trow.is-head {
-  padding: 8px;
-  background: var(--surface-2);
-}
-.cls.cls-swipe .cls-trow .cls-in {
-  min-height: 44px;
-  padding: 0 6px;
-}
-/* previous-closing card: reference material, so it must not look like another entry card: dashed edge, no fill, quieter type */
-.cls.cls-swipe .cls-prev {
-  margin-top: var(--space-4);
-  padding: 0;
-  overflow: hidden;
-  border: 2px dashed var(--border);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-muted);
-}
-.cls.cls-swipe .cls-prev-head {
-  padding: 8px 12px;
-  background: transparent;
-  font-size: 0.72rem;
-}
-.cls.cls-swipe .cls-prev-row {
-  padding: 7px 12px;
-  border-bottom: 1px dashed var(--border);
-  font-size: 0.85rem;
-}
-.cls.cls-swipe .cls-prev-row span:last-child {
-  font-weight: 600;
-  color: var(--text);
-}
-.cls.cls-swipe .cls-prev-row:last-child {
-  border-bottom: 0;
-}
-.cls.cls-swipe .cls-prev > .cls-meta {
-  padding: 12px;
-}
-/* fit: tighter chrome around the cards */
-.cls.cls-swipe .cls-tools,
-.cls.cls-swipe .cls-nav {
-  margin-top: var(--space-2);
-}
-.cls.cls-swipe .cls-nav .btn {
-  flex: 1;
-  min-height: 44px;
-}
-@media (max-width: 480px) {
-  .cls.cls-swipe .cls-row {
-    grid-template-columns: minmax(0, 1fr) minmax(104px, 44%);
-    gap: var(--space-2);
-  }
 }
 
 /* ── accessibility additions ── */
@@ -969,16 +599,22 @@
   white-space: nowrap;
   border: 0;
 }
-/* the save chip is a real button now (it retries a failed save); keep it looking like the chip */
+/* the save chip is a status word and a real button (it retries a failed save); a larger invisible area makes it 44px to tap */
 .cls button.cls-chip {
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.4;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   min-height: 28px;
-  padding: 2px 12px;
-  border-radius: 99px;
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--fs-1);
+  font-weight: 600;
   cursor: default;
+}
+.cls button.cls-chip::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
 }
 .cls button.cls-chip:not(:disabled) {
   cursor: pointer;
@@ -1044,34 +680,36 @@
 }
 /* rows that are only a name and one amount: give the amount a little more of the line */
 .cls .cls-trow.cls-trow-1:not(.cls-trow-signed) {
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) 40px;
 }
 
-/* ── ledger title bar (replaces the large hero inside the ledger: the cards start higher on a phone) ── */
+/* ── ledger title bar: Days and the save chip on one line, then the title, then the date (and the owner's Type button) ── */
 .cls .cls-titlebar {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+}
+.cls .cls-tb-top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
-  margin: 0 0 var(--space-2);
-}
-.cls .cls-titlebar .btn {
-  flex: 0 0 auto;
-}
-.cls .cls-tb-text {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 .cls .cls-tb-title {
   margin: 0;
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: var(--fs-6);
+  font-weight: 700;
+  line-height: 1.15;
 }
 .cls .cls-tb-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-2);
 }
 
 /* ── submit review: a shortage the cashier must act on is louder than a small one ── */
@@ -1269,56 +907,6 @@
 .cls [role='table'] {
   border: 1px solid var(--dua-grid-line);
 }
-
-/* Closing renders ledger lines as CSS-grid rows rather than semantic tables. */
-.cls .cls-table {
-  gap: 0;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--border) 55%, var(--text-muted));
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.cls .cls-table > .cls-trow {
-  gap: 0;
-  min-width: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, var(--text-muted));
-  background: var(--surface);
-}
-.cls .cls-table > .cls-trow:last-child {
-  border-bottom: 0;
-}
-.cls .cls-table > .cls-trow > * {
-  min-width: 0;
-  padding: 10px 8px;
-  border-right: 1px solid color-mix(in srgb, var(--border) 45%, var(--text-muted));
-}
-.cls .cls-table > .cls-trow > *:last-child {
-  border-right: 0;
-}
-.cls .cls-table > .cls-trow.is-head {
-  background: color-mix(in srgb, var(--surface-2) 55%, var(--primary) 12%);
-  color: var(--text);
-  border-bottom: 2px solid color-mix(in srgb, var(--border) 35%, var(--text-muted));
-}
-.cls .cls-table > .cls-trow:not(.is-head):nth-child(even) {
-  background: color-mix(in srgb, var(--surface-2) 68%, var(--surface));
-}
-.cls .cls-table > .cls-trow:not(.is-head):hover {
-  background: color-mix(in srgb, var(--blue-100) 55%, var(--surface));
-}
-.cls .cls-table .cls-in {
-  margin: 5px;
-  width: calc(100% - 10px);
-}
-.cls .cls-row {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.cls .cls-row + .cls-row {
-  margin-top: 2px;
-}
 .cls .cls-snap {
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1326,344 +914,371 @@
   background: var(--surface);
 }
 
-/* ── Moved from css/closing-grid.css (Task 3): it loaded last, so it stays last ── */
-/* Closing: middle ground between the old Closing app (calm, one teal accent, grey input wells, tinted group bands)
-   and a visible grid. Lines are light-to-medium and drawn once; inputs are rounded wells inside plain rows.
-   Loaded last so it beats the pale rules in closing.css and table-clarity.css. Scoped to .cls. */
-.cls {
-  --g-line: #c3c9c7; /* row lines */
-  --g-edge: #98a3a2; /* card outline, header rule */
-  --g-band: #eef1ef; /* section title band, table header */
-  --g-group: #e3f1ee; /* pale teal group bands (Returns, Named accounts ...) */
-  --g-well: #f3f4f2; /* input wells */
-  --g-well-edge: #a9b2b1;
-  --g-calc: #e8ebe8; /* values the app fills in */
-  --g-return: #fbebe7;
-  --g-return-edge: #d4958a;
-  --g-radius: 12px;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .cls {
-    --g-line: #38506d;
-    --g-edge: #6c86a6;
-    --g-band: #172b46;
-    --g-group: #12343a;
-    --g-well: #0b182b;
-    --g-well-edge: #5d7899;
-    --g-calc: #1c3250;
-    --g-return: #3a1e1e;
-    --g-return-edge: #a8574f;
-  }
-}
-:root[data-theme='dark'] .cls {
-  --g-line: #38506d;
-  --g-edge: #6c86a6;
-  --g-band: #172b46;
-  --g-group: #12343a;
-  --g-well: #0b182b;
-  --g-well-edge: #5d7899;
-  --g-calc: #1c3250;
-  --g-return: #3a1e1e;
-  --g-return-edge: #a8574f;
-}
-.cls.cls-swipe .cls-sec *,
-.cls.cls-swipe .cls-row,
-.cls.cls-swipe .cls-trow,
-.cls.cls-swipe .cls-tier {
-  box-sizing: border-box;
-}
-
-/* ── cards and bands ── */
+/* ══ Ledger sections: a ruled register page ══
+   One sheet per section. Label on the left, figure on the right, one hairline between rows.
+   A box is a place to type; a figure the app works out is plain mono text on the rule (no box).
+   Carried-forward boxes are amber and read-only. Returns are a routine deduction, so they look like any other row. */
 .cls.cls-swipe .cls-grid > .card {
-  border: 1.5px solid var(--g-edge);
-  border-radius: var(--g-radius);
-  background: var(--surface);
-  box-shadow: 0 1px 4px rgb(11 31 58 / 8%);
+  padding: 0;
   overflow: hidden;
 }
-.cls.cls-swipe .cls-sec > h2 {
-  padding: 13px 14px;
-  background: var(--g-band);
-  border-bottom: 1.5px solid var(--g-edge);
-}
-.cls.cls-swipe .cls-sec > h3.sec-label {
+.cls .cls-sec > p.cls-meta,
+.cls .cls-sec > .actions,
+.cls .cls-sec > .cls-audit {
   margin: 0;
-  padding: 9px 14px;
-  background: var(--g-group);
-  border-top: 1px solid var(--g-line);
-  border-bottom: 1px solid var(--g-line);
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
 }
-.cls.cls-swipe .cls-sec > p.cls-meta {
-  margin: 0;
-  padding: 9px 14px;
-  border-bottom: 1px solid var(--g-line);
-}
-.cls.cls-swipe .cls-sec > .actions {
-  margin: 0;
-  padding: 10px 12px;
-  border-top: 1px solid var(--g-line);
-  border-bottom: 1px solid var(--g-line);
-}
-.cls.cls-swipe .btn-sm {
-  border: 1.5px dashed var(--cls-teal-text);
-  background: var(--surface);
-  color: var(--cls-teal-text);
-  font-weight: 700;
-}
-
-/* ── label | value rows: plain label, input well ── */
-.cls.cls-swipe .cls-row {
-  gap: 10px;
-  padding: 7px 12px;
-  margin: 0;
-  align-items: center;
-  border: 0;
-  border-bottom: 1px solid var(--g-line);
-  border-radius: 0;
-  background: var(--surface);
-}
-.cls.cls-swipe .cls-row + .cls-row {
-  margin-top: 0;
-}
-.cls.cls-swipe .cls-row:last-child {
-  border-bottom: 0;
-}
-.cls.cls-swipe .cls-row > label,
-.cls.cls-swipe .cls-row > .cls-lbl,
-.cls.cls-swipe .cls-row > .cls-meta {
-  font-weight: 500;
-  color: var(--text);
-}
-
-/* ── input wells (everywhere in Closing) ── */
-.cls.cls-swipe .cls-in {
-  min-height: 46px;
-  margin: 0;
-  width: 100%;
-  background: var(--g-well);
-  border: 1.5px solid var(--g-well-edge);
-  border-radius: 8px;
-  box-shadow: none;
-  color: var(--text);
-}
-.cls.cls-swipe .cls-in:focus {
-  background: var(--surface);
-  border-color: var(--cls-teal-text);
-  outline: 0;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cls-teal) 28%, transparent);
-}
-.cls.cls-swipe .cls-in::placeholder {
+.cls .cls-sec > p.cls-meta {
   color: var(--text-muted);
-  opacity: 0.8;
+  font-size: var(--fs-1);
 }
-.cls.cls-swipe .cls-in[readonly],
-.cls.cls-swipe .cls-row > strong {
-  background: var(--g-calc);
-  border-color: var(--g-line);
-  font-weight: 700;
-}
-.cls.cls-swipe .cls-row > strong {
+.cls .cls-sec > .actions {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 46px;
-  padding: 6px 10px;
-  border: 1.5px solid var(--g-line);
-  border-radius: 8px;
-  text-align: right;
-  font-family: var(--mono);
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
-.cls.cls-swipe .cls-in.is-carried {
-  background: var(--cls-amber-bg);
-  border-color: var(--cls-amber);
-  color: var(--cls-amber);
-}
-.cls.cls-swipe .cls-in[aria-invalid='true'] {
-  border-color: var(--cls-red);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cls-red) 30%, transparent);
-}
-
-/* returns: pale red band like the old app */
-.cls.cls-swipe .cls-row.cls-return {
-  background: var(--g-return);
-  box-shadow: none;
-}
-.cls.cls-swipe .cls-row.cls-return > label {
-  font-weight: 700;
-}
-.cls.cls-swipe .cls-row.cls-return .cls-in {
-  background: var(--surface);
-  border-color: var(--g-return-edge);
-}
-
-/* ── totals ── */
-.cls.cls-swipe .cls-sec .cls-total {
-  border-top: 1.5px solid var(--g-edge);
-  background: var(--g-band);
-}
-.cls.cls-swipe .cls-sec .cls-total strong {
-  background: var(--surface);
-  border: 1.5px solid var(--g-well-edge);
-}
-.cls.cls-swipe .cls-sec .cls-total-net {
-  background: var(--cls-teal);
-  border-top-color: var(--cls-teal);
-}
-.cls.cls-swipe .cls-sec .cls-total-net strong {
-  background: transparent;
-  border-color: rgb(255 255 255 / 0.7);
-}
-
-/* ── tables: ruled rows, wells in each cell, no vertical rules ── */
-.cls.cls-swipe .cls-table {
+/* sub-headings inside a section (Returns, Named accounts ...): a quiet serif line over a rule */
+.cls .sec-label {
   margin: 0;
-  gap: 0;
-  border: 0;
-  border-radius: 0;
-  overflow: visible;
-  background: var(--surface);
-}
-.cls.cls-swipe .cls-table > .cls-trow {
-  gap: 6px;
-  padding: 7px 10px;
-  align-items: center;
-  border: 0;
-  border-bottom: 1px solid var(--g-line);
-  background: var(--surface);
-}
-.cls.cls-swipe .cls-table > .cls-trow:last-child {
-  border-bottom: 0;
-}
-.cls.cls-swipe .cls-table > .cls-trow:not(.is-head):nth-child(even),
-.cls.cls-swipe .cls-table > .cls-trow:not(.is-head):hover {
-  background: var(--surface);
-}
-.cls.cls-swipe .cls-table > .cls-trow > * {
-  min-width: 0;
-}
-.cls.cls-swipe .cls-table > .cls-trow > :not(.cls-in, .cls-meta, .cls-signed) {
-  padding: 0;
-  border: 0;
-}
-.cls.cls-swipe .cls-table > .cls-trow .cls-in {
-  min-height: 46px;
-}
-.cls.cls-swipe .cls-table > .cls-trow.is-head {
-  padding: 9px 10px;
-  background: var(--g-band);
-  border-bottom: 1.5px solid var(--g-edge);
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text);
-}
-.cls.cls-swipe .cls-table > .cls-trow.is-head > * {
-  overflow: hidden;
-}
-/* MEDIQ: 3 figure columns; narrower bill-number column */
-.cls.cls-swipe .cls-table.cls-cols-3 > .cls-trow {
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 0.9fr) 44px;
-}
-/* calculated cell (Extra) is a shaded well */
-.cls.cls-swipe .cls-table > .cls-trow > .cls-meta {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 46px;
-  padding: 0 8px;
-  background: var(--g-calc);
-  border: 1.5px solid var(--g-line);
-  border-radius: 8px;
-  font-family: var(--mono);
+  padding: var(--space-4) var(--space-3) var(--space-1);
+  border-bottom: 1px solid var(--control-border);
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
   font-weight: 700;
   color: var(--text);
 }
-.cls.cls-swipe .cls-table > .cls-trow.is-head > .cls-meta {
-  display: block;
-  min-height: 0;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  font-family: inherit;
-}
-/* strike-out X: plain, no box */
-.cls.cls-swipe .cls-table > .cls-trow > .icon-btn,
-.cls.cls-swipe .cls-table > .cls-trow > button {
+
+/* a typed box */
+.cls .cls-in {
+  box-sizing: border-box;
   width: 100%;
-  min-height: 46px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-/* signed rows (credit): description, then ± | amount | X */
-.cls.cls-swipe .cls-table > .cls-trow.cls-trow-signed {
-  row-gap: 6px;
-}
-.cls.cls-swipe .cls-signed {
-  gap: 6px;
-  align-items: stretch;
-}
-.cls.cls-swipe .cls-signed > .btn {
-  min-height: 46px;
-  min-width: 50px;
-  border: 1.5px solid var(--g-well-edge);
-  border-radius: 8px;
-  background: var(--g-well);
-  color: var(--text);
-}
-
-/* ── credit: named accounts as small cards, staff credit as ruled rows ── */
-.cls.cls-swipe .cls-acct {
-  margin: 10px 12px;
-  padding: 0;
-  gap: 0;
-  border: 1.5px solid var(--g-edge);
-  border-radius: 10px;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-1);
   background: var(--surface);
-  overflow: hidden;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
-.cls.cls-swipe .cls-acct-line {
-  padding: 6px 10px;
-  background: var(--g-band);
-  border-bottom: 1px solid var(--g-line);
+.cls .cls-in.cls-text,
+.cls select.cls-in {
+  font-family: inherit;
+  text-align: left;
 }
-.cls.cls-swipe .cls-acct .cls-table {
+.cls .cls-in::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+.cls .cls-in:focus {
+  border-color: var(--primary);
+}
+.cls .cls-in[aria-invalid='true'] {
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+/* carried forward from the last closing: amber, and it cannot be typed over */
+.cls .cls-in.is-carried {
+  border-color: var(--attention);
+  background: color-mix(in srgb, var(--attention) 14%, var(--surface));
+  color: var(--attention-text);
+  cursor: default;
+}
+
+/* a row: label and one figure */
+.cls .cls-row {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(104px, 44%);
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.cls .cls-row > label,
+.cls .cls-row > .cls-lbl {
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--fs-2);
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.cls .cls-row small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-0);
+  font-weight: 400;
+}
+/* a figure the app works out: plain mono text, right edge lined up with the text in the boxes above and below it */
+.cls .cls-val {
+  min-width: 0;
+  padding: 0 calc(var(--space-3) + 1px) 0 0;
+  font-family: var(--mono);
+  font-size: var(--fs-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+/* a figure that will not fit at the normal size steps down one size; it is never clipped */
+.cls .is-long {
+  font-size: var(--fs-1);
+}
+
+/* a section sum: the shared ruled total, laid out as a row inside the sheet */
+.cls .ledger-total.cls-sum {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+  font-size: var(--fs-4);
+}
+.cls .ledger-total.cls-sum .ledger-total-label {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
+  font-size: var(--fs-2);
 }
-.cls.cls-swipe .cls-tier {
-  gap: 6px;
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--g-line);
+.cls .ledger-total.cls-sum > strong {
+  min-width: 0;
+  margin-left: auto;
+  font-family: var(--mono);
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
-.cls.cls-swipe .cls-tier > * {
+.cls .ledger-total.cls-sum-net {
+  font-size: var(--fs-5);
+}
+
+/* a table of rows (MEDIQ, HS, Strips, Misc, Credit ...) */
+.cls .cls-table {
+  display: grid;
   min-width: 0;
 }
-.cls.cls-swipe .cls-tier > select.cls-in {
-  padding: 0 28px 0 10px;
-  font-size: 0.9rem;
+.cls .cls-trow {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(var(--cols, 2), minmax(0, 1fr)) 44px;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.cls .cls-trow > * {
+  min-width: 0;
+}
+.cls .cls-trow.is-head {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom-color: var(--control-border);
+  color: var(--text-muted);
+  font-size: var(--fs-0);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.cls .cls-trow.is-head > * {
+  text-align: right;
+}
+.cls .cls-trow.is-head > :first-child {
+  text-align: left;
+}
+.cls .cls-trow.is-struck .cls-in {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.cls .cls-trow > .cls-meta {
+  font-family: var(--mono);
+  font-size: var(--fs-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.cls .cls-table.cls-cols-3 > .cls-trow {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) 40px;
+  gap: 6px;
+}
+/* in a narrow column a long figure goes one more step down */
+.cls .cls-trow > .cls-meta.is-long {
+  font-size: var(--fs-0);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.cls .cls-table.cls-table-strips > .cls-trow {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 40px;
+  gap: 4px;
+}
+.cls .cls-table-strips .cls-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.cls .cls-table-strips .cls-fixed {
+  font-family: var(--mono);
+  font-size: var(--fs-1);
+  text-align: right;
+}
+.cls .cls-trow .cls-in {
+  padding: 0 var(--space-2);
+}
+.cls .cls-table-strips .cls-in {
+  padding: 0 6px;
+}
+.cls .cls-fixed {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.cls .cls-trow > .icon-btn,
+.cls .cls-trow > .btn {
+  justify-self: center;
+}
+/* a group inside a table: a sub-heading, then its rows */
+.cls .cls-group {
+  margin: 0;
+}
+/* credit: a named account is a heading line over its rows; a tier is a name box beside a person box */
+.cls .cls-acct {
+  display: grid;
+  min-width: 0;
+}
+.cls .cls-acct-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.cls .cls-acct-head {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.cls .cls-tier {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.cls .cls-tier > .cls-signed {
+  grid-column: 1 / -1;
+}
+.cls .cls-tier select.cls-in {
+  padding: 0 28px 0 var(--space-2);
+}
+
+/* the previous closing: a quiet reference sheet, not another place to type */
+.cls .cls-prev {
+  margin-top: var(--space-4);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+}
+.cls .cls-prev-head {
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-3);
+  font-weight: 700;
+  color: var(--text);
+}
+.cls .cls-prev > .cls-meta {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.cls .cls-prev-rows {
+  max-height: 340px;
+  overflow-y: auto;
+}
+.cls .cls-prev-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.cls .cls-prev-row span:last-child {
+  min-width: 0;
+  color: var(--text);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* the reconciliation: Target, Net cash and the variance in words, one bold ruled object */
+.cls .cls-banner {
+  margin: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 2px solid var(--text);
+}
+.cls .cls-banner-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+  font-weight: 700;
+  color: var(--text);
+}
+.cls .cls-banner > .cls-meta {
+  margin: 2px 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.cls .cls-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.cls .cls-banner-row > strong {
+  min-width: 0;
+  font-family: var(--mono);
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.cls .cls-banner .ledger-total.cls-sum {
+  margin: var(--space-1) 0;
+}
+
+/* on a wide screen the sheet stays a readable width, so a label is never far from its figure */
+.cls.cls-swipe .cls-grid,
+.cls.cls-swipe .cls-prev,
+.cls.cls-swipe .cls-tools,
+.cls.cls-swipe .cls-nav {
+  max-width: 44rem;
+}
+
+/* Back and Next */
+.cls .cls-nav .btn {
+  flex: 1;
 }
 
 /* ── lists and history cards ── */
-.cls .cls-list {
-  border: 1px solid var(--g-line);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.cls .cls-list li {
-  border-bottom: 1px solid var(--g-line);
-}
-.cls .cls-list li:last-child {
-  border-bottom: 0;
-}
 .cls .cls-snap {
-  border: 1.5px solid var(--g-edge);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
   padding: var(--space-3);
   margin-bottom: var(--space-3);
 }
@@ -1677,42 +1292,19 @@
 }
 /* paper:end */
 
-/* leftovers: no stray divider in signed rows; more width for names in Misc / HS / aux rows */
-.cls.cls-swipe .cls-table > .cls-trow > .cls-signed {
-  padding: 0;
-  border: 0;
-}
-.cls.cls-swipe .cls-trow.cls-trow-1:not(.cls-trow-signed) {
-  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) 44px;
-}
-
-/* ── Strips: Item | Price | Qty | Total | (X for extra items) ── */
-.cls.cls-swipe .cls-table.cls-table-strips > .cls-trow {
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 40px;
-  gap: 4px;
-}
-.cls.cls-swipe .cls-table-strips > .cls-trow.is-head > :nth-child(n + 2) {
-  text-align: right;
-}
-.cls.cls-swipe .cls-table-strips .cls-name {
-  font-size: 0.92rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-.cls.cls-swipe .cls-table-strips .cls-fixed {
-  overflow: hidden;
-  text-align: right;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-/* group labels (Water, Strips, Pura Water ...) are full-width pale teal bands, like the other sub-headings */
-.cls.cls-swipe .cls-table > h3.sec-label {
-  margin: 0;
-  padding: 9px 14px;
-  background: var(--g-group);
-  border-top: 1px solid var(--g-line);
-  border-bottom: 1px solid var(--g-line);
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* Back and Next stay in reach on a phone, above the shell's bottom bar; while a box has focus the on-screen keyboard
+   is open, so they go back to the end of the page instead of sitting between the keyboard and the box */
+@media (max-width: 640px) {
+  .cls .cls-nav {
+    position: sticky;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 4;
+    padding: var(--space-2) 0;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 4px 0 var(--bg); /* covers the few pixels between this bar and the shell's bottom bar */
+  }
+  .cls.cls-swipe:has(input:focus, textarea:focus, select:focus) .cls-nav {
+    position: static;
+  }
 }

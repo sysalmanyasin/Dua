@@ -99,8 +99,8 @@ const CURRENT_DOCS = [
 ];
 
 describe('more repo-facts, all derived from source', () => {
-  it('lists unit test files and workflows', () => {
-    expect(fact('Unit test files')).toBe(walk('tests', /\.test\.js$/).length);
+  // The unit test file count is deliberately not listed: every PR that adds a test changed that one line, so any two open PRs conflicted on it.
+  it('lists workflows', () => {
     expect(fact('GitHub workflows')).toBe(count('.github/workflows', /\.ya?ml$/));
   });
   it('every folder under js/modules that has a manifest is registered, and nothing else is', async () => {

@@ -2,7 +2,7 @@
 // (the old app opened a saved closing view-only); people with view-all can open any.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { longDate, money } from '../../../shared/format.js';
+import { ledgerMoney, longDate, money, moneyClass } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { friendlyError } from '../domain/errors.js';
 import { SECTIONS } from '../domain/sections.js';
@@ -11,7 +11,7 @@ import { buildClosingBookPdf, pdfFileName } from '../domain/sheet.js';
 import { slotLabel } from '../domain/slots.js';
 import { getView } from '../domain/store.js';
 import { saveBlob } from './book.js';
-import { errorCard, loadingCard, toast } from './parts.js';
+import { errorCard, loadingCard, statusWord, toast } from './parts.js';
 
 export async function mount(el) {
   const target = getView();
@@ -56,6 +56,29 @@ export async function mount(el) {
       </div>
     </section>`;
   };
+  // The ruled-off result, from the figures stored with the closing: net sale, net cash, and the variance in words.
+  const ruleOff = () => {
+    const r = page.results;
+    const has = (v) => v !== null && v !== undefined && Number.isFinite(Number(v));
+    if (page.is_opening || !r || !has(r.net_sale) || !has(r.net_cash)) return '';
+    const m = (v) => money(v, { decimals: true });
+    const d = Number(r.shift_variance);
+    const word = !has(r.shift_variance)
+      ? ''
+      : d === 0
+        ? statusWord('✓ Variance', 'ok')
+        : d > 0
+          ? statusWord(`▲ Plus ${m(d)}`)
+          : statusWord(`▼ Less ${m(Math.abs(d))}`, 'bad');
+    const total = (label, v) =>
+      html`<div class="ledger-total ${moneyClass(v, { decimals: true })}">
+        <span class="ledger-total-label">${label}</span>${ledgerMoney(v, { decimals: true })}
+      </div>`;
+    return html`<section class="card cls-ruleoff" aria-label="Result of this closing">
+      ${total('Net sale (this shift)', Number(r.net_sale))} ${total('Net cash available', Number(r.net_cash))}
+      ${word ? html`<p class="cls-ruleoff-var">${word}</p>` : ''}
+    </section>`;
+  };
   render(
     el,
     html`<div class="cls">
@@ -64,10 +87,9 @@ export async function mount(el) {
         sub: `${longDate(page.business_date)} · ${page.is_opening ? 'Opening' : page.mode === 'final' ? 'Final' : 'Shift'} · view only`,
       })}
       <div class="cls-grid">
+        ${ruleOff()}
         <section class="card">
-          <p class="cls-meta">
-            <span aria-hidden="true">🔒</span> Saved and locked${page.staff ? html` · responsible: ${page.staff}` : ''}.
-          </p>
+          <p class="cls-meta">Saved and locked${page.staff ? html` · responsible: ${page.staff}` : ''}.</p>
           <div class="actions">
             <button type="button" class="btn btn-primary" data-act="pdf">Download PDF</button>
             <button type="button" class="btn" data-act="open">Open to print</button>
@@ -79,7 +101,7 @@ export async function mount(el) {
           .map(
             ({ sec, rows }) =>
               html`<section class="card cls-prev">
-                <div class="cls-prev-head" role="heading" aria-level="2"><span aria-hidden="true">${sec.icon}</span> ${sec.title}</div>
+                <div class="cls-prev-head" role="heading" aria-level="2">${sec.title}</div>
                 ${rows.map(([l, v]) => html`<div class="cls-prev-row"><span>${l}</span><span>${v}</span></div>`)}
               </section>`,
           )}

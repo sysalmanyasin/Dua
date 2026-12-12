@@ -148,3 +148,144 @@ describe('Closing page chrome (Task 4)', () => {
     expect(rule).not.toMatch(/uppercase|letter-spacing/);
   });
 });
+
+describe('Start and Saved closing look (Task 5)', () => {
+  const css = read('css/closing.css');
+  const rule = (sel) => css.match(new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+  it('the sideways chip row and the uppercase pill badges are gone', () => {
+    expect(css).not.toContain('.cls-chips');
+    expect(css).not.toContain('.cls-badge');
+  });
+  it('the page links are a wrapped two-column list that never scrolls sideways', () => {
+    const r = rule('.cls .cls-pagelinks');
+    expect(r).toContain('display: grid');
+    expect(r).toMatch(/grid-template-columns:\s*repeat\(2/);
+    expect(r).not.toContain('overflow-x');
+  });
+  it('from 1100px Start is two columns: the day and records on the left, pages and calendar on the right', () => {
+    expect(css).toMatch(
+      /@media \(min-width: 1100px\)\s*\{[\s\S]*?\.cls \.cls-start\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/,
+    );
+  });
+  it('the draft to continue is the one bold card: a primary outline and a serif slot name', () => {
+    expect(rule('.cls .cls-day.has-draft')).toContain('border: 2px solid var(--primary)');
+    expect(css).toMatch(/\.cls \.cls-day \.cls-rec strong\s*\{[^}]*font-family: var\(--font-display\)/);
+  });
+  it('record rows are ruled by a hairline, not boxed', () => {
+    const r = rule('.cls .cls-list li');
+    expect(r).toContain('border-bottom: 1px solid var(--border)');
+    expect(r).not.toContain('border-radius');
+    expect(rule('.cls .cls-list')).not.toContain('border:');
+  });
+  it('the selected calendar day is the primary colour with its own text colour; today is underlined, not only outlined', () => {
+    expect(rule('.cls .cls-cal-day.is-sel')).toMatch(/background: var\(--primary\)[\s\S]*color: var\(--primary-text\)/);
+  });
+  it('the saved closing rule-off draws on the shared ledger total and keeps a loss red', () => {
+    expect(css).toMatch(/\.cls \.cls-ruleoff \.ledger-total/);
+    expect(css).not.toMatch(/\.cls-ruleoff[^{]*\{[^}]*var\(--cls-navy\)/);
+  });
+});
+
+describe('Ledger frame look (Task 6)', () => {
+  const css = read('css/closing.css');
+  const rule = (sel) => css.match(new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+  it('the bar sticks under the shell bars through --stick-top, not the old measured header height', () => {
+    expect(rule('.cls .cls-bar')).toContain('top: var(--stick-top, 0)');
+    expect(css).not.toContain('--cls-hdr');
+    expect(read('js/modules/closing/ui/ledger.js')).not.toContain('--cls-hdr');
+  });
+  it('the progress ticks are drawn from tokens', () => {
+    expect(rule('.cls .cls-progress > i.is-on')).toContain('var(--primary)');
+  });
+  it('the jump bar is a row of text tabs with an underline on the current one, not pills', () => {
+    expect(rule('.cls .cls-jump button')).not.toMatch(/border-radius: 99px/);
+    expect(css).toMatch(/\.cls \.cls-jump button\[aria-current='step'\]\s*\{[^}]*border-bottom: 3px solid var\(--primary\)/);
+  });
+  it('the save chip has a 44px hit area without growing, and keeps a visible edge', () => {
+    expect(css).toMatch(/\.cls button\.cls-chip::after\s*\{[^}]*inset: -8px/);
+    expect(rule('.cls button.cls-chip')).toContain('position: relative');
+  });
+  it('the strip is two figures on one slim line and un-hides only with the attribute', () => {
+    expect(rule('.cls .cls-strip')).toContain('display: flex');
+  });
+  it('on a phone Back and Next are pinned above the bottom bar and stop being pinned while a box has focus', () => {
+    expect(css).toMatch(
+      /@media \(max-width: 640px\)\s*\{[\s\S]*?\.cls \.cls-nav\s*\{[^}]*position: sticky;[^}]*bottom: calc\(64px \+ env\(safe-area-inset-bottom, 0px\)\)/,
+    );
+    expect(css).toMatch(/\.cls\.cls-swipe:has\(input:focus, textarea:focus, select:focus\) \.cls-nav\s*\{[^}]*position: static/);
+  });
+  it('the pinned action bar covers the gap above the shell bottom bar, and the step line is tight', () => {
+    expect(css).toMatch(/\.cls \.cls-nav\s*\{[^}]*box-shadow: 0 4px 0 var\(--bg\)/);
+    expect(rule('.cls .cls-step')).toContain('line-height: 1.2');
+  });
+  it('the header is two lines: the title is serif and the type button sits on the date line', () => {
+    expect(rule('.cls .cls-tb-title')).toContain('font-family: var(--font-display)');
+    expect(css).toMatch(/\.cls \.cls-tb-top\s*\{[^}]*justify-content: space-between/);
+  });
+});
+
+describe('Ledger sections look (Task 7)', () => {
+  const css = read('css/closing.css');
+  const esc = (sel) => sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rule = (sel) => css.match(new RegExp(`${esc(sel)}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+  it('the shared table-clarity stylesheet has no .cls rule left', () => {
+    expect(read('css/table-clarity.css')).not.toMatch(/\.cls\b/);
+  });
+  it('a typed box is a box: it has an edge and a fill', () => {
+    const r = rule('.cls .cls-in');
+    expect(r).toContain('border: 1px solid var(--control-border)');
+    expect(r).toContain('background: var(--surface)');
+  });
+  it('a calculated figure is plain mono text: no box, no fill, no edge', () => {
+    for (const sel of ['.cls .cls-val', '.cls .cls-fixed', '.cls .cls-trow > .cls-meta']) {
+      const r = rule(sel);
+      expect(r, sel).not.toBe('');
+      expect(r, sel).not.toMatch(/background:\s*(?!none|transparent)/);
+      expect(r, sel).not.toMatch(/border:\s*(?!0|none)/);
+      expect(r, sel).toContain('var(--mono)');
+    }
+  });
+  it('the carried-forward box is the amber attention tint', () => {
+    expect(rule('.cls .cls-in.is-carried')).toMatch(/background:[^;]*var\(--attention\)/);
+  });
+  it('returns are a routine deduction: no red, no pink band', () => {
+    expect(css).not.toMatch(/cls-return[^{]*\{[^}]*(--danger|--cls-red|--g-return|#[0-9a-f]{3,8})/i);
+  });
+  it('the solid total blocks and the old --g-* palette are gone', () => {
+    expect(css).not.toMatch(/\.cls-total\b/);
+    expect(outsideFrozen(css)).not.toContain('--g-'); // the frozen print block still names two dead --g-* variables
+    expect(css).not.toContain('--cls-navy');
+  });
+  it('a section sum is a ruled total: the shared .ledger-total laid out as a row', () => {
+    const r = rule('.cls .ledger-total.cls-sum');
+    expect(r).toContain('display: flex');
+    expect(r).toContain('justify-content: space-between');
+  });
+  it('a long figure steps down instead of clipping', () => {
+    expect(css).toMatch(/\.cls \.is-long\s*\{[^}]*font-size: var\(--fs-1\)/);
+  });
+  it('figure cells can shrink (min-width: 0) and have no fixed rem size', () => {
+    expect(rule('.cls .cls-table-strips .cls-fixed')).not.toMatch(/rem/);
+    expect(rule('.cls .cls-trow > *')).toContain('min-width: 0');
+  });
+  it('sub-headings are quiet serif lines, not tinted all-caps bands', () => {
+    const r = rule('.cls .sec-label');
+    expect(r).toContain('font-family: var(--font-display)');
+    for (const m of css.matchAll(/[^{}]*sec-label[^{}]*\{[^}]*\}/g)) {
+      expect(m[0]).not.toContain('uppercase');
+      expect(m[0]).not.toMatch(/background:\s*(?!none|transparent)/);
+    }
+  });
+  it('the reconciliation is one ruled object, not a teal box', () => {
+    const r = rule('.cls .cls-banner');
+    expect(r).not.toMatch(/border:\s*2px/);
+    expect(r).not.toContain('color-mix');
+  });
+  it('the previous-closing card is a quiet reference sheet: no dashed edge', () => {
+    expect(css).not.toMatch(/\.cls(?:\.cls-swipe)? \.cls-prev\s*\{[^}]*dashed/);
+    expect(css).not.toMatch(/\.cls-prev-row\s*\{[^}]*dashed/);
+  });
+  it('on a wide screen the sheet stays a readable width so a label is never far from its figure', () => {
+    expect(css).toMatch(/\.cls\.cls-swipe \.cls-grid,[^{]*\{[^}]*max-width: 44rem/);
+  });
+});

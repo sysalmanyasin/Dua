@@ -59,6 +59,7 @@ const api = {
   resetDay: vi.fn(async () => ({ error: null })),
   logSend: vi.fn(async () => ({ error: null })),
   setDropdown: vi.fn(async () => ({ error: null })),
+  checklistAutofill: vi.fn(async () => null),
 };
 vi.mock('../../js/modules/sales/data/checklistApi.js', () => api);
 vi.mock('../../js/shared/mailDialog.js', () => ({ openMailDialog: (...a) => globalThis.__mail(...a) }));

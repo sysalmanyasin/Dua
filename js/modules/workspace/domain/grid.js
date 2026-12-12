@@ -102,8 +102,8 @@ export function generalNumber(n) {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n) => String(n).padStart(2, '0');
 
-// PROVISIONAL (to be settled with CSV import, Phase 7): a number is read as days since 1899-12-30, as spreadsheets do;
-// text that already reads yyyy-mm-dd is reformatted; anything else is shown as it is.
+// SETTLED (docs/modules/workspace.design.md, "CSV import and export"): a date is a number of days since 1899-12-30, as spreadsheets
+// do (read as dates from 1901 to 2199); text that already reads yyyy-mm-dd is reformatted; anything else is shown as it is.
 export function formatDate(value, pattern = 'dd/mm/yyyy') {
   let y;
   let m;

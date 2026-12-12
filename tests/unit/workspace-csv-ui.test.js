@@ -42,6 +42,8 @@ import {
 } from '../../js/modules/workspace/domain/spreadsheet.js';
 import { mount } from '../../js/modules/workspace/ui/sheet.js';
 import { createCsvControl } from '../../js/modules/workspace/ui/csvControl.js';
+import { zipStore } from '../../js/shared/xlsx.js';
+import { readXlsx } from '../../js/modules/workspace/domain/xlsxRead.js';
 
 const DOC = '0a000000-0000-4000-8000-00000000000d';
 const SHEET = '0a000000-0000-4000-8000-0000000000e1';
@@ -221,7 +223,7 @@ describe('CSV import on the screen', () => {
     await open();
     chooses(fakeFile('January sales.csv', 'Product,Qty,Barcode,Received\r\nPanadol,10,6281001234567,05/03/2026\r\nBrufen,1250,007,\r\n'));
     h.ask.mockResolvedValueOnce({ name: 'January', dates: 'dmy' });
-    await chooseFromMenu('Import a CSV file…');
+    await chooseFromMenu('Import a CSV or Excel file…');
     await vi.waitFor(() => expect(tabs()).toContain('January'));
     const ask = h.ask.mock.calls[0][0];
     expect(ask.file).toMatchObject({ name: 'January sales.csv', encoding: 'utf-8', delimiter: ',' });
@@ -243,7 +245,7 @@ describe('CSV import on the screen', () => {
     await open();
     chooses(fakeFile('old.csv', new Uint8Array([0x4e, 0x61, 0x6d, 0x65, 0x3b, 0x4e, 0x0a, 0x52, 0xe9, 0x3b, 0x31, 0x2c, 0x35])));
     h.ask.mockResolvedValueOnce({ name: 'old', dates: 'text' });
-    await chooseFromMenu('Import a CSV file…');
+    await chooseFromMenu('Import a CSV or Excel file…');
     await vi.waitFor(() => expect(tabs()).toContain('old'));
     expect(h.ask.mock.calls[0][0].file).toMatchObject({ encoding: 'windows-1252', delimiter: ';' });
     const made = liveSheets(server).find((x) => x.name === 'old');
@@ -254,7 +256,7 @@ describe('CSV import on the screen', () => {
   it('a file over 5 MB is refused before it is read', async () => {
     await open();
     chooses(fakeFile('huge.csv', 'a', 6 * 1024 * 1024));
-    await chooseFromMenu('Import a CSV file…');
+    await chooseFromMenu('Import a CSV or Excel file…');
     await vi.waitFor(() => expect(notice()).toContain('The most that can be imported is 5 MB'));
     expect(h.ask).not.toHaveBeenCalled();
     expect(applyCalls()).toHaveLength(0);
@@ -262,11 +264,11 @@ describe('CSV import on the screen', () => {
 
   it('a file that is not text, or has too many rows, imports nothing and says why', async () => {
     await open();
-    chooses(fakeFile('x.csv', new Uint8Array([0x50, 0x4b, 0x00, 0x03])));
-    await chooseFromMenu('Import a CSV file…');
+    chooses(fakeFile('x.csv', new Uint8Array([0x01, 0x02, 0x00, 0x03])));
+    await chooseFromMenu('Import a CSV or Excel file…');
     await vi.waitFor(() => expect(notice()).toContain('does not look like a CSV text file'));
     chooses(fakeFile('long.csv', 'a\n'.repeat(10001)));
-    await chooseFromMenu('Import a CSV file…');
+    await chooseFromMenu('Import a CSV or Excel file…');
     await vi.waitFor(() => expect(notice()).toContain('10,001 rows'));
     expect(h.ask).not.toHaveBeenCalled();
     expect(applyCalls()).toHaveLength(0);
@@ -276,10 +278,10 @@ describe('CSV import on the screen', () => {
     await open();
     chooses(fakeFile('a.csv', 'a,b\n1,2'));
     h.ask.mockResolvedValueOnce(null);
-    await chooseFromMenu('Import a CSV file…');
+    await chooseFromMenu('Import a CSV or Excel file…');
     await vi.waitFor(() => expect(h.ask).toHaveBeenCalled());
     chooses(null);
-    await chooseFromMenu('Import a CSV file…');
+    await chooseFromMenu('Import a CSV or Excel file…');
     await settle();
     expect(h.ask).toHaveBeenCalledTimes(1);
     expect(applyCalls()).toHaveLength(0);
@@ -289,7 +291,7 @@ describe('CSV import on the screen', () => {
     await open();
     chooses(fakeFile('a.csv', 'a,b\n1,2'));
     h.ask.mockResolvedValueOnce({ name: 'stock', dates: 'dmy' });
-    await chooseFromMenu('Import a CSV file…');
+    await chooseFromMenu('Import a CSV or Excel file…');
     await vi.waitFor(() => expect(notice()).toContain('Another sheet already has that name.'));
     expect(applyCalls()).toHaveLength(0);
   });
@@ -299,7 +301,7 @@ describe('CSV import on the screen', () => {
     applyOps(server, [buildOp('add_sheet', { sheet_id: '0a000000-0000-4000-8000-0000000000e2', name: 'Taken' })]); // made by someone else meanwhile
     chooses(fakeFile('a.csv', 'a,b\n1,2'));
     h.ask.mockResolvedValueOnce({ name: 'Taken', dates: 'dmy' });
-    await chooseFromMenu('Import a CSV file…');
+    await chooseFromMenu('Import a CSV or Excel file…');
     await vi.waitFor(() => expect(notice()).toContain('Nothing was imported.'));
     expect(applyCalls()).toHaveLength(1); // no delete was sent: there was nothing to take away
   });
@@ -317,7 +319,9 @@ describe('CSV import on the screen', () => {
     role = 'viewer';
     await open();
     tb('File').click();
-    expect(menuItem('Import a CSV file…').disabled || menuItem('Import a CSV file…').getAttribute('aria-disabled') === 'true').toBe(true);
+    expect(
+      menuItem('Import a CSV or Excel file…').disabled || menuItem('Import a CSV or Excel file…').getAttribute('aria-disabled') === 'true',
+    ).toBe(true);
     expect(menuItem('Download this sheet as CSV')).toBeDefined();
   });
 
@@ -326,7 +330,7 @@ describe('CSV import on the screen', () => {
     findSheet(server, SHEET).filled = 50000 - 1; // the database thinks it is nearly full; this screen does not know
     chooses(fakeFile('a.csv', 'a,b\n1,2'));
     h.ask.mockResolvedValueOnce({ name: 'Partial', dates: 'dmy' });
-    await chooseFromMenu('Import a CSV file…');
+    await chooseFromMenu('Import a CSV or Excel file…');
     await vi.waitFor(() => expect(notice()).toContain('Nothing was imported.'));
     expect(liveSheets(server).map((x) => x.name)).toEqual(['Stock']); // the half-made sheet was deleted again
     expect(tabs()).not.toContain('Partial');
@@ -373,6 +377,169 @@ describe('CSV export on the screen', () => {
     role = 'viewer';
     await open();
     await chooseFromMenu('Download this sheet as CSV');
+    expect(saved).toHaveLength(1);
+  });
+});
+
+// ───────── Excel files ─────────
+const xmlFile = (name, xml) => ({ name, data: enc(xml) });
+function workbookBytes(worksheets, { strings = [] } = {}) {
+  const sheetTags = worksheets
+    .map((w, i) => `<sheet name="${w.name}" sheetId="${i + 1}"${w.state ? ` state="${w.state}"` : ''} r:id="rId${i + 1}"/>`)
+    .join('');
+  const rels = worksheets
+    .map(
+      (w, i) =>
+        `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`,
+    )
+    .join('');
+  return zipStore([
+    xmlFile(
+      '_rels/.rels',
+      '<Relationships><Relationship Id="r" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    ),
+    xmlFile('xl/workbook.xml', `<workbook xmlns:r="x"><sheets>${sheetTags}</sheets></workbook>`),
+    xmlFile(
+      'xl/_rels/workbook.xml.rels',
+      `<Relationships>${rels}<Relationship Id="s" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/><Relationship Id="t" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    ),
+    xmlFile('xl/sharedStrings.xml', `<sst>${strings.map((x) => `<si><t>${x}</t></si>`).join('')}</sst>`),
+    xmlFile('xl/styles.xml', '<styleSheet><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>'),
+    ...worksheets.map((w, i) => xmlFile(`xl/worksheets/sheet${i + 1}.xml`, `<worksheet><sheetData>${w.rows}</sheetData></worksheet>`)),
+  ]);
+}
+
+describe('Excel import on the screen', () => {
+  it('imports the first worksheet with real types: a barcode stored as text stays text, a date is a date, a formula becomes its result', async () => {
+    await open();
+    const bytes = workbookBytes(
+      [
+        {
+          name: 'Stock',
+          rows:
+            '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c></row>' +
+            '<row r="2"><c r="A2" t="s"><v>4</v></c><c r="B2"><v>10</v></c><c r="C2" s="1"><v>46086</v></c><c r="D2"><f>B2*5</f><v>50</v></c></row>' +
+            '<row r="3"><c r="A3" t="inlineStr"><is><t>007</t></is></c><c r="B3"><v>6281001234567</v></c></row>',
+        },
+      ],
+      { strings: ['Item', 'Qty', 'Received', 'Total', 'Panadol'] },
+    );
+    chooses(fakeFile('stock.xlsx', bytes));
+    h.ask.mockResolvedValueOnce({ name: 'FromExcel', dates: 'dmy', sheetIndex: 0 });
+    await chooseFromMenu('Import a CSV or Excel file…');
+    await vi.waitFor(() => expect(tabs()).toContain('FromExcel'));
+    const ask = h.ask.mock.calls[0][0];
+    expect(ask.file).toMatchObject({ name: 'stock.xlsx', kind: 'xlsx', first: 0 });
+    expect(ask.file.choices[0]).toMatchObject({ label: 'Stock', formulas: 1, noResult: 0 });
+    expect(ask.suggestedName).toBe('Stock 2'); // the worksheet's name, made free (this workbook already has a sheet called Stock)
+    const made = liveSheets(server).find((x) => x.name === 'FromExcel');
+    expect(made.cells.get('2:1').value).toBe('Panadol');
+    expect(made.cells.get('2:2').value).toBe(10);
+    expect(made.cells.get('2:3')).toMatchObject({ value: 46086, style_id: 1 });
+    expect(made.cells.get('2:4').value).toBe(50); // the result, not the formula
+    expect(made.cells.get('2:4').formula).toBeNull();
+    expect(made.cells.get('3:1').value).toBe('007');
+    expect(made.cells.get('3:2').value).toBe(6281001234567);
+    expect(notice()).toContain('Imported "FromExcel": 3 rows, 4 columns. 1 formula was replaced by its result.');
+  });
+
+  it('a file with several worksheets: the dialog is told them all, and the one chosen is imported', async () => {
+    await open();
+    const bytes = workbookBytes([
+      { name: 'Empty', rows: '' },
+      { name: 'Hidden', state: 'hidden', rows: '<row r="1"><c r="A1"><v>1</v></c></row>' },
+      { name: 'Prices', rows: '<row r="1"><c r="A1" t="inlineStr"><is><t>Rs</t></is></c><c r="B1"><v>85.5</v></c></row>' },
+    ]);
+    chooses(fakeFile('multi.xlsx', bytes));
+    h.ask.mockResolvedValueOnce({ name: 'Hidden one', dates: 'dmy', sheetIndex: 1 });
+    await chooseFromMenu('Import a CSV or Excel file…');
+    await vi.waitFor(() => expect(tabs()).toContain('Hidden one'));
+    const choices = h.ask.mock.calls[0][0].file.choices;
+    expect(choices.map((c) => c.label)).toEqual(['Empty', 'Hidden (hidden)', 'Prices']);
+    expect(h.ask.mock.calls[0][0].file.first).toBe(2); // the first visible worksheet that has something in it
+    expect(
+      liveSheets(server)
+        .find((x) => x.name === 'Hidden one')
+        .cells.get('1:1').value,
+    ).toBe(1);
+  });
+
+  it('an empty worksheet imports nothing', async () => {
+    await open();
+    chooses(fakeFile('e.xlsx', workbookBytes([{ name: 'Empty', rows: '' }])));
+    h.ask.mockResolvedValueOnce({ name: 'E', dates: 'dmy', sheetIndex: 0 });
+    await chooseFromMenu('Import a CSV or Excel file…');
+    await vi.waitFor(() => expect(notice()).toContain('That worksheet has nothing in it'));
+    expect(applyCalls()).toHaveLength(0);
+  });
+
+  it('a damaged or hostile file imports nothing and says why', async () => {
+    await open();
+    chooses(
+      fakeFile(
+        'bad.xlsx',
+        new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]),
+      ),
+    );
+    await chooseFromMenu('Import a CSV or Excel file…');
+    await vi.waitFor(() => expect(notice()).toContain('not a valid Excel file'));
+    expect(notice()).toContain('Nothing was imported.');
+    expect(h.ask).not.toHaveBeenCalled();
+    expect(applyCalls()).toHaveLength(0);
+  });
+
+  it('too many rows in the worksheet is refused with the limit', async () => {
+    await open();
+    chooses(fakeFile('tall.xlsx', workbookBytes([{ name: 'Tall', rows: '<row r="10001"><c r="A10001"><v>1</v></c></row>' }])));
+    await chooseFromMenu('Import a CSV or Excel file…');
+    await vi.waitFor(() => expect(notice()).toContain('10,001'));
+    expect(h.ask).not.toHaveBeenCalled();
+  });
+});
+
+const savedBytes = () =>
+  new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result));
+    reader.readAsArrayBuffer(saved.lastBlob);
+  });
+
+describe('Excel export on the screen', () => {
+  it('Download this sheet as Excel writes a real workbook that reads back to the same values', async () => {
+    await open();
+    await chooseFromMenu('Download this sheet as Excel');
+    expect(saved).toHaveLength(1);
+    expect(saved[0].name).toBe('Stock take - Stock.xlsx');
+    expect(saved.lastBlob.type).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const back = await readXlsx(await savedBytes());
+    expect(back.ok).toBe(true);
+    expect(back.sheets[0].name).toBe('Stock');
+    expect(back.sheets[0].rows.map((r) => r.map((f) => f.value))).toEqual([
+      ['Item', 'Qty', 'Price', null],
+      ['Panadol', 10, 50, 500],
+      ['007', 0, 85.5, null],
+    ]);
+    expect(notice()).toContain(
+      'Saved Stock take - Stock.xlsx: 3 rows, 4 columns (values and formatting; formulas are saved as their results).',
+    );
+  });
+
+  it('leaves out the rows a filter hides', async () => {
+    await open();
+    h.askFilter.mockResolvedValueOnce({ condition: { kind: 'number', op: 'gt', a: 5 }, header: true });
+    select(1, 1);
+    tb('Filter').click();
+    await vi.waitFor(() => expect(host.querySelector('#ws-filter-bar').hidden).toBe(false));
+    await chooseFromMenu('Download this sheet as Excel');
+    const back = await readXlsx(await savedBytes());
+    expect(back.sheets[0].rows.map((r) => r[0].value)).toEqual(['Item', 'Panadol']);
+    expect(notice()).toContain('1 row hidden by the filter was left out.');
+  });
+
+  it('a person who can only read can export to Excel', async () => {
+    role = 'viewer';
+    await open();
+    await chooseFromMenu('Download this sheet as Excel');
     expect(saved).toHaveLength(1);
   });
 });
