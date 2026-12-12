@@ -237,7 +237,7 @@
   overflow: hidden;
 }
 /* MEDIQ: 3 figure columns; narrower bill-number column */
-.cls.cls-swipe .cls-table[style*='--cols: 3'] > .cls-trow {
+.cls.cls-swipe .cls-table.cls-cols-3 > .cls-trow {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 0.9fr) 44px;
 }
 /* calculated cell (Extra) is a shaded well */

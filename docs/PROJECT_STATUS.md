@@ -23,7 +23,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 - Database test files: 151
 - Registered modules: 15
 - Edge Functions: 11
-- Unit test files: 298
+- Unit test files: 299
 - GitHub workflows: 5
 <!-- /repo-facts -->
 

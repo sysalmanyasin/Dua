@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
@@ -73,5 +73,14 @@ describe('Closing CSS uses tokens only', () => {
     run(`${file} has no colour literals`, () => expect(css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) ?? []).toEqual([]));
     run(`${file} has no pill radius`, () => expect(css).not.toMatch(/border-radius:\s*99+px/));
     run(`${file} sets type sizes from the scale only`, () => expect(css.match(/font-size:\s*[\d.]+(rem|px|em)/g) ?? []).toEqual([]));
+  }
+});
+
+describe('Closing UI markup', () => {
+  const dir = 'js/modules/closing/ui';
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.js'))) {
+    it(`${f} has no inline style attribute (the production CSP blocks it)`, () => {
+      expect(read(`${dir}/${f}`)).not.toMatch(/\sstyle="/);
+    });
   }
 });

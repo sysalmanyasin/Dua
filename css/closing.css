@@ -186,16 +186,17 @@
   text-align: right;
 }
 .cls .cls-progress {
+  display: flex;
+  gap: 3px;
   height: 6px;
-  border-radius: 99px;
-  background: var(--surface-2);
-  overflow: hidden;
 }
-.cls .cls-progress > span {
-  display: block;
-  height: 100%;
+.cls .cls-progress > i {
+  flex: 1;
+  border-radius: var(--r-1);
+  background: var(--surface-2);
+}
+.cls .cls-progress > i.is-on {
   background: var(--cls-fill);
-  transition: width 0.2s;
 }
 .cls .cls-jump {
   display: flex;
@@ -1008,11 +1009,6 @@
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cls .cls-progress > span {
-    transition: none;
-  }
 }
 @media (forced-colors: active) {
   .cls .cls-in[aria-invalid='true'] {

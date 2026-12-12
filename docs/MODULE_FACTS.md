@@ -88,7 +88,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 20; module-level permission: none (each page names its own).
 - 12 routes; 12 lazy-loaded files, all exist.
-- Unit test files whose name starts with `closing-`: 20 (other test files may also cover this module).
+- Unit test files whose name starts with `closing-`: 21 (other test files may also cover this module).
 - Module documents: `docs/modules/closing.md`, `docs/modules/closing.next-session.md`, `docs/modules/closing.progress.md`.
 
 | Route | Title | Permission |

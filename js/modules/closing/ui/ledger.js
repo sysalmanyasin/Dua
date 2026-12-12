@@ -967,13 +967,13 @@ export async function mount(el, { ctx } = {}) {
   const sectionMediq = () =>
     html`<h2>2 · MEDIQ</h2>
       ${field('prev_mediq', 'Previous MEDIQ amount collected')}
-      <div class="cls-table" style="--cols: 3">
+      <div class="cls-table cls-cols-3">
         <div class="cls-trow is-head">
           <span>Bill Number</span><span>COD Collected</span><span>Pharmacy Bill</span><span>Extra</span><span></span>
         </div>
         ${S.form.mediq.map(
           (r) =>
-            html`<div class="cls-trow ${r.deleted ? 'is-struck' : ''}" style="--cols: 3">
+            html`<div class="cls-trow cls-cols-3 ${r.deleted ? 'is-struck' : ''}">
               ${textCell('mediq', r, 'bill_no', 'Bill no.')} ${numCell('mediq', r, 'collected', 'COD collected')}
               ${numCell('mediq', r, 'pharmacy_bill', 'Pharmacy bill')}
               <span class="cls-meta" data-extra="${r.id}">${money(rupees(rowExtra(r)))}</span> ${strike('mediq', r)}
@@ -1007,10 +1007,10 @@ export async function mount(el, { ctx } = {}) {
 
   const sectionHs = () =>
     html`<h2>4 · HS</h2>
-      <div class="cls-table" style="--cols: 1">
+      <div class="cls-table cls-cols-1">
         ${S.form.hs.map(
           (r) =>
-            html`<div class="cls-trow cls-trow-1 ${r.deleted ? 'is-struck' : ''}" style="--cols: 1">
+            html`<div class="cls-trow cls-trow-1 cls-cols-1 ${r.deleted ? 'is-struck' : ''}">
               ${textCell('hs', r, 'label', 'Name')} ${numCell('hs', r, 'amount', 'Amount')} ${strike('hs', r)}
             </div>`,
         )}
@@ -1023,7 +1023,7 @@ export async function mount(el, { ctx } = {}) {
     let lastGroup = null;
     return html`<h2>5 · Strips</h2>
       <p class="cls-meta">Item names and prices are fixed by the owner. Enter only the quantity sold.</p>
-      <div class="cls-table cls-table-strips" style="--cols: 3">
+      <div class="cls-table cls-table-strips cls-cols-3">
         <div class="cls-trow is-head"><span>Item</span><span>Price</span><span>Qty</span><span>Total</span><span></span></div>
         ${S.form.strips.map((r) => {
           const fixed = Boolean(r.strip_id);
@@ -1031,7 +1031,7 @@ export async function mount(el, { ctx } = {}) {
           const header = fixed && g !== lastGroup && g ? html`<h3 class="sec-label cls-group">${g}</h3>` : '';
           if (fixed) lastGroup = g;
           return html`${header}
-            <div class="cls-trow ${r.deleted ? 'is-struck' : ''}" style="--cols: 3">
+            <div class="cls-trow cls-cols-3 ${r.deleted ? 'is-struck' : ''}">
               ${
                 fixed
                   ? html`<span class="cls-name">${r.label}</span
@@ -1144,7 +1144,6 @@ export async function mount(el, { ctx } = {}) {
     return keepFocus(el, paint);
   }
   function paint() {
-    const pct = Math.round(((S.section + 1) / SECTIONS.length) * 100);
     const last = S.section === SECTIONS.length - 1;
     render(
       el,
@@ -1177,7 +1176,9 @@ export async function mount(el, { ctx } = {}) {
             <span><strong>${S.section + 1} of ${SECTIONS.length}</strong> · ${SECTIONS[S.section].label}</span>
             ${S.section === 0 ? html`<span class="cls-swipe-hint" aria-hidden="true">‹ swipe ›</span>` : ''}
           </p>
-          <div class="cls-progress" aria-hidden="true"><span style="width: ${pct}%"></span></div>
+          <div class="cls-progress" aria-hidden="true">
+            ${SECTIONS.map((s, i) => html`<i class="${i <= S.section ? 'is-on' : ''}"></i>`)}
+          </div>
           <nav class="cls-jump" aria-label="Sections">
             ${SECTIONS.map(
               (s, i) =>
