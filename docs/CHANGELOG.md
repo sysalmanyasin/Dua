@@ -2,6 +2,9 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 12 Dec — STR: the warehouse receipts card shows yesterday only (branch `str/received-yesterday`; web only, no database change)
+- **Received from warehouse** now shows yesterday's receipts by warehouse with a total, instead of the last 3 days. The awaiting-receipt line is removed.
+
 ## 12 Dec — STR: warehouse receipts for the last 3 days (branch `str/received-last-3-days`; web only, no database change)
 - The Transfers page starts with **Received from warehouse**: today and the two days before, by receive date, each split by warehouse, with STR count, retail value and a 3-day total, then what is dispatched to us and still awaiting receipt.
 - Cost columns appear only for people who may see cost (`str_line_costs` decides).

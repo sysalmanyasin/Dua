@@ -200,6 +200,6 @@ export async function mount(el) {
     return;
   }
   drawControls();
-  mountReceived(el.querySelector('#str-received'), feed); // not awaited: the list shows without waiting for it
+  mountReceived(el.querySelector('#str-received')); // not awaited: the list shows without waiting for it
   await refresh();
 }
