@@ -186,6 +186,14 @@
 .str-table tfoot td {
   font-weight: 700;
 }
+.str-recent th,
+.str-recent td {
+  padding: 6px 4px;
+  font-size: 0.82rem;
+}
+.str-recent tr > :first-child {
+  white-space: nowrap;
+}
 .str-diff-short {
   color: var(--danger);
 }
