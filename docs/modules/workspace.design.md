@@ -408,3 +408,26 @@ The dialog counts what it will do: "340 rows × 8 columns; 12 dates read; 31 num
 
 **Built on 12 Dec 2026** (branch `workspace/xlsx`): `domain/zip.js`, `domain/xlsxRead.js`, `domain/xlsxWrite.js`; `domain/csv.js` gained `readRows`, `summarizeTyped` and `planImportTyped` (an Excel file gives typed rows directly, so none of the CSV guessing applies); the File menu now has "Import a CSV or Excel file…" (the dialog adds a worksheet list for Excel files) and "Download this sheet as Excel". Checked against two other programs' files: Python's openpyxl 3.1.5 (our files open correctly: formats, panes, sizes, dates; its files read correctly, including the 1904 system) and LibreOffice (our file opens and shows what it should; its saved file reads correctly, with the stored formula results). The three real files are in `tests/fixtures/workspace-*.xlsx`. NOT checked: Microsoft Excel itself, Google Sheets, Excel on a phone.
 
+## Print and PDF (feature 5, part 3; 12 Dec 2026; no migration)
+
+**No PDF library.** The page to print is built into its own block, the rest of the app is hidden while the browser prints, and the block is removed afterwards (the same flow as the Audit module, `js/modules/audit/ui/print.js`). The person makes a PDF with the browser's own "Save as PDF" (on a phone: Print, then the share or PDF choice). Nothing is sent anywhere. File menu → **Print or save as PDF…** opens a small dialog.
+
+**What is printed.** The used part of the sheet from A1 (or the selected cells). Left out: rows hidden by hand, rows a filter hides, columns hidden by hand. Cells show as the grid shows them: formula results, number formats (a date as `05/03/2026`, a price as `PKR 1,200.00`), font, size, colour, fill, borders, alignment, wrap and bold, italic, underline, strike. Text that does not fit its column is cut at the cell edge (not spilled into the next cell); a cell with "wrap" grows its row. Urdu and other right-to-left text prints in its own direction.
+
+**The dialog's choices** (all remembered only for this screen, none stored):
+
+- **Orientation:** portrait or landscape, on A4 with 10 mm margins (the named pages `ws-portrait` and `ws-landscape`; a browser that ignores them prints as its print window says, and the person can choose there).
+- **Fit to the page width** (on by default): the columns and text are made smaller, never larger, so the widest row fits the printable width (about 718 px portrait, 1,047 px landscape at 96 px per inch). If that would need more than 2.5 times smaller (below 40%), the dialog says so and suggests landscape or printing a selection; it still prints. Off: the real size, wide sheets continue on further pages (across, then down).
+- **Row numbers and column letters** (off by default).
+- **Gridlines** (on by default): thin grey lines between cells; a cell's own borders always print.
+- **Repeat the frozen rows on every page** (on when the sheet has frozen rows).
+- **Title line** (on): "<workbook> - <sheet>" and "Printed <date time>" in Pakistan time (Asia/Karachi), above the table.
+
+**Limits.** At most 100,000 printed cells (rows x columns) in one go: more is refused with a sentence that says how many cells and suggests selecting part of the sheet, because the browser cannot lay out more. A selection of one cell prints that cell. An empty sheet or selection says so.
+
+**Safety and CSP.** Only DOM calls and `element.style` (the CSP allows script-set styles); cell text goes in with `textContent` (no innerHTML). Only values that pass the style whitelist (`sanitizeStyle`) reach CSS.
+
+**Not built here:** headers and footers with page numbers (use the browser's), a page-break picker, print areas saved with the workbook, paper sizes other than A4, printing several sheets at once.
+
+**Built on 12 Dec 2026** (branch `workspace/print`): `domain/printLayout.js`, `ui/printControl.js`, `ui/printDialog.js`, the print CSS in `css/workspace.css` (`@media print`, named pages `ws-portrait` and `ws-landscape`), and **Print or save as PDF…** in the File menu. The wide-sheet shrink uses `table.style.zoom` set from script (Chrome, Edge and Safari; Firefox from version 126). A browser that never says "afterprint" leaves the (invisible) block until the next print, which replaces it. NOT checked: a real print window or a saved PDF on any device (layout, page breaks, repeated header rows, Urdu text direction, named pages on Safari and Firefox).
+
