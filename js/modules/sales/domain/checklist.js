@@ -33,6 +33,126 @@ export function calcStock(f) {
   const totalHand = r2(closing + net); // Closing = (A+B) − C
   return { hasClosing, net, ret, totalHand, opening: r2(totalHand - numOf(f.s_receive)) };
 }
+// ── auto-fill from the system (Stocks Report, item 24) ──
+// The database door checklist_autofill returns { fields, sources, asOf }. These pure functions decide what goes into the form.
+// Rules: only an EMPTY field is ever filled; a typed value (even 0) is never overwritten; a refresh never replaces a value a person
+// typed or edited, it reports the difference instead. Figures are whole rupees; negative stock stays negative.
+export const AUTOFILL_SOURCE = {
+  s_cashsale: 'sales',
+  s_cashreturn: 'sales',
+  s_creditsale: 'sales',
+  s_creditreturn: 'sales',
+  s_receive: 'receive',
+  s_closing: 'stock',
+  s_negstock: 'stock',
+};
+const SOURCE_NAME = { sales: 'Sale report', receive: 'Stock received (STR)', stock: 'Stock figures' };
+const sameNum = (a, b) => hasNum(a) && hasNum(b) && parseFloat(a) === parseFloat(b);
+const asText = (n) => String(Math.round(n));
+
+function usableFeed(feed) {
+  const out = {};
+  const f = feed && typeof feed === 'object' && feed.fields && typeof feed.fields === 'object' ? feed.fields : {};
+  for (const k of Object.keys(AUTOFILL_SOURCE)) {
+    const v = f[k];
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = asText(v);
+  }
+  return out;
+}
+function asOfOf(feed, source) {
+  const src = feed?.sources?.[source];
+  if (source === 'sales') return src?.updatedAt ?? feed?.asOf ?? null;
+  if (source === 'stock') return src?.syncedAt ?? feed?.asOf ?? null;
+  return feed?.asOf ?? null;
+}
+
+// The small line under a filled field: where the number came from and how fresh it is, or what the system said once it was edited.
+// Times are shown in Pakistan time; a time on another day than `today` (YYYY-MM-DD) carries its date.
+function asOfLabel(iso, today) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(d);
+  const time = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Karachi', hour: 'numeric', minute: '2-digit', hour12: true })
+    .format(d)
+    .replace(/\u202f/g, ' ');
+  return !today || day === today ? `as of ${time}` : `as of ${dateNice(day).slice(0, 6)}, ${time}`;
+}
+export function autofillTagText(tag, today = '') {
+  if (!tag) return '';
+  if (tag.state === 'edited') return `Edited · system: ${fmtNum(Number(tag.value))}`;
+  const when = tag.asOf ? asOfLabel(tag.asOf, today) : '';
+  return when ? `From system · ${when}` : 'From system';
+}
+
+// Keep each tag honest as the person types: "system" while the value is the system's, "edited" once it is not (the system value
+// stays on the tag so it can be shown for comparison). Returns a new tags object; fields are not changed.
+export function retagAutofill(fields, tags = {}) {
+  const out = {};
+  for (const [k, t] of Object.entries(tags)) out[k] = { ...t, state: sameNum(fields[k], t.value) ? 'system' : 'edited' };
+  return out;
+}
+
+// The reasons to show when a source gave nothing, or gave something to be careful with.
+export function autofillMessages(feed) {
+  if (!feed || typeof feed !== 'object' || !feed.sources)
+    return [{ source: 'all', level: 'warn', text: 'System figures could not be loaded' }];
+  const out = [];
+  for (const key of ['sales', 'receive', 'stock']) {
+    const s = feed.sources[key];
+    if (!s) {
+      out.push({ source: key, level: 'warn', text: `${SOURCE_NAME[key]} not available` });
+    } else if (s.status === 'missing' || s.status === 'failed') {
+      out.push({ source: key, level: 'warn', text: s.reason || `${SOURCE_NAME[key]} not available` });
+    } else if (s.status === 'stale') {
+      out.push({ source: key, level: 'warn', text: s.reason || 'Stock data is out of date' });
+    }
+  }
+  const sales = feed.sources.sales;
+  if (sales && sales.status === 'ok' && sales.netMatches === false) {
+    const d = Number(sales.netDiff);
+    out.push({
+      source: 'sales',
+      level: 'warn',
+      text: `Sale report parts differ from its total by ${Number.isFinite(d) ? fmtNum(Math.abs(Math.round(d))) : 'an unknown amount'}`,
+    });
+  }
+  return out;
+}
+
+// Merge the system's figures into the form. Pure: returns new objects and never changes its arguments.
+//   fields   the form's field values (strings), tags the current { key: { state, value, source, asOf } }, feed the door's answer.
+//   refresh  false (a new day opens): fill empty fields only. true (the Refresh button): also update a field that is still exactly
+//            what the system last gave; anything typed or edited is left alone and reported in `differences`.
+// Returns { fields, tags, filled, updated, differences, messages }.
+export function mergeAutofill(fields, tags, feed, { refresh = false } = {}) {
+  const next = { ...fields };
+  const nextTags = retagAutofill(fields, tags);
+  const sys = usableFeed(feed);
+  const filled = [];
+  const updated = [];
+  const differences = [];
+  for (const [k, value] of Object.entries(sys)) {
+    const source = AUTOFILL_SOURCE[k];
+    const tag = { state: 'system', value, source, asOf: asOfOf(feed, source) };
+    const current = fields[k];
+    if (!hasNum(current)) {
+      next[k] = value;
+      nextTags[k] = tag;
+      filled.push(k);
+    } else if (sameNum(current, value)) {
+      nextTags[k] = tag; // already the system's number, typed or filled: say so, with the fresh time
+    } else if (refresh && nextTags[k]?.state === 'system') {
+      next[k] = value;
+      nextTags[k] = tag;
+      updated.push(k);
+    } else if (refresh || nextTags[k]) {
+      differences.push({ key: k, current: String(current), system: value });
+      if (nextTags[k]) nextTags[k] = { ...nextTags[k], state: 'edited' };
+    }
+  }
+  return { fields: next, tags: nextTags, filled, updated, differences, messages: autofillMessages(feed) };
+}
+
 export const calcCustomers = (f) => numOf(f.c_cash) + numOf(f.c_panel);
 export const calcLt7 = (f) => numOf(f.lt7_zero) + numOf(f.lt7_days);
 
