@@ -89,3 +89,13 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 8. As a viewer (can only read): **File ▾** works, **Import** is greyed out.
 9. Try a file over 5 MB (or any non-text file): it says so and imports nothing.
 
+## Excel files (feature 5, part 2; no database change)
+1. In a sheet type a header row (Item, Price, Received), a price with the currency format, a date with the date format, a bold header with a fill colour, and a barcode as text. Freeze the first row.
+2. **File ▾ → Download this sheet as Excel**. A file "<workbook> - <sheet>.xlsx" is saved.
+3. Open it in Excel (or Google Sheets): the header is bold with its colour, the price shows PKR, the date is a real date (change its format in Excel to check), the first row is frozen, hidden rows and columns are hidden, the barcode is intact.
+4. In Excel change a cell and add a second worksheet, save. Back in Workspace: **File ▾ → Import a CSV or Excel file…**, choose it. The dialog lists the worksheets (the first visible one with data is chosen), the name and a one-line count. Tap **Import**.
+5. A new sheet appears. Dates are dates, numbers are numbers, a barcode typed as text in Excel is still text. If the file had formulas, the message says how many were replaced by their results.
+6. Try a password-protected workbook, or any file renamed to .xlsx: it says so and imports nothing.
+7. With a filter on, **Download this sheet as Excel**: the rows the filter hides are not in the file and the message says how many.
+8. As a viewer (can only read): the Excel download works, Import is greyed out.
+

@@ -3,8 +3,21 @@
 import { toCsv } from '../../../shared/csv.js';
 import { deleteSheetOp, suggestSheetName } from '../domain/sheetManage.js';
 import { createSheetCalc } from '../domain/formulas/sheetCalc.js';
-import { decodeBytes, exportFileName, exportTable, MAX_CSV_BYTES, planImport, readTable, suggestImportName } from '../domain/csv.js';
+import {
+  decodeBytes,
+  exportFileName,
+  exportTable,
+  MAX_CSV_BYTES,
+  planImportTyped,
+  readRows,
+  readTable,
+  suggestImportName,
+  summarizeTyped,
+} from '../domain/csv.js';
 import { liveSheets } from '../domain/spreadsheet.js';
+import { readXlsx } from '../domain/xlsxRead.js';
+import { buildXlsx, worksheetModel } from '../domain/xlsxWrite.js';
+import { XLSX_MIME } from '../../../shared/xlsx.js';
 
 const fmt = (n) => n.toLocaleString('en-US');
 
@@ -51,7 +64,7 @@ export function createCsvControl({
 }) {
   async function importFile() {
     if (!canEdit()) return notify('You can view this workbook but not change it.');
-    const file = await pick('.csv,.txt,text/csv,text/plain');
+    const file = await pick('.csv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     if (!file) return;
     if (file.size > MAX_CSV_BYTES) {
       return notify(`That file is ${(file.size / 1048576).toFixed(1)} MB. The most that can be imported is 5 MB, so nothing was imported.`);
@@ -62,25 +75,61 @@ export function createCsvControl({
     } catch {
       return notify('That file could not be read.');
     }
-    const decoded = decodeBytes(bytes);
-    if (!decoded.ok) return notify(`${decoded.error} Nothing was imported.`);
-    const table = readTable(decoded.text);
-    if (table.error) return notify(table.error);
-    const wb = getWorkbook();
-    const sheets = liveSheets(wb);
+    const wb0 = getWorkbook();
+    const sheets = liveSheets(wb0);
+    const nameFor = (stem) => (sheets.length > 0 ? suggestImportName(sheets, stem) : suggestSheetName(sheets));
+
+    // What the file holds, as a list of choices (CSV: one; Excel: one per worksheet), each with typed rows read by the rules.
+    let source;
+    if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+      const book = await readXlsx(bytes);
+      if (!book.ok) return notify(`${book.error} Nothing was imported.`);
+      source = {
+        kind: 'xlsx',
+        first: book.first,
+        choices: book.sheets.map((w) => ({
+          label: `${w.name}${w.hidden ? ' (hidden)' : ''}`,
+          typed: w.rows,
+          summary: summarizeTyped(w.rows),
+          formulas: w.formulas,
+          noResult: w.noResult,
+          suggestedName: nameFor(w.name),
+        })),
+      };
+    } else {
+      const decoded = decodeBytes(bytes);
+      if (!decoded.ok) return notify(`${decoded.error} Nothing was imported.`);
+      const table = readTable(decoded.text);
+      if (table.error) return notify(table.error);
+      source = { kind: 'csv', encoding: decoded.encoding, delimiter: table.delimiter, rows: table.rows, suggestedName: nameFor(file.name) };
+    }
+
     const answer = await ask({
-      file: { name: file.name, encoding: decoded.encoding, delimiter: table.delimiter, rows: table.rows },
-      suggestedName: sheets.length > 0 ? suggestImportName(sheets, file.name) : suggestSheetName(sheets),
+      file: { name: file.name, ...source },
+      suggestedName: source.suggestedName ?? source.choices[source.first].suggestedName,
     });
     if (!answer) return;
+    let typed;
+    if (source.kind === 'xlsx') {
+      const choice = source.choices[answer.sheetIndex ?? source.first];
+      if (!choice || choice.typed.length === 0) return notify('That worksheet has nothing in it, so nothing was imported.');
+      typed = choice.typed;
+    } else {
+      typed = readRows(source.rows, { dates: answer.dates });
+    }
     const now = getWorkbook(); // the workbook may have been refreshed while the person was answering
-    const plan = planImport(now, table.rows, { name: answer.name, dates: answer.dates, baseSeq: now.head_seq });
+    const plan = planImportTyped(now, typed, { name: answer.name, baseSeq: now.head_seq });
     if (!plan.ok) return notify(plan.error);
     const out = await runBatch(plan.ops);
     if (out.kind === 'applied') {
       selectSheet(plan.sheetId);
+      const converted = source.kind === 'xlsx' ? source.choices[answer.sheetIndex ?? source.first].formulas : 0;
+      const note =
+        converted > 0
+          ? ` ${fmt(converted)} ${converted === 1 ? 'formula was' : 'formulas were'} replaced by ${converted === 1 ? 'its result' : 'their results'}.`
+          : '';
       notify(
-        `Imported "${plan.name}": ${fmt(plan.summary.rows)} rows, ${fmt(plan.summary.cols)} columns. Undo does not cover an import; delete the sheet from its tab menu to remove it.`,
+        `Imported "${plan.name}": ${fmt(plan.summary.rows)} rows, ${fmt(plan.summary.cols)} columns.${note} Undo does not cover an import; delete the sheet from its tab menu to remove it.`,
       );
       return;
     }
@@ -95,21 +144,37 @@ export function createCsvControl({
     );
   }
 
-  // scope: 'sheet' (A1 to the last filled cell) or 'selection'
-  function download(scope) {
+  // scope: 'sheet' (A1 to the last filled cell) or 'selection'; format: 'csv' or 'xlsx'
+  function download(scope, format = 'csv') {
     const sheet = getSheet();
     if (!sheet) return notify('There is no sheet to export.');
     const ctx = getContext();
     if (scope === 'selection' && !ctx) return notify('Select some cells first.');
-    const out = exportTable(sheet, createSheetCalc(sheet), { range: scope === 'selection' ? ctx.range : null, hidden: getHidden() });
+    const options = { range: scope === 'selection' ? ctx.range : null, hidden: getHidden() };
+    const calc = createSheetCalc(sheet);
+    let out;
+    let blob;
+    if (format === 'xlsx') {
+      out = worksheetModel(sheet, calc, options);
+      if (out.ok) {
+        out.rows = out.model.rows;
+        out.cols = out.model.cols;
+        blob = new Blob([buildXlsx(out.model)], { type: XLSX_MIME });
+      }
+    } else {
+      out = exportTable(sheet, calc, options);
+      if (out.ok) blob = new Blob([toCsv(out.table)], { type: 'text/csv;charset=utf-8' });
+    }
     if (!out.ok) return notify(out.error);
-    const name = exportFileName(getTitle(), sheet.name);
-    save(name, new Blob([toCsv(out.table)], { type: 'text/csv;charset=utf-8' }));
+    const name = exportFileName(getTitle(), sheet.name, format);
+    save(name, blob);
     const left =
       out.left > 0
         ? ` ${fmt(out.left)} ${out.left === 1 ? 'row' : 'rows'} hidden by the filter ${out.left === 1 ? 'was' : 'were'} left out.`
         : '';
-    notify(`Saved ${name}: ${fmt(out.rows)} rows, ${fmt(out.cols)} columns (values only: no formatting or formulas).${left}`);
+    const what =
+      format === 'xlsx' ? '(values and formatting; formulas are saved as their results)' : '(values only: no formatting or formulas)';
+    notify(`Saved ${name}: ${fmt(out.rows)} rows, ${fmt(out.cols)} columns ${what}.${left}`);
   }
 
   return { importFile, download };
