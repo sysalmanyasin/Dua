@@ -12,7 +12,7 @@
 -- Internal only, like closing_ops_summary (0227): not callable from the browser. Sales' own door function checks the caller's
 -- permission and calls this one.
 create or replace function public.inventory_stock_totals() returns jsonb
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v jsonb; v_synced timestamptz;
 begin
   select max(l.synced_at) into v_synced from public.inventory_sync_log l where l.status = 'ok';
