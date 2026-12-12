@@ -2,6 +2,11 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 12 Dec — Workspace Sheets: print and save as PDF (branch `workspace/print`; web only, no database change)
+- **File ▾ → Print or save as PDF…**: print the whole sheet or only the selected cells, portrait or landscape (A4), made to fit the page width, with gridlines, row numbers and column letters if you want them, the frozen rows repeated on every page, and a title line with the date and time (Pakistan time). It looks like the grid: number formats, fonts, colours, borders, bold. Rows or columns you hid, and rows a filter hides, are not printed. For a PDF, choose "Save as PDF" in the print window.
+- Very big sheets (over 100,000 cells) ask you to select part of the sheet.
+- Tests: 43 new; mutation check 57 changes, every one explained. NOT yet checked on a real printer or phone.
+
 ## 12 Dec — STR: the warehouse receipts card shows yesterday only (branch `str/received-yesterday`; web only, no database change)
 - **Received from warehouse** now shows yesterday's receipts by warehouse with a total, instead of the last 3 days. The awaiting-receipt line is removed.
 

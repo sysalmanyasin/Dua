@@ -89,3 +89,14 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 8. As a viewer (can only read): **File ▾** works, **Import** is greyed out.
 9. Try a file over 5 MB (or any non-text file): it says so and imports nothing.
 
+## Print and save as PDF (feature 5, part 3; no database change)
+1. In a sheet with a header row, some numbers (one with the currency format), a date and some bold or coloured cells, freeze the first row.
+2. **File ▾ → Print or save as PDF…**. The dialog shows the choices. Leave them as they are and tap **Print**.
+3. The browser's print window opens. Choose **Save as PDF** (on a phone: the share or PDF choice). The page shows a title line with the sheet name and the date and time (Pakistan time), then the table as in the grid: formats, colours, bold, borders.
+4. Open the PDF: a sheet longer than one page repeats the header row on every page.
+5. Print again, choose **Landscape** and turn on **Row numbers and column letters** and turn off **Gridlines**: the page changes accordingly. Make a wide sheet (many columns): the dialog says how small it will print; landscape makes it larger.
+6. Select a few cells and print: choose "Only the selected cells". Only those cells are printed.
+7. Hide a row and turn on a filter: neither the hidden row nor the filtered-out rows are printed (the screen says how many the filter left out).
+8. Put Urdu text in a cell and print: it reads right to left and is not cut off at the start.
+9. As a viewer (can only read): Print works.
+

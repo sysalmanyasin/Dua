@@ -309,7 +309,7 @@ export function createToolbar(host, deps) {
   const fileGroup = group('Import and export');
   const fileBtn = button(fileGroup, {
     label: 'File',
-    title: 'Import a CSV file, or download this sheet as CSV',
+    title: 'Import a CSV file, download this sheet as CSV, or print it or save it as a PDF',
     text: 'File ▾',
     wideText: true,
     menu: true,
@@ -334,6 +334,11 @@ export function createToolbar(host, deps) {
           menu,
           'Download the selected cells as CSV',
           go(() => deps.file.download('selection')),
+        );
+        menuItem(
+          menu,
+          'Print or save as PDF…',
+          go(() => deps.print.open()),
         );
       }),
   });
