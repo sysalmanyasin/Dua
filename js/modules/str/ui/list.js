@@ -7,6 +7,7 @@ import * as api from '../data/api.js';
 import { branchCounts, filterHeaders, STAGES, STAGE_LABEL } from '../domain/filter.js';
 import { titleOf, toHeader } from '../domain/mapping.js';
 import { errorCard, loadingCard, stageBadge } from './parts.js';
+import { mountReceived } from './received.js';
 import { resetFilters, state } from './state.js';
 
 const PAGE = 50;
@@ -140,6 +141,7 @@ export async function mount(el) {
     el,
     html`<div class="str">
       ${hero({ label: 'STR', title: 'Stock Transfers', sub: 'Awaited, dispatched and received transfers between branches.' })}
+      <section class="card" id="str-received">${loadingCard()}</section>
       <section class="card"><div id="str-controls"></div></section>
       <section class="card" id="str-results">${loadingCard()}</section>
     </div>`,
@@ -192,9 +194,12 @@ export async function mount(el) {
     feed = headers.map(toHeader);
     asOf = stamp;
   } catch {
+    render(el.querySelector('#str-received'), html``);
+    el.querySelector('#str-received').hidden = true;
     render(el.querySelector('#str-results'), errorCard('transfers'));
     return;
   }
   drawControls();
+  mountReceived(el.querySelector('#str-received')); // not awaited: the list shows without waiting for it
   await refresh();
 }

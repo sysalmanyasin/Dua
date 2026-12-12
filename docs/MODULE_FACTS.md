@@ -127,7 +127,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 60; module-level permission: `str.view`.
 - 4 routes; 4 lazy-loaded files, all exist.
-- Unit test files whose name starts with `str-`: 7 (other test files may also cover this module).
+- Unit test files whose name starts with `str-`: 8 (other test files may also cover this module).
 - Module documents: `docs/modules/str.md`, `docs/modules/str.progress.md`.
 
 | Route | Title | Permission |

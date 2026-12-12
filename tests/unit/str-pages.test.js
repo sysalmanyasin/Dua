@@ -77,6 +77,8 @@ const api = {
   headerById: vi.fn(async (id) => FEED.find((h) => h.str_id === id) ?? null),
   lines: vi.fn(async () => LINES),
   dataAsOf: vi.fn(async () => '2026-11-12T08:00:00Z'),
+  receivedHeaders: vi.fn(async () => []),
+  lineCosts: vi.fn(async () => null),
 };
 const inventory = {
   productMeta: vi.fn(async () => ({ P10: { supplier: 'Beta Supplies', factor: 10 }, P2: { supplier: 'Alpha Supplies', factor: 4 } })),

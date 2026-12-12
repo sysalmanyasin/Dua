@@ -75,3 +75,28 @@ export async function dataAsOf() {
   const rows = await one(db().from('str_headers').select('synced_at').order('synced_at', { ascending: false }).limit(1));
   return rows?.[0]?.synced_at ?? null;
 }
+
+/** STRs from a warehouse received between two dates, from the feed AND the history. */
+export const receivedHeaders = ({ from, to }) =>
+  one(
+    db()
+      .from('str_v_headers')
+      .select(HEADER_COLS)
+      .eq('direction', 'in')
+      .eq('stage', 'received')
+      .ilike('dispatch_branch', 'warehouse%')
+      .gte('receive_date', from)
+      .lte('receive_date', to)
+      .order('str_id')
+      .limit(1000),
+  );
+
+/** Unit cost of every line of up to 100 STRs, or null when this person may not see cost (the database decides). */
+export async function lineCosts(ids) {
+  const { data, error } = await db().rpc('str_line_costs', { p_str_ids: ids });
+  if (error) {
+    if (error.code === '42501') return null;
+    throw error;
+  }
+  return data ?? [];
+}

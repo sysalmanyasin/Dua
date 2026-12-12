@@ -67,7 +67,7 @@ All phone first; tokens and shared components only; no `innerHTML`.
 
 | Route | Content |
 |---|---|
-| `/str` | List: status line ("N STRs · data as of hh:mm"), search, stage buttons, two branch chips, date range, rows (STR no., master, date, From → To, stage badge, comments, item count). Default view is the live window; older history is fetched on search or a wider date range |
+| `/str` | "Received from warehouse" card (yesterday by receive date, split by warehouse), then the list: status line ("N STRs · data as of hh:mm"), search, stage buttons, two branch chips, date range, rows (STR no., master, date, From → To, stage badge, comments, item count). Default view is the live window; older history is fetched on search or a wider date range |
 | `/str/detail?id=` | Detail with prev/next and print |
 | `/str/report` | Report with column picker, Hide 0-Dispatch, print |
 | `/str/zero-dispatch` | Zero Dispatch with checkboxes, select all/none, print selected |
