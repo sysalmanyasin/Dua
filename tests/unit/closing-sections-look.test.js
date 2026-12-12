@@ -85,7 +85,6 @@ const goTo = async (i) => {
   await tick();
 };
 
-
 const type = async (selector, value) => {
   const i = el.querySelector(selector);
   i.value = value;

@@ -905,7 +905,9 @@ export async function mount(el, { ctx } = {}) {
     </div>`;
   };
   const total = (label, key, { net = false } = {}) =>
-    html`<div class="ledger-total cls-sum ${net ? 'cls-sum-net' : ''}"><span class="ledger-total-label">${label}</span><strong data-total="${key}">–</strong></div>`;
+    html`<div class="ledger-total cls-sum ${net ? 'cls-sum-net' : ''}">
+      <span class="ledger-total-label">${label}</span><strong data-total="${key}">–</strong>
+    </div>`;
 
   const sectionPos = () =>
     html`<h2 class="cls-sr">POS</h2>
@@ -978,7 +980,8 @@ export async function mount(el, { ctx } = {}) {
             html`<div class="cls-trow cls-cols-3 ${r.deleted ? 'is-struck' : ''}">
               ${textCell('mediq', r, 'bill_no', 'Bill no.')} ${numCell('mediq', r, 'collected', 'COD collected')}
               ${numCell('mediq', r, 'pharmacy_bill', 'Pharmacy bill')}
-              <span class="cls-meta ${longFigure(money(rupees(rowExtra(r))))}" data-extra="${r.id}">${money(rupees(rowExtra(r)))}</span> ${strike('mediq', r)}
+              <span class="cls-meta ${longFigure(money(rupees(rowExtra(r))))}" data-extra="${r.id}">${money(rupees(rowExtra(r)))}</span>
+              ${strike('mediq', r)}
             </div>`,
         )}
       </div>
@@ -1037,11 +1040,15 @@ export async function mount(el, { ctx } = {}) {
               ${
                 fixed
                   ? html`<span class="cls-name">${r.label}</span
-                      ><span class="cls-fixed ${longFigure(money(r.price === '' ? 0 : Number(r.price)))}">${money(r.price === '' ? 0 : Number(r.price))}</span>`
+                      ><span class="cls-fixed ${longFigure(money(r.price === '' ? 0 : Number(r.price)))}"
+                        >${money(r.price === '' ? 0 : Number(r.price))}</span
+                      >`
                   : html`${textCell('strips', r, 'label', 'Extra item')} ${numCell('strips', r, 'price', 'Price')}`
               }
               ${numCell('strips', r, 'qty', 'Qty')}
-              <span class="cls-meta ${longFigure(money(rupees(stripLineTotal(r))))}" data-line="${r.id}">${money(rupees(stripLineTotal(r)))}</span>
+              <span class="cls-meta ${longFigure(money(rupees(stripLineTotal(r))))}" data-line="${r.id}"
+                >${money(rupees(stripLineTotal(r)))}</span
+              >
               ${fixed ? html`<span></span>` : strike('strips', r)}
             </div>`;
         })}
