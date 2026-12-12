@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { autofillMessages, mergeAutofill, retagAutofill } from '../../js/modules/sales/domain/checklist.js';
+import { autofillMessages, autofillTagText, mergeAutofill, retagAutofill } from '../../js/modules/sales/domain/checklist.js';
 
 // Invented figures only.
 const feed = (over = {}) => ({
@@ -211,6 +211,25 @@ describe('messages about the sources', () => {
   it('falls back to a plain sentence when a source is absent or has no reason', () => {
     const f = feed({ sources: { receive: { status: 'failed' }, stock: undefined } });
     expect(autofillMessages(f).map((m) => m.text)).toEqual(['Stock received (STR) not available', 'Stock figures not available']);
+  });
+});
+
+describe('the line under a filled field', () => {
+  const tag = (over = {}) => ({ state: 'system', value: '255000', source: 'stock', asOf: '2031-03-11T04:30:00Z', ...over });
+  it('says where the number came from and when, in Pakistan time', () => {
+    expect(autofillTagText(tag(), '2031-03-11')).toBe('From system \u00b7 as of 9:30 AM');
+  });
+  it('adds the date when the time is from another day', () => {
+    expect(autofillTagText(tag(), '2031-03-12')).toBe('From system \u00b7 as of 11 Mar, 9:30 AM');
+  });
+  it('shows what the system said once the figure was edited, negatives included', () => {
+    expect(autofillTagText(tag({ state: 'edited' }))).toBe('Edited \u00b7 system: 255,000');
+    expect(autofillTagText(tag({ state: 'edited', value: '-12931' }))).toBe('Edited \u00b7 system: -12,931');
+  });
+  it('copes with no tag, no time or a bad time', () => {
+    expect(autofillTagText(undefined)).toBe('');
+    expect(autofillTagText(tag({ asOf: null }))).toBe('From system');
+    expect(autofillTagText(tag({ asOf: 'not a date' }))).toBe('From system');
   });
 });
 
