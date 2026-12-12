@@ -223,3 +223,69 @@ describe('Ledger frame look (Task 6)', () => {
     expect(css).toMatch(/\.cls \.cls-tb-top\s*\{[^}]*justify-content: space-between/);
   });
 });
+
+describe('Ledger sections look (Task 7)', () => {
+  const css = read('css/closing.css');
+  const esc = (sel) => sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rule = (sel) => css.match(new RegExp(`${esc(sel)}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+  it('the shared table-clarity stylesheet has no .cls rule left', () => {
+    expect(read('css/table-clarity.css')).not.toMatch(/\.cls\b/);
+  });
+  it('a typed box is a box: it has an edge and a fill', () => {
+    const r = rule('.cls .cls-in');
+    expect(r).toContain('border: 1px solid var(--control-border)');
+    expect(r).toContain('background: var(--surface)');
+  });
+  it('a calculated figure is plain mono text: no box, no fill, no edge', () => {
+    for (const sel of ['.cls .cls-val', '.cls .cls-fixed', '.cls .cls-trow > .cls-meta']) {
+      const r = rule(sel);
+      expect(r, sel).not.toBe('');
+      expect(r, sel).not.toMatch(/background:\s*(?!none|transparent)/);
+      expect(r, sel).not.toMatch(/border:\s*(?!0|none)/);
+      expect(r, sel).toContain('var(--mono)');
+    }
+  });
+  it('the carried-forward box is the amber attention tint', () => {
+    expect(rule('.cls .cls-in.is-carried')).toMatch(/background:[^;]*var\(--attention\)/);
+  });
+  it('returns are a routine deduction: no red, no pink band', () => {
+    expect(css).not.toMatch(/cls-return[^{]*\{[^}]*(--danger|--cls-red|--g-return|#[0-9a-f]{3,8})/i);
+  });
+  it('the solid total blocks and the old --g-* palette are gone', () => {
+    expect(css).not.toMatch(/\.cls-total\b/);
+    expect(outsideFrozen(css)).not.toContain('--g-'); // the frozen print block still names two dead --g-* variables
+    expect(css).not.toContain('--cls-navy');
+  });
+  it('a section sum is a ruled total: the shared .ledger-total laid out as a row', () => {
+    const r = rule('.cls .ledger-total.cls-sum');
+    expect(r).toContain('display: flex');
+    expect(r).toContain('justify-content: space-between');
+  });
+  it('a long figure steps down instead of clipping', () => {
+    expect(css).toMatch(/\.cls \.is-long\s*\{[^}]*font-size: var\(--fs-1\)/);
+  });
+  it('figure cells can shrink (min-width: 0) and have no fixed rem size', () => {
+    expect(rule('.cls .cls-table-strips .cls-fixed')).not.toMatch(/rem/);
+    expect(rule('.cls .cls-trow > *')).toContain('min-width: 0');
+  });
+  it('sub-headings are quiet serif lines, not tinted all-caps bands', () => {
+    const r = rule('.cls .sec-label');
+    expect(r).toContain('font-family: var(--font-display)');
+    for (const m of css.matchAll(/[^{}]*sec-label[^{}]*\{[^}]*\}/g)) {
+      expect(m[0]).not.toContain('uppercase');
+      expect(m[0]).not.toMatch(/background:\s*(?!none|transparent)/);
+    }
+  });
+  it('the reconciliation is one ruled object, not a teal box', () => {
+    const r = rule('.cls .cls-banner');
+    expect(r).not.toMatch(/border:\s*2px/);
+    expect(r).not.toContain('color-mix');
+  });
+  it('the previous-closing card is a quiet reference sheet: no dashed edge', () => {
+    expect(css).not.toMatch(/\.cls(?:\.cls-swipe)? \.cls-prev\s*\{[^}]*dashed/);
+    expect(css).not.toMatch(/\.cls-prev-row\s*\{[^}]*dashed/);
+  });
+  it('on a wide screen the sheet stays a readable width so a label is never far from its figure', () => {
+    expect(css).toMatch(/\.cls\.cls-swipe \.cls-grid,[^{]*\{[^}]*max-width: 44rem/);
+  });
+});
