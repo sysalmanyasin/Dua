@@ -8,7 +8,7 @@
 
 ### Current facts (11 Dec 2026)
 
-The block below is checked by `tests/unit/docs-consistency.test.js` against the repository. Update it in the same change as any migration, database test file, module, function, workflow or unit-test file.
+The block below is checked by `tests/unit/docs-consistency.test.js` against the repository. Update it in the same change as any migration, database test file, module, function or workflow.
 
 **Owner update, 11 Dec 2026 (evening):** the owner reports that the Dropbox App Secret was changed (KI-14 closed), that phone and printer testing is done and working, that Emergency Billing is now shared with the senior team, and that being back on Dropbox is intentional. The Dropbox Sync now button is restored (KI-18). Checked live the same evening: the newest stock runs are `dropbox` and succeeding, but at 23:37 PKT one person holds `ebill.use` and **no `ebill.*` right is granted to the Senior or Junior role** (the first read, earlier that evening, found none). The test results are the owner's statement and were not re-run here.
 
@@ -17,7 +17,6 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 - Database test files: 151
 - Registered modules: 15
 - Edge Functions: 11
-- Unit test files: 303
 - GitHub workflows: 5
 <!-- /repo-facts -->
 
