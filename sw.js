@@ -20,7 +20,6 @@ const PRECACHE = [
   "css/base.css",
   "css/candela.css",
   "css/checklist.css",
-  "css/closing-grid.css",
   "css/closing.css",
   "css/components.css",
   "css/ebill.css",

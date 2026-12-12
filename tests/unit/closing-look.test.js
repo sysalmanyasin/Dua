@@ -3,10 +3,10 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
 // Closing paper is frozen: the 80 mm thermal slip, the A4 Bill Number Sheet and the print rule in the grid file.
-// tests/fixtures/closing-paper-blocks.css is a copy of those parts taken before the redesign (closing.css first, then closing-grid.css).
+// tests/fixtures/closing-paper-blocks.css is a copy of those parts taken before the redesign (one file now; the grid rules were appended to the end of closing.css in Task 3 and the fixture still matches).
 // Everything else in the Closing stylesheets uses the shared tokens only. ALLOWED lists files not converted yet; Task 11 empties it.
-const FILES = ['css/closing.css', 'css/closing-grid.css'];
-const ALLOWED = ['css/closing.css', 'css/closing-grid.css'];
+const FILES = ['css/closing.css'];
+const ALLOWED = ['css/closing.css'];
 
 // The Closing Book PDF layout and the thermal printer code are paper too: pinned by hash. The PDF writer itself is js/shared/pdf.js (shared, pinned by closing-sheet.test.js).
 const PAPER_JS = {
@@ -41,7 +41,7 @@ function outsideFrozen(css) {
   return out + css.slice(at);
 }
 const read = (f) => readFileSync(f, 'utf8');
-const existing = FILES.filter((f) => existsSync(f)); // closing-grid.css is merged away in Task 3
+const existing = FILES.filter((f) => existsSync(f));
 
 describe('Closing paper is frozen', () => {
   it('keeps every print rule and paper region exactly as it was', () => {
@@ -83,4 +83,37 @@ describe('Closing UI markup', () => {
       expect(read(`${dir}/${f}`)).not.toMatch(/\sstyle="/);
     });
   }
+});
+
+describe('One Closing stylesheet', () => {
+  it('closing-grid.css is gone from disk, index.html and the service worker list', () => {
+    expect(existsSync('css/closing-grid.css')).toBe(false);
+    expect(read('index.html')).not.toContain('closing-grid.css');
+    expect(read('sw.js')).not.toContain('closing-grid.css');
+    expect(read('index.html')).toContain('css/closing.css');
+  });
+  it('table-clarity.css (shared) no longer styles Closing', () => {
+    expect(read('css/table-clarity.css')).not.toMatch(/\.cls\b/);
+  });
+  it('keeps the rules the older tests read', () => {
+    const css = read('css/closing.css');
+    expect(css).toContain('.cls .cls-trow.cls-trow-signed');
+    expect(css).toMatch(/\.cls-a4-nums \{\s*display: grid;\s*grid-template-columns: repeat\(10, 1fr\);/);
+  });
+});
+
+describe('Shift marks are tokens', () => {
+  const tokens = read('css/tokens.css');
+  for (const mark of ['night', 'morning', 'evening', 'handover']) {
+    it(`--mark-${mark} is defined for light and for both dark blocks`, () => {
+      expect(tokens.match(new RegExp(`--mark-${mark}:`, 'g'))).toHaveLength(3);
+    });
+  }
+  it('the shift dots read the tokens, and Closing keeps no palette of its own for them', () => {
+    const css = read('css/closing.css');
+    for (const mark of ['night', 'morning', 'evening', 'handover']) {
+      expect(css).toMatch(new RegExp(`\\.cls \\.dot-${mark} \\{\\s*background: var\\(--mark-${mark}\\)`));
+      expect(css).not.toContain(`--cls-${mark}`);
+    }
+  });
 });
