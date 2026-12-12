@@ -465,6 +465,7 @@
   align-items: center;
 }
 
+/* paper:begin thermal */
 /* 3-inch thermal receipt (CLS-5): only the receipt prints; its own page size so it never depends on Sales CSS */
 #cls-print-root {
   display: none;
@@ -503,6 +504,7 @@
     border-top: 1px dashed #000;
   }
 }
+/* paper:end */
 
 /* ── Closing Book, history, review and settings (Session D) ── */
 .cls .cls-bk-bar {
@@ -1140,6 +1142,7 @@
 .cls .cls-a4-wrap {
   overflow-x: auto;
 }
+/* paper:begin a4 */
 .cls-a4 {
   box-sizing: border-box;
   width: 190mm;
@@ -1267,3 +1270,4 @@
     background: #fff;
   }
 }
+/* paper:end */

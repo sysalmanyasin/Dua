@@ -339,12 +339,14 @@
   margin-bottom: var(--space-3);
 }
 
+/* paper:begin grid-print */
 @media print {
   .cls {
     --g-line: #666;
     --g-edge: #000;
   }
 }
+/* paper:end */
 
 /* leftovers: no stray divider in signed rows; more width for names in Misc / HS / aux rows */
 .cls.cls-swipe .cls-table > .cls-trow > .cls-signed {
