@@ -178,6 +178,7 @@ Migrations are applied in filename order, on a clean database, by CI (`supabase/
 | `0500`–`0599` | STR |
 | `0600`–`0699` | Emergency Billing |
 | `0700`–`0749` | Operations Dashboard (Home read RPCs, alert rules, activity feed; prefix `ops_`) — reserved 21 Nov 2026 |
+| `0800`–`0899` | Sales and Daily Check List additions (prefix `checklist_`; Sales' own range outside the Foundation range `0001`–`0099`) — reserved 12 Dec 2026 by the owner's request |
 | `0900`–`0999` | Candela Sales (assigned by the owner, 14 Nov 2026) |
 | `1000`–`1099` | Invoice Desk (assigned by the owner; recorded here 18 Nov 2026) |
 | `1100`–`1199` | Dua Workspace (assigned by the owner, 18 Nov 2026) |
