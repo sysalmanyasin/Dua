@@ -1,7 +1,7 @@
 export default {
   id: 'candela-sales',
   title: 'Candela Sales',
-  icon: 'chart',
+  icon: 'monitor',
   nav: { order: 15 },
   permission: null, // each page below says who may open it
   // The status pill is offered to staff who hold only candela.today_total; the shell lets pills through even when

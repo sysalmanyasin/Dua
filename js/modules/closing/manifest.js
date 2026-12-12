@@ -1,7 +1,7 @@
 export default {
   id: 'closing',
   title: 'Closing',
-  icon: 'shield', // a ledger icon needs a Foundation request (js/shared/icons.js is Foundation)
+  icon: 'book',
   nav: { order: 20 },
   blurb: 'Shift closing, ledgers and books',
   hub: true, // its first page lists the other closing pages
