@@ -1,75 +1,124 @@
-/* STR module. Everything is scoped under .str (or the print root) so it cannot touch other pages.
-   Colours come from the shared tokens; status is always a word and a mark as well as a colour. */
+/* STR module. Everything on screen is scoped under .str, so it cannot touch other pages and never reaches the printed pages
+   (those sit outside .str and are frozen in the paper region at the end of this file). Tokens only: the register look. */
+.str [hidden] {
+  display: none !important;
+}
 .str .field {
+  min-width: 0;
   margin-bottom: var(--space-3);
 }
 .str input[type='search'],
 .str input[type='date'] {
+  min-width: 0;
   width: 100%;
   min-height: 44px;
-  font-size: 1rem;
+  font-size: var(--fs-3);
 }
-.str-stages,
+
+/* The stage control leads the Transfers page: one bar, one segment solid. The bar clips its corners, so focus rings sit inside. */
+.str-stages {
+  display: flex;
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+.str-stage {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-2);
+  cursor: pointer;
+}
+.str-stage + .str-stage {
+  border-left: 1px solid var(--control-border);
+}
+.str-stage[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primary-text);
+  font-weight: 600;
+}
+.str-stage:hover:not([aria-pressed='true']) {
+  background: var(--primary-soft);
+}
+.str-stage:focus-visible {
+  outline-offset: -3px;
+}
+.str-stage[aria-pressed='true']:focus-visible {
+  outline-color: var(--primary-text);
+}
+
+/* Branch chips: quiet. A hairline box; the chosen one takes the teal word and edge, not a fill. */
 .str-chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
-.str-stage,
 .str-chip {
   min-height: 44px;
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
+  border-radius: var(--r-2);
+  background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--fs-2);
   cursor: pointer;
 }
-.str-stage[aria-pressed='true'],
 .str-chip[aria-pressed='true'] {
-  background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-text);
+  background: var(--primary-soft);
+  color: var(--primary);
   font-weight: 600;
 }
 .str-dates {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--space-3);
   align-items: end;
 }
 @media (max-width: 480px) {
   .str-dates {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .str-dates .actions {
     grid-column: 1 / -1;
   }
 }
 .str-status {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-2);
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-2);
 }
+
+/* The list is one ruled sheet: hairline rows inside the card, no second border. */
 .str-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: var(--space-2);
+}
+.str-list > li {
+  border-bottom: 1px solid var(--border);
+}
+.str-list > li:last-child {
+  border-bottom: 0;
 }
 .str-row {
   display: grid;
   gap: 2px;
   width: 100%;
   min-height: 44px;
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: var(--space-3) var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -77,6 +126,9 @@
 }
 .str-row:hover {
   background: var(--surface-2);
+}
+.str-row:focus-visible {
+  outline-offset: -3px;
 }
 .str-row-top {
   display: flex;
@@ -87,123 +139,148 @@
 .str-row-route,
 .str-row-meta,
 .str-row-note {
-  font-size: 0.85rem;
   color: var(--text-muted);
+  font-size: var(--fs-2);
+  overflow-wrap: anywhere;
 }
 .str-row-note {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.str-badge {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
-  border: 1px solid currentcolor;
-  font-size: 0.8rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.str-awaited {
-  color: var(--text-muted);
-}
-.str-dispatched {
-  color: #b9660f;
-}
-.str-received {
-  color: var(--ok);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .str-dispatched {
-    color: var(--amber);
-  }
-}
-:root[data-theme='dark'] .str-dispatched {
-  color: var(--amber);
-}
-.str-title {
+.str .str-title {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
   margin-bottom: var(--space-3);
 }
-.str-title h2 {
+.str .str-title h2,
+.str .str-title h4 {
   margin: 0;
-}
-.str-back {
-  margin: 0 0 var(--space-2);
-}
-.str-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-}
-.str-fields dt {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-.str-fields dd {
-  margin: 0;
-  font-weight: 600;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.str-note {
-  padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  font-size: 0.9rem;
+.str-back {
+  margin: 0 0 var(--space-1);
 }
-.str-scroll {
+.str-back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.str .str-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.str .str-fields dt {
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.str .str-fields dd {
+  margin: 0;
+  font-size: var(--fs-2);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.str .str-note {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-2);
+}
+
+/* Tables: a hairline under every row, a heavier rule under the heading, no vertical lines, no zebra.
+   They scroll inside their own box; the page never scrolls sideways. */
+.str .str-scroll {
   overflow-x: auto;
+  max-width: 100%;
 }
-.str-table {
+.str .str-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--fs-2);
 }
-.str-table th,
-.str-table td {
-  padding: 6px 8px;
-  border: 1px solid var(--border);
+.str .str-table th,
+.str .str-table td {
+  padding: var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
 }
-.str-table thead th {
-  background: var(--surface-2);
+.str .str-table thead th {
+  background: transparent;
+  border-bottom: 2px solid var(--control-border);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-weight: 600;
   white-space: nowrap;
 }
-.str-table .num {
-  text-align: center;
+.str .str-table th.num,
+.str .str-table td.num {
+  text-align: right;
   white-space: nowrap;
 }
-.str-table .str-group th {
-  background: var(--surface-2);
-  font-weight: 800;
+.str .str-table td.num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
 }
-.str-table .str-sub td,
-.str-table tfoot td {
+.str .str-table .str-sr {
+  width: 1%;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.str .str-table .str-product {
+  min-width: 11rem;
+  overflow-wrap: anywhere;
+}
+.str .str-table .str-group th {
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-2);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.str .str-table .str-sub td {
+  font-weight: 600;
+}
+/* The grand total is ruled off as a register total is: a hairline above, a double rule below. */
+.str .str-table tfoot td {
+  border-top: 1px solid var(--control-border);
+  border-bottom: 4px double var(--control-border);
+  font-weight: 600;
+}
+.str .str-recent th,
+.str .str-recent td {
+  padding: var(--space-2) var(--space-1);
+}
+.str .str-recent tr > :first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Difference leads Detail. Short and over keep their colour (rule R5) and always carry a mark and a word as well. */
+.str .str-diff {
   font-weight: 700;
 }
-.str-recent th,
-.str-recent td {
-  padding: 6px 4px;
-  font-size: 0.82rem;
-}
-.str-recent tr > :first-child {
-  white-space: nowrap;
-}
-.str-diff-short {
+.str .str-diff-short {
   color: var(--danger);
 }
-.str-diff-over {
+.str .str-diff-over {
   color: var(--ok);
 }
-.str-word {
-  font-size: 0.75rem;
+.str .str-diff-even,
+.str .str-diff-none {
+  color: var(--text-muted);
+  font-weight: 400;
 }
-.str-comments {
+.str .str-word {
+  font-family: var(--font);
+  font-size: var(--fs-0);
+  font-weight: 600;
+}
+.str .str-comments {
   margin-top: var(--space-3);
 }
 .str-actions {
@@ -219,36 +296,144 @@
   padding: var(--space-4) 0;
 }
 
-/* Print: only the print root is shown. Portrait A4. */
 /* Report and Zero Dispatch */
 .str .str-check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 44px;
 }
-.str .str-check input {
+.str .str-check input[type='checkbox'] {
+  flex: none;
   width: 24px;
   height: 24px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--primary);
 }
 .str .str-cols summary {
-  min-height: 44px;
   display: flex;
   align-items: center;
+  min-height: 44px;
+  color: var(--primary);
+  font-weight: 600;
   cursor: pointer;
 }
 .str .str-branch h3 {
-  margin: 16px 0 8px;
+  margin: var(--space-4) 0 var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+}
+.str .str-branch:first-child h3 {
+  margin-top: 0;
 }
 .str .str-entry {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
-.str .str-entry h4 {
-  margin: 0;
+.str .str-entry .muted {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-2);
 }
 
+/* paper:begin print */
+/* Paper (the printed STR pages). The rules between these markers are frozen: tests/fixtures/str-paper-blocks.css holds a copy.
+   Printed pages sit outside .str, so the screen look of the page never reaches them: the parts of the old screen look that the
+   paper used are kept here, under #str-print-root, exactly as they were before the redesign. */
 #str-print-root {
   display: none;
+}
+#str-print-root .str-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+#str-print-root .str-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+#str-print-root .str-fields dt {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+#str-print-root .str-fields dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#str-print-root .str-scroll {
+  overflow-x: auto;
+}
+#str-print-root .str-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+#str-print-root .str-table th,
+#str-print-root .str-table td {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+#str-print-root .str-table thead th {
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+#str-print-root .str-table .num {
+  text-align: center;
+  white-space: nowrap;
+}
+#str-print-root .str-table .str-group th {
+  background: var(--surface-2);
+  font-weight: 800;
+}
+#str-print-root .str-table .str-sub td,
+#str-print-root .str-table tfoot td {
+  font-weight: 700;
+}
+#str-print-root .str-diff-short {
+  color: var(--danger);
+}
+#str-print-root .str-diff-over {
+  color: var(--ok);
+}
+#str-print-root .str-word {
+  font-size: 0.75rem;
+}
+#str-print-root .str-comments {
+  margin-top: var(--space-3);
+}
+#str-print-root .str-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid currentcolor;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#str-print-root .str-awaited {
+  color: var(--text-muted);
+}
+#str-print-root .str-dispatched {
+  color: #b9660f;
+}
+#str-print-root .str-received {
+  color: var(--ok);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) #str-print-root .str-dispatched {
+    color: var(--amber);
+  }
+}
+:root[data-theme='dark'] #str-print-root .str-dispatched {
+  color: var(--amber);
 }
 @media print {
   body.str-printing > *:not(#str-print-root) {
@@ -303,3 +488,4 @@
     display: table-header-group;
   }
 }
+/* paper:end */

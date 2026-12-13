@@ -40,8 +40,8 @@ function table(groups) {
     <table class="str-table">
       <thead>
         <tr>
-          <th>Sr#</th>
-          <th>Product</th>
+          <th class="str-sr">Sr#</th>
+          <th class="str-product">Product</th>
           <th class="num">R. Price</th>
           <th class="num">STR Qty</th>
           <th class="num">Dispatch Qty</th>
@@ -58,8 +58,8 @@ function table(groups) {
             ${g.rows.map(
               (l) =>
                 html`<tr>
-                  <td>${l.sr}</td>
-                  <td>[${l.productCode}] ${l.productName}</td>
+                  <td class="str-sr">${l.sr}</td>
+                  <td class="str-product">[${l.productCode}] ${l.productName}</td>
                   <td class="num">${money(l.productPrice, { decimals: true })}</td>
                   <td class="num">${fmtQty(l.packStrQty)}</td>
                   <td class="num">${fmtQty(l.packDispatchQty)}</td>
@@ -154,7 +154,7 @@ export async function mount(el) {
           ${grid}
         </section>
         <section class="card">
-          ${meta === null ? html`<p class="str-note">Supplier names and pack sizes come from Inventory and are not available yet, so quantities are shown in loose units.</p>` : ''}
+          ${meta === null ? html`<p class="str-note note-info">Supplier names and pack sizes come from Inventory and are not available yet, so quantities are shown in loose units.</p>` : ''}
           ${body} ${header.comments ? html`<p class="str-comments"><strong>Comments:</strong> ${header.comments}</p>` : ''}
           <div class="actions str-actions">
             <button type="button" class="btn" id="str-prev" ${prev === null ? 'disabled' : ''}>← Previous</button>

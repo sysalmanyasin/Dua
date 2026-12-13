@@ -1,0 +1,206 @@
+/* paper:begin print */
+/* Paper (the printed STR pages). The rules between these markers are frozen: tests/fixtures/str-paper-blocks.css holds a copy.
+   Printed pages sit outside .str, so the screen look of the page never reaches them: the parts of the old screen look that the
+   paper used are kept here, under #str-print-root, exactly as they were before the redesign. */
+#str-print-root {
+  display: none;
+}
+#str-print-root .str-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+#str-print-root .str-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+#str-print-root .str-fields dt {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+#str-print-root .str-fields dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#str-print-root .str-scroll {
+  overflow-x: auto;
+}
+#str-print-root .str-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+#str-print-root .str-table th,
+#str-print-root .str-table td {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+#str-print-root .str-table thead th {
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+#str-print-root .str-table .num {
+  text-align: center;
+  white-space: nowrap;
+}
+#str-print-root .str-table .str-group th {
+  background: var(--surface-2);
+  font-weight: 800;
+}
+#str-print-root .str-table .str-sub td,
+#str-print-root .str-table tfoot td {
+  font-weight: 700;
+}
+#str-print-root .str-diff-short {
+  color: var(--danger);
+}
+#str-print-root .str-diff-over {
+  color: var(--ok);
+}
+#str-print-root .str-word {
+  font-size: 0.75rem;
+}
+#str-print-root .str-comments {
+  margin-top: var(--space-3);
+}
+#str-print-root .str-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid currentcolor;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#str-print-root .str-awaited {
+  color: var(--text-muted);
+}
+#str-print-root .str-dispatched {
+  color: #b9660f;
+}
+#str-print-root .str-received {
+  color: var(--ok);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) #str-print-root .str-dispatched {
+    color: var(--amber);
+  }
+}
+:root[data-theme='dark'] #str-print-root .str-dispatched {
+  color: var(--amber);
+}
+@media print {
+  body.str-printing > *:not(#str-print-root) {
+    display: none !important;
+  }
+  body.str-printing #str-print-root {
+    display: block;
+    color: #000;
+    background: #fff;
+    font:
+      11pt/1.35 system-ui,
+      sans-serif;
+  }
+  #str-print-root .str-print-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #000;
+    margin-bottom: 8pt;
+  }
+  #str-print-root h1 {
+    margin: 0;
+    font-size: 14pt;
+  }
+  #str-print-root .str-entry {
+    break-inside: avoid-page;
+  }
+  #str-print-root .str-fields {
+    grid-template-columns: repeat(3, 1fr);
+    margin-bottom: 8pt;
+  }
+  #str-print-root .str-fields dt {
+    color: #444;
+  }
+  #str-print-root .str-table th,
+  #str-print-root .str-table td {
+    border-color: #999;
+    color: #000;
+  }
+  #str-print-root .str-table .str-group th,
+  #str-print-root .str-table thead th {
+    background: #eee;
+  }
+  #str-print-root .str-diff-short,
+  #str-print-root .str-diff-over {
+    color: #000;
+  }
+  #str-print-root tr {
+    break-inside: avoid;
+  }
+  #str-print-root thead {
+    display: table-header-group;
+  }
+}
+/* paper:end */
+
+@media print {
+  body.str-printing > *:not(#str-print-root) {
+    display: none !important;
+  }
+  body.str-printing #str-print-root {
+    display: block;
+    color: #000;
+    background: #fff;
+    font:
+      11pt/1.35 system-ui,
+      sans-serif;
+  }
+  #str-print-root .str-print-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #000;
+    margin-bottom: 8pt;
+  }
+  #str-print-root h1 {
+    margin: 0;
+    font-size: 14pt;
+  }
+  #str-print-root .str-entry {
+    break-inside: avoid-page;
+  }
+  #str-print-root .str-fields {
+    grid-template-columns: repeat(3, 1fr);
+    margin-bottom: 8pt;
+  }
+  #str-print-root .str-fields dt {
+    color: #444;
+  }
+  #str-print-root .str-table th,
+  #str-print-root .str-table td {
+    border-color: #999;
+    color: #000;
+  }
+  #str-print-root .str-table .str-group th,
+  #str-print-root .str-table thead th {
+    background: #eee;
+  }
+  #str-print-root .str-diff-short,
+  #str-print-root .str-diff-over {
+    color: #000;
+  }
+  #str-print-root tr {
+    break-inside: avoid;
+  }
+  #str-print-root thead {
+    display: table-header-group;
+  }
+}

@@ -4,9 +4,15 @@ import { STAGE_LABEL } from '../domain/filter.js';
 import { diffQty, diffText, diffTone } from '../domain/pack.js';
 
 const MARK = { awaited: '○', dispatched: '➜', received: '✓' };
-// Status is a word and a mark as well as a colour.
-export const stageBadge = (stage) =>
-  html`<span class="str-badge str-${stage}"><span aria-hidden="true">${MARK[stage]}</span> ${STAGE_LABEL[stage]}</span>`;
+// Awaited is a plain word, dispatched needs a look (amber), received is done (green).
+const TONE = { awaited: '', dispatched: ' is-attention', received: ' is-ok' };
+// Status is a word and a mark as well as a colour. The printed pages keep their own old badge (paper is never restyled).
+export const stageBadge = (stage, { paper = false } = {}) =>
+  paper
+    ? html`<span class="str-badge str-${stage}"><span aria-hidden="true">${MARK[stage]}</span> ${STAGE_LABEL[stage]}</span>`
+    : html`<span class="status-word${TONE[stage]} str-${stage}"
+        ><span aria-hidden="true">${MARK[stage]}</span> ${STAGE_LABEL[stage]}</span
+      >`;
 
 export const loadingCard = () => html`<div class="card"><p class="muted">Loading…</p></div>`;
 export const errorCard = (what = 'this page') =>

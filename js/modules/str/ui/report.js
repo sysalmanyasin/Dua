@@ -53,7 +53,7 @@ export async function mount(el) {
     const wanted = data.entries.filter((e) => ids.has(e.h.strId));
     return visibleReportEntries(wanted, hide).map((e) => ({ h: e.h, groups: numberRows(e.groups) }));
   };
-  const body = (entries) =>
+  const body = (entries, paper = false) =>
     groupByBranch(entries).map(
       (b) =>
         html`<section class="str-branch">
@@ -63,7 +63,7 @@ export async function mount(el) {
               html`<div class="str-entry">
                 <div class="str-title">
                   <h4>STR #${e.h.strNumber || e.h.strId}</h4>
-                  ${stageBadge(e.h.stage)}
+                  ${stageBadge(e.h.stage, { paper })}
                 </div>
                 <p class="muted">${e.h.dispatchBranch || '—'} → ${e.h.receiveBranch || '—'} · ${date(e.h.strDate)}</p>
                 ${linesTable(e.groups, REPORT_COLUMNS, cols)}
@@ -124,7 +124,7 @@ export async function mount(el) {
             <div class="actions"><button type="button" class="btn btn-ghost" id="str-clear">Clear</button></div>
           </div>
           ${busy ? html`<p class="str-status" role="status">Loading…</p>` : ''}
-          ${failed ? html`<p class="str-note" role="status">Could not load that date range. Check your connection and try again.</p>` : ''}
+          ${failed ? html`<p class="str-note note-info" role="status">Could not load that date range. Check your connection and try again.</p>` : ''}
           <label class="str-check"><input type="checkbox" id="str-hide0" ${hide ? 'checked' : ''} /> Hide 0-Dispatch lines</label>
           <details class="str-cols">
             <summary>Columns</summary>
@@ -135,7 +135,7 @@ export async function mount(el) {
                 >`,
             )}
           </details>
-          ${data.metaMissing ? html`<p class="str-note">Supplier names and pack sizes come from Inventory and are not available yet, so quantities are in loose units.</p>` : ''}
+          ${data.metaMissing ? html`<p class="str-note note-info">Supplier names and pack sizes come from Inventory and are not available yet, so quantities are in loose units.</p>` : ''}
           <div class="actions str-actions">
             <button type="button" class="btn btn-primary" id="str-print" ${entries.length && !busy ? '' : 'disabled'}>Print</button>
           </div>
@@ -169,7 +169,7 @@ export async function mount(el) {
       const entries = shown();
       if (entries.length)
         printPage(
-          html`${printHead('STOCK TRANSFER REPORT', html`${entries.length} transfer${entries.length === 1 ? '' : 's'}${dateFrom || dateTo ? html` · ${dateFrom ? shortDate(dateFrom) : '…'} to ${dateTo ? shortDate(dateTo) : '…'}` : ''}`)}${body(entries)}`,
+          html`${printHead('STOCK TRANSFER REPORT', html`${entries.length} transfer${entries.length === 1 ? '' : 's'}${dateFrom || dateTo ? html` · ${dateFrom ? shortDate(dateFrom) : '…'} to ${dateTo ? shortDate(dateTo) : '…'}` : ''}`)}${body(entries, true)}`,
         );
     }
   });
