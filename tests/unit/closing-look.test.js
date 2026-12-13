@@ -351,11 +351,26 @@ describe('Review and Settings look (Task 10)', () => {
   const css = read('css/closing.css');
   it('every card title, Staff tier names included, shares the one serif heading rule', () => {
     expect(css).toMatch(
-      /\.cls \.card > h2:first-child,\s*\.cls \.card > \.sec-label,\s*\.cls \.cls-sec h2 \{[^}]*font-family: var\(--font-display\)/,
+      /\.cls \.card > h2:first-child,\s*\.cls \.card:not\(\.cls-sec\) > h3\.sec-label,\s*\.cls \.cls-sec h2 \{[^}]*font-family: var\(--font-display\)/,
     );
   });
   it('a long name in a list row wraps and the button keeps its size, so the figure and button never get pushed out', () => {
     expect(css).toMatch(/\.cls \.cls-list li > :first-child \{[^}]*min-width: 0[^}]*overflow-wrap: anywhere/);
     expect(css).toMatch(/\.cls \.cls-list li > \.btn \{[^}]*flex: none/);
+  });
+});
+
+describe('Final review fixes', () => {
+  const css = read('css/closing.css');
+  it('the Settings card-title look for h3.sec-label never reaches a ledger section card (.cls-sec)', () => {
+    expect(css).not.toMatch(/\.cls \.card > h3\.sec-label\s*\{/);
+    expect(css).not.toMatch(/\.cls \.card > \.sec-label[,{\s]/);
+    expect(css).toMatch(/\.cls \.card:not\(\.cls-sec\) > h3\.sec-label\s*\{/);
+  });
+  it('the submit review row takes its variance tone from the shared status word, with no orphaned cls-var-* class', () => {
+    const src = read('js/modules/closing/ui/ledger.js');
+    expect(src).not.toMatch(/cls-var-\$\{/);
+    expect(src).toMatch(/import[^;]*varianceTone[^;]*parts\.js/s);
+    expect(src).not.toMatch(/const varianceTone = /);
   });
 });

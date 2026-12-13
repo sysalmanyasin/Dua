@@ -33,7 +33,11 @@ Three radii: `--r-1` 4 px (tags, tabs, table), `--r-2` 8 px (fields, buttons, ca
 
 ## Signature
 
-The page header (`hero()`) is a serif title with a **double rule** under it, as a register total is ruled off. Cards have a serif heading over a hairline. Tables use a hairline under each row and a heavier rule under the heading; no zebra, no vertical lines (editable grids in Manager and Closing keep theirs).
+The page header (`hero()`) is a serif title with a **double rule** under it, as a register total is ruled off. Cards have a serif heading over a hairline. Tables use a hairline under each row and a heavier rule under the heading; no zebra, no vertical lines (the editable grid in Manager keeps its own; Closing's ledger rows are hairline rows with a typed box).
+
+## Closing
+
+Closing reads the shared tokens only, in one stylesheet (`css/closing.css`). Shift marks are four tokens in `css/tokens.css` (`--mark-night`, `--mark-morning`, `--mark-evening`, `--mark-handover`), each with its own shape so a mark is never colour alone. Money totals are the shared `.ledger-total`; a loss is bracketed and red; the saved state, variance and submit gate are `.status-word`. The pinned stack on a phone is the title bar, the section tabs and, on Till to Deposit, the Net cash strip; Back / Next sit above the bottom bar and un-pin while a box has focus. The 80 mm thermal slip and the A4 Bill Number Sheet are paper: fenced and pinned by `tests/fixtures/closing-paper-blocks.css` (`closing-look`).
 
 ## Negative amounts
 

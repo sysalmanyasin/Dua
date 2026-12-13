@@ -126,6 +126,18 @@ describe('Closing ledger frame', () => {
     expect(strip.querySelector('[data-total="bVar"]')).not.toBeNull();
     expect(strip.textContent).toMatch(/Net cash/i);
   });
+  it('keeps the strip in its place while a box is typed in (it is marked out of date, not removed, so the bar does not change height)', async () => {
+    await ledger();
+    await goTo(12);
+    await goTo(8);
+    const strip = el.querySelector('.cls-bar .cls-strip');
+    const box = el.querySelector('.cls-sec input[data-f]');
+    box.value = '123';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    await tick();
+    expect(strip.hidden).toBe(false);
+    expect(strip.classList.contains('is-stale')).toBe(true);
+  });
   it('paints the variance word: ▼ Less is the bad status word, ✓ Variance the ok one, ▲ Plus stays plain', async () => {
     await ledger();
     await goTo(12);
