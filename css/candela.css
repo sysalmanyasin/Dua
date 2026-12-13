@@ -111,6 +111,9 @@
   }
 
   /* Overview: today is the one ruled-off figure; the month is a smaller one. */
+  .candela-page .card > .ledger-total:first-child {
+    margin-top: 0;
+  }
   .candela-month .ledger-total {
     font-size: var(--fs-5);
   }
