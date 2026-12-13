@@ -19,6 +19,7 @@ Dates are 2026. Counts are as of the end of each step.
 - No third-party library: a small reader of our own with hard limits (a booby-trapped file is refused). Checked against files from Python (openpyxl) and LibreOffice. Not yet checked in Microsoft Excel itself.
 - Tests: about 72 new; mutation check 85 changes, every one explained.
 
+
 ## 12 Dec — STR: the warehouse receipts card shows yesterday only (branch `str/received-yesterday`; web only, no database change)
 - **Received from warehouse** now shows yesterday's receipts by warehouse with a total, instead of the last 3 days. The awaiting-receipt line is removed.
 
