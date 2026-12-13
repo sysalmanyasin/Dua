@@ -510,6 +510,7 @@ textarea:disabled {
   background: var(--surface-2);
   border-radius: 6px;
 }
+/* paper:begin print */
 @media print {
   .gg-print {
     color: #000;
@@ -525,6 +526,7 @@ textarea:disabled {
     padding: 6pt 8pt;
   }
 }
+/* paper:end */
 
 /* ── register parts shared by every module ── */
 /* The ledger total: one hairline above, a double rule below, as a register rules off a sum. A loss turns red and is written in brackets. */

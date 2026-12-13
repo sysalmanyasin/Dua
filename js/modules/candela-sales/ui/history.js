@@ -1,23 +1,31 @@
 // Every kept day, with date filter and totals. Rows come from the permanent history table.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { shortDate, todayPkt, weekday } from '../../../shared/format.js';
+import { todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { addDays, summarizePayments } from '../domain/summary.js';
-import { emptyCard, errorCard, loadingCard, m } from './parts.js';
+import { dayParts, emptyCard, errorCard, loadingCard, scrollBox, signedAmount, statusWord } from './parts.js';
 
 export async function mount(el) {
   const state = { from: addDays(todayPkt(), -29), to: todayPkt(), rows: null, error: false };
 
+  // Only the newest request may draw: an earlier, slower reply would show another range under these dates.
+  let draw = 0;
+
   async function load() {
+    const mine = ++draw;
     state.rows = null;
+    state.error = false;
     paint();
+    let rows = null;
     try {
-      state.rows = await api.paymentDays(state.from || null, state.to || null);
-      state.error = false;
+      rows = await api.paymentDays(state.from || null, state.to || null);
     } catch {
-      state.error = true;
+      /* rows stays null: the error card */
     }
+    if (mine !== draw) return;
+    state.rows = rows;
+    state.error = !rows;
     paint();
   }
 
@@ -31,14 +39,16 @@ export async function mount(el) {
           : table(state.rows);
     render(
       el,
-      html`${hero({ label: 'Candela Sales', title: 'Daily History', sub: 'Every day Candela has sent, kept permanently' })}
+      html`<div class="candela-page">
+        ${hero({ label: 'Candela Sales', title: 'Daily History', sub: 'Every day Candela has sent, kept permanently' })}
         <div class="card">
           <div class="fields">
             <label class="field"><span>From</span><input type="date" data-f="from" value="${state.from}" /></label>
             <label class="field"><span>To</span><input type="date" data-f="to" value="${state.to}" /></label>
           </div>
         </div>
-        ${body}`,
+        ${body}
+      </div>`,
     );
     el.querySelectorAll('[data-f]').forEach((i) =>
       i.addEventListener('change', () => {
@@ -51,40 +61,36 @@ export async function mount(el) {
 
   const table = (rows) => {
     const sum = summarizePayments(rows);
+    const figures = (r) =>
+      ['total_sale', 'cash_sale', 'card_sale', 'credit_sale'].map((k) => html`<td class="num">${signedAmount(r[k])}</td>`);
     return html`<div class="card">
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Day</th>
-            <th class="num">Cash</th>
-            <th class="num">Card</th>
-            <th class="num">Credit</th>
-            <th class="num">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows.map(
-            (r) =>
-              html`<tr>
-                <td>
-                  ${weekday(r.sale_day).slice(0, 3)}
-                  ${shortDate(r.sale_day)}${r.revision > 1 ? html` <span class="chip chip-warn">Corrected</span>` : ''}
-                </td>
-                <td class="num">${m(r.cash_sale)}</td>
-                <td class="num">${m(r.card_sale)}</td>
-                <td class="num">${m(r.credit_sale)}</td>
-                <td class="num">${m(r.total_sale)}</td>
-              </tr>`,
-          )}
-          <tr class="sum">
-            <td>${rows.length} day${rows.length === 1 ? '' : 's'}</td>
-            <td class="num">${m(sum.cash_sale)}</td>
-            <td class="num">${m(sum.card_sale)}</td>
-            <td class="num">${m(sum.credit_sale)}</td>
-            <td class="num">${m(sum.total_sale)}</td>
-          </tr>
-        </tbody>
-      </table>
+      ${scrollBox(
+        'Days',
+        html`<table class="table">
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th class="num">Total</th>
+              <th class="num">Cash</th>
+              <th class="num">Card</th>
+              <th class="num">Credit</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(
+              (r) =>
+                html`<tr>
+                  <td>${dayParts(r.sale_day)}${r.revision > 1 ? html` ${statusWord('attention', '!', 'Corrected')}` : ''}</td>
+                  ${figures(r)}
+                </tr>`,
+            )}
+            <tr class="sum">
+              <td>${rows.length} day${rows.length === 1 ? '' : 's'}</td>
+              ${figures(sum)}
+            </tr>
+          </tbody>
+        </table>`,
+      )}
     </div>`;
   };
 

@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Fazal Din's Pharma Plus. Plain HTML + JS modules; npm is used for dev tools only, the app needs no build.",
   "scripts": {
+    "prepare": "node tools/setup-git-hooks.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
