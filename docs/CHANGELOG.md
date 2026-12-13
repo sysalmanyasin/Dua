@@ -2,6 +2,12 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 13 Dec — Closing: redrawn in the Dispensary Register (branch `redesign/closing`; web only, no database change)
+- Every Closing screen now looks like the rest of Dua: the serif page title with a double rule, hairline rows, the shared Net cash total with its double rule, status words (text and a mark, never colour alone), bracketed red money for a loss, one stylesheet. The guided ledger keeps its 14 sections; the title bar, the section tabs and the progress ticks stay pinned, Net cash and the variance stay pinned on Till to Deposit once Audit has been opened, and Back / Next stay in reach on a phone (they let go while you type). Shift marks (Night, Morning, Evening, Handover) have their own colours in dark and light and a shape each.
+- No money rule, saved figure, permission, draft or sync behaviour changed. The 80 mm slip and the A4 Bill Number Sheet are not restyled (pinned by a test). Home, Manager and Sales read the same data as before.
+- Tests: 6 new Closing test files; every older Closing test untouched. A whole-branch review found 3 Important issues, fixed with a failing test first.
+- **Still rough:** not tried on a real phone. All screenshots are harness shots on stub data in desktop Chrome, not a phone. Very long figures (12 digits in the MEDIQ Extra column) can wrap mid-number at 390 px; the Credit stored Total's double rule shows as a solid bar; some dead CSS remains; the Back / Next bar relies on `:has()` to let go while typing.
+
 ## 12 Dec — Workspace Sheets: print and save as PDF (branch `workspace/print`; web only, no database change)
 - **File ▾ → Print or save as PDF…**: print the whole sheet or only the selected cells, portrait or landscape (A4), made to fit the page width, with gridlines, row numbers and column letters if you want them, the frozen rows repeated on every page, and a title line with the date and time (Pakistan time). It looks like the grid: number formats, fonts, colours, borders, bold. Rows or columns you hid, and rows a filter hides, are not printed. For a PDF, choose "Save as PDF" in the print window.
 - Very big sheets (over 100,000 cells) ask you to select part of the sheet.

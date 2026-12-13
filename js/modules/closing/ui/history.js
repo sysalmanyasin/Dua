@@ -22,8 +22,8 @@ export async function mountTab(el, tab) {
       ${hero({ title: `${info.label} history`, sub: info.blurb })}
       <div class="cls-grid">
         <section class="card">
-          <nav class="cls-bk-bar" aria-label="History tabs">
-            ${HISTORY_TABS.map((t) => html`<a class="btn btn-sm" href="#${t.path}" aria-current="${t.id === tab ? 'page' : 'false'}">${t.label}</a>`)}
+          <nav class="cls-tabs" aria-label="History tabs">
+            ${HISTORY_TABS.map((t) => html`<a href="#${t.path}" aria-current="${t.id === tab ? 'page' : 'false'}">${t.label}</a>`)}
           </nav>
           <p class="cls-meta">The last 60 submitted closings. <a href="#/closing">Back to Closing</a></p>
         </section>

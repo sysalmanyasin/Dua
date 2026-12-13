@@ -47,7 +47,7 @@ export async function mount(el) {
         ${hero({ title: 'Closing Book', sub: 'The saved closing sheets, as a PDF.' })}
         <div class="cls-grid">
           <section class="card">
-            <div class="cls-bk-bar" role="group" aria-label="Quick ranges">
+            <div class="cls-bk-bar cls-presets" role="group" aria-label="Quick ranges">
               ${PRESETS.map((r) => html`<button type="button" class="btn btn-sm" data-preset="${r.id}" aria-pressed="${r.id === preset}">${r.label}</button>`)}
             </div>
             <div class="cls-bk-bar">

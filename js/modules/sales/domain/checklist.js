@@ -66,6 +66,24 @@ function asOfOf(feed, source) {
   return feed?.asOf ?? null;
 }
 
+// The small line under a filled field: where the number came from and how fresh it is, or what the system said once it was edited.
+// Times are shown in Pakistan time; a time on another day than `today` (YYYY-MM-DD) carries its date.
+function asOfLabel(iso, today) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(d);
+  const time = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Karachi', hour: 'numeric', minute: '2-digit', hour12: true })
+    .format(d)
+    .replace(/\u202f/g, ' ');
+  return !today || day === today ? `as of ${time}` : `as of ${dateNice(day).slice(0, 6)}, ${time}`;
+}
+export function autofillTagText(tag, today = '') {
+  if (!tag) return '';
+  if (tag.state === 'edited') return `Edited · system: ${fmtNum(Number(tag.value))}`;
+  const when = tag.asOf ? asOfLabel(tag.asOf, today) : '';
+  return when ? `From system · ${when}` : 'From system';
+}
+
 // Keep each tag honest as the person types: "system" while the value is the system's, "edited" once it is not (the system value
 // stays on the tag so it can be shown for comparison). Returns a new tags object; fields are not changed.
 export function retagAutofill(fields, tags = {}) {

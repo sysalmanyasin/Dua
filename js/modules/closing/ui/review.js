@@ -8,7 +8,7 @@ import { friendlyError } from '../domain/errors.js';
 import { pageTitle, variance } from '../domain/book.js';
 import { groupByDate } from '../domain/ledgers.js';
 import { newKey, setOpen } from '../domain/store.js';
-import { errorCard, loadingCard, openDialog, toast } from './parts.js';
+import { errorCard, loadingCard, openDialog, statusWord, toast, varianceTone } from './parts.js';
 
 const M = (v) => money(v, { decimals: true });
 
@@ -144,7 +144,7 @@ export async function mount(el, { ctx } = {}) {
                               </div>
                               <div>
                                 <dt>Variance</dt>
-                                <dd>${variance(p.results?.shift_variance)}</dd>
+                                <dd>${statusWord(variance(p.results?.shift_variance), varianceTone(p.results?.shift_variance))}</dd>
                               </div>
                             </dl>
                             ${p.correction_reason ? html`<p class="cls-meta">Corrected because: ${p.correction_reason}</p>` : ''}

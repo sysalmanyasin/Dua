@@ -32,7 +32,7 @@ import { buildClosingBookPdf, pdfFileName } from '../domain/sheet.js';
 import { SECTIONS, clampSection, sectionIndex } from '../domain/sections.js';
 import { kindLabel, slotLabel, suggestNext } from '../domain/slots.js';
 import { clearLocal, clearOpen, getOpen, loadLocal, saveLocal } from '../domain/store.js';
-import { errorCard, focusHeading, keepFocus, loadingCard, openDialog, toast } from './parts.js';
+import { errorCard, focusHeading, keepFocus, loadingCard, longFigure, openDialog, statusWord, toast, varianceTone } from './parts.js';
 import { saveBlob } from './book.js';
 import { lateSections, previewFigures, reconciliation } from './sections-late.js';
 
@@ -691,11 +691,6 @@ export async function mount(el, { ctx } = {}) {
     for (let n = 0; n < 40 && S.saving; n++) await new Promise((r) => setTimeout(r, 100));
     return S.status === 'saved';
   }
-  // variance wording and tone, as the old review screen: up to Rs. 100 is fine, up to Rs. 1,000 a warning, above that bad (Plus is never bad)
-  const varianceTone = (v) => {
-    const a = Math.abs(v);
-    return v >= 0 || a <= 100 ? 'ok' : a <= 1000 ? 'warn' : 'bad';
-  };
   const unopened = () => SECTIONS.filter((s, i) => !S.seen.has(i) && !(S.opening && s.key === 'invaudit')).map((s) => s.label);
   function auditBlocks() {
     return !S.opening && S.auditRequired === true && !S.audit.snap;
@@ -748,8 +743,8 @@ export async function mount(el, { ctx } = {}) {
             ? html`<div class="cls-review">
                 <div class="cls-review-row"><span>Target Net Sales</span><strong>${money(p.target, { decimals: true })}</strong></div>
                 <div class="cls-review-row"><span>Net Cash Available</span><strong>${money(p.cash, { decimals: true })}</strong></div>
-                <div class="cls-review-row cls-var-${tone}">
-                  <span>${v === 0 ? '✓ Variance' : v > 0 ? '▲ Plus' : '▼ Less'}</span
+                <div class="cls-review-row">
+                  <span>${statusWord(v === 0 ? '✓ Variance' : v > 0 ? '▲ Plus' : '▼ Less', tone)}</span
                   ><strong>${money(Math.abs(v), { decimals: true })}</strong>
                 </div>
               </div>`
@@ -761,7 +756,7 @@ export async function mount(el, { ctx } = {}) {
                 <span aria-hidden="true">⛔</span> <strong>Large shortage. Stop and recount the till</strong>, then check credit and
                 deposits. Submit only if the figure is confirmed.
               </p>`
-            : tone === 'warn'
+            : tone === 'attention'
               ? html`<p class="cls-warn" role="alert">
                   <span aria-hidden="true">⚠</span> This is a shortage. Recount the till and check credit and deposits before submitting.
                 </p>`
@@ -905,10 +900,12 @@ export async function mount(el, { ctx } = {}) {
     </div>`;
   };
   const total = (label, key, { net = false } = {}) =>
-    html`<div class="cls-total ${net ? 'cls-total-net' : ''}"><span>${label}</span><strong data-total="${key}">–</strong></div>`;
+    html`<div class="ledger-total cls-sum ${net ? 'cls-sum-net' : ''}">
+      <span class="ledger-total-label">${label}</span><strong data-total="${key}">–</strong>
+    </div>`;
 
   const sectionPos = () =>
-    html`<h2>1 · POS</h2>
+    html`<h2 class="cls-sr">1 · POS</h2>
       ${field('sys_cash', 'System Cash Sales Total')} ${field('last_bill_no', 'Last Bill Number')}
       ${field('last_bill_amt', 'Last Bill Amount')} ${field('comp_sale', 'Computer Card Sale')}
       ${field('alfalah', 'Bank Alfalah Card Machine')} ${field('keenu', 'Keenu Card Machine')}
@@ -967,7 +964,7 @@ export async function mount(el, { ctx } = {}) {
     </button>`;
 
   const sectionMediq = () =>
-    html`<h2>2 · MEDIQ</h2>
+    html`<h2 class="cls-sr">2 · MEDIQ</h2>
       ${field('prev_mediq', 'Previous MEDIQ amount collected')}
       <div class="cls-table cls-cols-3">
         <div class="cls-trow is-head">
@@ -978,7 +975,8 @@ export async function mount(el, { ctx } = {}) {
             html`<div class="cls-trow cls-cols-3 ${r.deleted ? 'is-struck' : ''}">
               ${textCell('mediq', r, 'bill_no', 'Bill no.')} ${numCell('mediq', r, 'collected', 'COD collected')}
               ${numCell('mediq', r, 'pharmacy_bill', 'Pharmacy bill')}
-              <span class="cls-meta" data-extra="${r.id}">${money(rupees(rowExtra(r)))}</span> ${strike('mediq', r)}
+              <span class="cls-meta ${longFigure(money(rupees(rowExtra(r))))}" data-extra="${r.id}">${money(rupees(rowExtra(r)))}</span>
+              ${strike('mediq', r)}
             </div>`,
         )}
       </div>
@@ -993,12 +991,12 @@ export async function mount(el, { ctx } = {}) {
   };
 
   const sectionShift = () =>
-    html`<h2>3 · Shift</h2>
+    html`<h2 class="cls-sr">3 · Shift</h2>
       ${field('overrides.shift_sale', "This Shift's Sales (delta)", { note: 'Leave empty to use the calculated figure. A typed 0 counts.' })}
       ${field('book.0', 'Book Bill 1')} ${field('book.1', 'Book Bill 2')}
       ${field('overrides.customers', 'Customers This Shift (delta)', { note: 'Leave empty to use the calculated count.' })}
       <div class="cls-row"><span class="cls-meta">Calculated shift sale · customers</span><strong data-total="shiftInfo">–</strong></div>
-      <div class="cls-total cls-total-net"><span>Net Sale (this shift)</span><strong data-total="netSale">–</strong></div>
+      ${total('Net Sale (this shift)', 'netSale', { net: true })}
       ${
         S.carry && !S.opening
           ? html`<h3 class="sec-label">Carried from the previous closing</h3>
@@ -1008,7 +1006,7 @@ export async function mount(el, { ctx } = {}) {
       }`;
 
   const sectionHs = () =>
-    html`<h2>4 · HS</h2>
+    html`<h2 class="cls-sr">4 · HS</h2>
       <div class="cls-table cls-cols-1">
         ${S.form.hs.map(
           (r) =>
@@ -1023,7 +1021,7 @@ export async function mount(el, { ctx } = {}) {
   const groupOf = (r) => (r.strip_id ? (strips.find((x) => x.id === r.strip_id)?.group_name ?? '') : '');
   const sectionStrips = () => {
     let lastGroup = null;
-    return html`<h2>5 · Strips</h2>
+    return html`<h2 class="cls-sr">5 · Strips</h2>
       <p class="cls-meta">Item names and prices are fixed by the owner. Enter only the quantity sold.</p>
       <div class="cls-table cls-table-strips cls-cols-3">
         <div class="cls-trow is-head"><span>Item</span><span>Price</span><span>Qty</span><span>Total</span><span></span></div>
@@ -1037,11 +1035,15 @@ export async function mount(el, { ctx } = {}) {
               ${
                 fixed
                   ? html`<span class="cls-name">${r.label}</span
-                      ><span class="cls-fixed">${money(r.price === '' ? 0 : Number(r.price))}</span>`
+                      ><span class="cls-fixed ${longFigure(money(r.price === '' ? 0 : Number(r.price)))}"
+                        >${money(r.price === '' ? 0 : Number(r.price))}</span
+                      >`
                   : html`${textCell('strips', r, 'label', 'Extra item')} ${numCell('strips', r, 'price', 'Price')}`
               }
               ${numCell('strips', r, 'qty', 'Qty')}
-              <span class="cls-meta" data-line="${r.id}">${money(rupees(stripLineTotal(r)))}</span>
+              <span class="cls-meta ${longFigure(money(rupees(stripLineTotal(r))))}" data-line="${r.id}"
+                >${money(rupees(stripLineTotal(r)))}</span
+              >
               ${fixed ? html`<span></span>` : strike('strips', r)}
             </div>`;
         })}
@@ -1085,7 +1087,7 @@ export async function mount(el, { ctx } = {}) {
     const def = SECTIONS[S.section];
     return def.built
       ? BUILT[S.section]()
-      : html`<h2>${S.section + 1} · ${def.title}</h2>
+      : html`<h2 class="cls-sr">${S.section + 1} · ${def.title}</h2>
           <div class="cls-soon">This section is built in the next session. Nothing here is saved yet.</div>`;
   };
 
@@ -1099,7 +1101,7 @@ export async function mount(el, { ctx } = {}) {
     if (!S.prev) return html`<section class="card cls-prev"><div class="cls-meta">No previous closing on record yet.</div></section>`;
     const rows = snapshotRows(def.key, S.prev);
     return html`<section class="card cls-prev" aria-label="Previous closing">
-      <div class="cls-prev-head" role="heading" aria-level="3"><span aria-hidden="true">📋</span> ${prevTitle(S.prev)}</div>
+      <div class="cls-prev-head" role="heading" aria-level="3">${prevTitle(S.prev)}</div>
       <div class="cls-prev-rows">
         ${
           rows.length
@@ -1366,12 +1368,17 @@ export async function mount(el, { ctx } = {}) {
     };
   }
 
+  // a figure that will not fit on one line at the normal size is written a step smaller, never clipped
+  function fit(node, text) {
+    node.textContent = text;
+    node.classList.toggle('is-long', longFigure(text) === 'is-long');
+  }
   function paintTotals() {
     const t = localTotals(S.form, S.carry ?? {});
     const set = (k, text, neg = false) => {
       // a figure can appear twice on one page (the Final section repeats Net Final Sale): fill every one
       el.querySelectorAll(`[data-total="${k}"]`).forEach((n) => {
-        n.textContent = text;
+        fit(n, text);
         n.classList.toggle('cls-neg', neg);
       });
     };
@@ -1447,7 +1454,11 @@ export async function mount(el, { ctx } = {}) {
     });
     // the pinned strip waits for the preview and for the person to have opened Audit in this sitting
     const strip = el.querySelector('.cls-strip');
-    if (strip) strip.hidden = !(S.seen.has(12) && p && S.status === 'saved');
+    if (strip) {
+      strip.hidden = !(S.seen.has(12) && p);
+      // while a box is being typed in the figures are the last saved ones: keep the strip's place (so the bar keeps its height) and hide only its words
+      strip.classList.toggle('is-stale', S.status !== 'saved');
+    }
   }
 
   // ── events (delegated, so typing never redraws the page) ──
@@ -1460,9 +1471,9 @@ export async function mount(el, { ctx } = {}) {
       r[i.dataset.k] = i.value;
       if (i.dataset.list === 'credit.tier' && (i.dataset.k === 'group' || i.dataset.k === 'person')) r.label = tierJoin(r.group, r.person);
       const x = el.querySelector(`[data-extra="${r.id}"]`);
-      if (x) x.textContent = money(rupees(rowExtra(r)));
+      if (x) fit(x, money(rupees(rowExtra(r))));
       const l = el.querySelector(`[data-line="${r.id}"]`);
-      if (l) l.textContent = money(rupees(stripLineTotal(r)));
+      if (l) fit(l, money(rupees(stripLineTotal(r))));
     } else return;
     if (parseAmount(i.value) !== null && Number.isNaN(parseAmount(i.value)) && !i.classList.contains('cls-text'))
       i.setAttribute('aria-invalid', 'true');

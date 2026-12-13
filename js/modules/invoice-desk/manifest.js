@@ -1,7 +1,7 @@
 export default {
   id: 'invoice-desk',
   title: 'Invoice Desk',
-  icon: 'chart',
+  icon: 'file',
   nav: { order: 85 },
   permission: null,
   routes: [

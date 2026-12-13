@@ -1,7 +1,7 @@
 export default {
   id: 'ebill',
   title: 'Emergency Billing',
-  icon: 'shield', // a till icon needs a Foundation request (js/shared/icons.js is Foundation)
+  icon: 'receipt',
   nav: { order: 70 },
   permission: null, // the page says who may open it
   // invoices waiting to reach the server block signing out, with no way to discard them
