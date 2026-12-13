@@ -33,7 +33,7 @@ export const errorCard = (retry = true) =>
     ${retry ? html`<button type="button" class="btn" data-act="retry">Try again</button>` : ''}
   </div>`;
 export const emptyCard = (text) => html`<div class="card"><p class="muted">${text}</p></div>`;
-export const notIncome = html`<p class="muted small">
+export const notIncome = html`<p class="note-info">
   Credit sales on the day, as sent by Candela. This is not an outstanding balance and not an invoice list.
 </p>`;
 

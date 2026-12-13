@@ -142,3 +142,40 @@ describe('Daily History', () => {
     expect(el.textContent).not.toContain('Could not load');
   });
 });
+
+describe('Credit by Customer', () => {
+  it('says it is not a balance directly above the results, outside the filter card', async () => {
+    await open('credit');
+    const note = el.querySelector('.note-info');
+    expect(text(note)).toContain('not an outstanding balance');
+    expect(note.closest('.card')).toBeNull();
+    expect(note.nextElementSibling.querySelector('table')).not.toBeNull();
+  });
+  it('opens a customer from a button a keyboard can reach, and keeps the focus there', async () => {
+    await open('credit');
+    const button = el.querySelector('button.candela-name');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    button.focus();
+    button.click();
+    const after = el.querySelector('button.candela-name[aria-expanded="true"]');
+    expect(after).not.toBeNull();
+    expect(document.activeElement).toBe(after);
+    expect(el.querySelector('tr.candela-sub')).not.toBeNull();
+  });
+  it('writes a negative credit in brackets', async () => {
+    await open('credit');
+    expect(text(el.querySelector('tbody td .neg'))).toBe('(450)');
+  });
+  it('drops a reply that arrives after a newer one', async () => {
+    await open('credit');
+    const slow = later();
+    api.creditRows.mockReturnValueOnce(slow.promise).mockResolvedValueOnce([person('n', 'Newest', 5)]);
+    change('from', '2026-01-01');
+    change('from', today);
+    await tick();
+    slow.settle([person('o', 'Older', 9)]);
+    await tick();
+    expect(el.textContent).toContain('Newest');
+    expect(el.textContent).not.toContain('Older');
+  });
+});
