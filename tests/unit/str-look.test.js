@@ -153,3 +153,10 @@ describe('STR screen look (Task 2)', () => {
   it('the old hand-made stage badge is gone from the screen look', () =>
     expect(css).not.toMatch(/\.str-badge|\.str-dispatched|\.str-awaited|\.str-received/));
 });
+
+describe('STR keyboard (Task 3 to 6)', () => {
+  const css = outsideFrozen(read('css/str.css'));
+  it('a scrolling table box keeps its focus ring inside', () =>
+    expect(css).toMatch(/\.str-scroll:focus-visible \{\s*outline-offset: -3px/));
+  it('a row of the list keeps its focus ring inside', () => expect(css).toMatch(/\.str-row:focus-visible \{\s*outline-offset: -3px/));
+});

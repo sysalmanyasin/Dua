@@ -80,6 +80,7 @@
 }
 .str-dates {
   display: grid;
+  max-width: 40rem;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: var(--space-3);
   align-items: end;
@@ -195,6 +196,10 @@
 .str .str-scroll {
   overflow-x: auto;
   max-width: 100%;
+}
+/* the browser lets the keyboard focus a scrolling box, so it can be scrolled with the arrow keys: the ring sits inside */
+.str .str-scroll:focus-visible {
+  outline-offset: -3px;
 }
 .str .str-table {
   width: 100%;
