@@ -1,15 +1,6 @@
 /* Closing module. Everything is scoped under .cls so it cannot touch other pages. The look is the Dispensary Register: shared tokens only.
    Roles: teal (--primary) is the one action colour; amber marks carried-forward values, drafts and cautions;
    red means money is wrong or an error, never a routine deduction; shift marks are --mark-* and each also has its own shape. */
-.cls {
-  --cls-teal: var(--primary);
-  --cls-teal-text: var(--primary);
-  --cls-fill: var(--primary);
-  --cls-amber: var(--attention-text);
-  --cls-amber-bg: color-mix(in srgb, var(--attention) 14%, var(--surface));
-  --cls-red: var(--danger);
-}
-
 /* every control a cashier taps is at least 44px, on a phone and at a desk */
 .cls .btn,
 .cls .btn-sm,
@@ -53,7 +44,7 @@
   height: 10px;
   border-radius: 50%;
   margin-right: 6px;
-  background: var(--cls-teal);
+  background: var(--primary);
 }
 /* each shift has a colour AND a shape: Night circle, Morning rounded square, Evening diamond, Handover triangle (Draft is a ring) */
 .cls .dot-night {
@@ -87,7 +78,7 @@
 }
 .cls .cls-meta {
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: var(--fs-1);
 }
 /* a record in a list: the title line, then who is responsible and the variance */
 .cls .cls-rec {
@@ -292,7 +283,7 @@
   color: var(--text);
 }
 .cls .cls-neg {
-  color: var(--cls-red);
+  color: var(--danger);
 }
 .cls .cls-nav {
   display: flex;
@@ -427,7 +418,7 @@
   display: none;
   margin: var(--space-2) 0 0;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--fs-0);
   text-align: center;
 }
 @media (max-width: 640px) {
@@ -442,7 +433,7 @@
 /* ── familiar-UX additions: calendar, previous-closing card, view all, review, strips groups, signed inputs ── */
 .cls .dot-draft {
   background: transparent;
-  border: 2px solid var(--cls-amber);
+  border: 2px solid var(--attention);
   width: 10px;
   height: 10px;
   box-sizing: border-box;
@@ -464,7 +455,7 @@
 }
 .cls .cls-cal-dow {
   text-align: center;
-  font-size: 0.7rem;
+  font-size: var(--fs-0);
   color: var(--text-muted);
 }
 .cls .cls-cal-day {
@@ -531,7 +522,7 @@
   cursor: pointer;
 }
 .cls .cls-viewall .cls-va-row[aria-current='step'] {
-  color: var(--cls-teal-text);
+  color: var(--primary);
   font-weight: 700;
 }
 .cls .cls-review {
@@ -546,40 +537,11 @@
   border-radius: var(--radius);
   background: var(--surface-2);
 }
-.cls .cls-var-ok {
-  background: #e3f6ef;
-  color: #0a6b4e;
-}
-.cls .cls-var-warn {
-  background: var(--cls-amber-bg);
-  color: var(--cls-amber);
-}
-.cls .cls-var-bad {
-  background: #fde8e6;
-  color: var(--cls-red);
-}
 .cls .cls-warn {
-  color: var(--cls-red);
-  font-size: 0.85rem;
+  color: var(--danger);
+  font-size: var(--fs-1);
   font-weight: 600;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .cls .cls-var-ok {
-    background: #0f2e25;
-    color: #6ee7b7;
-  }
-  :root:not([data-theme='light']) .cls .cls-var-bad {
-    background: #3a1814;
-  }
-}
-:root[data-theme='dark'] .cls .cls-var-ok {
-  background: #0f2e25;
-  color: #6ee7b7;
-}
-:root[data-theme='dark'] .cls .cls-var-bad {
-  background: #3a1814;
-}
-
 /* Closing-only view: the old app's chip row, and the hidden status bar / tabs. */
 .status-bar[hidden] {
   display: none;
@@ -687,7 +649,7 @@
   min-width: 48px;
   min-height: 44px;
   padding: 0 var(--space-3);
-  font-size: 1.25rem;
+  font-size: var(--fs-5);
   font-weight: 700;
   line-height: 1;
 }
@@ -732,20 +694,12 @@
 }
 
 /* ── submit review: a shortage the cashier must act on is louder than a small one ── */
-.cls .cls-review-row.cls-var-bad {
-  border: 2px solid var(--cls-red);
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-.cls .cls-review-row.cls-var-warn {
-  border: 1px solid var(--cls-amber);
-}
 .cls .cls-warn-bad {
   padding: var(--space-3);
-  border-left: 4px solid var(--cls-red);
+  border-left: 4px solid var(--danger);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--cls-red) 12%, var(--surface));
-  font-size: 0.95rem;
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  font-size: var(--fs-2);
 }
 
 /* ── success screen: the end of a stressful task should feel finished ── */
@@ -762,14 +716,14 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: var(--cls-teal);
-  color: #fff;
-  font-size: 2rem;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-size: var(--fs-7);
   line-height: 1;
 }
 .cls .cls-done-figure {
   font-family: var(--mono);
-  font-size: 1.75rem;
+  font-size: var(--fs-6);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 // Closing paper is frozen: the 80 mm thermal slip, the A4 Bill Number Sheet and the print rule in the grid file.
 // tests/fixtures/closing-paper-blocks.css is a copy of those parts taken before the redesign (one file now; the grid rules were appended to the end of closing.css in Task 3 and the fixture still matches).
-// Everything else in the Closing stylesheets uses the shared tokens only. ALLOWED lists files not converted yet; Task 11 empties it.
+// Everything else in the Closing stylesheets uses the shared tokens only. ALLOWED lists files not converted yet (empty since Task 11).
 const FILES = ['css/closing.css'];
-const ALLOWED = ['css/closing.css'];
+const ALLOWED = [];
 
 // The Closing Book PDF layout and the thermal printer code are paper too: pinned by hash. The PDF writer itself is js/shared/pdf.js (shared, pinned by closing-sheet.test.js).
 const PAPER_JS = {
@@ -72,6 +72,9 @@ describe('Closing CSS uses tokens only', () => {
     run(`${file} has no gradients`, () => expect(css).not.toMatch(/linear-gradient|radial-gradient/));
     run(`${file} has no colour literals`, () => expect(css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) ?? []).toEqual([]));
     run(`${file} has no pill radius`, () => expect(css).not.toMatch(/border-radius:\s*99+px/));
+    run(`${file} reads the shared tokens directly (no --cls-* colour aliases, no --g-* palette)`, () =>
+      expect(css).not.toMatch(/--cls-(teal|fill|amber|red|navy)|--g-[a-z]/),
+    );
     run(`${file} sets type sizes from the scale only`, () => expect(css.match(/font-size:\s*[\d.]+(rem|px|em)/g) ?? []).toEqual([]));
   }
 });
