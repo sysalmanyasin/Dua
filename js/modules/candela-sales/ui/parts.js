@@ -1,8 +1,28 @@
 // Small shared pieces for the Candela pages.
 import { html } from '../../../shared/html.js';
-import { money } from '../../../shared/format.js';
+import { ledgerMoney, money, moneyClass, weekday, shortDate } from '../../../shared/format.js';
 
-export const m = (v) => money(v, { decimals: Math.round(Number(v) * 100) % 100 !== 0 });
+const paise = (v) => Math.round(Number(v) * 100) % 100 !== 0;
+export const m = (v) => money(v, { decimals: paise(v) });
+const isLoss = (v) => moneyClass(v, { decimals: paise(v) }) === 'neg';
+const bracketed = (v) => ledgerMoney(v, { decimals: paise(v) });
+// Screen amount: a negative is in brackets and red. Anything that is not a loss reads as before.
+export const signedAmount = (v) => (isLoss(v) ? html`<span class="neg">${bracketed(v)}</span>` : m(v));
+// The same on a page that also prints: paper keeps its minus sign (css/candela.css shows one of the two).
+export const printAmount = (v) =>
+  isLoss(v) ? html`<span class="candela-scr neg">${bracketed(v)}</span><span class="candela-ppr">${m(v)}</span>` : m(v);
+// A state is a word with a mark, so it never depends on colour.
+export const statusWord = (tone, mark, word) =>
+  html`<span class="status-word is-${tone}"><span aria-hidden="true">${mark} </span>${word}</span>`;
+// A wide table scrolls inside this box, not the page. It can be focused so a keyboard can scroll it.
+export const scrollBox = (label, table, extra = '') =>
+  html`<div class="candela-scroll ${extra}" tabindex="0" role="region" aria-label="${label}">${table}</div>`;
+// "Sun 13 Dec" over the year, so a date takes two lines at most.
+export const dayParts = (iso) => {
+  const full = shortDate(iso);
+  return html`<span class="candela-day">${weekday(iso).slice(0, 3)} ${full.slice(0, -5)}</span>
+    <span class="candela-year">${full.slice(-4)}</span>`;
+};
 export const loadingCard = () => html`<div class="card" aria-busy="true"><p class="muted">Loading…</p></div>`;
 export const errorCard = (retry = true) =>
   html`<div class="card">

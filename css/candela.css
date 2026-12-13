@@ -1,3 +1,4 @@
+/* paper:begin print */
 /* Candela Sales: print layout for the Reports page (everything except the report is hidden). */
 @media print {
   .status-bar,
@@ -12,3 +13,4 @@
     border: 0;
   }
 }
+/* paper:end */
