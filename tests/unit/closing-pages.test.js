@@ -806,6 +806,20 @@ describe('Closing ledger: Submit review, Leave and Save as Draft', () => {
     expect(rows[2]).toContain('10.00');
   });
 
+  for (const [name, variance, tone] of [
+    ['a Plus', 10, 'is-ok'],
+    ['a small shortage', -500, 'is-attention'],
+    ['a large shortage', -1500, 'is-bad'],
+  ]) {
+    it(`draws the variance row of ${name} as the ${tone} status word`, async () => {
+      api.computePreview.mockImplementation(async () => ({ ...FIGURES, shift_variance: variance, net_cash: 100 - variance }));
+      await atSubmit();
+      await openReview();
+      const word = document.querySelectorAll('dialog .cls-review-row')[2].querySelector('.status-word');
+      expect(word?.className).toContain(tone);
+    });
+  }
+
   it('reads the figures again when Submit is tapped, even though the draft already shows Saved', async () => {
     let now = { ...FIGURES, net_cash: 50, shift_variance: -50 };
     api.computePreview.mockImplementation(async () => now);
