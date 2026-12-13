@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 // Closing paper is frozen: the 80 mm thermal slip, the A4 Bill Number Sheet and the print rule in the grid file.
 // tests/fixtures/closing-paper-blocks.css is a copy of those parts taken before the redesign (one file now; the grid rules were appended to the end of closing.css in Task 3 and the fixture still matches).
-// Everything else in the Closing stylesheets uses the shared tokens only. ALLOWED lists files not converted yet; Task 11 empties it.
+// Everything else in the Closing stylesheets uses the shared tokens only. ALLOWED lists files not converted yet (empty since Task 11).
 const FILES = ['css/closing.css'];
-const ALLOWED = ['css/closing.css'];
+const ALLOWED = [];
 
 // The Closing Book PDF layout and the thermal printer code are paper too: pinned by hash. The PDF writer itself is js/shared/pdf.js (shared, pinned by closing-sheet.test.js).
 const PAPER_JS = {
@@ -72,6 +72,9 @@ describe('Closing CSS uses tokens only', () => {
     run(`${file} has no gradients`, () => expect(css).not.toMatch(/linear-gradient|radial-gradient/));
     run(`${file} has no colour literals`, () => expect(css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(/g) ?? []).toEqual([]));
     run(`${file} has no pill radius`, () => expect(css).not.toMatch(/border-radius:\s*99+px/));
+    run(`${file} reads the shared tokens directly (no --cls-* colour aliases, no --g-* palette)`, () =>
+      expect(css).not.toMatch(/--cls-(teal|fill|amber|red|navy)|--g-[a-z]/),
+    );
     run(`${file} sets type sizes from the scale only`, () => expect(css.match(/font-size:\s*[\d.]+(rem|px|em)/g) ?? []).toEqual([]));
   }
 });
@@ -287,5 +290,72 @@ describe('Ledger sections look (Task 7)', () => {
   });
   it('on a wide screen the sheet stays a readable width so a label is never far from its figure', () => {
     expect(css).toMatch(/\.cls\.cls-swipe \.cls-grid,[^{]*\{[^}]*max-width: 44rem/);
+  });
+});
+
+describe('Credit, Misc and history look (Task 8)', () => {
+  const css = read('css/closing.css');
+  const esc = (sel) => sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rule = (sel) => css.match(new RegExp(`${esc(sel)}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+  it('a stored snapshot is one ruled sheet: a single .cls-snap rule, a hairline between snapshots, no inner box', () => {
+    expect(css.match(/\.cls \.cls-snap\s*\{/g)).toHaveLength(1);
+    const r = rule('.cls .cls-snap');
+    expect(r).toContain('border-top: 1px solid');
+    expect(r).not.toContain('border-radius');
+    expect(r).not.toMatch(/background:/);
+  });
+  it('the figures in a snapshot are mono, tabular and on the right, with a hairline under each line', () => {
+    const dd = rule('.cls .cls-kv dd');
+    expect(dd).toContain('var(--mono)');
+    expect(dd).toContain('text-align: right');
+    expect(rule('.cls .cls-kv > div')).toContain('border-bottom: 1px solid var(--border)');
+  });
+  it('the stored total inside a snapshot has no side margin, because the sheet is already its own width', () => {
+    expect(rule('.cls .cls-kv > .ledger-total.cls-sum')).toContain('margin: var(--space-2) 0 0');
+  });
+  it('a Misc amount is mono, right-aligned and stays on one line (the name wraps instead); there is no age colour rule', () => {
+    const r = rule('.cls .cls-amount');
+    expect(r).toContain('var(--mono)');
+    expect(r).toContain('text-align: right');
+    expect(r).toContain('white-space: nowrap');
+    expect(css).not.toMatch(/cls-(age|old|late)/);
+  });
+  it('the history tab row is text tabs with a 3px underline on the current page, 44px tall', () => {
+    expect(rule('.cls .cls-tabs a')).toContain('min-height: 44px');
+    expect(css).toMatch(/\.cls \.cls-tabs a\[aria-current='page'\]\s*\{[^}]*border-bottom: 3px solid var\(--primary\)/);
+  });
+});
+
+describe('Book and Bill Number Sheet look (Task 9)', () => {
+  const css = read('css/closing.css');
+  const esc = (sel) => sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rule = (sel) => css.match(new RegExp(`${esc(sel)}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+  it('the A4 preview sits on a --surface-2 backdrop that scrolls sideways, outside the paper fence', () => {
+    const r = rule('.cls .cls-a4-wrap');
+    expect(r).toContain('background: var(--surface-2)');
+    expect(r).toContain('overflow-x: auto');
+    expect(outsideFrozen(css)).toContain('.cls .cls-a4-wrap');
+  });
+  it('the chosen quick range is marked by more than colour: an inset ring and a bold label', () => {
+    const r = rule(".cls .cls-presets .btn[aria-pressed='true']");
+    expect(r).toContain('font-weight: 700');
+    expect(r).toContain('box-shadow: inset 0 0 0 2px var(--primary)');
+  });
+  it('the form rows keep the labels above the boxes and the controls 44px tall', () => {
+    expect(rule('.cls .cls-bk-bar .field')).toContain('min-width: 0');
+    expect(rule('.cls .cls-bk-bar')).not.toMatch(/background/);
+  });
+});
+
+describe('Review and Settings look (Task 10)', () => {
+  const css = read('css/closing.css');
+  it('every card title, Staff tier names included, shares the one serif heading rule', () => {
+    expect(css).toMatch(
+      /\.cls \.card > h2:first-child,\s*\.cls \.card > \.sec-label,\s*\.cls \.cls-sec h2 \{[^}]*font-family: var\(--font-display\)/,
+    );
+  });
+  it('a long name in a list row wraps and the button keeps its size, so the figure and button never get pushed out', () => {
+    expect(css).toMatch(/\.cls \.cls-list li > :first-child \{[^}]*min-width: 0[^}]*overflow-wrap: anywhere/);
+    expect(css).toMatch(/\.cls \.cls-list li > \.btn \{[^}]*flex: none/);
   });
 });

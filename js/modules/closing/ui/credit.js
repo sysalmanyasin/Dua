@@ -2,15 +2,16 @@
 // Shows only figures the database stored; nothing is added up or recomputed here.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
-import { money, shortDate } from '../../../shared/format.js';
+import { ledgerMoney, moneyClass, shortDate } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { friendlyError } from '../domain/errors.js';
 import { groupByDate, receiptRows, snapshotTitle } from '../domain/ledgers.js';
-import { errorCard, focusHeading, keepFocus, loadingCard, toast } from './parts.js';
+import { errorCard, focusHeading, keepFocus, loadingCard, longFigure, toast } from './parts.js';
 import { printThermal } from './print.js';
 
 const dot = (kind) => html`<span class="dot dot-${kind}" aria-hidden="true"></span>`;
-const amt = (v) => money(v, { decimals: true });
+// A negative is written in brackets (no minus sign). Only the stored total turns red; a reduction in a line is not a shortage.
+const amt = (v) => ledgerMoney(v, { decimals: true });
 
 export async function mount(el) {
   let from = '';
@@ -68,9 +69,9 @@ export async function mount(el) {
                                     </div>`
                                   : ''
                               }
-                              <div class="cls-kv-total">
-                                <dt>Total credit</dt>
-                                <dd>${amt(s.debt_e)}</dd>
+                              <div class="ledger-total cls-sum cls-kv-total ${moneyClass(s.debt_e, { decimals: true })}">
+                                <dt class="ledger-total-label">Total credit</dt>
+                                <dd class="${longFigure(amt(s.debt_e))}">${amt(s.debt_e)}</dd>
                               </div>
                             </dl>
                             <div class="actions">
