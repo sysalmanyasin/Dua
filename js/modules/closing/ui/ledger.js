@@ -32,7 +32,7 @@ import { buildClosingBookPdf, pdfFileName } from '../domain/sheet.js';
 import { SECTIONS, clampSection, sectionIndex } from '../domain/sections.js';
 import { kindLabel, slotLabel, suggestNext } from '../domain/slots.js';
 import { clearLocal, clearOpen, getOpen, loadLocal, saveLocal } from '../domain/store.js';
-import { errorCard, focusHeading, keepFocus, loadingCard, longFigure, openDialog, toast } from './parts.js';
+import { errorCard, focusHeading, keepFocus, loadingCard, longFigure, openDialog, statusWord, toast, varianceTone } from './parts.js';
 import { saveBlob } from './book.js';
 import { lateSections, previewFigures, reconciliation } from './sections-late.js';
 
@@ -691,11 +691,6 @@ export async function mount(el, { ctx } = {}) {
     for (let n = 0; n < 40 && S.saving; n++) await new Promise((r) => setTimeout(r, 100));
     return S.status === 'saved';
   }
-  // variance wording and tone, as the old review screen: up to Rs. 100 is fine, up to Rs. 1,000 a warning, above that bad (Plus is never bad)
-  const varianceTone = (v) => {
-    const a = Math.abs(v);
-    return v >= 0 || a <= 100 ? 'ok' : a <= 1000 ? 'warn' : 'bad';
-  };
   const unopened = () => SECTIONS.filter((s, i) => !S.seen.has(i) && !(S.opening && s.key === 'invaudit')).map((s) => s.label);
   function auditBlocks() {
     return !S.opening && S.auditRequired === true && !S.audit.snap;
@@ -748,8 +743,8 @@ export async function mount(el, { ctx } = {}) {
             ? html`<div class="cls-review">
                 <div class="cls-review-row"><span>Target Net Sales</span><strong>${money(p.target, { decimals: true })}</strong></div>
                 <div class="cls-review-row"><span>Net Cash Available</span><strong>${money(p.cash, { decimals: true })}</strong></div>
-                <div class="cls-review-row cls-var-${tone}">
-                  <span>${v === 0 ? '✓ Variance' : v > 0 ? '▲ Plus' : '▼ Less'}</span
+                <div class="cls-review-row">
+                  <span>${statusWord(v === 0 ? '✓ Variance' : v > 0 ? '▲ Plus' : '▼ Less', tone)}</span
                   ><strong>${money(Math.abs(v), { decimals: true })}</strong>
                 </div>
               </div>`
@@ -761,7 +756,7 @@ export async function mount(el, { ctx } = {}) {
                 <span aria-hidden="true">⛔</span> <strong>Large shortage. Stop and recount the till</strong>, then check credit and
                 deposits. Submit only if the figure is confirmed.
               </p>`
-            : tone === 'warn'
+            : tone === 'attention'
               ? html`<p class="cls-warn" role="alert">
                   <span aria-hidden="true">⚠</span> This is a shortage. Recount the till and check credit and deposits before submitting.
                 </p>`
@@ -1459,7 +1454,11 @@ export async function mount(el, { ctx } = {}) {
     });
     // the pinned strip waits for the preview and for the person to have opened Audit in this sitting
     const strip = el.querySelector('.cls-strip');
-    if (strip) strip.hidden = !(S.seen.has(12) && p && S.status === 'saved');
+    if (strip) {
+      strip.hidden = !(S.seen.has(12) && p);
+      // while a box is being typed in the figures are the last saved ones: keep the strip's place (so the bar keeps its height) and hide only its words
+      strip.classList.toggle('is-stale', S.status !== 'saved');
+    }
   }
 
   // ── events (delegated, so typing never redraws the page) ──
