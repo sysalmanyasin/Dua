@@ -12,7 +12,7 @@
 -- Internal only, like closing_ops_summary (0227): not callable from the browser. Sales' own door function checks the
 -- caller's permission and calls this one.
 create or replace function public.str_received_value(p_date date) returns jsonb
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare v_value numeric; v_strs int; v_lines int;
 begin
   if p_date is null then return jsonb_build_object('value', 0, 'str_count', 0, 'line_count', 0); end if;

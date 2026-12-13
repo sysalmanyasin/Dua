@@ -17,6 +17,8 @@ export async function loadTemplate() {
 }
 
 export const getDay = (date) => one(db().rpc('checklist_get_day', { p_date: date }));
+// Read-only: the system's figures for the Stocks Report on a check list date (sale day = date minus 1). Needs checklist.fill.
+export const checklistAutofill = (date) => one(db().rpc('checklist_autofill', { p_date: date }));
 export const lastMeta = () =>
   one(
     db()

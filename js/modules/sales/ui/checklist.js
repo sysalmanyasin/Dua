@@ -8,6 +8,8 @@ import { gmailAvailable } from '../../../core/gmail.js';
 import { openMailDialog } from '../../../shared/mailDialog.js';
 import * as api from '../data/checklistApi.js';
 import {
+  AUTOFILL_SOURCE,
+  autofillTagText,
   buildEmailHtml,
   buildModel,
   buildPlainText,
@@ -16,8 +18,10 @@ import {
   calcStock,
   fmtNum,
   hasNum,
+  mergeAutofill,
   pageSections,
   reportSubject,
+  retagAutofill,
   sectionProgress,
 } from '../domain/checklist.js';
 import { errorCard, loadingCard, openDialog, toast } from './parts.js';
@@ -41,6 +45,15 @@ const NUM = [
   'c_cash',
   'c_panel',
 ];
+const AUTO_LABEL = {
+  s_cashsale: 'Cash sale',
+  s_cashreturn: 'Cash sale return',
+  s_creditsale: 'Credit sale',
+  s_creditreturn: 'Credit sale return',
+  s_receive: 'Stock receive',
+  s_closing: 'Closing stock',
+  s_negstock: 'Negative stock value',
+};
 const DRAFT = (date) => `dua.checklist.draft.${date}`;
 const SAVE_DELAY = 800;
 const RETRY_DELAY = 6000;
@@ -88,6 +101,10 @@ export async function mount(el, { ctx }) {
     fields: {},
     answers: {},
     comp: [],
+    tags: {},
+    msgs: [],
+    diffs: [],
+    busy: false,
     dirty: false,
     saving: false,
     again: false,
@@ -110,6 +127,52 @@ export async function mount(el, { ctx }) {
       ? saved.competitors.map((r) => r.map(String))
       : template.competitorDefaults.map((c) => [c.name, c.stock_value, c.avg_per_day, c.monthly_sales]);
     restoreDraft();
+    state.tags = {};
+    state.msgs = [];
+    state.diffs = [];
+    await pullAutofill(false);
+  }
+
+  // ── figures from the system (Stocks Report) ──
+  // Opening a day fills empty fields only and saves nothing by itself; the values are saved with the day on the next edit.
+  async function pullAutofill(refreshing) {
+    if (!canFill) return null;
+    const date = state.date;
+    let feed = null;
+    try {
+      feed = await api.checklistAutofill(date);
+    } catch {
+      feed = null;
+    }
+    if (date !== state.date) return null;
+    const r = mergeAutofill(state.fields, state.tags, feed, { refresh: refreshing });
+    Object.assign(state, { fields: r.fields, tags: r.tags, msgs: r.messages, diffs: r.differences });
+    return r;
+  }
+  function paintAuto() {
+    const ul = el.querySelector('#cl-auto-msgs');
+    if (ul) {
+      render(
+        ul,
+        html`${state.msgs.map((m) => html`<li class="warn">${m.text}</li>`)}${state.diffs.map(
+          (d) =>
+            html`<li class="diff">
+              <span>${AUTO_LABEL[d.key]}: you have ${fmtNum(Number(d.current))}; the system now says ${fmtNum(Number(d.system))}.</span
+              ><button class="btn btn-ghost" type="button" data-act="usesys" data-key="${d.key}">Use system value</button>
+            </li>`,
+        )}`,
+      );
+    }
+    for (const key of Object.keys(AUTOFILL_SOURCE)) {
+      const input = el.querySelector(`[data-f="${key}"]`);
+      if (input && input.value !== (state.fields[key] ?? '')) input.value = state.fields[key] ?? '';
+      const tag = el.querySelector(`#cl-tag-${key}`);
+      if (!tag) continue;
+      const text = autofillTagText(state.tags[key], todayPkt());
+      tag.textContent = text;
+      tag.hidden = text === '';
+      tag.dataset.state = state.tags[key]?.state ?? '';
+    }
   }
 
   function restoreDraft() {
@@ -205,6 +268,8 @@ export async function mount(el, { ctx }) {
   };
 
   function refresh() {
+    state.tags = retagAutofill(state.fields, state.tags);
+    paintAuto();
     const s = calcStock(state.fields);
     ro('opening', s.hasClosing ? fmtNum(s.totalHand - Number(state.fields.s_receive || 0)) : '');
     ro('totalhand', s.hasClosing ? fmtNum(s.totalHand) : '');
@@ -241,11 +306,26 @@ export async function mount(el, { ctx }) {
 
   // ── markup ──
   const dis = canFill ? '' : 'disabled';
+  const autoTag = (key) => (AUTOFILL_SOURCE[key] ? html`<span class="cl-tag" id="cl-tag-${key}" data-tag="${key}" hidden></span>` : '');
   const numInput = (key, label, extra = '') =>
-    html`<div class="cl-stat ${extra}">
-      <label for="cl-f-${key}">${label}</label
-      ><input id="cl-f-${key}" type="number" step="any" inputmode="decimal" data-f="${key}" value="${state.fields[key] ?? ''}" ${dis} />
-    </div>`;
+    AUTOFILL_SOURCE[key]
+      ? html`<div class="cl-stat ${extra}">
+          <label for="cl-f-${key}">${label}</label
+          ><input
+            id="cl-f-${key}"
+            type="number"
+            step="any"
+            inputmode="decimal"
+            data-f="${key}"
+            value="${state.fields[key] ?? ''}"
+            aria-describedby="cl-tag-${key}"
+            ${dis}
+          />${autoTag(key)}
+        </div>`
+      : html`<div class="cl-stat ${extra}">
+          <label for="cl-f-${key}">${label}</label
+          ><input id="cl-f-${key}" type="number" step="any" inputmode="decimal" data-f="${key}" value="${state.fields[key] ?? ''}" ${dis} />
+        </div>`;
   const roInput = (id, label, extra = '') =>
     html`<div class="cl-stat ro ${extra}">
       <label for="cl-ro-${id}">${label}</label><input id="cl-ro-${id}" readonly aria-readonly="true" tabindex="-1" data-ro="${id}" />
@@ -306,10 +386,22 @@ export async function mount(el, { ctx }) {
       ${canFill ? html`<button class="btn btn-ghost" data-act="addcomp" type="button">+ Add competitor</button>` : ''}`;
   }
 
+  const autoBlock = () =>
+    canFill
+      ? html`<div class="cl-auto">
+          <p class="muted small">
+            Figures tagged “From system” are filled in automatically; change any of them if needed. Closing stock and negative stock are the
+            live figures at the time shown, not an end-of-day count.
+          </p>
+          <ul class="cl-auto-msgs" id="cl-auto-msgs" role="status"></ul>
+          <button class="btn btn-ghost" type="button" data-act="autofill" id="cl-autofill">Refresh from system</button>
+        </div>`
+      : '';
+
   function bodyOf(sec) {
     switch (sec.id) {
       case 'stocks':
-        return html`<p class="muted small">Sales figures are entered by hand for now; automatic filling will come later.</p>
+        return html`${autoBlock()}
           <div class="cl-g2">
             ${roInput('opening', 'Opening stock (A) — worked out')}${numInput('s_receive', 'Stock receive from warehouse (B)')}
           </div>
@@ -332,7 +424,21 @@ export async function mount(el, { ctx }) {
           <div class="cl-g3 gap">
             ${numInput('c_cash', 'Cash customers')}${numInput('c_panel', 'Panel customers')}${roInput('custtotal', 'Total number of customers')}
           </div>
-          <div class="cl-row">${textItem('Current stocks negative value', 's_negstock', 'number', 'step="any" inputmode="decimal"')}</div>`;
+          <div class="cl-row">
+            <div class="cl-item">
+              <label class="cl-label" for="cl-f-s_negstock">Current stocks negative value</label
+              ><input
+                id="cl-f-s_negstock"
+                type="number"
+                step="any"
+                inputmode="decimal"
+                data-f="s_negstock"
+                value="${state.fields.s_negstock ?? ''}"
+                aria-describedby="cl-tag-s_negstock"
+                ${dis}
+              />${autoTag('s_negstock')}
+            </div>
+          </div>`;
       case 'lt7':
         return html`${textItem('Date', 'lt7_date', 'date')}
           <div class="cl-g3 gap">
@@ -591,6 +697,29 @@ ${state.fields.notes ?? ''}</textarea>`;
         localStorage.removeItem(DRAFT(state.date));
         await loadDate(state.date);
         return draw();
+      case 'autofill': {
+        if (state.busy) return;
+        state.busy = true;
+        b.disabled = true;
+        b.textContent = 'Refreshing…';
+        const r = await pullAutofill(true);
+        state.busy = false;
+        b.disabled = false;
+        b.textContent = 'Refresh from system';
+        if (!r) return;
+        refresh();
+        if (r.filled.length || r.updated.length) queueSave();
+        const n = r.filled.length + r.updated.length;
+        return toast(n ? `Updated ${n} figure${n === 1 ? '' : 's'} from the system.` : 'Already up to date with the system.');
+      }
+      case 'usesys': {
+        const d = state.diffs.find((x) => x.key === b.dataset.key);
+        if (!d) return;
+        state.fields[d.key] = d.system;
+        state.diffs = state.diffs.filter((x) => x.key !== d.key);
+        refresh();
+        return queueSave();
+      }
       case 'addcomp':
         state.comp.push(['', '', '', '']);
         render(el.querySelector('#cl-comp'), compTable());
