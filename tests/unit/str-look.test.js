@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 // STR paper is frozen: the printed pages (Detail, Report, Zero Dispatch) are the rules between paper:begin print and paper:end
 // in css/str.css, which include the whole @media print block. tests/fixtures/str-paper-blocks.css is a copy taken before the redesign.
-// Everything else in css/str.css uses the shared tokens only. ALLOWED lists files not converted yet (emptied in Task 7).
+// Everything else in css/str.css uses the shared tokens only. ALLOWED lists files not converted yet (empty since Task 2: css/str.css is converted).
 const FILES = ['css/str.css'];
-const ALLOWED = ['css/str.css'];
+const ALLOWED = [];
 
 // The print helper and the print header are paper too: pinned by hash.
 const PAPER_JS = { 'js/modules/str/ui/print.js': 'be7406886b000c9880aa0ef61ab50b90a210c46edc64d215bea7a292d715e32f' };
@@ -92,4 +92,64 @@ describe('STR UI markup', () => {
       expect(read(`${dir}/${f}`)).not.toMatch(/innerHTML/);
     });
   }
+});
+
+describe('STR screen look (Task 2)', () => {
+  const css = outsideFrozen(read('css/str.css'));
+  const selectors = [...css.matchAll(/(?:^|[}{])\s*([^{}@]+?)\s*\{/g)]
+    .flatMap((m) =>
+      m[1]
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .split(',')
+        .map((s) => s.trim()),
+    )
+    .filter(Boolean);
+  // Class names the printed pages use: a screen rule for any of them must sit under .str (the paper is outside it).
+  const PAPER_CLASSES = [
+    'str-title',
+    'str-fields',
+    'str-table',
+    'str-badge',
+    'str-diff',
+    'str-word',
+    'str-comments',
+    'str-scroll',
+    'str-group',
+    'str-sub',
+    'str-entry',
+    'str-sr',
+    'str-product',
+    'num',
+  ];
+  it('no screen rule for a class the printed pages use reaches outside .str', () => {
+    for (const name of PAPER_CLASSES) {
+      const loose = selectors.filter((s) => new RegExp(`\\.${name}\\b`).test(s) && !s.startsWith('.str '));
+      expect(loose, name).toEqual([]);
+    }
+  });
+  it('the stage control is one bar of segments, not pills, with focus rings inside the clipped edge', () => {
+    expect(css).toMatch(/\.str-stages \{[^}]*overflow: hidden/);
+    expect(css).toMatch(/\.str-stage:focus-visible \{\s*outline-offset: -3px/);
+    expect(css).not.toMatch(/border-radius:\s*999px/);
+  });
+  it('chips and list rows are 44px targets', () => {
+    for (const sel of ['\\.str-stage', '\\.str-chip', '\\.str-row']) expect(css).toMatch(new RegExp(`${sel} \\{[^}]*min-height: 44px`));
+  });
+  it('a grid field cannot beat the hidden attribute', () => expect(css).toMatch(/\.str \[hidden\] \{\s*display: none !important/));
+  it('checkboxes have a size of their own (the global input rule would make them full width)', () =>
+    expect(css).toMatch(/\.str-check input\[type='checkbox'\] \{[^}]*width: 24px;[^}]*height: 24px/));
+  it('tables have hairline rows and no vertical lines or zebra', () => {
+    expect(css).toMatch(/\.str \.str-table th,\s*\.str \.str-table td \{[^}]*border: 0;[^}]*border-bottom: 1px solid var\(--border\)/);
+    expect(css).not.toMatch(/nth-child\((even|odd)\)/);
+  });
+  it('the grand total is ruled off with a hairline and a double rule', () =>
+    expect(css).toMatch(
+      /\.str-table tfoot td \{[^}]*border-top: 1px solid var\(--control-border\);[^}]*4px double var\(--control-border\)/,
+    ));
+  it('difference keeps red short and green over (R5)', () => {
+    expect(css).toMatch(/\.str-diff-short \{\s*color: var\(--danger\)/);
+    expect(css).toMatch(/\.str-diff-over \{\s*color: var\(--ok\)/);
+  });
+  it('the old hand-made stage badge is gone from the screen look', () =>
+    expect(css).not.toMatch(/\.str-badge|\.str-dispatched|\.str-awaited|\.str-received/));
 });

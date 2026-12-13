@@ -1,7 +1,7 @@
 // The "received from warehouse" card at the top of the Transfers page: what arrived yesterday.
 // Cost columns appear only for people the database allows to see cost.
 import { html, render } from '../../../shared/html.js';
-import { addDays, money, shortDate, todayPkt, weekday } from '../../../shared/format.js';
+import { addDays, ledgerMoney, shortDate, todayPkt, weekday } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { toHeader, toLine } from '../domain/mapping.js';
 import { lineBatches, summarizeReceived } from '../domain/received.js';
@@ -23,8 +23,8 @@ async function load(today) {
 function card({ date, sources, total, showCost }) {
   const cells = (v) =>
     html`<td class="num">${v.strs}</td>
-      <td class="num">${money(v.retail)}</td>
-      ${showCost ? html`<td class="num">${money(v.cost)}</td>` : ''}`;
+      <td class="num">${ledgerMoney(v.retail)}</td>
+      ${showCost ? html`<td class="num">${ledgerMoney(v.cost)}</td>` : ''}`;
   return html`<h2>Received from warehouse</h2>
     <p class="muted">Yesterday, ${weekday(date)} ${shortDate(date).slice(0, 6)}. Values in rupees.</p>
     ${
@@ -34,9 +34,9 @@ function card({ date, sources, total, showCost }) {
               <thead>
                 <tr>
                   <th scope="col">From</th>
-                  <th scope="col">STRs</th>
-                  <th scope="col">Retail</th>
-                  ${showCost ? html`<th scope="col">Cost</th>` : ''}
+                  <th scope="col" class="num">STRs</th>
+                  <th scope="col" class="num">Retail</th>
+                  ${showCost ? html`<th scope="col" class="num">Cost</th>` : ''}
                 </tr>
               </thead>
               <tbody>

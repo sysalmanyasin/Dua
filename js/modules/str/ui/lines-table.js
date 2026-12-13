@@ -25,8 +25,8 @@ export function linesTable(groups, defs, cols) {
     <table class="str-table">
       <thead>
         <tr>
-          <th>Sr#</th>
-          <th>Product</th>
+          <th class="str-sr">Sr#</th>
+          <th class="str-product">Product</th>
           ${vis.map((c) => html`<th class="num">${c.label}</th>`)}
         </tr>
       </thead>
@@ -39,8 +39,8 @@ export function linesTable(groups, defs, cols) {
               ${g.rows.map(
                 (l) =>
                   html`<tr>
-                    <td>${l.sr}</td>
-                    <td>[${l.productCode}] ${l.productName}</td>
+                    <td class="str-sr">${l.sr}</td>
+                    <td class="str-product">[${l.productCode}] ${l.productName}</td>
                     ${vis.map((c) => cell[c.key](l))}
                   </tr>`,
               )}

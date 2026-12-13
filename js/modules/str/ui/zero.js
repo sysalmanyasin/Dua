@@ -46,7 +46,7 @@ export async function mount(el) {
                         >`
                       : html`<h4>STR #${e.h.strNumber || e.h.strId}</h4>`
                   }
-                  ${stageBadge(e.h.stage)}
+                  ${stageBadge(e.h.stage, { paper: !withBoxes })}
                 </div>
                 <p class="muted">
                   ${e.h.dispatchBranch || '—'} → ${e.h.receiveBranch || '—'} · ${date(e.h.strDate)} · ${itemCount(e.groups)}
@@ -74,7 +74,7 @@ export async function mount(el) {
                 >`,
             )}
           </details>
-          ${data.metaMissing ? html`<p class="str-note">Supplier names and pack sizes come from Inventory and are not available yet, so quantities are in loose units.</p>` : ''}
+          ${data.metaMissing ? html`<p class="str-note note-info">Supplier names and pack sizes come from Inventory and are not available yet, so quantities are in loose units.</p>` : ''}
           <div class="actions str-actions">
             <button type="button" class="btn" id="str-all" ${entries.length ? '' : 'disabled'}>Select all</button>
             <button type="button" class="btn" id="str-none" ${selected.size ? '' : 'disabled'}>Select none</button>
