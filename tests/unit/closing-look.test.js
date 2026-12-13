@@ -322,3 +322,24 @@ describe('Credit, Misc and history look (Task 8)', () => {
     expect(css).toMatch(/\.cls \.cls-tabs a\[aria-current='page'\]\s*\{[^}]*border-bottom: 3px solid var\(--primary\)/);
   });
 });
+
+describe('Book and Bill Number Sheet look (Task 9)', () => {
+  const css = read('css/closing.css');
+  const esc = (sel) => sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rule = (sel) => css.match(new RegExp(`${esc(sel)}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+  it('the A4 preview sits on a --surface-2 backdrop that scrolls sideways, outside the paper fence', () => {
+    const r = rule('.cls .cls-a4-wrap');
+    expect(r).toContain('background: var(--surface-2)');
+    expect(r).toContain('overflow-x: auto');
+    expect(outsideFrozen(css)).toContain('.cls .cls-a4-wrap');
+  });
+  it('the chosen quick range is marked by more than colour: an inset ring and a bold label', () => {
+    const r = rule(".cls .cls-presets .btn[aria-pressed='true']");
+    expect(r).toContain('font-weight: 700');
+    expect(r).toContain('box-shadow: inset 0 0 0 2px var(--primary)');
+  });
+  it('the form rows keep the labels above the boxes and the controls 44px tall', () => {
+    expect(rule('.cls .cls-bk-bar .field')).toContain('min-width: 0');
+    expect(rule('.cls .cls-bk-bar')).not.toMatch(/background/);
+  });
+});

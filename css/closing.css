@@ -393,10 +393,18 @@
   align-items: end;
   margin-bottom: var(--space-2);
 }
-.cls .cls-bk-bar .btn[aria-pressed='true'],
-.cls .cls-bk-bar .btn[aria-current='page'] {
+.cls .cls-bk-bar .field {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+/* quick ranges: the chosen one has a ring and a bold label, so it reads without colour */
+.cls .cls-presets .btn[aria-pressed='true'] {
   font-weight: 700;
-  text-decoration: underline;
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+/* the Show button sits level with the boxes */
+.cls .cls-bk-bar > .btn {
+  flex: none;
 }
 
 /* Mobile swipe guidance: the gesture itself is handled on the section card. */
@@ -757,6 +765,9 @@
 /* ── Bill Number Sheet: A4 page (owner, 26 Nov 2026). Preview on screen, same markup copied into #cls-a4-root to print ── */
 .cls .cls-a4-wrap {
   overflow-x: auto;
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--r-2);
+  background: var(--surface-2);
 }
 /* paper:begin a4 */
 .cls-a4 {
