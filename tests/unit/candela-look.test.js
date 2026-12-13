@@ -95,3 +95,27 @@ describe('Candela shared pieces', () => {
     expect(word.querySelector('[aria-hidden="true"]').textContent.trim()).toBe('✓');
   });
 });
+
+describe('Candela page furniture', () => {
+  it('scrolls a wide table inside its box, with the first column pinned', () => {
+    expect(open).toMatch(/\.candela-scroll \{[^}]*overflow-x:\s*auto/);
+    expect(open).toMatch(/\.candela-scroll tr > :first-child \{[^}]*position:\s*sticky[^}]*left:\s*0/);
+  });
+  it('lets a grid or flex parent shrink, so a wide table cannot widen the page', () => {
+    expect(open).toMatch(/\.candela-page > \*,[^{]*\{[^}]*min-width:\s*0/);
+  });
+  it('hides the module label above the title on screen only', () => {
+    expect(open).toMatch(/\.candela-page \.hlabel[^{]*\{\s*display:\s*none/);
+  });
+  it('shows the screen figure on screen and the paper figure on paper', () => {
+    expect(open).toMatch(/\.candela-ppr \{\s*display:\s*none/);
+    expect(css).toMatch(PAPER_HELPER);
+  });
+  it('gives the name button, the bill buttons and the switches a 44 px target', () => {
+    expect(open).toMatch(/\.candela-name,[^{]*\{[^}]*min-height:\s*44px/);
+    expect(open).toMatch(/\.candela-page \.btn-sm[^{]*\{[^}]*min-height:\s*44px/);
+  });
+  it('insets the focus ring inside a scroll box, which clips anything outside', () => {
+    expect(open).toMatch(/\.candela-scroll :focus-visible[^{]*\{[^}]*outline-offset:\s*-3px/);
+  });
+});

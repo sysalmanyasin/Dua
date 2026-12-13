@@ -14,3 +14,135 @@
   }
 }
 /* paper:end */
+
+/* Paper shows the minus-sign figure only; the bracketed one is for the screen. */
+@media print {
+  .candela-scr {
+    display: none;
+  }
+}
+
+/* Candela Sales on screen: the Dispensary Register look. Everything here is inside a screen query so it cannot reach paper. */
+@media screen {
+  .candela-ppr {
+    display: none;
+  }
+  /* The menu and the tabs already say which module this is. */
+  .candela-page .hlabel {
+    display: none;
+  }
+  .candela-page > *,
+  .candela-page .card {
+    min-width: 0;
+  }
+  .candela-page .card {
+    margin-bottom: var(--space-4);
+  }
+  .candela-page .note-info {
+    margin: 0 0 var(--space-3);
+  }
+
+  /* Wide tables scroll in their own box; the first column stays put. */
+  .candela-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .candela-scroll th,
+  .candela-scroll td {
+    white-space: nowrap;
+  }
+  .candela-scroll tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+  }
+  .candela-scroll :focus-visible,
+  .candela-scroll:focus-visible {
+    outline-offset: -3px;
+  }
+  .candela-day,
+  .candela-year {
+    display: block;
+  }
+  .candela-year {
+    color: var(--text-muted);
+    font-size: var(--fs-1);
+  }
+  /* The total row is ruled off as a register total. */
+  .candela-page tr.sum > td {
+    border-top: 1px solid var(--control-border);
+    border-bottom: 4px double var(--control-border);
+    font-weight: 700;
+  }
+  .candela-scroll.is-prose th,
+  .candela-scroll.is-prose td {
+    white-space: normal;
+    min-width: 9rem;
+    vertical-align: top;
+  }
+  .candela-name-col {
+    width: 100%;
+  }
+  .candela-scroll td.candela-name-col {
+    white-space: normal;
+    min-width: 8rem;
+    max-width: 16rem;
+    overflow-wrap: anywhere;
+  }
+  .candela-name,
+  .candela-page [data-open-bill] {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .candela-page .btn-sm,
+  .candela-page a.candela-link {
+    min-height: 44px;
+  }
+  .candela-page a.candela-link {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Overview: today is the one ruled-off figure; the month is a smaller one. */
+  .candela-month .ledger-total {
+    font-size: var(--fs-5);
+  }
+  .candela-delta {
+    margin: 0 0 var(--space-2);
+    font-weight: 600;
+  }
+  .candela-read {
+    margin: 0 0 var(--space-3);
+  }
+
+  /* States: the sentence stays ink, the word carries the colour. */
+  .candela-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+  }
+  .candela-page .candela-state.note-ok,
+  .candela-page .candela-state.note-error {
+    color: var(--text);
+  }
+  .candela-page .candela-caution {
+    color: var(--attention-text);
+  }
+  .candela-act {
+    text-align: right;
+  }
+  .candela-stepno {
+    font-family: var(--font-display);
+    font-size: var(--fs-5);
+    font-weight: 700;
+  }
+}
