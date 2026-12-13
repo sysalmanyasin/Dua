@@ -113,6 +113,20 @@
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--border);
 }
+/* a long name wraps inside its own space; the button or figure beside it keeps its size */
+.cls .cls-list li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cls .cls-list li > .btn {
+  flex: none;
+}
+/* a sub-heading directly in a card (Settings: Staff tier names) is a card title, set off by space instead of a rule */
+.cls .card > h3.sec-label {
+  margin: var(--space-4) 0 var(--space-2);
+  padding: 0;
+  border-bottom: 0;
+}
 .cls .cls-list li:last-child {
   border-bottom: 0;
 }
@@ -269,6 +283,7 @@
 }
 /* one heading style for every card title in Closing: the serif display face, sentence case */
 .cls .card > h2:first-child,
+.cls .card > .sec-label,
 .cls .cls-sec h2 {
   margin: 0 0 var(--space-3);
   font-family: var(--font-display);

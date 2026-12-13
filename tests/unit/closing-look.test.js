@@ -343,3 +343,16 @@ describe('Book and Bill Number Sheet look (Task 9)', () => {
     expect(rule('.cls .cls-bk-bar')).not.toMatch(/background/);
   });
 });
+
+describe('Review and Settings look (Task 10)', () => {
+  const css = read('css/closing.css');
+  it('every card title, Staff tier names included, shares the one serif heading rule', () => {
+    expect(css).toMatch(
+      /\.cls \.card > h2:first-child,\s*\.cls \.card > \.sec-label,\s*\.cls \.cls-sec h2 \{[^}]*font-family: var\(--font-display\)/,
+    );
+  });
+  it('a long name in a list row wraps and the button keeps its size, so the figure and button never get pushed out', () => {
+    expect(css).toMatch(/\.cls \.cls-list li > :first-child \{[^}]*min-width: 0[^}]*overflow-wrap: anywhere/);
+    expect(css).toMatch(/\.cls \.cls-list li > \.btn \{[^}]*flex: none/);
+  });
+});

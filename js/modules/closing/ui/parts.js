@@ -22,6 +22,12 @@ export function openDialog(content, { label = 'Details' } = {}) {
 export const statusWord = (text, tone = '') => html`<span class="${tone ? `status-word is-${tone}` : 'status-word'}">${text}</span>`;
 
 /** 'is-long' for a figure above 12 characters, so the page steps it down one size instead of clipping it. */
+/** Review's tone for a stored variance: up to Rs. 100 is fine, up to Rs. 1,000 needs a look, above that is wrong. A plus is never bad. */
+export const varianceTone = (v) => {
+  const n = Number(v);
+  const a = Math.abs(n);
+  return n >= 0 || a <= 100 ? 'ok' : a <= 1000 ? 'attention' : 'bad';
+};
 export const longFigure = (text) => (String(text ?? '').length > 12 ? 'is-long' : '');
 
 export const loadingCard = () => html`<div class="card" role="status" aria-busy="true"><p class="muted">Loading…</p></div>`;
