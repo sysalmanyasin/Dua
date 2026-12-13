@@ -1,7 +1,7 @@
 export default {
   id: 'str',
   title: 'STR',
-  icon: 'menu', // a transfer/truck icon needs a Foundation request (js/shared/icons.js is Foundation)
+  icon: 'transfer',
   nav: { order: 60 },
   permission: 'str.view',
   routes: [

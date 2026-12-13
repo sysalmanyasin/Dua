@@ -26,6 +26,8 @@ import { showAxis } from '../domain/toolbarOps.js';
 import { createToolbar } from './toolbar.js';
 import { createCsvControl } from './csvControl.js';
 import { askImport } from './csvDialog.js';
+import { createPrintControl } from './printControl.js';
+import { askPrint } from './printDialog.js';
 import { clearContents, formatPatch } from '../domain/toolbarOps.js';
 import { toolbarState } from '../domain/toolbarState.js';
 
@@ -260,6 +262,19 @@ export async function mount(el, { measure = null } = {}) {
     },
   });
 
+  // ── print or save as PDF ──
+  const printControl = createPrintControl({
+    getSheet: () => activeSheet(),
+    getContext: () => makeContext(),
+    getHidden: () => filterControl.hiddenRows(),
+    getTitle: () => s.info.title,
+    ask: askPrint,
+    notify(text) {
+      s.notice = text;
+      drawBanner();
+    },
+  });
+
   // ── the toolbar ──
   const styleAtActive = (sheet, range) => {
     if (!sheet || !range) return {};
@@ -393,6 +408,7 @@ export async function mount(el, { measure = null } = {}) {
     sort: sortControl,
     filter: filterControl,
     file: fileControl,
+    print: printControl,
     history: historyControl,
     ask: askText,
     confirm: confirmAction,
