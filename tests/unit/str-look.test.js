@@ -160,3 +160,18 @@ describe('STR keyboard (Task 3 to 6)', () => {
     expect(css).toMatch(/\.str-scroll:focus-visible \{\s*outline-offset: -3px/));
   it('a row of the list keeps its focus ring inside', () => expect(css).toMatch(/\.str-row:focus-visible \{\s*outline-offset: -3px/));
 });
+
+describe('STR stylesheet has no dead classes (Task 7)', () => {
+  // Classes the markup builds from a template (str-diff-${tone}) are listed here by hand.
+  const BUILT = ['str-diff-short', 'str-diff-over', 'str-diff-even', 'str-diff-none'];
+  it('every .str-* class on screen is used by the STR markup', () => {
+    const screen = outsideFrozen(read('css/str.css'));
+    const used = readdirSync('js/modules/str/ui')
+      .map((f) => read(`js/modules/str/ui/${f}`))
+      .join('\n');
+    const dead = [...new Set(screen.match(/\.str-[a-z0-9-]+/g))]
+      .map((c) => c.slice(1))
+      .filter((c) => !used.includes(c) && !BUILT.includes(c));
+    expect(dead).toEqual([]);
+  });
+});

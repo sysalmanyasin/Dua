@@ -78,3 +78,9 @@ Effect to know: reading STR tables now needs `str.view` (it was `str.approve`). 
 First overdue alert fires at the next slot if any live STR is overdue; wording is generic until Foundation adds `str.overdue`.
 
 Still open: phone try-outs #1 and #2; Foundation wording and a transfer icon; Inventory D1 `inventory_product_meta`; the owner marks the module Accepted.
+
+## Redesign: the Dispensary Register look (13 Dec, branch `redesign/str`)
+
+Look and layout only; STR is still read-only and nothing in `domain/`, `data/`, `supabase/` or what Inventory reads moved. `css/str.css` is one stylesheet on the shared tokens: every screen rule sits under `.str`, and the printed pages (outside `.str`) are the fenced `paper:begin print` region, which keeps a copy of the screen rules the paper used so it cannot move. Stage badge is the shared `.status-word` on screen; `stageBadge(stage, { paper: true })` returns the old badge for the print calls. Tests: `str-look` (paper fence and fixture, token guard with an empty ALLOWED, scoping, focus, dead classes), `str-parts`, `str-received-look`. Paper proof: print-media screenshots against main are pixel-identical.
+
+Still open: owner acceptance of the module; phone try-outs; the question on Difference wording (R5: dispatch minus receive; negative red "short", positive green "extra").
