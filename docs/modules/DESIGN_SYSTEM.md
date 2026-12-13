@@ -39,6 +39,10 @@ The page header (`hero()`) is a serif title with a **double rule** under it, as 
 
 Closing reads the shared tokens only, in one stylesheet (`css/closing.css`). Shift marks are four tokens in `css/tokens.css` (`--mark-night`, `--mark-morning`, `--mark-evening`, `--mark-handover`), each with its own shape so a mark is never colour alone. Money totals are the shared `.ledger-total`; a loss is bracketed and red; the saved state, variance and submit gate are `.status-word`. The pinned stack on a phone is the title bar, the section tabs and, on Till to Deposit, the Net cash strip; Back / Next sit above the bottom bar and un-pin while a box has focus. The 80 mm thermal slip and the A4 Bill Number Sheet are paper: fenced and pinned by `tests/fixtures/closing-paper-blocks.css` (`closing-look`).
 
+## STR
+
+STR reads the shared tokens only, in one stylesheet (`css/str.css`). The stage control leads Transfers: one full-width bar of segments (not pills), the chosen one solid teal, focus rings drawn inside because the bar clips its corners. Branch chips are quiet (hairline box, teal word and edge when chosen). A stage is the shared `.status-word` with its mark; notes are `.note-info`. Tables are ruled sheets that scroll inside their own box (nothing pinned); a table's grand total is ruled off with the ledger rules (a hairline above, a 4px double rule below) on the footer cells, since it has several figures. Difference keeps red short and green over (rule R5) with a mark and a word. Checkboxes are 24px in a 44px row. Every screen rule is scoped under `.str`, and `tests/unit/str-look.test.js` fails if a rule for a class the paper uses (`str-table`, `str-badge`, `str-fields` ...) reaches outside it. The printed pages keep their old look in the paper region at the end of the file, pinned by `tests/fixtures/str-paper-blocks.css`.
+
 ## Negative amounts
 
 Show `(1,200)` in `--danger`, not `-1,200`, on screen. Printed and customer-facing paper (Invoice Desk paper, the Emergency Billing 80 mm slip, exports) is not changed by the redesign.
