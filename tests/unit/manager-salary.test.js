@@ -1,9 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { genericRow, percent, rateFromPercent, rup, salaryFlags, salaryNet, sumAmounts } from '../../js/modules/manager/domain/salary.js';
+import {
+  genericRow,
+  percent,
+  rateFromPercent,
+  rup,
+  salaryFlags,
+  salaryNet,
+  salaryRecovery,
+  sumAmounts,
+} from '../../js/modules/manager/domain/salary.js';
 
 const generic = JSON.parse(readFileSync('tests/fixtures/manager-generic-cases.json', 'utf8'));
 const salary = JSON.parse(readFileSync('tests/fixtures/manager-salary-cases.json', 'utf8'));
+const recovery = JSON.parse(readFileSync('tests/fixtures/manager-recovery-cases.json', 'utf8'));
 
 describe('generic sheet (shared cases, also run against the database)', () => {
   it('has the cases', () => expect(generic.length).toBe(16));
@@ -58,19 +68,56 @@ describe('rounding is exactly JavaScript Math.round (halves go up, also for nega
   });
 });
 
+describe('credit recovery at month close (shared cases)', () => {
+  it('has the cases', () => expect(recovery.length).toBe(11));
+  for (const c of recovery) {
+    it(c.name, () => {
+      const r = salaryRecovery({
+        owed: c.owed,
+        ho: c.ho,
+        generic: c.generic,
+        extras: [
+          { sign: 1, amount: c.plus },
+          { sign: -1, amount: c.minus },
+        ],
+      });
+      expect(r.recovered).toBe(c.recovered);
+      expect(r.lessGeneric).toBe(c.lessGeneric);
+      expect(r.salaryDeduction).toBe(c.salaryDeduction);
+      expect(r.carry).toBe(c.carry);
+      expect(r.recovered + r.carry).toBe(rup(c.owed)); // nothing is lost or invented
+    });
+  }
+  it('never returns minus zero', () => {
+    const r = salaryRecovery({ owed: 0, ho: 0 });
+    for (const v of [r.recovered, r.lessGeneric, r.salaryDeduction, r.carry]) expect(Object.is(v, 0)).toBe(true);
+  });
+});
+
 describe('flags (MGR-16)', () => {
-  const base = { closed: false, advance: 1500, advance_live: 1500, generic: 1100, generic_live: 1100, credit_deduction: 1500 };
+  const base = {
+    closed: false,
+    advance: 1500,
+    advance_live: 1500,
+    generic: 1100,
+    generic_live: 1100,
+    credit_deduction: 400,
+    generic_deduction: 1100,
+  };
+  const plan = { recovered: 1500 };
   it('flags nothing when everything agrees', () =>
-    expect(salaryFlags(base)).toEqual({ advanceChanged: false, genericChanged: false, creditDiffers: false }));
+    expect(salaryFlags(base, plan)).toEqual({ advanceChanged: false, genericChanged: false, creditDiffers: false }));
   it('flags a closed month whose live advance or generic moved', () => {
-    expect(salaryFlags({ ...base, closed: true, advance_live: 2200 }).advanceChanged).toBe(true);
-    expect(salaryFlags({ ...base, closed: true, generic_live: 900 }).genericChanged).toBe(true);
+    expect(salaryFlags({ ...base, closed: true, advance_live: 2200 }, plan).advanceChanged).toBe(true);
+    expect(salaryFlags({ ...base, closed: true, generic_live: 900 }, plan).genericChanged).toBe(true);
   });
   it('never flags a live change in an open month (it simply updates)', () =>
-    expect(salaryFlags({ ...base, advance_live: 9 }).advanceChanged).toBe(false));
-  it('flags a credit sheet deduction that differs from the advance, but not two zeros', () => {
-    expect(salaryFlags({ ...base, credit_deduction: 1000 }).creditDiffers).toBe(true);
-    expect(salaryFlags({ ...base, advance: 0, advance_live: 0, credit_deduction: 0 }).creditDiffers).toBe(false);
+    expect(salaryFlags({ ...base, advance_live: 9 }, plan).advanceChanged).toBe(false));
+  it('flags posted deductions that differ from what closing should take back, in a closed month only', () => {
+    expect(salaryFlags({ ...base, closed: true, credit_deduction: 100 }, plan).creditDiffers).toBe(true);
+    expect(salaryFlags({ ...base, closed: true }, plan).creditDiffers).toBe(false);
+    expect(salaryFlags({ ...base, credit_deduction: 100 }, plan).creditDiffers).toBe(false); // open month: nothing posted yet is normal
+    expect(salaryFlags({ ...base, closed: true })).toMatchObject({ creditDiffers: false }); // no plan, no flag
   });
 });
 
