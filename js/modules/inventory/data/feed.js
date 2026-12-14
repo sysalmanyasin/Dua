@@ -10,6 +10,22 @@ async function call(name, args) {
   return data;
 }
 
+/**
+ * One page of the changed-rows feed. `full` says "I am building a first copy": the server then skips its purge-point check
+ * (migration 0314). Until that migration is applied the server does not know the argument (PGRST202), so the call is repeated
+ * without it, which behaves exactly as before.
+ */
+async function pageCall(name, since, full) {
+  const args = { p_since: since, p_limit: PAGE };
+  if (!full) return call(name, args);
+  try {
+    return await call(name, { ...args, p_full: true });
+  } catch (e) {
+    if (e?.code !== 'PGRST202') throw e;
+    return call(name, args);
+  }
+}
+
 /** One row (counters, active count, last checked time) or null when nothing has ever been synced. */
 export async function latestSync() {
   const rows = await call('inventory_latest_sync');
@@ -17,10 +33,10 @@ export async function latestSync() {
 }
 
 /** Stock group: { reset, cols, rows, removed, next, done, seq, activeCount }. Needs inventory.search. */
-export const changesStock = (since) => call('inventory_changes_stock', { p_since: since, p_limit: PAGE });
+export const changesStock = (since, full = false) => pageCall('inventory_changes_stock', since, full);
 
 /** Sales group, same shape. Needs inventory.view. */
-export const changesSales = (since) => call('inventory_changes_sales', { p_since: since, p_limit: PAGE });
+export const changesSales = (since, full = false) => pageCall('inventory_changes_sales', since, full);
 
 /** Units already on their way to this branch: { code: packs }. Needs inventory.view. */
 export async function inTransit() {

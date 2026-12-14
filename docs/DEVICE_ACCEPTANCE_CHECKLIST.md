@@ -1,14 +1,18 @@
 # Real-device acceptance checklist
 
-**Owner statement, 11 Dec 2026 (evening): phone and printer testing is done and working.** That statement names no devices, screens or steps and no per-step result was handed over; this checklist is how to record it as evidence. Written 11 Dec 2026 from the routes and permissions on `main` (`docs/MODULE_FACTS.md`, `docs/PERMISSIONS.md`). **Nothing in this file has been run.** Every result column is empty on purpose: a result is recorded only when a person using a real phone, tablet, printer or computer says so. Browser screenshots, jsdom tests and CI are **not** acceptance (`docs/PROJECT_STATUS.md`, evidence ladder).
+**Owner statement, 11 Dec 2026 (evening): phone and printer testing is done and working.** That statement names no devices, screens or steps and no per-step result was handed over; this checklist is how to record it as evidence. Written 11 Dec 2026 from the routes and permissions on `main` (`docs/MODULE_FACTS.md`, `docs/PERMISSIONS.md`). **This file is the blank template: nothing is recorded in it.** The first run (13 Dec 2026, sections 1 to 4, one Android phone) is recorded in `docs/DEVICE_ACCEPTANCE_RUN_2026-12-13.md`. Every result column here is empty on purpose: a result is recorded only when a person using a real phone, tablet, printer or computer says so. Browser screenshots, jsdom tests and CI are **not** acceptance (`docs/PROJECT_STATUS.md`, evidence ladder).
 
 ## How to use it
 
-1. Copy this file (or print it). Fill the **Run record** once per session, then mark each step **P** (pass), **F** (fail) or **N** (not applicable, say why).
+1. Copy this file (or print it); results go in the copy, never in this template. Fill the **Run record** once per session, then mark each step **P** (pass), **F** (fail) or **N** (not applicable, say why).
 2. A failed step needs a note: what you did, what you saw, what you expected, a screenshot if no private figures show.
 3. When a section is finished, the owner signs it. Only then is the matching row in `docs/TEST_ACCEPTANCE_MATRIX.md` changed from "No" to a dated "Owner accepted on device (who, device, date)". Anything not signed stays "No".
 4. Never type real customer, salary or credit figures into a screenshot you share. Use today's normal data and crop.
 5. Use the real production app (https://sysalmanyasin.github.io/Dua/) with real logins, one section at a time. Do not test destructive steps (closing correction, refunds, task cancellation) on real records unless the step says so.
+6. **Evidence tags** in the Notes column: **S** = a screenshot was taken, **DB** = the result was checked against the database or the server request log, **OR** = reported by the owner with nothing else to check it against. Prefer S and DB; an OR-only pass is weaker.
+7. **Severity** of a fail, written at the start of its note: **Blocker** (wrong money or stock figures, data lost, nobody can sign in), **Major** (a wrong or misleading message, a feature that does not work), **Minor** (looks wrong, still correct).
+8. **Smoke test:** the short list near the end of this file is run after every deploy (about 15 minutes). The long sections are run before the owner signs a section, and again after a change to that module.
+9. Say in the Run record which login you used and what it can do (a staff login with personal grants is not a plain Junior), and whether you were at the pharmacy.
 
 ### Run record (fill in)
 
@@ -43,10 +47,10 @@ Routes: `/inventory` Overview, `/inventory/ledger` Stock Ledger, `/inventory/reo
 | 2.1 | Open each of the 7 screens at phone width, light theme | Layout fits the screen, no sideways scrolling of the page, text readable | | |
 | 2.2 | Repeat 2.1 in the dark theme | Same, with readable contrast; no white boxes | | |
 | 2.3 | Overview: search a product by name and by code | Rows show quantity, price as `₨ 1,234`, status words; a loss shows in brackets and red `(₨ 1,234)` | | |
-| 2.4 | Open a product's details | Figures agree with the Stock Ledger for the same product | | |
-| 2.5 | Reorder: switch tabs, set Top N on a tab where it shows | The Top N box is hidden on the "All" tab and shown on the others | | |
+| 2.4 | Open a product's details (Home, "Find a product", tap a result) | Figures agree with the Stock Ledger for the same product | | |
+| 2.5 | Reorder: switch tabs, set Top N on a tab where it shows | The Top N box is hidden on the "All low cover" tab and shown on "Top sellers" | | |
 | 2.6 | Health: look at both charts, press Refresh once | Two bar charts draw in the theme colour; no doughnut | | |
-| 2.7 | Reports: run one report, press the **PDF** button, print or save to PDF | Only the report prints (no menus); long reports continue on following pages; ₨ and brackets correct | | |
+| 2.7 | Reports: run one report (for example Stock Ledger, Dead stock), press the **PDF** button, print or save to PDF (choose **A4** in the phone print dialog; it may default to Letter) | Only the report prints (no menus); long reports continue on following pages; ₨ and brackets correct | | |
 | 2.8 | Reports: **CSV** and **Excel** export, open the file on the phone/PC | Same figures as on screen | | |
 | 2.9 | Keyboard or screen-reader (desktop): tab through Overview | Focus ring is visible and not cut off on the menu links | | |
 | 2.10 | Junior login: open `/inventory` | Can search products; cannot open screens that need `inventory.view` or see cost prices | | |
@@ -73,7 +77,7 @@ Route for the manager view: `/manager/attendance`. Permissions: `attendance.chec
 | 4.1 | Android app: allow location and notifications, sign in | The app is enrolled to this person | | |
 | 4.2 | Arrive at the pharmacy; wait for the automatic check-in, or tap check-in | An accepted record appears with the right time (Pakistan time) | | |
 | 4.3 | Try to check in away from the pharmacy | Refused with a reason; the refusal is visible to the owner | | |
-| 4.4 | Owner phone: arrival alert | A notification "Name arrived HH:MM" arrives (background or closed app); it does not draw a tray notification while the app is open in the foreground | | |
+| 4.4 | Owner phone: arrival alert (also check that a leaving the same evening is recorded the same evening, not the next morning) | A notification "Name arrived HH:MM" arrives (background or closed app); it does not draw a tray notification while the app is open in the foreground | | |
 | 4.5 | iPhone (Safari): follow the enrolment steps the owner gives | The iPhone is enrolled and a check-in is recorded | | |
 | 4.6 | Owner: `/manager/attendance` | Shows each person's records including refused attempts; times agree with what the people saw | | |
 | 4.7 | Turn off location or the app's permission, wait | The owner sees the health warning for that device | | |
@@ -160,6 +164,65 @@ The Gateway is **deployed but dormant** (live read 10 Dec 2026): the Dropbox pul
 | 11.6 | Sign in to the restored project as the owner | Works; then delete the restored project | | |
 | 11.7 | Record the drill in `backup_log` as the runbook says | A `restore_drill` row exists (none exists on 10 Dec 2026, KI-5) | | |
 
+## 12. Daily Check List (staff phone) - proposed, not run
+
+Route `/sales/checklist` (no permission needed). Added 13 Dec 2026 because the module had no steps here.
+
+| # | Step | Expected | P/F/N | Notes |
+|---|---|---|---|---|
+| 12.1 | Open the list on a phone, tick several items | The ticks are kept without a save button; text readable | | |
+| 12.2 | Close the app completely, reopen the list | The same ticks are there | | |
+| 12.3 | Aeroplane mode: tick an item, then switch the network back on | The change is kept on the phone and reaches the server later; nothing is silently lost | | |
+| 12.4 | Same list on two devices, change different items | Both changes kept, or a conflict is shown; never silently lost | | |
+
+## 13. Invoice Desk (owner or `invoice_desk.manage`) - proposed, not run
+
+Routes `/invoice-desk`, `/invoice-desk/history`, `/invoice-desk/products`.
+
+| # | Step | Expected | P/F/N | Notes |
+|---|---|---|---|---|
+| 13.1 | Make a test invoice in each template | Amount in words is correct; totals agree with a hand sum | | |
+| 13.2 | Print on the 80 mm printer | Fits the paper width, nothing cut off | | |
+| 13.3 | History: find the invoice. Products: change one product | The invoice is listed; the product change is saved | | |
+
+## 14. STR (`str.view`) - proposed, not run
+
+| # | Step | Expected | P/F/N | Notes |
+|---|---|---|---|---|
+| 14.1 | Open Transfers, a transfer's detail, Report and Zero Dispatch at phone width, light and dark | Each fits the screen, no sideways scrolling | | |
+| 14.2 | Compare one transfer in its detail and in the Report | Same figures | | |
+| 14.3 | A login without `str.view` tries `/str` | Not allowed | | |
+
+## 15. Home for each role - proposed, not run
+
+| # | Step | Expected | P/F/N | Notes |
+|---|---|---|---|---|
+| 15.1 | Owner Home: Latest sale, This month so far, Needs attention, Credit inbox | Figures agree with Sales and the credit inbox | | |
+| 15.2 | Staff Home: Find a product, stock value, messages | Stock value shows only for a person holding `inventory.view` | | |
+| 15.3 | **After a fresh sign-in** (sign out, sign in) on a phone: Home "Find a product" | The line says the full product count (the same number as Inventory Health), not 1,000, and no "Could not refresh" | | Regression check for D-6 |
+| 15.4 | Home product details for a product whose price has paise (for example Losec, 73.85) | Price shows the same as Inventory (`73.85`), not rounded | | Regression check for O-12 |
+
+## 16. Browser, installed app and phone features - proposed, not run
+
+| # | Step | Expected | P/F/N | Notes |
+|---|---|---|---|---|
+| 16.1 | Chrome on the phone: repeat steps 1.1 to 1.6 and 2.1 | Same results as in the app | | Run 1 did not use Chrome |
+| 16.2 | After a deploy, close and reopen the app twice | The new version is loaded (a changed screen appears) | | Service worker update |
+| 16.3 | Desktop browser, developer tools open: Home, Inventory, Attendance | No red errors or blocked-by-policy messages in the console | | |
+| 16.4 | Android home-screen widget (if installed) | Shows current figures and updates | | |
+
+## Smoke test after every deploy (about 15 minutes)
+
+| # | Step | Expected | P/F/N | Notes |
+|---|---|---|---|---|
+| S1 | Sign in as staff, then sign out and press Back | Home opens; after sign-out only the sign-in screen (1.1, 1.5) | | |
+| S2 | Sign out and sign in again, open Home, look under "Find a product" | The full product count, no "Could not refresh" (15.3) | | |
+| S3 | Search one product by name, open its details from Home | Stock and price agree with Inventory Overview (2.3, 2.4) | | |
+| S4 | Inventory Health: stock value | Agrees with Home's stock value | | |
+| S5 | Attendance, Phone tab | All checks green (4.1) | | |
+| S6 | Owner: Inventory, Sync | "Last checked" is within the last 2 hours (2.11) | | |
+| S7 | Lookup app: search one product | Right quantity and price (3.3) | | |
+
 ## Sign-off
 
 | Section | Tested on (devices) | Result | Owner signature and date |
@@ -175,3 +238,4 @@ The Gateway is **deployed but dormant** (live read 10 Dec 2026): the Dropbox pul
 | 9 Audit and Workspace | | | |
 | 10 Candela Sales and Gateway | | | |
 | 11 Backups and restore drill | | | |
+| 12 to 16 (proposed) | | | |
