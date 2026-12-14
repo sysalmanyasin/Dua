@@ -57,6 +57,13 @@
     z-index: 1;
     background: var(--surface);
   }
+  /* A pinned product name wraps: left on one line it grows wide enough to cover the figures behind it. */
+  .candela-scroll .candela-pin-wrap tr > :first-child {
+    white-space: normal;
+    min-width: 8rem;
+    max-width: 45vw;
+    overflow-wrap: anywhere;
+  }
   .candela-scroll :focus-visible,
   .candela-scroll:focus-visible {
     outline-offset: -3px;
@@ -81,6 +88,28 @@
     min-width: 9rem;
     vertical-align: top;
   }
+  /* The guide's tables have no header row, so on a phone each row reads as a short paragraph. */
+  @media (max-width: 600px) {
+    .candela-scroll.is-stack tr,
+    .candela-scroll.is-stack td {
+      display: block;
+      min-width: 0;
+      position: static;
+      overflow-wrap: anywhere;
+    }
+    .candela-scroll.is-stack td {
+      border-bottom: 0;
+      padding: 0 0 var(--space-1);
+    }
+    .candela-scroll.is-stack tr {
+      padding: var(--space-2) 0;
+      border-bottom: 1px solid var(--border);
+    }
+  }
+  /* Reports: the month's total. */
+  .candela-print td:nth-child(6) {
+    font-weight: 700;
+  }
   .candela-name-col {
     width: 100%;
   }
@@ -92,6 +121,7 @@
   }
   .candela-name,
   .candela-page [data-open-bill] {
+    min-width: 44px;
     min-height: 44px;
     padding: 0;
     border: 0;
@@ -132,6 +162,10 @@
     align-items: baseline;
     gap: var(--space-2);
     margin: 0 0 var(--space-3);
+  }
+  .candela-state > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .candela-page .candela-state.note-ok,
   .candela-page .candela-state.note-error {

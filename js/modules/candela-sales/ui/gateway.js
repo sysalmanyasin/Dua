@@ -4,7 +4,7 @@ import { hero } from '../../../shared/ui.js';
 import { toast } from '../../../shared/toast.js';
 import * as api from '../data/api.js';
 import { ago, isOnline, visibleDevices } from '../domain/ask.js';
-import { errorCard, loadingCard, stamp } from './parts.js';
+import { errorCard, loadingCard, scrollBox, stamp, statusWord } from './parts.js';
 
 const FEEDS = {
   snapshot: 'Whole upload',
@@ -16,12 +16,30 @@ const FEEDS = {
 };
 const STALE_FEED_MS = 3 * 60 * 60_000;
 
+// A computer's health, as a word with a mark. The sentence beside it is the detail.
+function health(v) {
+  if (!v.enabled) return statusWord('attention', '!', 'Disabled');
+  if (!v.last_seen_at) return statusWord('bad', '✕', 'Never heard');
+  return isOnline(v.last_seen_at) ? statusWord('ok', '✓', 'Online') : statusWord('bad', '✕', 'Offline');
+}
+
+// A feed can be both in error and old, so it says both.
+function feedWords(s) {
+  const stale = s.last_ok_at && Date.now() - Date.parse(s.last_ok_at) > STALE_FEED_MS;
+  const words = [];
+  if (s.last_error) words.push(statusWord('bad', '✕', 'Error'));
+  if (stale) words.push(statusWord('attention', '!', 'Stale'));
+  if (!s.last_ok_at) words.push(statusWord('attention', '!', 'Never'));
+  return words.length ? words.map((w) => html`${w} `) : html`${statusWord('ok', '✓', 'OK')} `;
+}
+
 export async function mount(el) {
-  const state = { data: null, error: false, busy: false };
+  const state = { data: null, readAt: null, error: false, busy: false };
 
   async function load() {
     try {
       state.data = await api.gatewayOverview();
+      state.readAt = new Date().toISOString();
       state.error = false;
     } catch {
       state.error = true;
@@ -50,11 +68,12 @@ export async function mount(el) {
     const header = hero({ label: 'Candela Sales', title: 'Gateway' });
     const d = state.data;
     if (state.error || !d) {
-      render(el, html`${header}${state.error ? errorCard() : loadingCard()}`);
+      render(el, html`<div class="candela-page">${header}${state.error ? errorCard() : loadingCard()}</div>`);
     } else {
       render(
         el,
-        html`${header}
+        html`<div class="candela-page">
+          ${header}
           <div class="card">
             <h2>On-demand reports</h2>
             <p>They are <b>${d.on ? 'on' : 'off'}</b>. ${switchButton(d.on, '*')}</p>
@@ -64,24 +83,32 @@ export async function mount(el) {
                   (r) =>
                     html`<tr>
                       <td>${r.title}</td>
-                      <td>${r.enabled ? 'On' : 'Off'}</td>
-                      <td class="num">${switchButton(r.enabled, r.query_id)}</td>
+                      <td>${r.enabled ? statusWord('ok', '✓', 'On') : statusWord('attention', '–', 'Off')}</td>
+                      <td class="candela-act">${switchButton(r.enabled, r.query_id)}</td>
                     </tr>`,
                 )}
               </tbody>
             </table>
             <p class="muted small">Switch a report on only after its figures match Candela.</p>
-            <p><a href="#/candela-sales/gateway-guide">Setup and rollback guide (go back to Dropbox, or bring the gateway back)</a></p>
+            <p>
+              <a class="candela-link" href="#/candela-sales/gateway-guide"
+                >Setup and rollback guide (go back to Dropbox, or bring the gateway back)</a
+              >
+            </p>
           </div>
           <div class="card">
             <h2>Shop computer</h2>
+            <p class="muted small">Read at ${stamp(state.readAt)}</p>
             ${
               visibleDevices(d.devices).length
                 ? visibleDevices(d.devices).map(
                     (v) =>
-                      html`<p class="${isOnline(v.last_seen_at) ? 'note note-ok' : 'note note-error'}">
-                        ${v.name}:
-                        ${!v.enabled ? 'disabled' : v.last_seen_at ? `last heard from ${ago(v.last_seen_at)}` : 'never heard from'}
+                      html`<p class="candela-state note ${v.enabled && isOnline(v.last_seen_at) ? 'note-ok' : 'note-error'}">
+                        ${health(v)}
+                        <span
+                          >${v.name}:
+                          ${!v.enabled ? 'disabled' : v.last_seen_at ? `last heard from ${ago(v.last_seen_at)}` : 'never heard from'}</span
+                        >
                       </p>`,
                   )
                 : html`<p class="muted">No computer is registered.</p>`
@@ -89,30 +116,34 @@ export async function mount(el) {
           </div>
           <div class="card">
             <h2>Data from Candela</h2>
-            <table class="table">
-              <thead>
-                <tr>
-                  <th>Feed</th>
-                  <th>Last good read</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${d.datasets.map(
-                  (s) =>
-                    html`<tr>
-                      <td>
-                        ${FEEDS[s.dataset] ?? s.dataset}${s.last_mode === 'shadow' ? html` <span class="muted small">(compare only)</span>` : ''}
-                      </td>
-                      <td>
-                        ${s.last_ok_at ? `${stamp(s.last_ok_at)} (${ago(s.last_ok_at)})` : 'Never'}
-                        ${s.last_ok_at && Date.now() - Date.parse(s.last_ok_at) > STALE_FEED_MS ? html` <b class="neg">Stale</b>` : ''}
-                        ${s.last_error ? html`<div class="neg small">${s.last_error}</div>` : ''}
-                      </td>
-                    </tr>`,
-                )}
-              </tbody>
-            </table>
-          </div>`,
+            ${scrollBox(
+              'Data from Candela',
+              html`<table class="table">
+                <thead>
+                  <tr>
+                    <th>Feed</th>
+                    <th>Last good read</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${d.datasets.map(
+                    (s) =>
+                      html`<tr>
+                        <td>
+                          ${FEEDS[s.dataset] ?? s.dataset}${s.last_mode === 'shadow' ? html` <span class="muted small">(compare only)</span>` : ''}
+                        </td>
+                        <td>
+                          ${feedWords(s)} ${s.last_ok_at ? html`<div>${stamp(s.last_ok_at)} (${ago(s.last_ok_at)})</div>` : ''}
+                          ${s.last_error ? html`<div class="neg small">${s.last_error}</div>` : ''}
+                        </td>
+                      </tr>`,
+                  )}
+                </tbody>
+              </table>`,
+              'is-prose',
+            )}
+          </div>
+        </div>`,
       );
       el.querySelectorAll('[data-switch]').forEach((b) =>
         b.addEventListener('click', () => {

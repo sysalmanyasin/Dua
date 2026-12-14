@@ -23,6 +23,12 @@ On 14 Nov 2026, before merging to `main`: `npm run verify` passed (lint, format,
 - Owner screens **Ask Candela** (`/candela-sales/ask`), **Gateway** (`/candela-sales/gateway`, `gateway.manage`) and **Gateway guide** (`/candela-sales/gateway-guide`, `gateway.manage`; Print / Save as PDF; same text in `docs/modules/gateway-guide.md`). Design, state and rules: `docs/modules/gateway-design.md`.
 - Reports: sales by date, returns by date, product ledger, bill lines, top bills, top products by quantity and by value (a bill number in a list opens the bill). The live Sync now lives on the Inventory Sync screen.
 
+## Redesign, 14 Dec 2026 (branch `redesign/candela-sales`, not merged by the builder)
+
+- The module's screens are drawn in the Dispensary Register (`css/candela.css`, `ui/`). `domain/`, `data/api.js`, `status.js` and everything under `supabase/` are untouched.
+- Paper (Reports printout, Gateway guide sheet) is fenced and pinned: `tests/fixtures/candela-paper-blocks.css`, `tests/unit/candela-look.test.js`. Page behaviour of the new look: `tests/unit/candela-redesign.test.js`.
+- Checked on stub data only; the shop computer and the live database were not touched. What is still rough is listed in `docs/CHANGELOG.md`.
+
 ## Not done / pending
 
 - Owner try-out on a real phone.
