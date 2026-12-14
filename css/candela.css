@@ -57,6 +57,13 @@
     z-index: 1;
     background: var(--surface);
   }
+  /* A pinned product name wraps: left on one line it grows wide enough to cover the figures behind it. */
+  .candela-scroll .candela-pin-wrap tr > :first-child {
+    white-space: normal;
+    min-width: 8rem;
+    max-width: 45vw;
+    overflow-wrap: anywhere;
+  }
   .candela-scroll :focus-visible,
   .candela-scroll:focus-visible {
     outline-offset: -3px;
@@ -114,6 +121,7 @@
   }
   .candela-name,
   .candela-page [data-open-bill] {
+    min-width: 44px;
     min-height: 44px;
     padding: 0;
     border: 0;
@@ -154,6 +162,10 @@
     align-items: baseline;
     gap: var(--space-2);
     margin: 0 0 var(--space-3);
+  }
+  .candela-state > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .candela-page .candela-state.note-ok,
   .candela-page .candela-state.note-error {

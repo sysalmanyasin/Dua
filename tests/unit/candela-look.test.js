@@ -97,6 +97,19 @@ describe('Candela shared pieces', () => {
 });
 
 describe('Candela page furniture', () => {
+  const rule = (selector) => open.split(`\n  ${selector} {`)[1]?.split('}')[0] ?? '';
+  it('lets a pinned product name wrap within half the screen, so it cannot cover the figures', () => {
+    const pinned = rule('.candela-scroll .candela-pin-wrap tr > :first-child');
+    expect(pinned).toMatch(/white-space: normal/);
+    expect(pinned).toMatch(/max-width: 45vw/);
+    expect(pinned).toMatch(/overflow-wrap: anywhere/);
+  });
+  it('keeps a one-digit bill number or a two-letter name wide enough to tap', () => {
+    expect(rule('.candela-name,\n  .candela-page [data-open-bill]')).toMatch(/min-width: 44px/);
+  });
+  it('wraps a long computer name instead of widening the page', () => {
+    expect(rule('.candela-state > span')).toMatch(/min-width: 0;\s*overflow-wrap: anywhere/);
+  });
   it('stacks the guide’s prose tables on a phone, so no column is cut to a sliver', () => {
     const phone = /@media \(max-width: 600px\) \{([\s\S]*?)\n {2}\}/.exec(open)?.[1] ?? '';
     expect(phone).toMatch(/\.candela-scroll\.is-stack tr,\s*\.candela-scroll\.is-stack td \{[^}]*display: block/);

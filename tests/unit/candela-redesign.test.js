@@ -278,6 +278,22 @@ describe('Ask Candela', () => {
     leave();
     expect(vi.getTimerCount()).toBe(0);
   });
+  it('lets the pinned column wrap only when the answer leads with a product name', async () => {
+    const lines = { query_id: 'bill_lines', title: 'Bill lines', params: {}, max_days: 1 };
+    const pinWraps = async (report, result) => {
+      vi.useFakeTimers();
+      api.reportsList.mockResolvedValue(list({ reports: [report] }));
+      api.createRequest.mockResolvedValue({ status: 'queued' });
+      api.getRequest.mockResolvedValue({ status: 'done', result: [result], extracted_at: new Date().toISOString() });
+      await open('ask');
+      el.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+      await pass(2000);
+      return el.querySelector('table').classList.contains('candela-pin-wrap');
+    };
+    expect(await pinWraps(lines, { productName: 'A', qty: 1 })).toBe(true);
+    leave();
+    expect(await pinWraps(returns, { productName: 'A', qty: 1 })).toBe(false);
+  });
   it('brackets money and quantities below zero, in a box that scrolls', async () => {
     await ask(done());
     await pass(2000);
@@ -290,6 +306,17 @@ describe('Ask Candela', () => {
     el.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
     await pass(2000);
     expect([...el.querySelectorAll('tbody tr:not(.sum) .neg')].map(text)).toEqual(['(2)', '(350)']);
+  });
+});
+
+describe('Overview headline below zero', () => {
+  it('keeps the paise, as the table under it does', async () => {
+    api.paymentDays.mockResolvedValue([pay(today, -450.5)]);
+    await open('overview');
+    const [headline, month] = [...el.querySelectorAll('.ledger-total')];
+    expect(text(headline)).toBe('Today (₨450.50)');
+    expect(text(month)).toBe('Month so far (₨450.50)');
+    expect(headline.classList.contains('neg')).toBe(true);
   });
 });
 

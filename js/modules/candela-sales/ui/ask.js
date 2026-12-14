@@ -162,7 +162,7 @@ export async function mount(el) {
         job.rows.length
           ? scrollBox(
               'Answer from Candela',
-              html`<table class="table">
+              html`<table class="table ${columns[0][0] === 'productName' ? 'candela-pin-wrap' : ''}">
                 <thead>
                   <tr>
                     ${columns.map(([, label, kind]) => html`<th class="${kind === 'text' || kind === 'day' ? '' : 'num'}">${label}</th>`)}
