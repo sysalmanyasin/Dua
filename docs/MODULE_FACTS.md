@@ -66,7 +66,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 90; module-level permission: `users.manage`.
 - 1 routes; 1 lazy-loaded files, all exist.
-- Unit test files whose name starts with `access-`: 0 (other test files may also cover this module).
+- Unit test files whose name starts with `access-`: 4 (other test files may also cover this module).
 - Module documents: `docs/modules/access.md`, `docs/modules/access.progress.md`.
 
 | Route | Title | Permission |
@@ -256,7 +256,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | Range | Owner | Migration files | Database test files |
 |---|---|---|---|
 | `0001`–`0099` | Foundation + Sales (core, sales, checklist, dashboard views, shared settings, inventory feed F3) | 18 | 14 |
-| `0100`–`0199` | Manager | 14 | 14 |
+| `0100`–`0199` | Manager | 15 | 14 |
 | `0200`–`0299` | Closing | 28 | 21 |
 | `0300`–`0399` | Inventory (screens/reports; the feed itself is Foundation F3) | 14 | 12 |
 | `0400`–`0499` | Audit | 22 | 21 |
@@ -272,4 +272,4 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1400`–`1499` | Android app: devices, push rules, home-screen widget (prefix `app_`) — reserved 25 Nov 2026 by the owner's request | 11 | 10 |
 | `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request | 9 | 5 |
 
-Total: 171 migration files, 155 database test files.
+Total: 171 migration files, 154 database test files.

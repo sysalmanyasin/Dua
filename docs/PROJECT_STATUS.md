@@ -4,7 +4,7 @@
 
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
-**`main` moved after this audit began (11 Dec 2026):** the audit measured `757e3c2`; `main` is now `fe443fe` (PR #206 Workspace Sheets filter, an Inventory review-fix commit, the merged documentation reconciliation #207 and a unit-test-count correction #208). No migration, Edge Function, workflow or module was added by those changes (the file, function, module and workflow counts are derived from source in the block at the top of this document); unit test files are now 295. The CI and local test results in "Evidence, 11 Dec 2026" are for `757e3c2` unless a row says otherwise.
+**`main` moved after this audit began (11 Dec 2026):** the audit measured `757e3c2`; `main` is now `fe443fe` (PR #206 Workspace Sheets filter, an Inventory review-fix commit, the merged documentation reconciliation #207 and a unit-test-count correction #208). No migration, Edge Function, workflow or module was added by those changes (171 migration files, 11 function folders, 15 modules, 6 workflows still derived from source below); unit test files are now 295. The CI and local test results in "Evidence, 11 Dec 2026" are for `757e3c2` unless a row says otherwise.
 
 ### Current facts (11 Dec 2026)
 
@@ -14,10 +14,10 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 
 <!-- repo-facts -->
 - Migration files: 171
-- Database test files: 155
+- Database test files: 154
 - Registered modules: 15
 - Edge Functions: 11
-- GitHub workflows: 5
+- GitHub workflows: 6
 <!-- /repo-facts -->
 
 "Edge Functions: 11" counts folders under `supabase/functions/` (not `_shared`). **10 are deployed**; `notify-ntfy` is in the repository (and type-checked in CI) but is **not deployed** live (read 10 Dec 2026).
@@ -87,7 +87,7 @@ This reconciliation covers the current documents listed in the README. Per-docum
 
 ## Earlier snapshots (history; numbers superseded by the section above)
 
-**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. **The current file counts are in the block at the top of this document.**
+**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. **Current branch now has 171 migration files.**
 
 **Update, 10 Dec 2026 (history, superseded by the live read in "Production state"):** the text that stood here said the Candela Gateway was live with the Dropbox pull off. The Gateway wrote the stock only from 9 Dec 06:08 to 10 Dec 06:17 UTC; the owner moved back to Dropbox on purpose (KI-19). The Gateway notes it referred to: `docs/modules/gateway-design.md`, RUNBOOK, KNOWN_ISSUES KI-15 to KI-19 and the in-app Gateway guide.
 

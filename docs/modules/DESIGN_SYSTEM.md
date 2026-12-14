@@ -43,6 +43,10 @@ Closing reads the shared tokens only, in one stylesheet (`css/closing.css`). Shi
 
 STR reads the shared tokens only, in one stylesheet (`css/str.css`). The stage control leads Transfers: one full-width bar of segments (not pills), the chosen one solid teal, focus rings drawn inside because the bar clips its corners. Branch chips are quiet (hairline box, teal word and edge when chosen). A stage is the shared `.status-word` with its mark; notes are `.note-info`. Tables are ruled sheets that scroll inside their own box (nothing pinned); a table's grand total is ruled off with the ledger rules (a hairline above, a 4px double rule below) on the footer cells, since it has several figures. Difference keeps red short and green over (rule R5) with a mark and a word. Checkboxes are 24px in a 44px row. Every screen rule is scoped under `.str`, and `tests/unit/str-look.test.js` fails if a rule for a class the paper uses (`str-table`, `str-badge`, `str-fields` ...) reaches outside it. The printed pages keep their old look in the paper region at the end of the file, pinned by `tests/fixtures/str-paper-blocks.css`.
 
+## Candela Sales
+
+Candela reads the shared tokens only, in one stylesheet (`css/candela.css`). Today on Overview and the range totals are the register total. A state (computer, feed, Ask job, switch, corrected day) is a `.status-word` with a mark: green confirmed, amber waiting, old or off, red failed or offline. Wide tables sit in a focusable `.candela-scroll` box with the first column pinned; where that column is a product name it wraps within 45% of the screen (`.candela-pin-wrap`). Tables without a header row (the Gateway guide) stack on a phone (`.is-stack`). Screen rules sit inside `@media screen`; the printouts are pinned by `tests/fixtures/candela-paper-blocks.css`, so a screen-only mark-up (the guide's step numbers) is left out of the print sheet.
+
 ## Negative amounts
 
 Show `(1,200)` in `--danger`, not `-1,200`, on screen. Printed and customer-facing paper (Invoice Desk paper, the Emergency Billing 80 mm slip, exports) is not changed by the redesign.

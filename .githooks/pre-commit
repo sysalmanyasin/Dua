@@ -1,6 +1,0 @@
-#!/bin/sh
-set -eu
-
-cd "$(git rev-parse --show-toplevel)"
-node tools/sw-precache.mjs
-git add -- sw.js

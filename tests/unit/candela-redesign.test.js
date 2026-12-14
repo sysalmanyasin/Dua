@@ -179,3 +179,242 @@ describe('Credit by Customer', () => {
     expect(el.textContent).not.toContain('Older');
   });
 });
+
+describe('Reports', () => {
+  const change1 = {
+    kind: 'credit',
+    sale_day: today,
+    customer_key: 'test',
+    old_values: { credit_amount: 2300 },
+    new_values: { credit_amount: -450 },
+    changed_at: `${today}T10:00:00Z`,
+  };
+  it('scrolls both tables in their own boxes and keeps the column order paper uses', async () => {
+    api.recentChanges.mockResolvedValue([change1]);
+    await open('reports');
+    expect(el.querySelectorAll('.candela-scroll table')).toHaveLength(2);
+    expect(el.querySelector('.candela-print .candela-scroll')).not.toBeNull();
+    expect([...el.querySelectorAll('.candela-print th')].map(text)).toEqual([
+      'Month',
+      'Days',
+      'Cash',
+      'Card',
+      'Credit',
+      'Total',
+      'Credit %',
+    ]);
+  });
+  it('brackets a correction below zero on screen and keeps the minus for paper', async () => {
+    api.recentChanges.mockResolvedValue([change1]);
+    await open('reports');
+    expect(text(el.querySelector('.candela-scr.neg'))).toBe('(450)');
+    expect(text(el.querySelector('.candela-ppr'))).toBe('−450');
+  });
+});
+
+describe('Ask Candela', () => {
+  const range = { from: { type: 'date' }, to: { type: 'date' } };
+  const sales = { query_id: 'sales_range', title: 'Sales by date', params: range, max_days: 366 };
+  const returns = { query_id: 'returns_by_date', title: 'Returns by date', params: range, max_days: 92 };
+  const row = { saleDay: today, receipts: 3, cashSale: 100, cardSale: 50, creditSale: -20, totalSale: 130 };
+  const done = () => ({ status: 'done', result: [row], extracted_at: new Date().toISOString() });
+  const list = (over = {}) => ({ on: true, last_seen_at: new Date().toISOString(), reports: [sales, returns], ...over });
+  const pass = (ms) => vi.advanceTimersByTimeAsync(ms);
+  const state = () => text([...el.querySelectorAll('.candela-state .status-word')].at(-1));
+  async function ask(...answers) {
+    vi.useFakeTimers();
+    api.reportsList.mockResolvedValue(list());
+    api.createRequest.mockResolvedValue({ status: 'queued' });
+    for (const a of answers) api.getRequest.mockResolvedValueOnce(a);
+    await open('ask');
+    el.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await pass(0);
+  }
+
+  it('says waiting, reading and read in words', async () => {
+    await ask({ status: 'queued' }, { status: 'running' }, done());
+    expect(state()).toBe('… Waiting');
+    await pass(4000);
+    expect(state()).toBe('↻ Reading');
+    await pass(2000);
+    expect(state()).toBe('✓ Read');
+  });
+  it('says failed, and timed out, in words', async () => {
+    await ask({ status: 'failed', error: 'No login.' });
+    await pass(2000);
+    expect(state()).toBe('✕ Failed');
+    expect(el.textContent).toContain('No login.');
+    leave();
+    api.getRequest.mockReset();
+    api.getRequest.mockResolvedValue({ status: 'queued' });
+    await ask();
+    await pass(160_000);
+    expect(state()).toBe('✕ Timed out');
+  });
+  it('says when the shop computer is offline', async () => {
+    vi.useFakeTimers();
+    api.reportsList.mockResolvedValue(list({ last_seen_at: new Date(Date.now() - 3_600_000).toISOString() }));
+    await open('ask');
+    expect(state()).toBe('! Offline');
+  });
+  it('lets an answer left on screen grow old, without redrawing the form', async () => {
+    await ask(done());
+    await pass(2000);
+    const input = el.querySelector('[data-f="from"]');
+    input.value = '2026-01-02';
+    await pass(6 * 60_000);
+    expect(state()).toBe('! Old');
+    expect(el.textContent).toContain('Old answer, run again.');
+    expect(el.textContent).toContain('6 min ago');
+    expect(el.querySelector('[data-f="from"]')).toBe(input);
+    expect(input.value).toBe('2026-01-02');
+    await pass(10 * 60_000);
+    expect(el.textContent).toContain('16 min ago');
+  });
+  it('leaves no timer behind when the page is left', async () => {
+    await ask(done());
+    await pass(2000);
+    expect(vi.getTimerCount()).toBe(1);
+    leave();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('lets the pinned column wrap only when the answer leads with a product name', async () => {
+    const lines = { query_id: 'bill_lines', title: 'Bill lines', params: {}, max_days: 1 };
+    const pinWraps = async (report, result) => {
+      vi.useFakeTimers();
+      api.reportsList.mockResolvedValue(list({ reports: [report] }));
+      api.createRequest.mockResolvedValue({ status: 'queued' });
+      api.getRequest.mockResolvedValue({ status: 'done', result: [result], extracted_at: new Date().toISOString() });
+      await open('ask');
+      el.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+      await pass(2000);
+      return el.querySelector('table').classList.contains('candela-pin-wrap');
+    };
+    expect(await pinWraps(lines, { productName: 'A', qty: 1 })).toBe(true);
+    leave();
+    expect(await pinWraps(returns, { productName: 'A', qty: 1 })).toBe(false);
+  });
+  it('brackets money and quantities below zero, in a box that scrolls', async () => {
+    await ask(done());
+    await pass(2000);
+    expect(text(el.querySelector('.candela-scroll tbody .neg'))).toBe('(20)');
+    leave();
+    api.reportsList.mockResolvedValue(list({ reports: [returns] }));
+    api.getRequest.mockReset();
+    api.getRequest.mockResolvedValue({ status: 'done', result: [{ qty: -2, value: -350 }], extracted_at: new Date().toISOString() });
+    await open('ask');
+    el.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await pass(2000);
+    expect([...el.querySelectorAll('tbody tr:not(.sum) .neg')].map(text)).toEqual(['(2)', '(350)']);
+  });
+});
+
+describe('Overview headline below zero', () => {
+  it('keeps the paise, as the table under it does', async () => {
+    api.paymentDays.mockResolvedValue([pay(today, -450.5)]);
+    await open('overview');
+    const [headline, month] = [...el.querySelectorAll('.ledger-total')];
+    expect(text(headline)).toBe('Today (₨450.50)');
+    expect(text(month)).toBe('Month so far (₨450.50)');
+    expect(headline.classList.contains('neg')).toBe(true);
+  });
+});
+
+describe('Gateway', () => {
+  const minutes = (n) => new Date(Date.now() - n * 60_000).toISOString();
+  const device = (name, over) => ({ name, enabled: true, last_seen_at: minutes(1), ...over });
+  const feed = (dataset, over) => ({ dataset, last_ok_at: minutes(5), last_error: null, last_mode: 'live', ...over });
+  const overview = (over) => ({
+    on: false,
+    devices: [],
+    datasets: [],
+    reports: [{ query_id: 'sales_range', title: 'Sales by date', enabled: false }],
+    ...over,
+  });
+  const words = (selector) => [...el.querySelectorAll(selector)].map(text);
+
+  it('says each computer’s health in a word with a mark', async () => {
+    api.gatewayOverview.mockResolvedValue(
+      overview({
+        devices: [
+          device('A'),
+          device('B', { last_seen_at: minutes(30) }),
+          device('C', { last_seen_at: null }),
+          device('D', { enabled: false }),
+        ],
+      }),
+    );
+    await open('gateway');
+    expect(words('p.note .status-word')).toEqual(['✓ Online', '✕ Offline', '✕ Never heard', '! Disabled']);
+    expect(words('p.note').join(' ')).toContain('B: last heard from 30 min ago');
+    expect(words('p.note').join(' ')).toContain('D: disabled');
+  });
+  it('stamps when the screen was read, and keeps that time while a switch is busy', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-13T10:05:00Z'));
+    api.gatewayOverview.mockResolvedValue(overview());
+    api.setRequestsOn.mockReturnValue(new Promise(() => {}));
+    await open('gateway');
+    expect(el.textContent).toContain('Read at 13 Dec, 3:05 pm');
+    vi.setSystemTime(new Date('2026-12-13T11:00:00Z'));
+    el.querySelector('[data-switch="*"]').click();
+    expect(el.textContent).toContain('Read at 13 Dec, 3:05 pm');
+  });
+  it('says each feed is OK, stale, never read or in error', async () => {
+    api.gatewayOverview.mockResolvedValue(
+      overview({
+        datasets: [
+          feed('snapshot'),
+          feed('products', { last_ok_at: minutes(600) }),
+          feed('strLast7Days', { last_ok_at: null }),
+          feed('strLineItemsLast7Days', { last_ok_at: minutes(600), last_error: 'Login failed' }),
+        ],
+      }),
+    );
+    await open('gateway');
+    const rows = [...el.querySelectorAll('.candela-scroll tbody tr')];
+    expect(rows.map((r) => [...r.querySelectorAll('.status-word')].map(text).join(' + '))).toEqual([
+      '✓ OK',
+      '! Stale',
+      '! Never',
+      '✕ Error + ! Stale',
+    ]);
+    expect(rows[3].textContent).toContain('Login failed');
+  });
+  it('shows On or Off beside each switch, in the interface face', async () => {
+    api.gatewayOverview.mockResolvedValue(overview());
+    await open('gateway');
+    const button = el.querySelector('[data-switch="sales_range"]');
+    expect(button.closest('td').className).toBe('candela-act');
+    expect(text(button.closest('tr').querySelector('.status-word'))).toBe('– Off');
+    expect(el.querySelector('.candela-page .card')).not.toBeNull();
+  });
+});
+
+describe('Gateway guide', () => {
+  it('marks the step numbers, warns in amber and scrolls its tables', async () => {
+    await open('guide');
+    const step = el.querySelector('.gg-step h3');
+    expect(text(step.querySelector('.candela-stepno'))).toBe('1.');
+    expect(text(step)).toContain('1. Check the old Dropbox script is still alive');
+    const cautions = [...el.querySelectorAll('.candela-caution')].map(text);
+    expect(cautions).toHaveLength(2);
+    expect(cautions[0]).toContain('Golden rule.');
+    expect(el.querySelector('.gg-step .note-error').classList.contains('candela-caution')).toBe(false);
+    expect(el.querySelectorAll('table').length).toBe(el.querySelectorAll('.candela-scroll.is-prose.is-stack > table').length);
+  });
+  it('prints the same words on its own sheet, without the screen wrapper', async () => {
+    const print = vi.fn();
+    vi.stubGlobal('print', print);
+    await open('guide');
+    el.querySelector('[data-act="print"]').click();
+    const sheet = document.getElementById('print-root');
+    expect(print).toHaveBeenCalled();
+    expect(text(sheet)).toContain('1. Check the old Dropbox script is still alive');
+    expect(sheet.querySelector('.candela-page')).toBeNull();
+    // The number is set apart on screen only: a span there moves the printed letters.
+    expect(sheet.querySelector('.candela-stepno')).toBeNull();
+    window.dispatchEvent(new Event('afterprint'));
+    vi.unstubAllGlobals();
+  });
+});
