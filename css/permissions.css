@@ -449,3 +449,55 @@
     grid-row: 2;
   }
 }
+
+/* ───────── Users & Access: the Set PIN dialog (js/modules/access/ui/pinDialog.js). The shell is the shared .dlg. ───────── */
+.ax-pin {
+  display: grid;
+  gap: var(--space-3);
+}
+.ax-pin .field {
+  margin: 0;
+}
+.ax-pin input {
+  min-height: 44px;
+  font-family: var(--mono);
+  font-size: var(--fs-4);
+  letter-spacing: 0.2em;
+}
+.ax-pin-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.ax-pin [data-pin-msg]:empty {
+  display: none;
+}
+.ax-pin [data-pin-msg] .note {
+  align-items: baseline;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.ax-pin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.ax-pin-actions .btn {
+  min-height: 44px;
+  flex: 1 1 8rem;
+}
+@media (min-width: 760px) {
+  .ax-pin-actions .btn {
+    flex: 0 0 auto;
+  }
+}
+
+.ax-pin [data-pin-msg] .note p {
+  margin: 0;
+  min-width: 0;
+}

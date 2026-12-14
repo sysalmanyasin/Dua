@@ -3,6 +3,7 @@ import { hero } from '../../../shared/ui.js';
 import { mountPermissionPanel } from '../../../shared/permissionPanel.js';
 import { buildPermissionRows, filterPermissionRows } from '../../../shared/permissionGroups.js';
 import * as api from '../data/api.js';
+import { openPinDialog } from './pinDialog.js';
 import { notice, orderPeople, personRow, summaryLine } from './parts.js';
 
 export async function mount(el, { ctx }) {
@@ -10,7 +11,6 @@ export async function mount(el, { ctx }) {
     editing: null,
     notice: null,
     error: null,
-    pinFor: null,
     view: 'person', // 'person' = people with their permissions, 'permission' = permissions with their people
     pq: '', // search in the By permission view
     pfilter: 'all',
@@ -18,17 +18,18 @@ export async function mount(el, { ctx }) {
     pexp: new Set(), // permissions showing their full people list
   };
   let panel = null;
+  let people = []; // the last list drawn, so the Set PIN dialog can name the person
   let matrix = []; // By permission data, rebuilt on every full draw
 
   async function draw() {
-    const [people, catalog, locked] = await Promise.all([
+    const [list, catalog, locked] = await Promise.all([
       api.listPeople(),
       api.listPermissionCatalog(),
       api.lockedUsernames().catch(() => []), // a convenience: the page still works without it
     ]);
+    people = list;
     const isLocked = (p) => locked.includes(p.username);
-    const pinTarget = state.pinFor ? people.find((p) => p.user_id === state.pinFor) : null;
-    const editing = state.editing && state.view === 'person' ? people.find((p) => p.user_id === state.editing) : null;
+    const editing = state.editing && state.view === 'person' ? list.find((p) => p.user_id === state.editing) : null;
     const overrides = editing && state.view === 'person' ? await api.listUserPermissions(editing.user_id) : [];
     matrix =
       state.view === 'permission'
@@ -75,40 +76,6 @@ export async function mount(el, { ctx }) {
                   </ul>`
           }
         </section>
-        ${
-          pinTarget
-            ? html`<section class="card">
-                <h2>Set PIN: ${pinTarget.staff?.full_name ?? pinTarget.username}</h2>
-                <form data-form="setpin" data-id="${pinTarget.user_id}">
-                  <label class="field"
-                    ><span>New 4-digit PIN</span
-                    ><input
-                      name="pin"
-                      type="password"
-                      inputmode="numeric"
-                      pattern="[0-9]{4}"
-                      maxlength="4"
-                      autocomplete="new-password"
-                      required
-                  /></label>
-                  <label class="field"
-                    ><span>Repeat PIN</span
-                    ><input
-                      name="pin2"
-                      type="password"
-                      inputmode="numeric"
-                      pattern="[0-9]{4}"
-                      maxlength="4"
-                      autocomplete="new-password"
-                      required
-                  /></label>
-                  <p class="muted small">The old PIN stops working now. Tell the new PIN to the person; it cannot be shown again.</p>
-                  <button class="btn btn-primary" type="submit">Save PIN</button>
-                  <button class="btn btn-ghost" type="button" data-act="cancelpin">Cancel</button>
-                </form>
-              </section>`
-            : ''
-        }
         ${
           editing
             ? html`<section class="card">
@@ -243,6 +210,25 @@ export async function mount(el, { ctx }) {
     throw Object.assign(new Error(r.body?.error ?? 'failed'), { userMessage: r.body?.message });
   };
 
+  // The Set PIN dialog. Its refusals stay inside it; on success the page says so, and focus returns to this person's button.
+  function setPin(id) {
+    const person = people.find((p) => p.user_id === id);
+    openPinDialog({
+      id,
+      name: person?.staff?.full_name ?? person?.username ?? '',
+      submit: async (pin, pin2) => {
+        if (!/^\d{4}$/.test(pin)) throw Object.assign(new Error('pin'), { userMessage: 'The PIN must be exactly 4 digits.' });
+        if (pin !== pin2) throw Object.assign(new Error('pin'), { userMessage: 'The two PINs do not match.' });
+        must(await api.setPin(id, pin));
+        state.notice = 'New PIN saved. The old one no longer works.';
+      },
+      onClose: async () => {
+        await run(async () => {});
+        el.querySelector(`[data-act="setpin"][data-id="${id}"]`)?.focus();
+      },
+    });
+  }
+
   el.onclick = (e) => {
     const m = e.target.closest('[data-pm]');
     if (m && el.contains(m) && m.dataset.pm !== 'search') {
@@ -262,28 +248,13 @@ export async function mount(el, { ctx }) {
     const { act, id } = b.dataset;
     if (act === 'dismiss') return run(async () => (state.notice = null));
     if (act === 'perms') return run(async () => (state.editing = state.editing === id ? null : id));
-    if (act === 'setpin') return run(async () => (state.pinFor = state.pinFor === id ? null : id));
-    if (act === 'cancelpin') return run(async () => (state.pinFor = null));
+    if (act === 'setpin') return setPin(id);
     if (act === 'unlock')
       return run(async () => {
         must(await api.unlock(id));
         state.notice = 'Unlocked. They can try their PIN again now.';
       });
     if (act === 'disable' || act === 'enable') return run(async () => must(await api.setDisabled(id, act === 'disable')));
-  };
-  el.onsubmit = (e) => {
-    const form = e.target.closest('form[data-form="setpin"]');
-    if (!form) return;
-    e.preventDefault();
-    const { pin, pin2 } = Object.fromEntries(new FormData(form));
-    const id = form.dataset.id;
-    return run(async () => {
-      if (!/^\d{4}$/.test(pin)) throw Object.assign(new Error('pin'), { userMessage: 'The PIN must be exactly 4 digits.' });
-      if (pin !== pin2) throw Object.assign(new Error('pin'), { userMessage: 'The two PINs do not match.' });
-      must(await api.setPin(id, pin));
-      state.pinFor = null;
-      state.notice = 'New PIN saved. The old one no longer works.';
-    });
   };
   el.oninput = (e) => {
     if (e.target.closest('[data-pm="search"]')) {
