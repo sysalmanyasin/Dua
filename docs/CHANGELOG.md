@@ -2,6 +2,13 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 14 Dec — Candela Sales: redrawn in the Dispensary Register (branch `redesign/candela-sales`; web only, no database change; look and layout, plus the faults listed below)
+- All seven pages and the guide: today and each range total ruled off as the register total, hairline tables that scroll inside their own box, a loss in brackets and red, states as a word with a mark (Online, Offline, Stale, Waiting, Read, Old, Failed, Corrected). "Not an outstanding balance" is now a note above the Credit results. The Gateway says when it was read.
+- Faults fixed: an Ask Candela answer left on screen stayed green and "just now" (it now grows to "Old" by itself); Daily History could show an earlier date range after a later one was chosen; History, Reports and the guide pushed the whole phone page sideways; a customer could not be opened from the keyboard.
+- Unchanged: figures, permissions, the requests sent, polling and time-out, error messages, the guide's wording, the status pill. The Reports and guide printouts compare identical to the old ones, page image by page image, on stub data.
+- Some of this reached `main` first (pull request #239); the rest is on the branch.
+- **Still rough:** not tried on a real phone. All screenshots are harness shots on stub data in desktop Chrome at 390 and 1280 px. The Gateway and Ask Candela were never run against the live shop computer. The Gateway's Online or Offline is as of its "Read at" time until you reload. On a phone, figures past the first one or two need a swipe. A long customer name in Reports corrections makes that column wide. A negative share reads "-100%" beside bracketed money. A screen reader is not told when an answer turns "Old".
+
 ## 13 Dec — STR: redrawn in the Dispensary Register (branch `redesign/str`; web only, no database change; look and layout only)
 - Transfers, Detail, Report and Zero Dispatch now look like the rest of Dua: hairline rows with a heavier rule under the heading, no vertical lines, no zebra, the stage as one full-width bar (All, Awaited, Dispatched, Received) with the chosen segment solid, quiet branch chips, ruled list rows, the Received-from-warehouse figures in the register way (a loss in brackets). The stage is the shared status word (a word and a mark, amber for dispatched, green for received).
 - Phone: the date range stays inside its card; Detail's header fields sit three across so the table starts higher; the product keeps a readable minimum width. The tables scroll sideways inside their own box (nothing is pinned, as ruled), so Difference and the other figures need a swipe at 390 px.
