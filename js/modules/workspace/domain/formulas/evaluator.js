@@ -39,6 +39,45 @@ export function evaluate(ast, ctx) {
     },
   };
 
+  // A cell or a range as a table: { rows, cols, get(i, j) } (i, j from 0, empty cells are null), or an error value.
+  //   opts.refOnly  only a cell or a range is accepted (anything else is #VALUE!)
+  //   opts.size     { rows, cols }: only the top-left cell of the reference counts, and the table is that big (SUMIF's sum range)
+  // Any other expression is a 1 by 1 table holding its value.
+  h.array = (node, opts = {}) => {
+    let r1;
+    let c1;
+    let rows;
+    let cols;
+    if (node.t === 'range') {
+      r1 = Math.min(node.a.row, node.b.row);
+      c1 = Math.min(node.a.col, node.b.col);
+      rows = Math.abs(node.a.row - node.b.row) + 1;
+      cols = Math.abs(node.a.col - node.b.col) + 1;
+    } else if (node.t === 'ref') {
+      r1 = node.row;
+      c1 = node.col;
+      rows = 1;
+      cols = 1;
+    } else {
+      if (opts.refOnly || opts.size) return ERR.VALUE;
+      const v = scalar(node);
+      return isError(v) ? v : { rows: 1, cols: 1, get: () => (v === undefined ? null : v) };
+    }
+    if (opts.size) {
+      rows = opts.size.rows;
+      cols = opts.size.cols;
+    }
+    if (!inSheet(r1, c1) || !inSheet(r1 + rows - 1, c1 + cols - 1)) return ERR.REF;
+    return {
+      rows,
+      cols,
+      get(i, j) {
+        const v = ctx.value(r1 + i, c1 + j);
+        return v === undefined ? null : v;
+      },
+    };
+  };
+
   function arith(op, a, b) {
     const x = toNumber(a);
     if (isError(x)) return x;

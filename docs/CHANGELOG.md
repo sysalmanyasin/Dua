@@ -9,6 +9,11 @@ Dates are 2026. Counts are as of the end of each step.
 - Some of this reached `main` first (pull request #239); the rest is on the branch.
 - **Still rough:** not tried on a real phone. All screenshots are harness shots on stub data in desktop Chrome at 390 and 1280 px. The Gateway and Ask Candela were never run against the live shop computer. The Gateway's Online or Offline is as of its "Read at" time until you reload. On a phone, figures past the first one or two need a swipe. A long customer name in Reports corrections makes that column wide. A negative share reads "-100%" beside bracketed money. A screen reader is not told when an answer turns "Old".
 
+## 12 Dec — Workspace Sheets formulas: conditional sums and more maths (branch `workspace/formulas-c`; web only, no database change)
+- **19 new functions** you can type in a cell: `SUMIF`, `SUMIFS`, `COUNTIF`, `COUNTIFS`, `AVERAGEIF` (add, count or average only the rows that match, e.g. `=SUMIF(B2:B8,"Tablet",C2:C8)` or `=COUNTIF(C2:C8,">5")`; text matching ignores capitals and understands `*` and `?`), `COUNTBLANK`, `SUMPRODUCT` (e.g. quantity times price), `PRODUCT`, `MEDIAN`, `LARGE`, `SMALL`, `MOD`, `INT`, `ROUNDUP`, `ROUNDDOWN`, `CEILING`, `FLOOR`, `POWER`, `SQRT`.
+- Formulas using them update correctly when any cell they read changes.
+- Tests: about 110 new; mutation check about 60 changes, every one explained. Not yet tried in a browser.
+
 ## 13 Dec — STR: redrawn in the Dispensary Register (branch `redesign/str`; web only, no database change; look and layout only)
 - Transfers, Detail, Report and Zero Dispatch now look like the rest of Dua: hairline rows with a heavier rule under the heading, no vertical lines, no zebra, the stage as one full-width bar (All, Awaited, Dispatched, Received) with the chosen segment solid, quiet branch chips, ruled list rows, the Received-from-warehouse figures in the register way (a loss in brackets). The stage is the shared status word (a word and a mark, amber for dispatched, green for received).
 - Phone: the date range stays inside its card; Detail's header fields sit three across so the table starts higher; the product keeps a readable minimum width. The tables scroll sideways inside their own box (nothing is pinned, as ruled), so Difference and the other figures need a swipe at 390 px.
@@ -21,6 +26,7 @@ Dates are 2026. Counts are as of the end of each step.
 - No money rule, saved figure, permission, draft or sync behaviour changed. The 80 mm slip and the A4 Bill Number Sheet are not restyled (pinned by a test). Home, Manager and Sales read the same data as before.
 - Tests: 6 new Closing test files; every older Closing test untouched. A whole-branch review found 3 Important issues, fixed with a failing test first.
 - **Still rough:** not tried on a real phone. All screenshots are harness shots on stub data in desktop Chrome, not a phone. Very long figures (12 digits in the MEDIQ Extra column) can wrap mid-number at 390 px; the Credit stored Total's double rule shows as a solid bar; some dead CSS remains; the Back / Next bar relies on `:has()` to let go while typing.
+
 
 ## 12 Dec — Workspace Sheets: print and save as PDF (branch `workspace/print`; web only, no database change)
 - **File ▾ → Print or save as PDF…**: print the whole sheet or only the selected cells, portrait or landscape (A4), made to fit the page width, with gridlines, row numbers and column letters if you want them, the frozen rows repeated on every page, and a title line with the date and time (Pakistan time). It looks like the grid: number formats, fonts, colours, borders, bold. Rows or columns you hid, and rows a filter hides, are not printed. For a PDF, choose "Save as PDF" in the print window.

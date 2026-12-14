@@ -110,3 +110,12 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 8. Put Urdu text in a cell and print: it reads right to left and is not cut off at the start.
 9. As a viewer (can only read): Print works.
 
+## Conditional sums and more maths (feature 6, step c; no database change)
+1. In a sheet type a small stock list: A1 Item, B1 Type, C1 Qty, D1 Price; then Panadol / Tablet / 10 / 50, Panadol Extra / Tablet / 3 / 120, Brufen / Tablet / 0 / 85.5, Calpol / Syrup / 12 / 400, Ventolin / Inhaler / 5 / 600 (rows 2 to 6).
+2. In F1 type `=SUMIF(B2:B6,"Tablet",C2:C6)`: it shows 13. In F2 `=COUNTIF(C2:C6,">5")`: 2. In F3 `=SUMPRODUCT(C2:C6,D2:D6)`: 500+360+0+4800+3000 = 8660. In F4 `=AVERAGEIF(B2:B6,"Tablet",D2:D6)`: 85.1666...
+3. In F5 `=SUMIF(A2:A6,"Panadol*",C2:C6)`: 13 (capitals do not matter, `*` means anything).
+4. In F6 `=COUNTIF(B2:B6,"Gel")`: 0; `=AVERAGEIF(B2:B6,"Gel",C2:C6)`: `#DIV/0!`.
+5. Change a quantity in C2: F1 and F3 change at once. Change C3's neighbour in a row a SUMIF reads through a shorter sum range (e.g. `=SUMIF(B2:B6,"Tablet",C2:C3)`, which still adds C2:C6): the answer follows C6 too.
+6. Try `=MOD(-7,3)` (2), `=INT(-2.1)` (-3), `=ROUNDUP(1250,-2)` (1300), `=CEILING(2.5,2)` (4), `=FLOOR(2.7,0.5)` (2.5), `=SQRT(16)` (4), `=POWER(2,10)` (1024), `=MEDIAN(C2:C6)` (5), `=LARGE(C2:C6,2)` (10), `=SMALL(C2:C6,1)` (0).
+7. `=SQRT(-1)` shows `#VALUE!` (there is no `#NUM!` in Sheets).
+
