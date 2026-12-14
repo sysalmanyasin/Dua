@@ -272,4 +272,4 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1400`–`1499` | Android app: devices, push rules, home-screen widget (prefix `app_`) — reserved 25 Nov 2026 by the owner's request | 11 | 10 |
 | `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request | 9 | 5 |
 
-Total: 171 migration files, 154 database test files.
+Total: 172 migration files, 155 database test files.
