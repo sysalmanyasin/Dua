@@ -4,7 +4,7 @@
 
 
 
-One static web app on GitHub Pages plus one Supabase project. No build step: the browser loads the same JavaScript files that are in the repository. `npm` is used only for development tools (lint, tests).
+One static web app on GitHub Pages plus one Supabase project. No build step for the app code: the browser loads the same JavaScript files that are in the repository. The one generated file is the offline service worker `sw.js`, built from `sw.template.js` by `tools/sw-precache.mjs` when CI runs and when the site is deployed (it is not committed). `npm` is used only for development tools (lint, tests).
 
 ```
 Phone / shop PC (browser)
