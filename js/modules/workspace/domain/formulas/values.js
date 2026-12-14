@@ -110,3 +110,17 @@ export function roundHalfAway(x, digits) {
   const out = Number(back.toPrecision(15));
   return x < 0 && out !== 0 ? -out : out;
 }
+
+// The number as a person reads it: 15 significant digits (0.1+0.2 is 0.3). Used by INT, MOD, CEILING, FLOOR and the rounding functions.
+export const decimal = (x) => Number(x.toPrecision(15));
+
+// ROUNDUP (away = true) and ROUNDDOWN (away = false): away from or toward zero, on the decimal reading, like roundHalfAway.
+export function roundDirected(x, digits, away) {
+  const d = Math.min(Math.max(Math.trunc(digits), -15), 15);
+  const a = Math.abs(x);
+  const p = 10 ** Math.abs(d);
+  const scaled = decimal(d >= 0 ? a * p : a / p);
+  const whole = away ? Math.ceil(scaled) : Math.floor(scaled);
+  const back = decimal(d >= 0 ? whole / p : whole * p);
+  return x < 0 && back !== 0 ? -back : back;
+}

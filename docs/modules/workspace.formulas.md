@@ -35,7 +35,7 @@ A formula never ends as empty: an empty result is shown as 0 (`=A1` where A1 is 
 - Names are case-insensitive. A word followed by `(` is a function; a word shaped like a reference (`LOG10` without a
   bracket) is a reference; any other word is `#NAME?`. At most 64 levels of nesting.
 
-## Functions (11)
+## Functions (12, and 19 more in "Conditional sums and more maths" below)
 
 | Function | Arguments | Result |
 |---|---|---|
@@ -84,6 +84,67 @@ Plain JavaScript doubles. `x/0` is `#DIV/0!`; `0^-1` is `#DIV/0!`; `0^0` is 1; a
 **ROUND is half away from zero** on the decimal reading of the number: 2.5 gives 3, -2.5 gives -3, `ROUND(1.005, 2)` gives
 1.01 (not 1.00, which a naive `Math.round(x*100)/100` gives). It first reads the number to 15 significant digits, then
 rounds. Negative digits round to tens, hundreds: `ROUND(1250, -2)` is 1300.
+
+## Conditional sums and more maths (12 Dec 2026, "step c")
+
+Nineteen functions: `SUMIF` `SUMIFS` `COUNTIF` `COUNTIFS` `AVERAGEIF` `COUNTBLANK` `SUMPRODUCT` `PRODUCT` `MEDIAN` `LARGE`
+`SMALL` `MOD` `INT` `ROUNDUP` `ROUNDDOWN` `CEILING` `FLOOR` `POWER` `SQRT`. There is still no `#NUM!`: where Excel gives it, we give
+`#VALUE!` (or `#DIV/0!` where a division by zero is meant), as everywhere else.
+
+**Ranges as tables.** The functions that need to know which cell lines up with which (`SUMIF` and friends, `SUMPRODUCT`, `LARGE`,
+`SMALL`, `COUNTBLANK`) take **a cell or a range** (`C2:C8`, `A1`). `SUMPRODUCT` also takes any one value (`2`, `A1*2`), which is
+a 1 by 1 table. Every other argument that must be a table (the `range` of `SUMIF`, ...) is `#VALUE!` when it is typed text or a
+number. A range outside the sheet is `#REF!`. Cells are read row by row, left to right; the first error found wins.
+
+**The size rule for the sum range.** In `SUMIF` and `AVERAGEIF` the optional third argument may be written with any size: only
+its top-left cell counts, and the cells used are as many rows and columns as the first argument has, starting there (as Excel does).
+`SUMIF(B2:B8,"Tablet",C2:C3)` adds `C2:C8`. If that window runs past the sheet the result is `#REF!`. (The dependency graph knows:
+changing `C7` recalculates it.) In `SUMIFS`, `COUNTIFS` every range must have exactly the same rows and columns, otherwise `#VALUE!`.
+
+**Criteria** (`SUMIF`, `SUMIFS`, `COUNTIF`, `COUNTIFS`, `AVERAGEIF`). A criterion is a value or text such as `">5"`. An error as a
+criterion is the result. An empty cell as a criterion counts as 0. Text longer than 255 characters is `#VALUE!`.
+
+- A **number** `5` (or the text `"5"`, `"=5"`) matches a cell holding the number 5, and a text cell that reads as a plain number equal to 5
+  (`"5"`, `"5.0"`; Excel does the same, which is why barcodes stored as text still match). It does not match an empty cell
+  (`0` does not match empty), a boolean, or other text.
+- `TRUE` or `FALSE` typed (not in quotes) matches only boolean cells with that value.
+- Text begins with an operator, longest first: `>=` `<=` `<>` `>` `<` `=`; no operator is `=`. What follows is the operand
+  (spaces kept for text; spaces around a number are ignored).
+- **Equality with a number operand:** as the number case above. **`<>` number:** everything else, text and empty cells and errors
+  included. **`<` `<=` `>` `>=` with a number operand:** only cells holding numbers (text numbers, booleans, empty cells never match).
+- **Equality with a text operand:** the text cells (not numbers, not empty cells) whose text equals it, **capitals ignored**, no
+  trimming, with the wildcards `*` (any run of characters, including none), `?` (exactly one character) and `~` to mean "the next
+  character literally" (`~*`, `~?`, `~~`). So `"Panadol*"` matches `Panadol Extra`. **`<>` text:** every cell that does NOT match.
+  **`<` `<=` `>` `>=` with a text operand:** text cells only, compared as everywhere else (case-insensitive, by code point).
+- **Empty operand** (`""` or `"="`): matches empty cells and cells holding the empty text (a formula that gives `""`). `"<>"`: every cell that
+  is not empty and not empty text.
+- A cell holding an error matches only through `<>`. In the cells to be added, an error in a matching cell is the result.
+
+**`SUMIF(range, criteria, [sum_range])`**, **`SUMIFS(sum_range, criteria_range1, criteria1, ...)`**: add the numbers of the matching rows
+(text, booleans and empty cells in the sum range are ignored). Without `sum_range`, `SUMIF` adds the matching cells of `range` itself.
+`SUMIFS` needs 3 arguments, then pairs (an even number of arguments is `#VALUE!`). All criteria must match (AND). No match gives 0.
+**`COUNTIF(range, criteria)`**, **`COUNTIFS(range1, criteria1, ...)`**: how many cells (rows, for `COUNTIFS`) match; 0 when none.
+**`AVERAGEIF(range, criteria, [average_range])`**: the average of the numbers in the matching cells; none gives `#DIV/0!`.
+**`COUNTBLANK(range)`**: empty cells plus cells holding the empty text; one argument, a cell or a range.
+
+**`SUMPRODUCT(array1, [array2, ...])`**: multiplies the entries that line up and adds the products. Every argument must have the same rows and
+columns (`#VALUE!` otherwise). An entry that is not a number (text, boolean, empty) counts as 0. A single argument gives the sum of its
+numbers. No array arithmetic inside (`SUMPRODUCT((A1:A5>2)*B1:B5)` is `#VALUE!`, because a range inside an operator is `#VALUE!` here).
+
+**`PRODUCT(a, ...)`**: multiplies the numbers (cells and ranges as for `SUM`: text, booleans and empty cells are ignored; typed values are
+coerced). No numbers at all gives 0. **`MEDIAN(a, ...)`**: the middle number (the average of the two middle ones for an even count), same argument
+rules; no numbers is `#VALUE!`. **`LARGE(array, k)`**, **`SMALL(array, k)`**: the k-th largest or smallest number of a cell or range; `k` is rounded
+UP to a whole number (1.2 is 2); fewer than `k` numbers, or `k` below 1, is `#VALUE!`; text, booleans and empty cells are not counted; an error cell is the
+result.
+
+**Whole-number maths**, all on the decimal reading of the number (15 significant digits, as `ROUND`), so `0.1+0.2` behaves as 0.3 here:
+`MOD(n, d)`: the remainder, with the sign of `d` (`MOD(-7,3)` is 2, `MOD(7,-3)` is -2); `d` of 0 is `#DIV/0!`; a tiny leftover that is only floating-point dust
+(`MOD(0.3,0.1)`) is 0. `INT(x)`: rounds DOWN to a whole number (`INT(-2.1)` is -3). `ROUNDUP(x, digits)`: away from zero, `ROUNDDOWN(x, digits)`:
+toward zero; digits default 0, may be negative (`ROUNDUP(1250,-2)` is 1300), clamped to -15..15 and cut to a whole number like `ROUND`.
+`CEILING(x, significance)`: the next multiple of `significance` up (toward +infinity); `FLOOR(x, significance)`: the next multiple down; significance
+defaults to 1. A positive `x` with a negative significance is `#VALUE!`. `CEILING(x, 0)` is 0, `FLOOR(x, 0)` is `#DIV/0!`. Both follow Excel:
+`CEILING(-2.5, 2)` is -2, `CEILING(-2.5, -2)` is -4, `FLOOR(-2.5, 2)` is -4, `FLOOR(-2.5, -2)` is -2. `POWER(x, y)` is `x^y` (same results and errors as `^`).
+`SQRT(x)`: a negative `x` is `#VALUE!`.
 
 ## Circular references
 
