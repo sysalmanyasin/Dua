@@ -2,6 +2,8 @@
 
 Branch `redesign/access`, from `origin/main` at `27b28ad` (Candela Sales and STR already merged). Look and layout only. Nothing under `data/`, `supabase/`, `manifest.js` or the logic of `permissionGroups.js` changes. Not merged; the owner merges.
 
+**Approved 14 Dec 2026:** approach A, with all four calls taken as recommended (Disable keeps its one-tap behaviour; locked people float to the top; Set PIN is a real dialog; By permission shows at most 6 holders). Approach B was considered and dropped: the hash router (`js/core/router.js`) re-mounts the page on every address change, so a detail screen needs a second route (a `manifest.js` change) or makes Android Back leave the module.
+
 ## Intent
 
 The owner opens `/access` in a hurry on a phone (a cashier is locked out at the counter) and calmly at a desk (who may do what). The page must answer two questions at a glance: **who is blocked right now, and what do I press**, and **who holds this permission**. Everything else stays quiet.
