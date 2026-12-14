@@ -127,11 +127,16 @@ describe('Salary table', () => {
 
   it('shows the credit entries and warnings in a note row under the person', async () => {
     api.salaryMonth.mockResolvedValue([
-      person({ entries: [{ entry_date: '2026-11-03', description: 'advance', amount: 1500 }], credit_deduction: 900 }),
+      person({
+        entries: [{ entry_date: '2026-11-03', description: 'advance', amount: 1500 }],
+        closed: true,
+        credit_deduction: 900,
+        generic_deduction: 0,
+      }),
     ]);
     await open();
-    expect(el.querySelector('.mg-note')).not.toBeNull(); // the warning (credit deducts 900, advance is 1,500)
-    expect(el.textContent).toContain('Staff Credit deducts 900');
+    expect(el.querySelector('.mg-note')).not.toBeNull(); // the warning (credit shows 900 taken back, closing should take 1,500)
+    expect(el.textContent).toContain('Staff Credit shows 900 taken back');
     el.querySelector('[data-act="detail"]').click();
     expect(el.querySelector('.mg-note').textContent).toContain('advance');
   });

@@ -3,6 +3,20 @@ import { MAX_COLS, MAX_ROWS } from './a1.js';
 
 const inLimits = (row, col) => row >= 0 && col >= 0 && row < MAX_ROWS && col < MAX_COLS;
 
+// The rectangle `like` would cover if it started at the top-left corner of `at`; null unless both are a cell or a range.
+function window(like, at) {
+  const box = (n) =>
+    n.t === 'ref'
+      ? { r1: n.row, c1: n.col, r2: n.row, c2: n.col }
+      : n.t === 'range'
+        ? { r1: Math.min(n.a.row, n.b.row), c1: Math.min(n.a.col, n.b.col), r2: Math.max(n.a.row, n.b.row), c2: Math.max(n.a.col, n.b.col) }
+        : null;
+  const a = box(like);
+  const b = box(at);
+  if (!a || !b) return null;
+  return { r1: b.r1, c1: b.c1, r2: b.r1 + (a.r2 - a.r1), c2: b.c1 + (a.c2 - a.c1) };
+}
+
 // { cells: [{ row, col }], ranges: [{ r1, c1, r2, c2 }] } read by a parsed formula (ranges normalised, corner order fixed).
 // References outside every possible sheet are left out: they evaluate to #REF! whatever the sheet holds.
 export function collectDeps(ast) {
@@ -33,6 +47,12 @@ export function collectDeps(ast) {
         break;
       case 'call':
         for (const a of n.args) stack.push(a);
+        // SUMIF and AVERAGEIF read a window the size of their first argument, starting at the top-left of their third: that whole
+        // window is a dependency, not only the cells as typed.
+        if ((n.name === 'SUMIF' || n.name === 'AVERAGEIF') && n.args.length === 3) {
+          const w = window(n.args[0], n.args[2]);
+          if (w && inLimits(w.r1, w.c1) && inLimits(w.r2, w.c2)) ranges.push(w);
+        }
         break;
       default:
         break;

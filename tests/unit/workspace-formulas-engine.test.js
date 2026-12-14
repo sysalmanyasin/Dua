@@ -324,3 +324,94 @@ describe('incremental equals from scratch (random sheets, random edits, cycles i
     });
   }
 });
+
+// The same check with the conditional and maths functions, whose windows (SUMIF's resized sum range) must be tracked.
+describe('incremental equals from scratch with the conditional and maths functions', () => {
+  const ROWS = 8;
+  const COLS = 4;
+  for (const seed of [11, 12, 13, 14, 15, 16, 17, 18]) {
+    it(`seed ${seed}`, () => {
+      const rnd = prng(seed);
+      const pick = (list) => list[Math.floor(rnd() * list.length)];
+      const ref = () => `${colLetters(Math.floor(rnd() * COLS))}${1 + Math.floor(rnd() * ROWS)}`;
+      const range = () => `${ref()}:${ref()}`;
+      const crit = () => pick(['">1"', '"a"', '"<>a"', '"*"', '""', '0', '1', ref(), '"b*"', '"<=2"']);
+      const call = () =>
+        pick([
+          () => `SUMIF(${range()},${crit()})`,
+          () => `SUMIF(${range()},${crit()},${range()})`,
+          () => `SUMIF(${range()},${crit()},${ref()})`,
+          () => `AVERAGEIF(${range()},${crit()},${ref()})`,
+          () => `COUNTIF(${range()},${crit()})`,
+          () => `SUMIFS(${range()},${range()},${crit()})`,
+          () => `COUNTIFS(${range()},${crit()},${range()},${crit()})`,
+          () => `COUNTBLANK(${range()})`,
+          () => `SUMPRODUCT(${range()},${range()})`,
+          () => `PRODUCT(${range()})`,
+          () => `MEDIAN(${range()})`,
+          () => `LARGE(${range()},${pick(['1', '2', ref()])})`,
+          () => `SMALL(${range()},${pick(['1', '3', ref()])})`,
+          () => `MOD(${ref()},${pick(['3', ref()])})`,
+          () => `INT(${ref()})+ROUNDUP(${ref()},1)-ROUNDDOWN(${ref()},0)`,
+          () => `CEILING(${ref()},${pick(['2', ref()])})+FLOOR(${ref()},${pick(['2', ref()])})`,
+          () => `POWER(${ref()},2)+SQRT(${ref()})`,
+        ])();
+      const randomCell = (row, col) => {
+        const k = rnd();
+        if (k < 0.15) return cell(row, col);
+        if (k < 0.45) return cell(row, col, Math.floor(rnd() * 8) - 2);
+        if (k < 0.6) return cell(row, col, pick(['a', 'b', 'ba', '3', '']));
+        if (k < 0.97) return f(row, col, `=${call()}`);
+        return f(row, col, pick(['=', '=SUMIF(', '=COUNTIF(A1)']));
+      };
+      const model = new Map();
+      const initial = [];
+      for (let r = 0; r < ROWS; r += 1) {
+        for (let c = 0; c < COLS; c += 1) {
+          const x = randomCell(r, c);
+          model.set(`${r}:${c}`, x);
+          initial.push(x);
+        }
+      }
+      const engine = createEngine({ rows: ROWS, cols: COLS, cells: initial });
+      for (let round = 0; round < 250; round += 1) {
+        const changes = [];
+        for (let i = 0, n = 1 + Math.floor(rnd() * 3); i < n; i += 1) {
+          const x = randomCell(Math.floor(rnd() * ROWS), Math.floor(rnd() * COLS));
+          changes.push(x);
+          model.set(`${x.row}:${x.col}`, x);
+        }
+        engine.update(changes);
+        const expected = shownGrid(createEngine({ rows: ROWS, cols: COLS, cells: [...model.values()] }));
+        const after = shownGrid(engine);
+        for (let i = 0; i < after.length; i += 1)
+          expect(
+            same(after[i], expected[i]),
+            `seed ${seed} round ${round} cell ${i}: ${JSON.stringify(after[i])} vs ${JSON.stringify(expected[i])}`,
+          ).toBe(true);
+      }
+    });
+  }
+
+  it('changing a cell inside the SUMIF window, outside the range as typed, recalculates it', () => {
+    // SUMIF(B1:B3,"x",C1:C1) adds C1:C3; C3 is not in the typed sum range
+    const engine = createEngine({
+      rows: 5,
+      cols: 3,
+      cells: [
+        cell(0, 1, 'x'),
+        cell(1, 1, 'x'),
+        cell(2, 1, 'x'),
+        cell(0, 2, 1),
+        cell(1, 2, 2),
+        cell(2, 2, 3),
+        f(4, 0, '=SUMIF(B1:B3,"x",C1:C1)'),
+      ],
+    });
+    expect(engine.get(4, 0)).toBe(6);
+    engine.update([cell(2, 2, 10)]);
+    expect(engine.get(4, 0)).toBe(13);
+    engine.update([cell(1, 1, 'y')]);
+    expect(engine.get(4, 0)).toBe(11);
+  });
+});

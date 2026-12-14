@@ -355,12 +355,27 @@ describe('Salary page', () => {
     expect(api.salarySave).not.toHaveBeenCalled();
   });
 
-  it('flags a closed month whose credit changed, and a credit deduction that differs from the advance', async () => {
-    api.salaryMonth.mockResolvedValue([S({ closed: true, advance: 1500, advance_live: 2200, credit_deduction: 1000 })]);
+  it('flags a closed month whose credit changed, and posted deductions that differ from what closing takes back', async () => {
+    api.salaryMonth.mockResolvedValue([
+      S({ closed: true, advance: 1500, advance_live: 2200, credit_deduction: 100, generic_deduction: 0 }),
+    ]);
     await openSalary();
     expect(el.textContent).toContain('Staff Credit changed since closing');
-    expect(el.textContent).toContain('Staff Credit deducts');
+    expect(el.textContent).toContain('Staff Credit shows 100 taken back');
     expect(el.textContent).toContain('This month is closed');
+  });
+
+  it('previews what closing takes from Staff Credit and what carries forward, live while typing', async () => {
+    api.salaryMonth.mockResolvedValue([
+      S({ ho_salary: 0, advance: 18755, advance_live: 18755, generic: 5588, generic_live: 5588, prev_balance: 0 }),
+    ]);
+    await openSalary();
+    const chip = () => el.querySelector('[data-plan="s1"]').textContent;
+    expect(chip()).toContain('At close, Staff Credit gets back 5,588');
+    expect(chip()).toContain('13,167 carries to next month');
+    type(el.querySelector('[data-s="ho"][data-id="s1"]'), '30,000');
+    expect(chip()).toContain('gets back 18,755');
+    expect(chip()).toContain('0 carries to next month');
   });
 
   it('a read-only person sees no inputs enabled and no Save, Close, Add column or Stop', async () => {
