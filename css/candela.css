@@ -81,6 +81,24 @@
     min-width: 9rem;
     vertical-align: top;
   }
+  /* The guide's tables have no header row, so on a phone each row reads as a short paragraph. */
+  @media (max-width: 600px) {
+    .candela-scroll.is-stack tr,
+    .candela-scroll.is-stack td {
+      display: block;
+      min-width: 0;
+      position: static;
+      overflow-wrap: anywhere;
+    }
+    .candela-scroll.is-stack td {
+      border-bottom: 0;
+      padding: 0 0 var(--space-1);
+    }
+    .candela-scroll.is-stack tr {
+      padding: var(--space-2) 0;
+      border-bottom: 1px solid var(--border);
+    }
+  }
   /* Reports: the month's total. */
   .candela-print td:nth-child(6) {
     font-weight: 700;

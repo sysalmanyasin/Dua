@@ -292,3 +292,102 @@ describe('Ask Candela', () => {
     expect([...el.querySelectorAll('tbody tr:not(.sum) .neg')].map(text)).toEqual(['(2)', '(350)']);
   });
 });
+
+describe('Gateway', () => {
+  const minutes = (n) => new Date(Date.now() - n * 60_000).toISOString();
+  const device = (name, over) => ({ name, enabled: true, last_seen_at: minutes(1), ...over });
+  const feed = (dataset, over) => ({ dataset, last_ok_at: minutes(5), last_error: null, last_mode: 'live', ...over });
+  const overview = (over) => ({
+    on: false,
+    devices: [],
+    datasets: [],
+    reports: [{ query_id: 'sales_range', title: 'Sales by date', enabled: false }],
+    ...over,
+  });
+  const words = (selector) => [...el.querySelectorAll(selector)].map(text);
+
+  it('says each computer’s health in a word with a mark', async () => {
+    api.gatewayOverview.mockResolvedValue(
+      overview({
+        devices: [
+          device('A'),
+          device('B', { last_seen_at: minutes(30) }),
+          device('C', { last_seen_at: null }),
+          device('D', { enabled: false }),
+        ],
+      }),
+    );
+    await open('gateway');
+    expect(words('p.note .status-word')).toEqual(['✓ Online', '✕ Offline', '✕ Never heard', '! Disabled']);
+    expect(words('p.note').join(' ')).toContain('B: last heard from 30 min ago');
+    expect(words('p.note').join(' ')).toContain('D: disabled');
+  });
+  it('stamps when the screen was read, and keeps that time while a switch is busy', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-13T10:05:00Z'));
+    api.gatewayOverview.mockResolvedValue(overview());
+    api.setRequestsOn.mockReturnValue(new Promise(() => {}));
+    await open('gateway');
+    expect(el.textContent).toContain('Read at 13 Dec, 3:05 pm');
+    vi.setSystemTime(new Date('2026-12-13T11:00:00Z'));
+    el.querySelector('[data-switch="*"]').click();
+    expect(el.textContent).toContain('Read at 13 Dec, 3:05 pm');
+  });
+  it('says each feed is OK, stale, never read or in error', async () => {
+    api.gatewayOverview.mockResolvedValue(
+      overview({
+        datasets: [
+          feed('snapshot'),
+          feed('products', { last_ok_at: minutes(600) }),
+          feed('strLast7Days', { last_ok_at: null }),
+          feed('strLineItemsLast7Days', { last_ok_at: minutes(600), last_error: 'Login failed' }),
+        ],
+      }),
+    );
+    await open('gateway');
+    const rows = [...el.querySelectorAll('.candela-scroll tbody tr')];
+    expect(rows.map((r) => [...r.querySelectorAll('.status-word')].map(text).join(' + '))).toEqual([
+      '✓ OK',
+      '! Stale',
+      '! Never',
+      '✕ Error + ! Stale',
+    ]);
+    expect(rows[3].textContent).toContain('Login failed');
+  });
+  it('shows On or Off beside each switch, in the interface face', async () => {
+    api.gatewayOverview.mockResolvedValue(overview());
+    await open('gateway');
+    const button = el.querySelector('[data-switch="sales_range"]');
+    expect(button.closest('td').className).toBe('candela-act');
+    expect(text(button.closest('tr').querySelector('.status-word'))).toBe('– Off');
+    expect(el.querySelector('.candela-page .card')).not.toBeNull();
+  });
+});
+
+describe('Gateway guide', () => {
+  it('marks the step numbers, warns in amber and scrolls its tables', async () => {
+    await open('guide');
+    const step = el.querySelector('.gg-step h3');
+    expect(text(step.querySelector('.candela-stepno'))).toBe('1.');
+    expect(text(step)).toContain('1. Check the old Dropbox script is still alive');
+    const cautions = [...el.querySelectorAll('.candela-caution')].map(text);
+    expect(cautions).toHaveLength(2);
+    expect(cautions[0]).toContain('Golden rule.');
+    expect(el.querySelector('.gg-step .note-error').classList.contains('candela-caution')).toBe(false);
+    expect(el.querySelectorAll('table').length).toBe(el.querySelectorAll('.candela-scroll.is-prose.is-stack > table').length);
+  });
+  it('prints the same words on its own sheet, without the screen wrapper', async () => {
+    const print = vi.fn();
+    vi.stubGlobal('print', print);
+    await open('guide');
+    el.querySelector('[data-act="print"]').click();
+    const sheet = document.getElementById('print-root');
+    expect(print).toHaveBeenCalled();
+    expect(text(sheet)).toContain('1. Check the old Dropbox script is still alive');
+    expect(sheet.querySelector('.candela-page')).toBeNull();
+    // The number is set apart on screen only: a span there moves the printed letters.
+    expect(sheet.querySelector('.candela-stepno')).toBeNull();
+    window.dispatchEvent(new Event('afterprint'));
+    vi.unstubAllGlobals();
+  });
+});
