@@ -81,6 +81,10 @@
     min-width: 9rem;
     vertical-align: top;
   }
+  /* Reports: the month's total. */
+  .candela-print td:nth-child(6) {
+    font-weight: 700;
+  }
   .candela-name-col {
     width: 100%;
   }

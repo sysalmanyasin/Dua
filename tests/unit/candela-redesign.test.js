@@ -179,3 +179,35 @@ describe('Credit by Customer', () => {
     expect(el.textContent).not.toContain('Older');
   });
 });
+
+describe('Reports', () => {
+  const change1 = {
+    kind: 'credit',
+    sale_day: today,
+    customer_key: 'test',
+    old_values: { credit_amount: 2300 },
+    new_values: { credit_amount: -450 },
+    changed_at: `${today}T10:00:00Z`,
+  };
+  it('scrolls both tables in their own boxes and keeps the column order paper uses', async () => {
+    api.recentChanges.mockResolvedValue([change1]);
+    await open('reports');
+    expect(el.querySelectorAll('.candela-scroll table')).toHaveLength(2);
+    expect(el.querySelector('.candela-print .candela-scroll')).not.toBeNull();
+    expect([...el.querySelectorAll('.candela-print th')].map(text)).toEqual([
+      'Month',
+      'Days',
+      'Cash',
+      'Card',
+      'Credit',
+      'Total',
+      'Credit %',
+    ]);
+  });
+  it('brackets a correction below zero on screen and keeps the minus for paper', async () => {
+    api.recentChanges.mockResolvedValue([change1]);
+    await open('reports');
+    expect(text(el.querySelector('.candela-scr.neg'))).toBe('(450)');
+    expect(text(el.querySelector('.candela-ppr'))).toBe('−450');
+  });
+});
