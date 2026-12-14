@@ -13,9 +13,11 @@
     "check:secrets": "node tools/check-secrets.mjs",
     "check:vendor": "node tools/check-vendor.mjs",
     "test:db": "bash supabase/tests/run.sh",
+    "preserve": "node tools/sw-precache.mjs",
     "serve": "npx http-server -c-1 -p 8080 .",
     "verify": "npm run lint && npm run format:check && npm test && npm run check:secrets && npm run check:vendor",
     "build:sw": "node tools/sw-precache.mjs",
+    "check:sw": "node tools/sw-precache.mjs --check",
     "test:coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=json-summary"
   },
   "devDependencies": {

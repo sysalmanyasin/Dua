@@ -1,4 +1,6 @@
 node_modules/
+# Built by tools/sw-precache.mjs (CI, deploy and the unit tests run it); never committed
+/sw.js
 coverage/
 .env
 .env.*
