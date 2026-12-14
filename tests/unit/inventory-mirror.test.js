@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMirror, isStale, LOCAL_SCHEMA, STALE_AFTER_MS } from '../../js/modules/inventory/data/mirror.js';
+import { createMirror, isStale, LOCAL_SCHEMA, refreshFailureNote, STALE_AFTER_MS } from '../../js/modules/inventory/data/mirror.js';
 import { memoryStore } from '../../js/modules/inventory/data/memoryStore.js';
 
 // A fake server that behaves like the real feed: every changed row gets its own counter value, removed products stay
@@ -9,13 +9,16 @@ const SALES_COLS = ['code', 'n30', 'n90'];
 
 function fakeServer({ pageSize = 3, schema = 1 } = {}) {
   const rows = new Map();
-  const s = { seqStock: 0, seqSales: 0, calls: [], resetNext: false, schema, pageSize };
+  const s = { seqStock: 0, seqSales: 0, calls: [], resetNext: false, schema, pageSize, purgedStock: 0, purgedSales: 0 };
   const active = () => [...rows.values()].filter((r) => r.active).length;
-  const page = (group, since) => {
+  const page = (group, since, full = false) => {
     const seqKey = group === 'stock' ? 'seqStock' : 'seqSales';
     s.calls.push(`${group}:${since}`);
     const cols = group === 'stock' ? STOCK_COLS : SALES_COLS;
-    if (s.resetNext || since > s[group === 'stock' ? 'seqStock' : 'seqSales']) {
+    const purged = group === 'stock' ? s.purgedStock : s.purgedSales;
+    // like the real function: a counter older than the purge point means "start over", unless the caller is building a first copy
+    const purgedAway = !full && since > 0 && since < purged;
+    if (s.resetNext || purgedAway || since > s[group === 'stock' ? 'seqStock' : 'seqSales']) {
       s.resetNext = false;
       return {
         reset: true,
@@ -73,11 +76,11 @@ function fakeServer({ pageSize = 3, schema = 1 } = {}) {
           schema_version: s.schema,
         };
       },
-      async changesStock(since) {
-        return page('stock', since);
+      async changesStock(since, full) {
+        return page('stock', since, full);
       },
-      async changesSales(since) {
-        return page('sales', since);
+      async changesSales(since, full) {
+        return page('sales', since, full);
       },
     },
   };
@@ -211,6 +214,32 @@ describe('start over', () => {
     expect(meta.seqStock).toBe(server.state.seqStock);
   });
 
+  it('builds a first copy page by page even when the purge point is inside the first pages (D-6)', async () => {
+    // 12 products, 3 per page, tombstones purged through counter 6: pages 2 and 3 start below 6 and must not be refused
+    const { server, mirror } = setup({ pageSize: 3 }, 12);
+    server.state.purgedStock = 6;
+    server.state.purgedSales = 6;
+    const r = await mirror.sync(ME);
+    expect(r.status).toBe('updated');
+    const { stock, sales } = await mirror.read();
+    expect(stock).toHaveLength(12);
+    expect(sales.size).toBe(12);
+  });
+
+  it('still tells an old copy to start over when its counter is below the purge point, then rebuilds it completely', async () => {
+    const { server, mirror } = setup({ pageSize: 3 }, 12);
+    await mirror.sync(ME); // a complete copy at counter 12
+    server.put('P001', { qty: 50 });
+    server.state.purgedStock = 14; // the purge ran after this phone last synced
+    server.state.purgedSales = 14;
+    const r = await mirror.sync(ME);
+    expect(r.status).toBe('updated');
+    const { stock } = await mirror.read();
+    expect(stock).toHaveLength(12);
+    expect(stock.find((x) => x.code === 'P001').qty).toBe(50);
+    expect(dataCalls(server).some((c) => c === 'stock:0')).toBe(true); // it went back to the beginning
+  });
+
   it('wipes a copy that belongs to someone else', async () => {
     const { mirror } = setup();
     await mirror.sync(ME);
@@ -318,5 +347,27 @@ describe('when to refresh', () => {
     expect(isStale({ fetchedAt: 1000 }, 1000 + STALE_AFTER_MS)).toBe(false);
     expect(isStale({ fetchedAt: 1000 }, 1000 + STALE_AFTER_MS + 1)).toBe(true);
     expect(STALE_AFTER_MS).toBe(15 * 60 * 1000);
+  });
+});
+
+describe('what the person is told when a refresh fails', () => {
+  it('says plainly when the copy is only part of the list, and never shows raw error text', async () => {
+    const { server, mirror } = setup({ pageSize: 3 }, 12);
+    // a server that is ahead of what it can serve: every page answers reset, so the copy can never be completed
+    server.state.resetNext = true;
+    server.feed.changesStock = async (since) => {
+      server.state.calls.push(`stock:${since}`);
+      return { reset: true, cols: STOCK_COLS, rows: [], removed: [], next: 0, done: true, seq: 1, activeCount: 12 };
+    };
+    const e = await mirror.sync(ME).catch((err) => err);
+    expect(e).toBeInstanceOf(Error);
+    expect(e.incomplete).toBe(true);
+    expect(refreshFailureNote(e)).toMatch(/incomplete/);
+    expect(refreshFailureNote(e)).not.toMatch(/does not match|Error|exception/i);
+  });
+
+  it('keeps the old messages for the other failures', () => {
+    expect(refreshFailureNote(Object.assign(new Error('x'), { code: '42501' }))).toBe('You no longer have access to the product list.');
+    expect(refreshFailureNote(new TypeError('Failed to fetch'))).toBe('Could not refresh. Showing the copy on this phone.');
   });
 });

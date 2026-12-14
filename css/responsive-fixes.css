@@ -97,3 +97,21 @@ body {
     padding-inline: 10px;
   }
 }
+
+/* Emergency POS at phone width (D-1, found on a Samsung A71, 13 Dec 2026): its one-line title bar is forced to a single line with
+   hidden overflow, so on a narrow screen the status words ("Online", "Pending") and the buttons were drawn on top of each other.
+   Let it wrap. The extra "html" makes this win whichever stylesheet loads last. */
+@media (max-width: 720px) {
+  html .eb-desk .eb-bar {
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: var(--space-2);
+  }
+  html .eb-desk .eb-status {
+    white-space: normal;
+    flex: 1 1 8rem;
+  }
+  html .eb-desk .eb-bar .eb-sync {
+    flex: 1 1 100%;
+  }
+}

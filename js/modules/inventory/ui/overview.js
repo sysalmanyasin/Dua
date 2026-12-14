@@ -3,6 +3,7 @@
 import { hero } from '../../../shared/ui.js';
 import { html, render } from '../../../shared/html.js';
 import { localMirror, refreshOnReturn, syncFor } from '../data/local.js';
+import { refreshFailureNote } from '../data/mirror.js';
 import { joinProducts } from '../domain/join.js';
 import { filterAndRank, SEARCH_FIELDS } from '../../../shared/search.js';
 import { downRound } from '../domain/stockMath.js';
@@ -40,7 +41,7 @@ export async function mount(el, { ctx }) {
       if (r.status === 'offline') note = 'offline';
       await readLocal();
     } catch (e) {
-      note = e?.code === '42501' ? 'You no longer have access to the product list.' : 'Could not refresh. Showing the copy on this phone.';
+      note = refreshFailureNote(e);
       await readLocal();
     }
     busy = false;

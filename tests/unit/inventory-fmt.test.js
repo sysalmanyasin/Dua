@@ -73,6 +73,7 @@ describe('qty: up to three decimals, no float noise', () => {
 describe('days', () => {
   it('rounds to whole days and dashes the unknown', () => {
     expect(days(12.4)).toBe('12');
+    expect(days(-2.6)).toBe('0'); // a product below zero has no cover, never "-3 days" (O-14)
     expect(days(null)).toBe('—');
     expect(days(Infinity)).toBe('—');
   });

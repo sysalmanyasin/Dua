@@ -20,6 +20,17 @@ const GROUPS = {
 
 const objectify = (cols, row) => Object.fromEntries(cols.map((c, i) => [c, row[i]]));
 const isDenied = (e) => e?.code === '42501';
+// An error that leaves the phone holding only part of the product list. The screens say so plainly, because totals
+// built from a part of the list are too low and look just like real figures (D-6, 13 Dec 2026).
+const incomplete = (message) => Object.assign(new Error(message), { incomplete: true });
+
+/** What a screen tells the person when a refresh failed. Never raw error text, and never silent about a partial copy. */
+export function refreshFailureNote(e) {
+  if (isDenied(e)) return 'You no longer have access to the product list.';
+  if (e?.incomplete)
+    return 'The product list on this phone is incomplete, so the totals may be too low. Tap Refresh. If this stays, tell the owner.';
+  return 'Could not refresh. Showing the copy on this phone.';
+}
 
 /** Is the copy older than the refresh window? An empty copy is always stale. */
 export const isStale = (meta, now = Date.now(), maxAge = STALE_AFTER_MS) => !meta || !meta.fetchedAt || now - meta.fetchedAt > maxAge;
@@ -42,8 +53,12 @@ export function createMirror({ store, feed, now = () => Date.now() }) {
   async function pull(group, meta) {
     const { seq, pull: fn } = GROUPS[group];
     let since = meta[seq];
+    // A pull that starts at counter 0 is building a first copy. Its page boundaries can fall below the server's purge
+    // point (tombstones older than 30 days are deleted daily), and the server must not answer "start over" to that:
+    // it would refuse the second page of every first download (decision INV-17, found on a real phone on 13 Dec 2026).
+    const full = since === 0;
     for (let pages = 0; pages < 500; pages++) {
-      const page = await feed[fn](since);
+      const page = await feed[fn](since, full);
       if (page.reset) return { reset: true };
       const next = { ...meta, [seq]: page.next };
       await store.applyBatch({
@@ -54,7 +69,7 @@ export function createMirror({ store, feed, now = () => Date.now() }) {
       since = page.next;
       if (page.done) return { meta, activeCount: page.activeCount };
     }
-    throw new Error('The product feed did not finish');
+    throw incomplete('The product feed did not finish');
   }
 
   async function run({ userId, canSales }) {
@@ -113,7 +128,7 @@ export function createMirror({ store, feed, now = () => Date.now() }) {
         !reset && ((await store.count('stock')) !== s.activeCount || (canSales && (await store.count('sales')) !== b.activeCount));
       if (!reset && !wrong) break;
       if (!reset && repulls++ < 1) continue; // the server moved while we were reading: one more pass
-      if (wipes++ >= 1) throw new Error('The local product copy does not match the server');
+      if (wipes++ >= 1) throw incomplete('The local product copy does not match the server');
       await store.wipe();
       meta = freshMeta(userId, ls.schema_version, canSales);
     }
