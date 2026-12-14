@@ -1,4 +1,5 @@
-// Users & Access: pure helpers behind the redesigned rows. Presentation only; nothing here reads or writes data.
+// Users & Access: helpers and markup behind the redesigned rows. Presentation only; nothing here reads or writes data.
+import { html } from '../../../shared/html.js';
 
 const isOwner = (p) => p.role_template === 'admin';
 const isDisabled = (p) => Boolean(p.disabled_at);
@@ -36,4 +37,53 @@ export function personStates(p, locked) {
 export function holderList(item, cap = 6) {
   const holders = item.people.filter((w) => w.allowed).map((w) => ({ name: w.name, disabled: Boolean(w.disabled) }));
   return { shown: holders.slice(0, cap), more: Math.max(0, holders.length - cap) };
+}
+
+// ───────── markup ─────────
+// The mark is its own aria-hidden glyph: a screen reader hears the word, and the state never depends on colour.
+const mark = (glyph) => html`<span class="ax-glyph" aria-hidden="true">${glyph}</span>`;
+const WORDS = {
+  owner: () => html`<span class="ax-quiet">Owner account</span>`,
+  active: () => html`<span class="ax-quiet">${mark('✓')} Active</span>`,
+  locked: () => html`<span class="status-word is-bad">${mark('!')} Locked</span>`,
+  disabled: () => html`<span class="status-word is-bad">${mark('✕')} Disabled</span>`,
+};
+export const stateWords = (states) => html`${states.map((s) => html`${WORDS[s]()} `)}`;
+
+const nameOf = (p) => p.staff?.full_name ?? p.username;
+
+// One person. The state decides which button leads: Unlock (filled) when locked, Enable when disabled. Disable is quiet and last.
+export function personRow(p, { locked, open }) {
+  const states = personStates(p, locked);
+  const owner = states[0] === 'owner';
+  const disabled = isDisabled(p);
+  const btn = (act, label, cls = 'btn') =>
+    html`<button type="button" class="${cls}" data-act="${act}" data-id="${p.user_id}">${label}</button>`;
+  return html`<li class="ax-row${locked && !disabled ? ' is-locked' : ''}${disabled ? ' is-disabled' : ''}" data-person="${p.user_id}">
+    <div class="ax-who">
+      <strong class="ax-name">${nameOf(p)}</strong>
+      <span class="ax-meta">${p.username} · ${p.role_template}</span>
+    </div>
+    <div class="ax-state">${stateWords(states)}</div>
+    ${
+      owner
+        ? ''
+        : html`<div class="ax-actions">
+            ${disabled ? btn('enable', 'Enable') : ''} ${locked ? btn('unlock', 'Unlock', disabled ? 'btn' : 'btn btn-primary') : ''}
+            <button type="button" class="btn" data-act="perms" data-id="${p.user_id}" aria-expanded="${open}">Permissions</button>
+            ${btn('setpin', 'Set PIN')} ${disabled ? '' : btn('disable', 'Disable', 'btn btn-ghost')}
+          </div>`
+    }
+    ${open ? html`<div class="ax-panel" data-pg-mount></div>` : ''}
+  </li>`;
+}
+
+// A message pinned under the header. Success is a neutral note with a green tick and Done; an error is the red alert it was.
+export function notice({ kind, text, dismissible }) {
+  if (kind === 'error')
+    return html`<p class="ax-notice note note-error" role="alert">${mark('!')} <span class="ax-notice-text">${text}</span></p>`;
+  return html`<div class="ax-notice note-info" role="status">
+    ${mark('✓')} <strong class="ax-notice-text">${text}</strong>
+    ${dismissible ? html`<button type="button" class="btn" data-act="dismiss">Done</button>` : ''}
+  </div>`;
 }

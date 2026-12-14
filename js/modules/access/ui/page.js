@@ -3,6 +3,7 @@ import { hero } from '../../../shared/ui.js';
 import { mountPermissionPanel } from '../../../shared/permissionPanel.js';
 import { buildPermissionRows, filterPermissionRows } from '../../../shared/permissionGroups.js';
 import * as api from '../data/api.js';
+import { notice, orderPeople, personRow, summaryLine } from './parts.js';
 
 export async function mount(el, { ctx }) {
   const state = {
@@ -36,16 +37,10 @@ export async function mount(el, { ctx }) {
 
     render(
       el,
-      html`${hero({ label: 'Admin', title: 'Users & Access', sub: 'Set PINs, unlock and disable logins, and set what each person may do. Create a login from the Staff Registry.' })}
-        ${state.error ? html`<p class="note note-error" role="alert">${state.error}</p>` : ''}
-        ${
-          state.notice
-            ? html`<div class="card note-box" role="status">
-                <strong>${state.notice}</strong>
-                <button class="btn" data-act="dismiss">Done</button>
-              </div>`
-            : ''
-        }
+      html`<div class="ax">
+        ${hero({ label: 'Admin', title: 'Users & Access', sub: 'Set PINs, unlock and disable logins, and set what each person may do. Create a login from the Staff Registry.' })}
+        ${state.error ? notice({ kind: 'error', text: state.error }) : ''}
+        ${state.notice ? notice({ kind: 'ok', text: state.notice, dismissible: true }) : ''}
         <section class="card">
           <h2>${state.view === 'person' ? 'People' : 'Permissions'}</h2>
           <div class="tabs-seg" role="tablist" aria-label="View">
@@ -74,28 +69,10 @@ export async function mount(el, { ctx }) {
                   <div class="pm-chips" data-pm-chips></div>
                   <div data-pm-list></div>
                 </div>`
-              : people.map(
-                  (p) =>
-                    html`<div class="row">
-                      <div>
-                        <strong>${p.staff?.full_name ?? p.username}</strong> <br /><span class="muted small"
-                          >${p.username} · ${p.role_template}${p.disabled_at ? ' · disabled' : ''}${isLocked(p) ? ' · locked' : ''}</span
-                        >
-                      </div>
-                      <div class="actions">
-                        ${
-                          p.role_template === 'admin'
-                            ? html`<span class="muted small">Owner account</span>`
-                            : html` <button class="btn" data-act="perms" data-id="${p.user_id}">Permissions</button>
-                                <button class="btn" data-act="setpin" data-id="${p.user_id}">Set PIN</button>
-                                ${isLocked(p) ? html`<button class="btn btn-primary" data-act="unlock" data-id="${p.user_id}">Unlock</button>` : ''}
-                                <button class="btn btn-ghost" data-act="${p.disabled_at ? 'enable' : 'disable'}" data-id="${p.user_id}">
-                                  ${p.disabled_at ? 'Enable' : 'Disable'}
-                                </button>`
-                        }
-                      </div>
-                    </div>`,
-                )
+              : html`${summaryLine(people, isLocked) ? html`<p class="ax-summary">${summaryLine(people, isLocked)}</p>` : ''}
+                  <ul class="ax-sheet">
+                    ${orderPeople(people, isLocked).map((p) => personRow(p, { locked: isLocked(p), open: false }))}
+                  </ul>`
           }
         </section>
         ${
@@ -139,7 +116,8 @@ export async function mount(el, { ctx }) {
                 <div data-pg-mount></div>
               </section>`
             : ''
-        }`,
+        }
+      </div>`,
     );
     drawMatrix();
     panel?.destroy();
