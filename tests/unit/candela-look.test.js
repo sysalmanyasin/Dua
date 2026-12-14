@@ -7,7 +7,7 @@ import { printAmount, signedAmount, statusWord } from '../../js/modules/candela-
 // Candela paper is the Reports printout (css/candela.css) and the Gateway guide sheet (css/components.css).
 // tests/fixtures/candela-paper-blocks.css is a copy of those blocks taken before the redesign.
 // ALLOWED lists screens not converted yet; the last task empties it.
-const ALLOWED = ['ask.js', 'gateway.js', 'guide.js'];
+const ALLOWED = ['gateway.js', 'guide.js'];
 const css = readFileSync('css/candela.css', 'utf8');
 const FENCE = /\/\* paper:begin[\s\S]*?\/\* paper:end \*\//g;
 const fenced = (text) => text.match(FENCE) ?? [];

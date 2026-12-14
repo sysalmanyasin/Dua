@@ -211,3 +211,84 @@ describe('Reports', () => {
     expect(text(el.querySelector('.candela-ppr'))).toBe('−450');
   });
 });
+
+describe('Ask Candela', () => {
+  const range = { from: { type: 'date' }, to: { type: 'date' } };
+  const sales = { query_id: 'sales_range', title: 'Sales by date', params: range, max_days: 366 };
+  const returns = { query_id: 'returns_by_date', title: 'Returns by date', params: range, max_days: 92 };
+  const row = { saleDay: today, receipts: 3, cashSale: 100, cardSale: 50, creditSale: -20, totalSale: 130 };
+  const done = () => ({ status: 'done', result: [row], extracted_at: new Date().toISOString() });
+  const list = (over = {}) => ({ on: true, last_seen_at: new Date().toISOString(), reports: [sales, returns], ...over });
+  const pass = (ms) => vi.advanceTimersByTimeAsync(ms);
+  const state = () => text([...el.querySelectorAll('.candela-state .status-word')].at(-1));
+  async function ask(...answers) {
+    vi.useFakeTimers();
+    api.reportsList.mockResolvedValue(list());
+    api.createRequest.mockResolvedValue({ status: 'queued' });
+    for (const a of answers) api.getRequest.mockResolvedValueOnce(a);
+    await open('ask');
+    el.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await pass(0);
+  }
+
+  it('says waiting, reading and read in words', async () => {
+    await ask({ status: 'queued' }, { status: 'running' }, done());
+    expect(state()).toBe('… Waiting');
+    await pass(4000);
+    expect(state()).toBe('↻ Reading');
+    await pass(2000);
+    expect(state()).toBe('✓ Read');
+  });
+  it('says failed, and timed out, in words', async () => {
+    await ask({ status: 'failed', error: 'No login.' });
+    await pass(2000);
+    expect(state()).toBe('✕ Failed');
+    expect(el.textContent).toContain('No login.');
+    leave();
+    api.getRequest.mockReset();
+    api.getRequest.mockResolvedValue({ status: 'queued' });
+    await ask();
+    await pass(160_000);
+    expect(state()).toBe('✕ Timed out');
+  });
+  it('says when the shop computer is offline', async () => {
+    vi.useFakeTimers();
+    api.reportsList.mockResolvedValue(list({ last_seen_at: new Date(Date.now() - 3_600_000).toISOString() }));
+    await open('ask');
+    expect(state()).toBe('! Offline');
+  });
+  it('lets an answer left on screen grow old, without redrawing the form', async () => {
+    await ask(done());
+    await pass(2000);
+    const input = el.querySelector('[data-f="from"]');
+    input.value = '2026-01-02';
+    await pass(6 * 60_000);
+    expect(state()).toBe('! Old');
+    expect(el.textContent).toContain('Old answer, run again.');
+    expect(el.textContent).toContain('6 min ago');
+    expect(el.querySelector('[data-f="from"]')).toBe(input);
+    expect(input.value).toBe('2026-01-02');
+    await pass(10 * 60_000);
+    expect(el.textContent).toContain('16 min ago');
+  });
+  it('leaves no timer behind when the page is left', async () => {
+    await ask(done());
+    await pass(2000);
+    expect(vi.getTimerCount()).toBe(1);
+    leave();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('brackets money and quantities below zero, in a box that scrolls', async () => {
+    await ask(done());
+    await pass(2000);
+    expect(text(el.querySelector('.candela-scroll tbody .neg'))).toBe('(20)');
+    leave();
+    api.reportsList.mockResolvedValue(list({ reports: [returns] }));
+    api.getRequest.mockReset();
+    api.getRequest.mockResolvedValue({ status: 'done', result: [{ qty: -2, value: -350 }], extracted_at: new Date().toISOString() });
+    await open('ask');
+    el.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await pass(2000);
+    expect([...el.querySelectorAll('tbody tr:not(.sum) .neg')].map(text)).toEqual(['(2)', '(350)']);
+  });
+});
