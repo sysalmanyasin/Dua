@@ -36,7 +36,7 @@ npm run test:coverage      # coverage report (measured, not enforced)
 bash supabase/tests/run.sh # needs a local PostgreSQL and PGUSER/PGPASSWORD/PGHOST; creates and drops its own database
 ```
 
-`npm ci` enables a pre-commit hook that regenerates and stages `sw.js` whenever you commit, so its offline cache fingerprints stay in sync with app files. CI checks the generated file as a backstop. If you already configured a custom `core.hooksPath`, the setup leaves it unchanged; point it to `.githooks` to enable this hook.
+`sw.js` (the offline service worker, with a fingerprint of every file the app loads) is **built, not committed**: CI, the deploy workflow (`.github/workflows/pages.yml`) and the unit tests generate it from `sw.template.js` with `node tools/sw-precache.mjs`, so it is always current and two pull requests can never conflict on it. To try the offline cache locally, `npm run serve` builds it first. Edit the worker's behaviour in `sw.template.js`, never in `sw.js`.
 
 CI (`.github/workflows/ci.yml`) runs the same app checks, the database suite on PostgreSQL 16, Deno type-checks of every Edge Function, and `actionlint`. **CI does not gate deployment:** GitHub Pages publishes from `main` on its own (see `docs/KNOWN_ISSUES.md`, KI-4). Never push without the checks passing. Never commit secrets or real staff or business data.
 
