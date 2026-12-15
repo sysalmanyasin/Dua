@@ -398,7 +398,7 @@ describe('Salary page', () => {
     expect(api.salaryColumnAdd).toHaveBeenCalledWith('Allowance', -1, '2026-11-01', expect.any(String));
   });
 
-  it('stops a column from next month after confirmation, and shows the database refusal', async () => {
+  it('stops a column from the month being viewed after confirmation, and shows the database refusal', async () => {
     api.salaryColumnRetire.mockResolvedValueOnce({
       data: null,
       error: { message: 'amounts still exist in this column from that month on' },
@@ -408,7 +408,7 @@ describe('Salary page', () => {
     await tick();
     dlg().querySelector('[data-ok]').click();
     await tick();
-    expect(api.salaryColumnRetire).toHaveBeenCalledWith('c1', '2026-12-01', expect.any(String));
+    expect(api.salaryColumnRetire).toHaveBeenCalledWith('c1', '2026-11-01', expect.any(String));
     expect(document.getElementById('toasts').textContent).toContain('amounts still exist');
   });
 
