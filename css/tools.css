@@ -1,16 +1,230 @@
-/* Tools page: the Menu layout editor. All classes start with tl- . */
+/* Tools page. Page classes start with tc- (under .tc); the menu layout editor's start with tl-. Shared tokens only. */
+.tc {
+  overflow-wrap: anywhere;
+}
+.tc [hidden] {
+  display: none !important;
+}
+.tc .btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+.tc summary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  cursor: pointer;
+  min-height: 44px;
+  padding: var(--space-3) 0;
+  list-style: none;
+}
+.tc summary::-webkit-details-marker {
+  display: none;
+}
+.tc summary::before {
+  content: '▸';
+  display: inline-block;
+  width: 1em;
+  color: var(--text-muted);
+}
+.tc details[open] > summary::before {
+  content: '▾';
+}
+.tc-fig {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.tc .note-ok::before {
+  content: '✓ ';
+}
+.tc .note-error::before {
+  content: '! ';
+}
+
+/* The verdict: the one loud thing on the page. */
+.tc-verdict {
+  border-left: 3px solid var(--control-border);
+  padding-left: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.tc-verdict.is-ok {
+  border-left-color: var(--ok);
+}
+.tc-verdict.is-attention {
+  border-left-color: var(--attention);
+}
+.tc-verdict.is-bad {
+  border-left-color: var(--danger);
+}
+.tc-verdict h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-5);
+  margin: 0 0 var(--space-1);
+}
+.tc-verdict.is-bad h2 {
+  color: var(--danger);
+}
+.tc-verdict p {
+  margin: 0 0 var(--space-1);
+}
+
+/* Four ruled lines, always in the same order. */
+.tc-register {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+.tc-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tc-line:first-child {
+  border-top: 0;
+}
+.tc-line-name {
+  font-weight: 600;
+}
+.tc-line-text {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+  font-size: var(--fs-2);
+}
+.tc-line:focus-visible {
+  outline-offset: -3px;
+}
+
+.tc-head {
+  scroll-margin-top: calc(var(--stick-top, 0px) + var(--space-3));
+}
+.tc-cols,
+.tc-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.tc-cols {
+  column-gap: var(--space-4);
+}
+.tc-fact {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+.tc-fact:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.tc-fact-name {
+  margin: 0;
+  font-size: var(--fs-2);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.tc-fact-value {
+  font-size: var(--fs-4);
+}
+.tc-records {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tc-rec {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+/* Alerts. A start-edge rule marks the ones still waiting for the owner. */
+.tc-alert-main {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.tc-alert.tc-open {
+  border-left: 3px solid var(--attention);
+  padding-left: var(--space-2);
+}
+.tc-alert.tc-open.tc-bad {
+  border-left-color: var(--danger);
+}
+.alert-body pre {
+  margin: 0;
+  max-height: 50vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: var(--fs-2);
+}
+.alerts-older {
+  margin-top: var(--space-2);
+}
+
+.tc-fold {
+  border-top: 1px solid var(--border);
+  margin-top: var(--space-3);
+}
+.tc-fold > summary {
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+  font-weight: 700;
+}
+.tc-fold > summary .status-word {
+  font-family: var(--font);
+}
+
+@media (min-width: 900px) {
+  .tc-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tc-verdict h2 {
+    font-size: var(--fs-6);
+  }
+  .tc-line {
+    grid-template-columns: 10rem 10rem minmax(0, 1fr);
+  }
+  .tc-line-text {
+    grid-column: auto;
+  }
+  .tc-line .status-word {
+    justify-self: start;
+  }
+}
+
+/* ── Menu layout editor ── */
 .tl-editor {
   display: grid;
   gap: var(--space-3);
 }
 .tl-h {
   margin: var(--space-4) 0 0;
-  font-size: 1rem;
+  font-size: var(--fs-3);
 }
 .tl-sub {
   margin: 0 0 var(--space-2);
   font-weight: 600;
   color: var(--text-muted);
+}
+.tl-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: var(--space-3);
 }
 .tl-group {
   border: 1px solid var(--border);
@@ -34,6 +248,7 @@
 }
 .tl-title {
   flex: 1 1 8rem;
+  min-width: 0;
 }
 .tl-btns {
   display: flex;
@@ -55,14 +270,8 @@
 }
 .tl-module {
   border-top: 1px solid var(--border);
-  padding: var(--space-2) 0;
 }
 .tl-module > summary {
-  cursor: pointer;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   font-weight: 600;
 }
 .tl-preview {
@@ -75,10 +284,18 @@
   border-top: 1px solid var(--border);
   padding-top: var(--space-3);
 }
-.tl-editor button:focus-visible,
-.tl-editor input:focus-visible,
-.tl-editor select:focus-visible,
-.tl-module > summary:focus-visible {
-  outline: 2px solid var(--focus, currentColor);
-  outline-offset: 2px;
+@media (max-width: 640px) {
+  .tl-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border);
+  }
+  .tl-item .tl-btns {
+    display: contents;
+  }
+  .tl-item select {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
 }

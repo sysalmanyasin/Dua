@@ -2,7 +2,6 @@
 // each, how a module's pages are grouped, and the four phone bottom-bar slots. Edits are kept in this screen until "Save changes";
 // saving writes the shared setting and the open menu redraws at once. The layout only arranges: it never adds a page or gives access.
 import { html, render } from '../../../shared/html.js';
-import { sectionLabel } from '../../../shared/ui.js';
 import { toast } from '../../../shared/toast.js';
 import { navLinks } from '../../../core/registry.js';
 import { BAR_SLOTS, DEFAULT_LAYOUT, MAX_GROUPS, MAX_NAME, barSlots, groupNav } from '../../../shared/navLayout.js';
@@ -45,7 +44,7 @@ function hop(layout, id, delta, isShown, listOf, move) {
 }
 
 // host: where to draw. modules: the modules this person may open (from the shell). Returns a function that stops the editor.
-export function mountMenuLayout(host, { modules }) {
+export function mountMenuLayout(host, { modules, onDirty = () => {} }) {
   const menuModules = modules.filter((m) => !m.nav?.hidden);
   const titles = new Map(menuModules.map((m) => [m.id, m.title]));
   const title = (id) => titles.get(id) ?? id;
@@ -224,18 +223,9 @@ export function mountMenuLayout(host, { modules }) {
 
   function draw() {
     if (stopped) return;
-    if (state.status === 'loading')
-      return render(
-        host,
-        html`${sectionLabel('Menu layout')}
-          <p class="muted">Loading…</p>`,
-      );
+    if (state.status === 'loading') return render(host, html`<p class="muted">Loading…</p>`);
     if (state.status === 'error') {
-      return render(
-        host,
-        html`${sectionLabel('Menu layout')}
-          <p class="note note-error" role="alert">Could not load the menu layout. Reload and try again.</p>`,
-      );
+      return render(host, html`<p class="note note-error" role="alert">Could not load the menu layout. Reload and try again.</p>`);
     }
     const d = state.draft;
     const loose = menuModules.filter((m) => !d.groups.some((g) => g.modules.includes(m.id)));
@@ -244,79 +234,79 @@ export function mountMenuLayout(host, { modules }) {
     const bar = barSlots(links, d);
     render(
       host,
-      html`${sectionLabel('Menu layout')}
-        <section class="card tl-editor">
-          <p class="muted small">
-            Arrange the side menu and the phone's bottom bar. This only changes the order and the names: it never gives anyone access to a
-            page. Nothing changes for anyone until you press Save changes.
-          </p>
+      html`<section class="card tl-editor">
+        <p class="muted small">
+          Arrange the side menu and the phone's bottom bar. This only changes the order and the names: it never gives anyone access to a
+          page. Nothing changes for anyone until you press Save changes.
+        </p>
 
-          <h4 class="tl-h">Menu groups</h4>
-          ${d.groups.map((g) => groupBlock(g, d.groups))}
-          ${
-            loose.length === 0
-              ? ''
-              : html`<div class="tl-group">
-                  <p class="tl-sub">More (modules in no group)</p>
-                  ${loose.map((m) => moduleRow(m.id, null, d.groups))}
-                </div>`
-          }
-          ${
-            d.groups.length >= MAX_GROUPS
-              ? html`<p class="muted small">The menu can have up to ${MAX_GROUPS} groups.</p>`
-              : html`<div class="tl-add">
-                  <input
-                    data-act="group-new"
-                    value="${state.newGroup}"
-                    maxlength="${MAX_NAME}"
-                    placeholder="New group name"
-                    aria-label="New group name"
-                  />
-                  <button type="button" class="btn btn-sm" data-act="group-add">Add group</button>
-                </div>`
-          }
+        <h4 class="tl-h">Menu groups</h4>
+        <div class="tl-groups">${d.groups.map((g) => groupBlock(g, d.groups))}</div>
+        ${
+          loose.length === 0
+            ? ''
+            : html`<div class="tl-group">
+                <p class="tl-sub">More (modules in no group)</p>
+                ${loose.map((m) => moduleRow(m.id, null, d.groups))}
+              </div>`
+        }
+        ${
+          d.groups.length >= MAX_GROUPS
+            ? html`<p class="muted small">The menu can have up to ${MAX_GROUPS} groups.</p>`
+            : html`<div class="tl-add">
+                <input
+                  data-act="group-new"
+                  value="${state.newGroup}"
+                  maxlength="${MAX_NAME}"
+                  placeholder="New group name"
+                  aria-label="New group name"
+                />
+                <button type="button" class="btn btn-sm" data-act="group-add">Add group</button>
+              </div>`
+        }
 
-          <h4 class="tl-h">Phone bottom bar</h4>
-          <p class="muted small">Up to four modules. A slot left empty is filled with the next module in the menu.</p>
-          <div class="tl-bar">
-            ${slots.map(
-              (id, i) =>
-                html`<label class="field"
-                  ><span>Slot ${i + 1}</span>
-                  <select data-act="bar-slot" data-slot="${i}">
-                    ${opt('', 'Next in menu', id === '')}${menuModules.map((m) => opt(m.id, m.title, m.id === id))}
-                  </select></label
-                >`,
-            )}
+        <h4 class="tl-h">Phone bottom bar</h4>
+        <p class="muted small">Up to four modules. A slot left empty is filled with the next module in the menu.</p>
+        <div class="tl-bar">
+          ${slots.map(
+            (id, i) =>
+              html`<label class="field"
+                ><span>Slot ${i + 1}</span>
+                <select data-act="bar-slot" data-slot="${i}">
+                  ${opt('', 'Next in menu', id === '')}${menuModules.map((m) => opt(m.id, m.title, m.id === id))}
+                </select></label
+              >`,
+          )}
+        </div>
+
+        <h4 class="tl-h">Page groups inside a module</h4>
+        <p class="muted small">The pages across the top of a module can be grouped under labels, such as Daily and Reports.</p>
+        ${menuModules.map(tabSection)}
+
+        <h4 class="tl-h">Preview</h4>
+        <ul class="tl-preview">
+          ${preview.map((g) => html`<li><strong>${g.name}</strong> ${g.links.map((l) => l.title).join(', ')}</li>`)}
+          <li><strong>Phone bar</strong> ${bar.map((l) => l.title).join(', ')}, More</li>
+        </ul>
+
+        ${state.error ? html`<p class="note note-error" role="alert">${state.error}</p>` : ''}
+        <div class="tl-save">
+          <label class="field"
+            ><span>Reason (kept in the change history)</span>
+            <input data-act="reason" value="${state.reason}" maxlength="120" />
+          </label>
+          <div class="actions">
+            <button type="button" class="btn btn-primary" data-act="save" ${dirty() && !state.saving ? '' : 'disabled'}>
+              ${state.saving ? 'Saving…' : 'Save changes'}
+            </button>
+            <button type="button" class="btn" data-act="discard" ${dirty() ? '' : 'disabled'}>Discard edits</button>
+            <button type="button" class="btn btn-ghost" data-act="reset">Reset to default layout</button>
           </div>
-
-          <h4 class="tl-h">Page groups inside a module</h4>
-          <p class="muted small">The pages across the top of a module can be grouped under labels, such as Daily and Reports.</p>
-          ${menuModules.map(tabSection)}
-
-          <h4 class="tl-h">Preview</h4>
-          <ul class="tl-preview">
-            ${preview.map((g) => html`<li><strong>${g.name}</strong> ${g.links.map((l) => l.title).join(', ')}</li>`)}
-            <li><strong>Phone bar</strong> ${bar.map((l) => l.title).join(', ')}, More</li>
-          </ul>
-
-          ${state.error ? html`<p class="note note-error" role="alert">${state.error}</p>` : ''}
-          <div class="tl-save">
-            <label class="field"
-              ><span>Reason (kept in the change history)</span>
-              <input data-act="reason" value="${state.reason}" maxlength="120" />
-            </label>
-            <div class="actions">
-              <button type="button" class="btn btn-primary" data-act="save" ${dirty() && !state.saving ? '' : 'disabled'}>
-                ${state.saving ? 'Saving…' : 'Save changes'}
-              </button>
-              <button type="button" class="btn" data-act="discard" ${dirty() ? '' : 'disabled'}>Discard edits</button>
-              <button type="button" class="btn btn-ghost" data-act="reset">Reset to default layout</button>
-            </div>
-            ${dirty() ? html`<p class="muted small" role="status">You have changes that are not saved yet.</p>` : ''}
-          </div>
-        </section>`,
+          ${dirty() ? html`<p class="muted small" role="status">You have changes that are not saved yet.</p>` : ''}
+        </div>
+      </section>`,
     );
+    onDirty(Boolean(dirty()));
     if (focus) {
       host.querySelector(focus)?.focus();
       focus = null;
@@ -364,7 +354,7 @@ export function mountMenuLayout(host, { modules }) {
       case 'group-down':
         return edit(moveGroup(d, id, 1), keep);
       case 'group-delete':
-        return edit(deleteGroup(d, id));
+        return edit(deleteGroup(d, id), '[data-act="group-add"]'); // a button, so a phone does not open its keyboard
       case 'group-add':
         state.newGroup = '';
         return edit(addGroup(d, host.querySelector('[data-act="group-new"]')?.value ?? ''), '[data-act="group-new"]');
@@ -377,7 +367,7 @@ export function mountMenuLayout(host, { modules }) {
       case 'tg-down':
         return edit(moveTabGroup(d, mod, i, 1), keep);
       case 'tg-delete':
-        return edit(deleteTabGroup(d, mod, i));
+        return edit(deleteTabGroup(d, mod, i), `[data-act="tg-add"][data-mod="${mod}"]`);
       case 'tg-add': {
         const input = host.querySelector(`[data-act="tg-new"][data-mod="${mod}"]`);
         state.newTab[mod] = '';

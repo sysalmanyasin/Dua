@@ -11,12 +11,12 @@ function backupItem(b, now) {
   const word = tone === 'good' ? 'Healthy' : newerFailure ? 'Failed' : b?.last_ok_daily ? 'Late' : 'Not recorded';
   return item('backup', 'Backup', tone, word, text);
 }
-function drillItem(b, now) {
+export function drillItem(b, now) {
   const { tone, text } = drillStatus(b, now);
   const word = tone === 'good' ? 'Tested' : tone === 'bad' ? 'Failed' : b?.last_drill_ok ? 'Overdue' : 'Not recorded';
   return item('drill', 'Restore test', tone, word, text);
 }
-function feedItem(feed, now) {
+export function feedItem(feed, now) {
   const { tone, text } = feedStatus(feed, now);
   const word = tone === 'good' ? 'Up to date' : feed?.last_ok ? 'Late' : 'Not recorded';
   return item('feed', 'Inventory feed', tone, word, text);
