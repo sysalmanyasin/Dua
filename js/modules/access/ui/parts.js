@@ -26,10 +26,11 @@ export function summaryLine(people, isLocked) {
 
 // Every state a row has to say in words.
 export function personStates(p, locked) {
-  if (isOwner(p)) return ['owner'];
   const out = [];
   if (isDisabled(p)) out.push('disabled');
   if (locked) out.push('locked');
+  // The owner keeps the Owner account word, and still says so when locked or disabled: the red bar is never the only signal.
+  if (isOwner(p)) return ['owner', ...out];
   return out.length ? out : ['active'];
 }
 
@@ -55,10 +56,19 @@ const nameOf = (p) => p.staff?.full_name ?? p.username;
 // One person. The state decides which button leads: Unlock (filled) when locked, Enable when disabled. Disable is quiet and last.
 export function personRow(p, { locked, open }) {
   const states = personStates(p, locked);
-  const owner = states[0] === 'owner';
+  const owner = isOwner(p);
   const disabled = isDisabled(p);
+  // Thirty rows have thirty "Set PIN" buttons: the accessible name says whose each one is. The visible word stays first.
+  const who = nameOf(p);
+  const aria = {
+    perms: `Permissions for ${who}`,
+    setpin: `Set PIN for ${who}`,
+    unlock: `Unlock ${who}`,
+    enable: `Enable ${who}`,
+    disable: `Disable ${who}`,
+  };
   const btn = (act, label, cls = 'btn') =>
-    html`<button type="button" class="${cls}" data-act="${act}" data-id="${p.user_id}">${label}</button>`;
+    html`<button type="button" class="${cls}" data-act="${act}" data-id="${p.user_id}" aria-label="${aria[act]}">${label}</button>`;
   return html`<li class="ax-row${locked && !disabled ? ' is-locked' : ''}${disabled ? ' is-disabled' : ''}" data-person="${p.user_id}">
     <div class="ax-who">
       <strong class="ax-name">${nameOf(p)}</strong>
@@ -70,7 +80,9 @@ export function personRow(p, { locked, open }) {
         ? ''
         : html`<div class="ax-actions">
             ${disabled ? btn('enable', 'Enable') : ''} ${locked ? btn('unlock', 'Unlock', disabled ? 'btn' : 'btn btn-primary') : ''}
-            <button type="button" class="btn" data-act="perms" data-id="${p.user_id}" aria-expanded="${open}">Permissions</button>
+            <button type="button" class="btn" data-act="perms" data-id="${p.user_id}" aria-label="${aria.perms}" aria-expanded="${open}">
+              Permissions
+            </button>
             ${btn('setpin', 'Set PIN')} ${disabled ? '' : btn('disable', 'Disable', 'btn btn-ghost')}
           </div>`
     }
@@ -87,3 +99,18 @@ export function notice({ kind, text, dismissible }) {
     ${dismissible ? html`<button type="button" class="btn" data-act="dismiss">Done</button>` : ''}
   </div>`;
 }
+
+// ───────── By permission ─────────
+// The bold line of a collapsed permission: who holds it. Six names at most, then how many more.
+export function holdersLine(item) {
+  const { shown, more } = holderList(item);
+  if (shown.length === 0) return html`<span class="pm-who pm-none">Nobody</span>`;
+  const names = shown.map((w, i) => html`${i ? ', ' : ''}${w.name}${w.disabled ? ' (disabled)' : ''}`);
+  return html`<span class="pm-who">${names}${more ? html`, and ${more} more` : ''}</span>`;
+}
+
+// One person under an opened permission: a word with its own mark, never colour alone.
+export const permState = (w) =>
+  w.allowed
+    ? html`<span class="pm-state pm-allowed"><span class="ax-glyph" aria-hidden="true">✓</span> Allowed</span>`
+    : html`<span class="pm-state"><span class="ax-glyph" aria-hidden="true">–</span> Not allowed</span>`;

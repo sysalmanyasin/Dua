@@ -21,7 +21,7 @@ const FILTERS = [
  * @param {(key:string, effect:'grant'|'deny'|null) => Promise<void>} o.save   must throw when the save fails
  * @param {(overrides:object[]) => void} [o.onChange]       called after the list changes
  * @param {(e:unknown) => string} [o.formatError]
- * @param {import('./html.js').SafeHtml} [o.bar]            shown at the top of the sticky bar (name, role choice)
+ * @param {import('./html.js').SafeHtml} [o.bar]            shown at the top of the head, above the filters (role choice)
  * @param {boolean} [o.disabled]
  */
 export function mountPermissionPanel(el, o) {
@@ -40,10 +40,13 @@ export function mountPermissionPanel(el, o) {
   render(
     el,
     html`<div class="pg">
-      <div class="pg-bar">
+      <div class="pg-head">
         ${o.bar ?? ''}
-        <input class="pg-search" type="search" placeholder="Search permissions" aria-label="Search permissions" autocomplete="off" />
         <div data-pg-meta></div>
+      </div>
+      <div class="pg-find">
+        <input class="pg-search" type="search" placeholder="Search permissions" aria-label="Search permissions" autocomplete="off" />
+        <span class="pg-status muted small" role="status"></span>
         <p class="note note-error" role="alert" data-pg-msg hidden></p>
       </div>
       <div data-pg-list></div>
@@ -52,6 +55,7 @@ export function mountPermissionPanel(el, o) {
   const metaEl = el.querySelector('[data-pg-meta]');
   const listEl = el.querySelector('[data-pg-list]');
   const msgEl = el.querySelector('[data-pg-msg]');
+  const statusEl = el.querySelector('.pg-status');
   const searchEl = el.querySelector('.pg-search');
 
   function drawMeta(gs) {
@@ -74,7 +78,6 @@ export function mountPermissionPanel(el, o) {
         <button type="button" class="btn btn-ghost btn-sm pg-reset" data-pg="reset-all" ${custom === 0 || o.disabled ? 'disabled' : ''}>
           ${resetting ? `Tap again: reset ${custom}` : 'Reset to role'}
         </button>
-        <span class="pg-status muted small" role="status">${state.status}</span>
       </div>`,
     );
   }
@@ -192,6 +195,7 @@ export function mountPermissionPanel(el, o) {
         : null;
     const gs = groups();
     drawMeta(gs);
+    statusEl.textContent = state.status;
     drawList(gs);
     if (keep?.length) listEl.querySelector(keep.join(''))?.focus({ preventScroll: true });
   }

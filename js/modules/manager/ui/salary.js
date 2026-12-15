@@ -33,7 +33,8 @@ export async function mount(el, { ctx }) {
   const canClose = perms.has('mgmt.close_month');
   const canSeeCredit = perms.has('credit.view') || perms.has('mgmt.credit_manage');
   const thisMonth = monthStart(todayPkt());
-  const state = { month: thisMonth, rows: null, cols: [], error: false, edits: {}, key: null, openId: null };
+  const state = { month: thisMonth, rows: null, cols: [], hiddenCols: new Set(), error: false, edits: {}, key: null, openId: null };
+  const visibleCols = () => state.cols.filter((c) => !state.hiddenCols.has(c.column_id));
 
   const orig = (p) => ({
     ho: asText(p.ho_salary),
@@ -78,7 +79,7 @@ export async function mount(el, { ctx }) {
     const e = cur(p);
     const f = salaryFlags(p, planOf(p));
     const open = state.openId === p.staff_id;
-    const span = 9 + state.cols.length;
+    const span = 9 + visibleCols().length;
     const notes = [
       f.advanceChanged ? `Staff Credit changed since closing: advance would now be ${m(p.advance_live)}` : '',
       f.genericChanged ? `Generic changed since closing: it would now be ${m(p.generic_live)}` : '',
@@ -130,7 +131,7 @@ export async function mount(el, { ctx }) {
           </button>
         </td>
         <td class="num ${mc(p.generic)}">${m(p.generic)}</td>
-        ${state.cols.map(
+        ${visibleCols().map(
           (c) =>
             html`<td>
               <input
@@ -179,7 +180,7 @@ export async function mount(el, { ctx }) {
             <th class="num">HO salary</th>
             <th class="num">Advance (−)</th>
             <th class="num">Generic (+)</th>
-            ${state.cols.map((c) => html`<th class="num">${c.name} (${c.sign > 0 ? '+' : '−'})</th>`)}
+            ${visibleCols().map((c) => html`<th class="num">${c.name} (${c.sign > 0 ? '+' : '−'})</th>`)}
             <th class="num">Net salary</th>
             <th>Slip</th>
           </tr>
@@ -196,7 +197,7 @@ export async function mount(el, { ctx }) {
             <td class="num ${mc(ho)}" data-tot="ho">${m(ho)}</td>
             <td class="num ${mc(advance)}">${m(advance)}</td>
             <td class="num ${mc(generic)}">${m(generic)}</td>
-            ${state.cols.map((c) => {
+            ${visibleCols().map((c) => {
               const x = sum((p) => typedNumber(parseAmount, cur(p).x[c.column_id]));
               return html`<td class="num ${mc(x)}" data-tot="x:${c.column_id}">${m(x)}</td>`;
             })}
@@ -240,7 +241,26 @@ export async function mount(el, { ctx }) {
         <div class="card">
           <p class="small">
             <strong>Extra columns:</strong>
-            ${state.cols.length ? state.cols.map((c) => html`${c.name} (${c.sign > 0 ? '+' : '−'})${canEdit ? html` <button type="button" class="link" data-act="retire" data-col="${c.column_id}">stop</button>` : ''}; `) : 'none yet'}
+            ${
+              state.cols.length
+                ? state.cols.map(
+                    (c) =>
+                      html`${c.name}
+                      (${c.sign > 0 ? '+' : '−'})${
+                        state.hiddenCols.has(c.column_id)
+                          ? html` — hidden here
+                              <button type="button" class="link" data-act="showcol" data-col="${c.column_id}">show</button>`
+                          : c.retired_from
+                            ? html` — stops from ${monthLabel(c.retired_from)}
+                                <button type="button" class="link" data-act="hidecol" data-col="${c.column_id}">hide here</button>`
+                            : canEdit
+                              ? html` <button type="button" class="link" data-act="retire" data-col="${c.column_id}">stop</button>`
+                              : ''
+                      }; `,
+                  )
+                : 'none yet'
+            }
+            ${state.hiddenCols.size ? html`<span class="muted"> Hidden for display only; amounts remain included in salary totals.</span>` : ''}
             ${canEdit ? html` <button type="button" class="link" data-act="addcol">+ Add column</button>` : ''}
           </p>
         </div>
@@ -380,7 +400,16 @@ export async function mount(el, { ctx }) {
       state.month = shiftMonth(state.month, act === 'prev' ? -1 : 1);
       state.edits = {};
       state.openId = null;
+      state.hiddenCols.clear();
       return load();
+    }
+    if (act === 'hidecol') {
+      state.hiddenCols.add(t.dataset.col);
+      return paint();
+    }
+    if (act === 'showcol') {
+      state.hiddenCols.delete(t.dataset.col);
+      return paint();
     }
     if (act === 'detail') {
       state.openId = state.openId === t.dataset.id ? null : t.dataset.id;
@@ -391,7 +420,7 @@ export async function mount(el, { ctx }) {
     if (act === 'payslip') return payslip(state.rows.find((r) => r.staff_id === t.dataset.id));
     if (act === 'retire') {
       const col = state.cols.find((c) => c.column_id === t.dataset.col);
-      const from = shiftMonth(state.month, 1);
+      const from = state.month; // stop from the month being viewed
       const ok = await confirmDialog({
         title: `Stop using "${col.name}"?`,
         body: `It will no longer appear from ${monthLabel(from)}. Earlier months keep it. It cannot be stopped while amounts remain in it from that month on.`,
