@@ -412,6 +412,31 @@ describe('Salary page', () => {
     expect(document.getElementById('toasts').textContent).toContain('amounts still exist');
   });
 
+  it('shows when a column already scheduled for retirement will disappear, without offering Stop again', async () => {
+    api.salaryColumns.mockResolvedValueOnce([
+      { ...COLS[0], retired_from: '2026-12-01' },
+      { ...COLS[1], retired_from: null },
+    ]);
+    await openSalary();
+    expect(el.textContent).toContain('stops from December 2026');
+    expect(el.querySelector('[data-act="retire"][data-col="c1"]')).toBeNull();
+    expect(el.querySelector('[data-act="retire"][data-col="c2"]')).not.toBeNull();
+  });
+
+  it('hides a retired column from this month’s display without changing salary totals, and can show it again', async () => {
+    api.salaryColumns.mockResolvedValueOnce([{ ...COLS[0], retired_from: '2026-12-01' }]);
+    api.salaryMonth.mockResolvedValueOnce([S({ extras: { c1: 25 } })]);
+    await openSalary();
+    const total = el.querySelector('[data-net="s1"]').textContent;
+    expect(el.querySelector('[data-x="c1"]')).not.toBeNull();
+    el.querySelector('[data-act="hidecol"][data-col="c1"]').click();
+    expect(el.querySelector('[data-x="c1"]')).toBeNull();
+    expect(el.querySelector('[data-net="s1"]').textContent).toBe(total);
+    expect(el.textContent).toContain('amounts remain included in salary totals');
+    el.querySelector('[data-act="showcol"][data-col="c1"]').click();
+    expect(el.querySelector('[data-x="c1"]')).not.toBeNull();
+  });
+
   it('a closed month asks for a reason when saving, and Close month shows the database refusal', async () => {
     api.salaryMonth.mockResolvedValue([S({ closed: true })]);
     await openSalary();
