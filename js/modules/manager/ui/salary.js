@@ -391,7 +391,7 @@ export async function mount(el, { ctx }) {
     if (act === 'payslip') return payslip(state.rows.find((r) => r.staff_id === t.dataset.id));
     if (act === 'retire') {
       const col = state.cols.find((c) => c.column_id === t.dataset.col);
-      const from = shiftMonth(state.month, 1);
+      const from = state.month; // stop from the month being viewed
       const ok = await confirmDialog({
         title: `Stop using "${col.name}"?`,
         body: `It will no longer appear from ${monthLabel(from)}. Earlier months keep it. It cannot be stopped while amounts remain in it from that month on.`,
