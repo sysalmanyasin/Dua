@@ -114,16 +114,18 @@
 .pg-count {
   margin-left: auto;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
   font-variant-numeric: tabular-nums;
 }
 .pg-custom-n {
-  padding: 1px 8px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--primary);
   border-radius: var(--r-1);
-  background: var(--blue-50);
   color: var(--primary);
-  font-size: 0.75rem;
+  font-size: var(--fs-0);
   font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
 }
 .pg-gactions {
   display: flex;
@@ -134,7 +136,7 @@
 .pg-gactions .btn {
   min-height: 44px;
   padding: 0 var(--space-3);
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
 }
 
 /* rows */
@@ -171,13 +173,13 @@
 }
 .pg-desc {
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-1);
   line-height: 1.35;
 }
 .pg-role {
   display: none;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
 }
 .pg .pg-item input[type='checkbox'] {
   width: 28px;
@@ -192,16 +194,19 @@
   margin-left: var(--space-1);
   padding: 1px 7px;
   border-radius: var(--r-1);
-  font-size: 0.72rem;
+  font-size: var(--fs-0);
   font-weight: 600;
   white-space: nowrap;
 }
+.pg-tag {
+  border: 1px solid var(--border);
+}
 .pg-tag-grant {
-  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  border-color: var(--ok);
   color: var(--ok);
 }
 .pg-tag-deny {
-  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  border-color: var(--danger);
   color: var(--danger);
 }
 .pg-colhead {
@@ -220,10 +225,8 @@
     padding: var(--space-2) var(--space-1);
     border-bottom: 1px solid var(--border);
     color: var(--text-muted);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: var(--fs-1);
+    font-weight: 600;
   }
   .pg-colhead span:last-child,
   .pg .pg-item input[type='checkbox'] {
