@@ -1,6 +1,8 @@
 # Tools redesign: operational control centre (design, 15 Dec 2026)
 
-Branch `redesign/tools`, from `origin/main` at `69a4985`. Look, layout and interaction only. **Status: proposed, waiting for the owner's approval. Nothing is built.**
+Branch `redesign/tools`, from `origin/main` at `69a4985`. Look, layout and interaction only. **Approved 15 Dec 2026:** approach A, all three calls as recommended, including the restore-test rule change in `domain/tools.js`.
+
+Tightened at approval, to match the Dispensary Register: dates, sizes, ages and counts use `--mono`; the verdict rule is 3 px (as on Users & Access); Delivered and Acknowledged use the plain `.status-word`.
 
 ## 0. The job
 
@@ -80,7 +82,7 @@ For: shortest on a bad day; nothing repeated on screen. Against: an empty queue 
 
 **Recommendation: A.** The owner's question includes "is it healthy?", and only A shows the evidence for "yes".
 
-**Strongest emphasis, phone and desktop:** the verdict sentence, in the serif at `--fs-5`/`--fs-6`, with a mark and a 4 px status rule at its start edge. It names the worst item, so on a phone the worst warning is visible without scrolling. On desktop the four lines under it give the overview, also above the fold.
+**Strongest emphasis, phone and desktop:** the verdict sentence, in the serif at `--fs-5`/`--fs-6`, with a mark and a 3 px status rule at its start edge. It names the worst item, so on a phone the worst warning is visible without scrolling. On desktop the four lines under it give the overview, also above the fold.
 
 ## 4. Recommended design
 
@@ -124,7 +126,7 @@ One block: status word, "Last successful sync", exact time and age. States: Up t
 A ruled ledger, same order and same "3 newest, older folded" rule.
 
 - Each row: title, status word (`Waiting to send`, `Retrying`, `Could not be delivered`, `Delivered`, `Acknowledged`), age, Acknowledge where `canAck` allows.
-- Delivered and Acknowledged are quiet plain text; the other three are boxed with a mark. Unacknowledged failed or pending rows carry a start-edge rule.
+- Delivered and Acknowledged use the plain grey `.status-word`; the other three take amber or red with a mark. Unacknowledged failed or pending rows carry a start-edge rule.
 - The older summary says when something inside needs the owner: "Older alerts (5), 1 to acknowledge".
 - If the server counts more failed alerts than the 20 listed can show, a note says so.
 - Titles and messages wrap anywhere; an open message scrolls inside its own box past about half a screen.
@@ -176,7 +178,9 @@ Every state is a word and a mark. 44 px targets. The shared focus ring, checked 
 - `tests/unit/tools-look.test.js` (new), tests added to the Tools page tests
 - `sw.js` (regenerated), docs
 
-**Not touched:** `domain/`, `data/`, `manifest.js`, `navLayout*.js`, `core/`, anything under `supabase/`, backup, notification and sync workflows.
+**One approved rule change:** `domain/tools.js` `drillStatus` reports a failed restore test newer than the last good one. It can only see the 10 records the server sends, so after about 10 days of daily backups an old failure drops out of view. A complete fix needs a `tools_overview()` database change, which is not in scope.
+
+**Not touched:** the rest of `domain/`, `data/`, `manifest.js`, `navLayout*.js`, `core/`, anything under `supabase/`, backup, notification and sync workflows.
 
 **Security and rules preserved:** `tools.view` and owner-only unchanged; editor still needs `settings.manage` and the module registry; the database remains the authority; all current thresholds, acknowledgement rules, messages and the password flow are as before. Existing tests stay unchanged unless a test pins old markup, and any such edit is listed.
 
