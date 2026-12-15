@@ -87,3 +87,18 @@ export function notice({ kind, text, dismissible }) {
     ${dismissible ? html`<button type="button" class="btn" data-act="dismiss">Done</button>` : ''}
   </div>`;
 }
+
+// ───────── By permission ─────────
+// The bold line of a collapsed permission: who holds it. Six names at most, then how many more.
+export function holdersLine(item) {
+  const { shown, more } = holderList(item);
+  if (shown.length === 0) return html`<span class="pm-who pm-none">Nobody</span>`;
+  const names = shown.map((w, i) => html`${i ? ', ' : ''}${w.name}${w.disabled ? ' (disabled)' : ''}`);
+  return html`<span class="pm-who">${names}${more ? html`, and ${more} more` : ''}</span>`;
+}
+
+// One person under an opened permission: a word with its own mark, never colour alone.
+export const permState = (w) =>
+  w.allowed
+    ? html`<span class="pm-state pm-allowed"><span class="ax-glyph" aria-hidden="true">✓</span> Allowed</span>`
+    : html`<span class="pm-state"><span class="ax-glyph" aria-hidden="true">–</span> Not allowed</span>`;

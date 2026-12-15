@@ -4,7 +4,7 @@ import { mountPermissionPanel } from '../../../shared/permissionPanel.js';
 import { buildPermissionRows, filterPermissionRows } from '../../../shared/permissionGroups.js';
 import * as api from '../data/api.js';
 import { openPinDialog } from './pinDialog.js';
-import { notice, orderPeople, personRow, summaryLine } from './parts.js';
+import { holdersLine, notice, orderPeople, permState, personRow, summaryLine } from './parts.js';
 
 export async function mount(el, { ctx }) {
   const state = {
@@ -148,7 +148,6 @@ export async function mount(el, { ctx }) {
               ? html`<ul class="pg-rows">
                   ${g.items.map((i) => {
                     const expanded = state.pexp.has(i.key);
-                    const names = i.people.filter((w) => w.allowed).map((w) => w.name);
                     return html`<li class="pg-row">
                       <button type="button" class="pm-item" data-pm="perm" data-key="${i.key}" aria-expanded="${expanded}">
                         <span class="pg-text">
@@ -156,7 +155,7 @@ export async function mount(el, { ctx }) {
                             >${i.name}${i.customCount > 0 ? html` <span class="pg-tag" title="Someone's access differs from their role preset">${i.customCount} custom</span>` : ''}</span
                           >
                           <span class="pg-desc">${i.description}</span>
-                          <span class="pm-who${names.length === 0 ? ' pm-none' : ''}">${names.length ? names.join(', ') : 'Nobody'}</span>
+                          ${holdersLine(i)}
                         </span>
                         <span class="pm-count" aria-label="${i.allowedCount} of ${i.total} allowed">${i.allowedCount}/${i.total}</span>
                       </button>
@@ -170,7 +169,7 @@ export async function mount(el, { ctx }) {
                                       >${w.name} <span class="muted small">${w.role}${w.disabled ? ' · disabled' : ''}</span></span
                                     >
                                     ${w.override ? html`<span class="pg-tag pg-tag-${w.override}">${w.override === 'grant' ? 'Custom: allowed' : 'Custom: blocked'}</span>` : ''}
-                                    <span class="pm-state">${w.allowed ? '✓ Allowed' : 'Not allowed'}</span>
+                                    ${permState(w)}
                                   </li>`,
                               )}
                             </ul>`

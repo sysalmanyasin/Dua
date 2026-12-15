@@ -47,22 +47,22 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.pg .pg-chip {
+.pg .pg-chip,
+.pm .pg-chip {
   min-height: 44px;
   padding: 0 var(--space-3);
-  border-radius: 999px;
+  border-radius: var(--r-2);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
   cursor: pointer;
 }
 .pg-chip[aria-pressed='true'] {
-  background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-text);
-  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--primary);
+  font-weight: 700;
 }
 .pg-chip-n {
   opacity: 0.8;
@@ -119,7 +119,7 @@
 }
 .pg-custom-n {
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   background: var(--blue-50);
   color: var(--primary);
   font-size: 0.75rem;
@@ -191,7 +191,7 @@
 .pg-tag {
   margin-left: var(--space-1);
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
@@ -277,9 +277,10 @@
 }
 .pm-who {
   display: block;
+  min-width: 0;
   margin-top: 2px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  overflow-wrap: anywhere;
+  font-weight: 700;
   color: var(--text);
 }
 .pm-who.pm-none {
@@ -289,10 +290,9 @@
 .pm-count {
   flex: none;
   min-width: 3ch;
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: var(--fs-1);
   font-variant-numeric: tabular-nums;
 }
 .pm-people {
@@ -315,10 +315,21 @@
 }
 .pm-pname {
   flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .pm-state {
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
+  white-space: nowrap;
+}
+.pm-allowed {
   font-weight: 600;
+}
+.pg-tag-grant::before {
+  content: '✓\00a0';
+}
+.pg-tag-deny::before {
+  content: '✕\00a0';
 }
 
 /* ───────── Users & Access: the people list (js/modules/access/ui/parts.js). Prefix ax-, under the .ax page root. ─────────
