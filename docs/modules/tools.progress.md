@@ -7,6 +7,10 @@ Status: integrated operations module on `main`.
 
 The Tools manifest registers the owner-facing operations page for alerts, backup status and feed health. The repository contains the daily encrypted backup workflow, notification/operations functions and restore-test tooling. The live project has the `notify-ntfy` Edge Function active (v12); backup scheduling and monitoring are documented in `docs/RUNBOOK.md`.
 
+## Redesign (15 Dec 2026, branch `redesign/tools`, not yet merged)
+
+Operational control centre in the Dispensary Register: verdict, four status lines, ruled backup and alert records, closed folds for menu layout and password. Spec `docs/superpowers/specs/2026-12-15-tools-redesign-design.md`. Checked in a stub-data browser harness at 390 and 1280 px, light and dark, plus a read-only code review; not tried on a real phone.
+
 ## Remaining
 
 - Restore a real encrypted Drive backup into a separate empty Supabase project using the documented restore procedure.

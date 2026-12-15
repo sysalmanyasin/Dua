@@ -26,7 +26,12 @@ export function backupStatus(b, now = new Date()) {
 }
 
 // A restore test proves the backups can really be used. Overdue after about a quarter.
+// A failed test newer than the last good one is said out loud. Only the records sent to the page can be seen (the newest ten).
 export function drillStatus(b, now = new Date()) {
+  const failed = (b?.recent ?? []).find(
+    (r) => r.kind === 'restore_drill' && r.status === 'failed' && (!b.last_drill_ok || new Date(r.created_at) > new Date(b.last_drill_ok)),
+  );
+  if (failed) return { tone: 'bad', text: `The latest restore test failed (${ageText(failed.created_at, now)})` };
   if (!b?.last_drill_ok) return { tone: 'warn', text: 'A restore test has never been recorded' };
   if (now - new Date(b.last_drill_ok) > 100 * DAY)
     return { tone: 'warn', text: `Restore test is overdue (last ${ageText(b.last_drill_ok, now)})` };

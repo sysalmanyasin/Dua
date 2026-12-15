@@ -237,3 +237,31 @@ describe('alert list tidying', () => {
     expect(alertDetail({ body: 'x', last_error: '  ' })).toBe('x');
   });
 });
+
+describe('a failed restore test', () => {
+  const t = new Date('2026-11-12T12:00:00Z');
+  const h = (n) => new Date(t - n * 36e5).toISOString();
+  const drill = (status, age) => ({ kind: 'restore_drill', status, created_at: h(age) });
+  it('is never hidden behind an older good one', () => {
+    const s = drillStatus({ last_drill_ok: h(24 * 30), recent: [drill('failed', 24), drill('ok', 24 * 30)] }, t);
+    expect(s).toEqual({ tone: 'bad', text: 'The latest restore test failed (1 d ago)' });
+  });
+  it('is reported when no test has ever passed', () => {
+    expect(drillStatus({ recent: [drill('failed', 48)] }, t).tone).toBe('bad');
+  });
+  it('is forgotten once a later test passes', () => {
+    expect(drillStatus({ last_drill_ok: h(2), recent: [drill('ok', 2), drill('failed', 48)] }, t).tone).toBe('good');
+  });
+  it('is not confused with a failed daily backup', () => {
+    expect(drillStatus({ last_drill_ok: h(48), recent: [{ kind: 'daily', status: 'failed', created_at: h(1) }] }, t).tone).toBe('good');
+  });
+});
+
+describe('the restore-test window (known limitation)', () => {
+  it('forgets a failed test once ten newer records push it out of what the server sends', () => {
+    const t = new Date('2026-11-12T12:00:00Z');
+    const h = (n) => new Date(t - n * 36e5).toISOString();
+    const recent = Array.from({ length: 10 }, (_, i) => ({ kind: 'daily', status: 'ok', created_at: h(i + 1) }));
+    expect(drillStatus({ last_drill_ok: h(24 * 40), recent }, t).tone).toBe('good');
+  });
+});

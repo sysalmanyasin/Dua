@@ -17,9 +17,18 @@
 - `js/modules/tools/manifest.js`: route and owner permission metadata.
 - `js/modules/tools/domain/tools.js`: pure status/age rules.
 - `js/modules/tools/data/api.js`: `tools_overview` and `notifications_ack` calls.
-- `js/modules/tools/ui/page.js`: operational status and notification page.
+- `js/modules/tools/ui/page.js`: the page. It draws the frame once and redraws only the status parts, so an acknowledge never wipes typed text or closes an open fold.
+- `js/modules/tools/ui/overview.js`: the verdict and the four status lines, worked out only from the domain rules and the server's counts (no score, no new threshold). A part that has not reported reads "Not recorded", never healthy.
+- `js/modules/tools/ui/menuLayout.js`: the menu layout editor (unchanged in what it does; shown only with `settings.manage`).
+- `css/tools.css`: page classes use the `tc-` prefix under a `.tc` root; the editor's keep `tl-`. Shared tokens only.
 - `tests/unit/tools.test.js`: status-rule tests.
 - Backup workflow, notification Edge Function, cron/Vault configuration and restore tooling are documented in [RUNBOOK](../RUNBOOK.md).
+
+## Visual structure (15 Dec 2026, branch `redesign/tools`)
+
+Hero, then a verdict sentence naming the worst problem with a 3 px status rule, then four ruled lines (Backup, Restore test, Inventory feed, Alerts) that jump to their sections, then Backups, Inventory feed and Alerts (two columns from 900 px), then Menu layout and Change password as closed folds. Every state is a word plus a mark (✓ ! ✕). Uses `hero()`, `sectionLabel()`, `.status-word`, `.note-*`, `.card`, `.btn`. All targets are 44 px. Backup history shows the newest 3 records and folds the rest; alerts keep "3 newest, older folded". Existing functionality, thresholds, acknowledgement rules and the password flow are unchanged. One rule changed: a failed restore test newer than the last good one now shows as failed.
+
+**Limits that remain:** a failed restore test is only seen while it is among the 10 newest `backup_log` records the server sends (a daily backup adds one a day), so it can drop out of view after about 10 days; fixing that needs a `tools_overview()` change. Ages are as of "Checked at"; the page does not refresh itself. Unsaved menu edits survive redraws, not leaving the page. Only 20 alerts and 10 records are sent.
 
 ## Security and operational boundaries
 
