@@ -72,18 +72,10 @@ export async function mount(el, { ctx }) {
                 </div>`
               : html`${summaryLine(people, isLocked) ? html`<p class="ax-summary">${summaryLine(people, isLocked)}</p>` : ''}
                   <ul class="ax-sheet">
-                    ${orderPeople(people, isLocked).map((p) => personRow(p, { locked: isLocked(p), open: false }))}
+                    ${orderPeople(people, isLocked).map((p) => personRow(p, { locked: isLocked(p), open: p.user_id === state.editing }))}
                   </ul>`
           }
         </section>
-        ${
-          editing
-            ? html`<section class="card">
-                <h2>Permissions: ${editing.staff?.full_name ?? editing.username}</h2>
-                <div data-pg-mount></div>
-              </section>`
-            : ''
-        }
       </div>`,
     );
     drawMatrix();

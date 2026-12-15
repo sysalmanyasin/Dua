@@ -1,28 +1,40 @@
 /* Grouped permission list (js/shared/permissionPanel.js). Phone: one stacked row per permission with the checkbox on the right.
    Wide screens: a real table with the columns Permission | Role default | Access. Colours come from the theme tokens. */
-.pg {
-  --pg-top: 70px; /* just under the sticky app header */
-}
-.pg-bar {
-  position: sticky;
-  top: var(--pg-top);
-  z-index: 5;
+/* The head scrolls away; the find row stays pinned under the shell header: one 64 px line, not a 217 px block. */
+.pg-head {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) 0 var(--space-2);
+}
+.pg-head .field {
+  margin-bottom: 0;
+}
+.pg-find {
+  position: sticky;
+  top: var(--stick-top, 70px);
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
+.pg [hidden] {
+  display: none;
+}
+.pg-find [data-pg-msg] {
+  grid-column: 1 / -1;
+  margin: 0;
+}
 @media (max-height: 640px) {
-  .pg-bar {
+  .pg-find {
     position: static;
   }
 }
-.pg-bar .field {
-  margin-bottom: 0;
-}
 .pg-search {
-  min-height: 40px;
+  min-height: 44px;
 }
 .pg-meta {
   display: flex;
@@ -35,8 +47,8 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.pg-chip {
-  min-height: 34px;
+.pg .pg-chip {
+  min-height: 44px;
   padding: 0 var(--space-3);
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -58,11 +70,13 @@
 }
 .pg-reset {
   margin-left: auto;
-  min-height: 34px;
 }
 .pg-status {
-  flex-basis: 100%;
+  min-width: 5ch;
   min-height: 1.2em;
+}
+.pg .btn-sm {
+  min-height: 44px;
 }
 .pg-empty {
   padding: var(--space-4) 0;
@@ -118,7 +132,7 @@
   padding-bottom: var(--space-2);
 }
 .pg-gactions .btn {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 var(--space-3);
   font-size: 0.85rem;
 }
@@ -166,8 +180,8 @@
   font-size: 0.85rem;
 }
 .pg .pg-item input[type='checkbox'] {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -235,7 +249,7 @@
 }
 .pg-top select {
   width: auto;
-  min-height: 40px;
+  min-height: 44px;
   margin-left: auto;
 }
 
