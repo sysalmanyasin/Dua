@@ -74,11 +74,12 @@ The database runner needs a local PostgreSQL instance and `PGHOST`, `PGUSER`, `P
 
 These statements come from module progress records. Before production changes, query the actual live migration registry and verify the deployed function bodies.
 
+- **Real restore drill (15 Dec 2026):** the Drive backup `dua-2026-12-14.tar.gpg` was restored into a separate empty Supabase project and `tools/backup/restore-test.sh` printed `RESTORE VERIFIED` (all tables by row count and content hash, registry, users, security shape). Evidence is the owner's terminal output and the `restore_drill` row in `backup_log`; it is not a CI test. The script's Supabase fixes from that day have not yet run end to end (the next quarterly drill does that).
+
 ## Not yet proven / gaps
 
 - Real-device acceptance for current UI across the pharmacy's Android/desktop devices; CI does not cover physical phones, printer drivers, Gmail delivery or owner workflow acceptance.
 - Real Gmail send from the deployed origin with the owner's Google account.
-- A restore drill from a real encrypted Drive backup into a separate empty Supabase project.
 - Load, long-running, offline and low-memory behaviour on actual pharmacy phones.
 - Invoice Desk physical printer output.
 - Emergency Billing real-device and real-printer acceptance (owner checklist in `docs/modules/ebill-phase6.md` section 3) and live granting of `ebill.*` rights.

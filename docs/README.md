@@ -35,6 +35,7 @@ Start with these documents; dated history is not a substitute for current status
 
 - [Testing and verification](TESTING.md)
 - [Runbook](RUNBOOK.md)
+- [Restore drill: short guide](ops/restore-drill-quickstart.md) — quarterly backup restore test from a phone or a computer (first passed 15 Dec 2026).
 - [Setup](SETUP.md)
 - [Admin guide](ADMIN_GUIDE.md)
 - [User guide](USER_GUIDE.md)
