@@ -1,28 +1,40 @@
 /* Grouped permission list (js/shared/permissionPanel.js). Phone: one stacked row per permission with the checkbox on the right.
    Wide screens: a real table with the columns Permission | Role default | Access. Colours come from the theme tokens. */
-.pg {
-  --pg-top: 70px; /* just under the sticky app header */
-}
-.pg-bar {
-  position: sticky;
-  top: var(--pg-top);
-  z-index: 5;
+/* The head scrolls away; the find row stays pinned under the shell header: one 64 px line, not a 217 px block. */
+.pg-head {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) 0 var(--space-2);
+}
+.pg-head .field {
+  margin-bottom: 0;
+}
+.pg-find {
+  position: sticky;
+  top: calc(var(--stick-top, 70px) + var(--ax-notice-h, 0px));
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
+.pg [hidden] {
+  display: none;
+}
+.pg-find [data-pg-msg] {
+  grid-column: 1 / -1;
+  margin: 0;
+}
 @media (max-height: 640px) {
-  .pg-bar {
+  .pg-find {
     position: static;
   }
 }
-.pg-bar .field {
-  margin-bottom: 0;
-}
 .pg-search {
-  min-height: 40px;
+  min-height: 44px;
 }
 .pg-meta {
   display: flex;
@@ -35,22 +47,22 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.pg-chip {
-  min-height: 34px;
+.pg .pg-chip,
+.pm .pg-chip {
+  min-height: 44px;
   padding: 0 var(--space-3);
-  border-radius: 999px;
+  border-radius: var(--r-2);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
   cursor: pointer;
 }
 .pg-chip[aria-pressed='true'] {
-  background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-text);
-  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--primary);
+  font-weight: 700;
 }
 .pg-chip-n {
   opacity: 0.8;
@@ -58,11 +70,13 @@
 }
 .pg-reset {
   margin-left: auto;
-  min-height: 34px;
 }
 .pg-status {
-  flex-basis: 100%;
+  min-width: 5ch;
   min-height: 1.2em;
+}
+.pg .btn-sm {
+  min-height: 44px;
 }
 .pg-empty {
   padding: var(--space-4) 0;
@@ -100,16 +114,18 @@
 .pg-count {
   margin-left: auto;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
   font-variant-numeric: tabular-nums;
 }
 .pg-custom-n {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--blue-50);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--primary);
+  border-radius: var(--r-1);
   color: var(--primary);
-  font-size: 0.75rem;
+  font-size: var(--fs-0);
   font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
 }
 .pg-gactions {
   display: flex;
@@ -118,9 +134,9 @@
   padding-bottom: var(--space-2);
 }
 .pg-gactions .btn {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 var(--space-3);
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
 }
 
 /* rows */
@@ -157,17 +173,17 @@
 }
 .pg-desc {
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-1);
   line-height: 1.35;
 }
 .pg-role {
   display: none;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
 }
 .pg .pg-item input[type='checkbox'] {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -177,18 +193,25 @@
 .pg-tag {
   margin-left: var(--space-1);
   padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 0.72rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  font-size: var(--fs-0);
   font-weight: 600;
   white-space: nowrap;
 }
 .pg-tag-grant {
-  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  border-color: var(--ok);
   color: var(--ok);
 }
 .pg-tag-deny {
-  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  border-color: var(--danger);
   color: var(--danger);
+}
+.pg-tag-grant::before {
+  content: '✓\00a0';
+}
+.pg-tag-deny::before {
+  content: '✕\00a0';
 }
 .pg-colhead {
   display: none;
@@ -206,10 +229,8 @@
     padding: var(--space-2) var(--space-1);
     border-bottom: 1px solid var(--border);
     color: var(--text-muted);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: var(--fs-1);
+    font-weight: 600;
   }
   .pg-colhead span:last-child,
   .pg .pg-item input[type='checkbox'] {
@@ -235,7 +256,7 @@
 }
 .pg-top select {
   width: auto;
-  min-height: 40px;
+  min-height: 44px;
   margin-left: auto;
 }
 
@@ -263,9 +284,10 @@
 }
 .pm-who {
   display: block;
+  min-width: 0;
   margin-top: 2px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  overflow-wrap: anywhere;
+  font-weight: 700;
   color: var(--text);
 }
 .pm-who.pm-none {
@@ -275,10 +297,9 @@
 .pm-count {
   flex: none;
   min-width: 3ch;
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: var(--fs-1);
   font-variant-numeric: tabular-nums;
 }
 .pm-people {
@@ -301,9 +322,14 @@
 }
 .pm-pname {
   flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .pm-state {
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
+  white-space: nowrap;
+}
+.pm-allowed {
   font-weight: 600;
 }
 
@@ -426,7 +452,7 @@
   grid-row: 3;
   min-width: 0;
 }
-@media (min-width: 760px) {
+@media (min-width: 900px) {
   .ax-row {
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
@@ -481,6 +507,10 @@
   border-radius: var(--radius);
   overflow-wrap: anywhere;
 }
+.ax-pin [data-pin-msg] .note p {
+  margin: 0;
+  min-width: 0;
+}
 .ax-pin-actions {
   display: flex;
   flex-wrap: wrap;
@@ -495,9 +525,4 @@
   .ax-pin-actions .btn {
     flex: 0 0 auto;
   }
-}
-
-.ax-pin [data-pin-msg] .note p {
-  margin: 0;
-  min-width: 0;
 }

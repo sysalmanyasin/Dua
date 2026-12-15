@@ -4,7 +4,7 @@ import { mountPermissionPanel } from '../../../shared/permissionPanel.js';
 import { buildPermissionRows, filterPermissionRows } from '../../../shared/permissionGroups.js';
 import * as api from '../data/api.js';
 import { openPinDialog } from './pinDialog.js';
-import { notice, orderPeople, personRow, summaryLine } from './parts.js';
+import { holdersLine, notice, orderPeople, permState, personRow, summaryLine } from './parts.js';
 
 export async function mount(el, { ctx }) {
   const state = {
@@ -72,20 +72,13 @@ export async function mount(el, { ctx }) {
                 </div>`
               : html`${summaryLine(people, isLocked) ? html`<p class="ax-summary">${summaryLine(people, isLocked)}</p>` : ''}
                   <ul class="ax-sheet">
-                    ${orderPeople(people, isLocked).map((p) => personRow(p, { locked: isLocked(p), open: false }))}
+                    ${orderPeople(people, isLocked).map((p) => personRow(p, { locked: isLocked(p), open: p.user_id === state.editing }))}
                   </ul>`
           }
         </section>
-        ${
-          editing
-            ? html`<section class="card">
-                <h2>Permissions: ${editing.staff?.full_name ?? editing.username}</h2>
-                <div data-pg-mount></div>
-              </section>`
-            : ''
-        }
       </div>`,
     );
+    syncNoticeHeight();
     drawMatrix();
     panel?.destroy();
     panel = null;
@@ -156,7 +149,6 @@ export async function mount(el, { ctx }) {
               ? html`<ul class="pg-rows">
                   ${g.items.map((i) => {
                     const expanded = state.pexp.has(i.key);
-                    const names = i.people.filter((w) => w.allowed).map((w) => w.name);
                     return html`<li class="pg-row">
                       <button type="button" class="pm-item" data-pm="perm" data-key="${i.key}" aria-expanded="${expanded}">
                         <span class="pg-text">
@@ -164,7 +156,7 @@ export async function mount(el, { ctx }) {
                             >${i.name}${i.customCount > 0 ? html` <span class="pg-tag" title="Someone's access differs from their role preset">${i.customCount} custom</span>` : ''}</span
                           >
                           <span class="pg-desc">${i.description}</span>
-                          <span class="pm-who${names.length === 0 ? ' pm-none' : ''}">${names.length ? names.join(', ') : 'Nobody'}</span>
+                          ${holdersLine(i)}
                         </span>
                         <span class="pm-count" aria-label="${i.allowedCount} of ${i.total} allowed">${i.allowedCount}/${i.total}</span>
                       </button>
@@ -178,7 +170,7 @@ export async function mount(el, { ctx }) {
                                       >${w.name} <span class="muted small">${w.role}${w.disabled ? ' · disabled' : ''}</span></span
                                     >
                                     ${w.override ? html`<span class="pg-tag pg-tag-${w.override}">${w.override === 'grant' ? 'Custom: allowed' : 'Custom: blocked'}</span>` : ''}
-                                    <span class="pm-state">${w.allowed ? '✓ Allowed' : 'Not allowed'}</span>
+                                    ${permState(w)}
                                   </li>`,
                               )}
                             </ul>`
@@ -209,6 +201,20 @@ export async function mount(el, { ctx }) {
     if (r.ok) return r;
     throw Object.assign(new Error(r.body?.error ?? 'failed'), { userMessage: r.body?.message });
   };
+
+  // A pinned notice and the panel's pinned find row would stack on the same line, so the page tells the CSS how tall the notice is
+  // and the find row pins just below it (css/permissions.css, --ax-notice-h).
+  let noticeWatch = null;
+  function syncNoticeHeight() {
+    noticeWatch?.disconnect();
+    const root = el.querySelector('.ax');
+    const note = el.querySelector('.ax-notice');
+    if (!root) return;
+    if (!note) return root.style.removeProperty('--ax-notice-h');
+    const set = () => root.style.setProperty('--ax-notice-h', `${note.offsetHeight}px`);
+    set();
+    if (typeof ResizeObserver !== 'undefined') (noticeWatch = new ResizeObserver(set)).observe(note);
+  }
 
   // The Set PIN dialog. Its refusals stay inside it; on success the page says so, and focus returns to this person's button.
   function setPin(id) {
