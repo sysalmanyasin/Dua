@@ -98,7 +98,8 @@ describe('panel stylesheet', () => {
   };
   it('the find row is sticky under the shell header', () => {
     expect(block('.pg-find')).toMatch(/position:\s*sticky/);
-    expect(block('.pg-find')).toMatch(/top:\s*var\(--stick-top,\s*70px\)/);
+    // 70px is the fallback when the shell publishes no --stick-top; --ax-notice-h keeps it below a pinned Users & Access notice.
+    expect(block('.pg-find')).toMatch(/top:\s*calc\(var\(--stick-top,\s*70px\)/);
   });
   it.each(['.pg-search', '.pg .pg-chip', '.pg .btn-sm', '.pg-top select'])('%s is a 44 px target', (sel) => {
     expect(css).toMatch(new RegExp(`${sel.replace(/[.[\]]/g, '\\$&')}[^{]*\\{[^}]*min-height:\\s*44px`));

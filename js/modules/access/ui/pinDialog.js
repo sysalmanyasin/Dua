@@ -29,10 +29,19 @@ export function openPinDialog({ id, name, submit, onClose }) {
   const form = dlg.querySelector('form');
   const msg = dlg.querySelector('[data-pin-msg]');
   let busy = false;
+  // While the save is in flight the dialog cannot be left: its outcome (saved, or the refusal) has to land somewhere a person sees it.
+  const hold = (on) => {
+    busy = on;
+    dlg.querySelectorAll('button').forEach((b) => (b.disabled = on));
+    dlg.toggleAttribute('aria-busy', on);
+  };
+  dlg.addEventListener('cancel', (e) => {
+    if (busy) e.preventDefault();
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (busy) return;
-    busy = true;
+    hold(true);
     const { pin, pin2 } = Object.fromEntries(new FormData(form));
     render(msg, html``);
     try {
@@ -50,7 +59,7 @@ export function openPinDialog({ id, name, submit, onClose }) {
       );
       form.elements.pin.focus();
     } finally {
-      busy = false;
+      hold(false);
     }
   });
   dlg.addEventListener('close', () => {

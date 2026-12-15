@@ -40,7 +40,7 @@ describe('Access CSS has no dead classes', () => {
   it('every pg-, pm- and ax- class in the stylesheet appears in the markup', () => {
     // A class the markup builds from a value (`pg-row-${effect}`) counts as used when its prefix is written with `${` after it.
     const used = (c) => {
-      if (source.includes(c)) return true;
+      if (new RegExp(`(?<![\\w-])${c}(?![\\w-])`).test(source)) return true;
       const parts = c.split('-');
       return parts.slice(1, -1).some((_, i) => source.includes(`${parts.slice(0, i + 2).join('-')}-\${`));
     };

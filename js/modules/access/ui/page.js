@@ -78,6 +78,7 @@ export async function mount(el, { ctx }) {
         </section>
       </div>`,
     );
+    syncNoticeHeight();
     drawMatrix();
     panel?.destroy();
     panel = null;
@@ -200,6 +201,20 @@ export async function mount(el, { ctx }) {
     if (r.ok) return r;
     throw Object.assign(new Error(r.body?.error ?? 'failed'), { userMessage: r.body?.message });
   };
+
+  // A pinned notice and the panel's pinned find row would stack on the same line, so the page tells the CSS how tall the notice is
+  // and the find row pins just below it (css/permissions.css, --ax-notice-h).
+  let noticeWatch = null;
+  function syncNoticeHeight() {
+    noticeWatch?.disconnect();
+    const root = el.querySelector('.ax');
+    const note = el.querySelector('.ax-notice');
+    if (!root) return;
+    if (!note) return root.style.removeProperty('--ax-notice-h');
+    const set = () => root.style.setProperty('--ax-notice-h', `${note.offsetHeight}px`);
+    set();
+    if (typeof ResizeObserver !== 'undefined') (noticeWatch = new ResizeObserver(set)).observe(note);
+  }
 
   // The Set PIN dialog. Its refusals stay inside it; on success the page says so, and focus returns to this person's button.
   function setPin(id) {

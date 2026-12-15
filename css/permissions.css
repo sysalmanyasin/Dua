@@ -11,7 +11,7 @@
 }
 .pg-find {
   position: sticky;
-  top: var(--stick-top, 70px);
+  top: calc(var(--stick-top, 70px) + var(--ax-notice-h, 0px));
   z-index: 5;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -193,13 +193,11 @@
 .pg-tag {
   margin-left: var(--space-1);
   padding: 1px 7px;
+  border: 1px solid var(--border);
   border-radius: var(--r-1);
   font-size: var(--fs-0);
   font-weight: 600;
   white-space: nowrap;
-}
-.pg-tag {
-  border: 1px solid var(--border);
 }
 .pg-tag-grant {
   border-color: var(--ok);
@@ -208,6 +206,12 @@
 .pg-tag-deny {
   border-color: var(--danger);
   color: var(--danger);
+}
+.pg-tag-grant::before {
+  content: '✓\00a0';
+}
+.pg-tag-deny::before {
+  content: '✕\00a0';
 }
 .pg-colhead {
   display: none;
@@ -327,12 +331,6 @@
 }
 .pm-allowed {
   font-weight: 600;
-}
-.pg-tag-grant::before {
-  content: '✓\00a0';
-}
-.pg-tag-deny::before {
-  content: '✕\00a0';
 }
 
 /* ───────── Users & Access: the people list (js/modules/access/ui/parts.js). Prefix ax-, under the .ax page root. ─────────
@@ -454,7 +452,7 @@
   grid-row: 3;
   min-width: 0;
 }
-@media (min-width: 760px) {
+@media (min-width: 900px) {
   .ax-row {
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
@@ -509,6 +507,10 @@
   border-radius: var(--radius);
   overflow-wrap: anywhere;
 }
+.ax-pin [data-pin-msg] .note p {
+  margin: 0;
+  min-width: 0;
+}
 .ax-pin-actions {
   display: flex;
   flex-wrap: wrap;
@@ -523,9 +525,4 @@
   .ax-pin-actions .btn {
     flex: 0 0 auto;
   }
-}
-
-.ax-pin [data-pin-msg] .note p {
-  margin: 0;
-  min-width: 0;
 }

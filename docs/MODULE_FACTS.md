@@ -66,7 +66,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 90; module-level permission: `users.manage`.
 - 1 routes; 1 lazy-loaded files, all exist.
-- Unit test files whose name starts with `access-`: 6 (other test files may also cover this module).
+- Unit test files whose name starts with `access-`: 7 (other test files may also cover this module).
 - Module documents: `docs/modules/access.md`, `docs/modules/access.progress.md`.
 
 | Route | Title | Permission |
