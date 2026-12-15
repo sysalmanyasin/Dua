@@ -112,3 +112,9 @@ Side menu in groups, a four-slot bottom bar on phones (640 px and narrower), gro
 ## Checking a change
 
 Run `npm run verify`. Look at the page in Light and Dark at 390 px and 1280 px wide.
+
+## Users & Access and the shared permission panel
+
+Users & Access reads the shared tokens only, in `css/permissions.css` under one new prefix, `ax-` (the shared panel keeps `pg-`, the By permission view `pm-`). A person is a ruled row: the state is a word with its own `aria-hidden` mark (`✓ Active` plain and quiet, `! Locked` and `✕ Disabled` as `.status-word.is-bad`, `Owner account`), a locked row has a 3 px red rule on its start edge, and the one filled button is the one the state calls for; Disable is `.btn-ghost`, last, never red. Notices are pinned under the shell header (`.ax-notice`, success is `.note-info` with a Done button). The page publishes the notice's height as `--ax-notice-h` so the panel's pinned find row sits just below it. Set PIN is the shared `openDialog`, with its refusal inside it.
+
+The shared panel (`js/shared/permissionPanel.js`, also used by the Audit team page) is a head that scrolls away (`.pg-head`: the optional bar and the filters) and one slim pinned find row (`.pg-find`: search, save status, message), pinned at `--stick-top`. Targets are 44 px and the checkbox is 28 px. Custom tags get their ✓ and ✕ from CSS, so their text is unchanged. `tests/unit/access-look.test.js` guards the stylesheet: no pill radius, no rem or px font sizes, no all-caps, no gradients or colour literals, no dead classes.
