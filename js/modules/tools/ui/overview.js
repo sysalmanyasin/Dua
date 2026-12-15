@@ -25,7 +25,13 @@ function alertsItem(n) {
   if (typeof n?.failed !== 'number' || typeof n?.unsent !== 'number')
     return item('alerts', 'Alerts', 'warn', 'Not recorded', 'No alert information came back');
   if (n.failed > 0)
-    return item('alerts', 'Alerts', 'bad', `${n.failed} failed`, many(n.failed, 'alert has failed to send', 'alerts have failed to send'));
+    return item(
+      'alerts',
+      'Alerts',
+      'bad',
+      `${n.failed} failed`,
+      many(n.failed, 'alert failed or is retrying', 'alerts failed or are retrying'),
+    );
   if (n.unsent > 0)
     return item(
       'alerts',

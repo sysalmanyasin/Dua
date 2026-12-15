@@ -59,7 +59,7 @@ describe('the verdict', () => {
     const o = good();
     o.notifications = { failed: 2, unsent: 1, recent: [] };
     o.backups.last_drill_ok = null;
-    expect(overview(o, now).headline).toBe('2 alerts have failed to send');
+    expect(overview(o, now).headline).toBe('2 alerts failed or are retrying');
     o.feed.last_ok = h(5);
     expect(overview(o, now).headline).toBe('Last good inventory sync was 5 h ago');
     o.backups.last_ok_daily = h(56);
@@ -73,7 +73,7 @@ describe('the verdict', () => {
     expect(overview(o, now)).toMatchObject({ level: 'warn', headline: '1 alert is waiting to send' });
     expect(word(overview(o, now), 'alerts')).toBe('1 not sent');
     o.notifications.failed = 1;
-    expect(overview(o, now).headline).toBe('1 alert has failed to send');
+    expect(overview(o, now).headline).toBe('1 alert failed or is retrying');
   });
   it('marks a failed or overdue restore test', () => {
     const o = good();

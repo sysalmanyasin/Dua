@@ -169,7 +169,7 @@ describe('alerts', () => {
     await tick();
     const row = q('[data-row="n0"]');
     expect(row.querySelector('[role="alert"]').textContent).toContain('That did not work');
-    expect(row.querySelector('[data-act="ack"]').disabled).toBe(false);
+    expect(row.querySelector('[data-act="ack"]').getAttribute('aria-disabled')).toBe('false');
     expect(el.textContent).not.toContain('secret detail');
   });
   it('a second tap does not send twice', async () => {
@@ -177,7 +177,7 @@ describe('alerts', () => {
     api.ack.mockImplementation(() => new Promise((r) => (done = r)));
     await open();
     q('[data-act="ack"][data-id="n0"]').click();
-    expect(q('[data-act="ack"][data-id="n0"]').disabled).toBe(true);
+    expect(q('[data-act="ack"][data-id="n0"]').getAttribute('aria-disabled')).toBe('true');
     expect(q('[data-act="ack"][data-id="n0"]').textContent).toContain('Acknowledging');
     q('[data-act="ack"][data-id="n0"]').click();
     expect(api.ack).toHaveBeenCalledTimes(1);
@@ -191,6 +191,37 @@ describe('alerts', () => {
     await tick();
     expect(section('backups')).not.toBeNull();
     expect(el.textContent).toContain('Could not refresh this page');
+  });
+});
+
+describe('two acknowledges at once', () => {
+  it('a dropped older re-read never redraws the stale list or re-enables an acknowledged row', async () => {
+    await open();
+    const reads = [];
+    api.overview.mockImplementation(() => new Promise((r) => reads.push(r)));
+    q('[data-act="ack"][data-id="n0"]').click();
+    q('[data-act="ack"][data-id="n3"]').click();
+    await tick();
+    await tick();
+    expect(reads).toHaveLength(2); // both acknowledges have been sent and each started a re-read
+    reads[0](structuredClone(data)); // the older re-read returns first and is dropped as stale
+    await tick();
+    await tick();
+    expect(q('[data-act="ack"][data-id="n0"]').getAttribute('aria-disabled')).toBe('true');
+    expect(q('[data-act="ack"][data-id="n3"]').getAttribute('aria-disabled')).toBe('true');
+    reads[1](structuredClone(data));
+    await tick();
+    await tick();
+    expect(q('[data-act="ack"][data-id="n0"]')).toBeNull();
+  });
+});
+
+describe('open folds survive the frame being drawn again', () => {
+  it('the menu and password folds are drawn open when the owner had opened them', async () => {
+    await open({ ctx: { permissions: ['settings.manage'] }, modules: mods });
+    q('[data-fold="password"] > summary').click();
+    q('[data-fold="password"]').dispatchEvent(new Event('toggle'));
+    expect(q('[data-fold="password"]').open).toBe(true);
   });
 });
 

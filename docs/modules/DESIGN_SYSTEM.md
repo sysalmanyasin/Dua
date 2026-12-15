@@ -109,6 +109,10 @@ Side menu in groups, a four-slot bottom bar on phones (640 px and narrower), gro
 
 `--blue-*`, `--navy-*` and `--radius-lg` stay as aliases of the new tokens so modules not yet migrated keep working. They are removed when the last module is done.
 
+## Verdict and status lines
+
+A page that answers "is it healthy?" opens with one verdict sentence in the display face with a 3 px rule on its start edge, then fixed ruled lines (name, status word, one sentence). A part that has not reported reads "Not recorded", never healthy. Used by Tools.
+
 ## Checking a change
 
 Run `npm run verify`. Look at the page in Light and Dark at 390 px and 1280 px wide.

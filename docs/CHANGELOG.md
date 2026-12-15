@@ -2,6 +2,12 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 15 Dec — Tools: redrawn as an operational control centre (branch `redesign/tools`; web only, no database change)
+- A verdict sentence names the worst problem, with four fixed status lines (Backup, Restore test, Inventory feed, Alerts). Each state is a word and a mark; "Not recorded" is never shown as healthy. Backups, Inventory feed and Alerts follow; menu layout and password are closed folds ("Unsaved changes" shows on the menu fold).
+- Faults fixed: a long backup error pushed the phone page sideways; amber states looked grey; acknowledging wiped a half-typed password, closed open messages and dropped focus, and a failed acknowledge reported off screen; editor buttons were under 44 px. A failed restore test newer than the last good one now shows as failed (the one rule change, in `domain/tools.js`).
+- Unchanged: route, permissions, data calls, thresholds (30 h, 100 days, 3 h), acknowledgement rules, the editor's behaviour, the password flow and its messages.
+- **Still rough:** not tried on a real phone; all screenshots are harness shots on stub data. A failed restore test is only noticed while it is among the 10 newest records the server sends. The page does not refresh itself ("Checked" shows the load time). Unsaved menu edits are lost on leaving the page.
+
 ## 14 Dec — Candela Sales: redrawn in the Dispensary Register (branch `redesign/candela-sales`; web only, no database change; look and layout, plus the faults listed below)
 - All seven pages and the guide: today and each range total ruled off as the register total, hairline tables that scroll inside their own box, a loss in brackets and red, states as a word with a mark (Online, Offline, Stale, Waiting, Read, Old, Failed, Corrected). "Not an outstanding balance" is now a note above the Credit results. The Gateway says when it was read.
 - Faults fixed: an Ask Candela answer left on screen stayed green and "just now" (it now grows to "Old" by itself); Daily History could show an earlier date range after a later one was chosen; History, Reports and the guide pushed the whole phone page sideways; a customer could not be opened from the keyboard.

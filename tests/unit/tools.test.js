@@ -256,3 +256,12 @@ describe('a failed restore test', () => {
     expect(drillStatus({ last_drill_ok: h(48), recent: [{ kind: 'daily', status: 'failed', created_at: h(1) }] }, t).tone).toBe('good');
   });
 });
+
+describe('the restore-test window (known limitation)', () => {
+  it('forgets a failed test once ten newer records push it out of what the server sends', () => {
+    const t = new Date('2026-11-12T12:00:00Z');
+    const h = (n) => new Date(t - n * 36e5).toISOString();
+    const recent = Array.from({ length: 10 }, (_, i) => ({ kind: 'daily', status: 'ok', created_at: h(i + 1) }));
+    expect(drillStatus({ last_drill_ok: h(24 * 40), recent }, t).tone).toBe('good');
+  });
+});

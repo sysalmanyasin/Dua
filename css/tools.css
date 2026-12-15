@@ -31,15 +31,19 @@
 .tc details[open] > summary::before {
   content: '▾';
 }
+.tc .btn[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 .tc-fig {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
 .tc .note-ok::before {
-  content: '✓ ';
+  content: '✓ ' / '';
 }
 .tc .note-error::before {
-  content: '! ';
+  content: '! ' / '';
 }
 
 /* The verdict: the one loud thing on the page. */

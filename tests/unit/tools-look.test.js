@@ -16,7 +16,7 @@ describe('Tools CSS uses tokens only', () => {
   });
   it('takes type sizes from the scale', () => expect(css.match(/font-size:\s*[\d.]+(rem|px|em)/g) ?? []).toEqual([]));
   it('styles only Tools classes', () => {
-    expect(selectors.filter((s) => !/^\.(tc|tl-|alert-body|alerts-older)/.test(s))).toEqual([]);
+    expect(selectors.filter((s) => !/^\.(tc(-|\b)|tl-|alert-body|alerts-older)/.test(s))).toEqual([]);
   });
   it('the shared stylesheet no longer carries Tools rules', () =>
     expect(read('css/components.css')).not.toMatch(/alert-body|alerts-older/));
@@ -53,6 +53,8 @@ describe('Tools markup', () => {
     });
   }
   it('offers no restore, backup or sync action', () => {
-    expect(ui.map((f) => read(`js/modules/tools/ui/${f}`)).join('')).not.toMatch(/data-act="(restore|backup|sync)/);
+    expect(ui.map((f) => read(`js/modules/tools/ui/${f}`)).join('')).not.toMatch(
+      /data-act="[^"]*(restore|backup|sync)|>\s*(Restore now|Back up now|Sync now)/i,
+    );
   });
 });

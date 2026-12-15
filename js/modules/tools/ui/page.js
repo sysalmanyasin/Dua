@@ -5,7 +5,7 @@ import { html, render } from '../../../shared/html.js';
 import { hero, sectionLabel } from '../../../shared/ui.js';
 import { alertLabel } from '../../../shared/alerts.js';
 import { shortDate } from '../../../shared/format.js';
-import { scrollBehavior } from '../../../shared/a11y.js';
+import { announce, scrollBehavior } from '../../../shared/a11y.js';
 import { ackNotification, changePassword, toolsOverview } from '../data/api.js';
 import { mountMenuLayout } from './menuLayout.js';
 import { drillItem, feedItem, overview } from './overview.js';
@@ -116,6 +116,7 @@ export async function mount(el, { ctx, modules } = {}) {
           <div class="tc-head" data-head="restore" tabindex="-1"><h4 class="tc-fact-name">Restore test</h4></div>
           <span>${word(TONE[drill.tone], drill.word)} ${drill.text}</span>
           <span class="muted small">An upload check does not prove a backup can be restored.</span>
+          <span class="muted small">A failed test is only noticed while it is among the newest 10 records.</span>
         </div>
         ${
           recent.length === 0
@@ -179,7 +180,7 @@ export async function mount(el, { ctx, modules } = {}) {
                 data-act="ack"
                 data-id="${x.id}"
                 aria-label="Acknowledge: ${title}"
-                ${busy ? 'disabled' : ''}
+                aria-disabled="${busy ? 'true' : 'false'}"
               >
                 ${busy ? 'Acknowledging…' : 'Acknowledge'}
               </button>
@@ -217,7 +218,7 @@ export async function mount(el, { ctx, modules } = {}) {
       </section>`;
   };
 
-  const accountView = html`<details class="tc-fold" data-fold="password">
+  const accountView = html`<details class="tc-fold" data-fold="password" ${isOpen('password')}>
     <summary>Change password</summary>
     <form class="card" data-form="pw" autocomplete="off">
       <label class="field"
@@ -247,7 +248,7 @@ export async function mount(el, { ctx, modules } = {}) {
         </div>
         ${
           canArrange
-            ? html`<details class="tc-fold" data-fold="menu">
+            ? html`<details class="tc-fold" data-fold="menu" ${isOpen('menu')}>
                 <summary>
                   <span>Menu layout</span>
                   <span class="status-word is-attention" data-unsaved hidden><span aria-hidden="true">!</span> Unsaved changes</span>
@@ -314,7 +315,8 @@ export async function mount(el, { ctx, modules } = {}) {
       state.notes.set(id, 'That did not work. Please try again.');
     }
     state.busy.delete(id);
-    if (!state.data) return;
+    announce(state.notes.get(id) ?? 'Acknowledged.');
+    if (!state.data || state.busy.size) return; // another acknowledge is still in flight and will draw the newest list
     const focused = document.activeElement;
     const wasHere = !focused || focused === document.body || slot('alerts')?.contains(focused);
     paint();
