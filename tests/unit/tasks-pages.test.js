@@ -136,10 +136,70 @@ describe('My Tasks', () => {
 
   it('shows the groups in the agreed order with counts', async () => {
     await open('mine');
-    const heads = [...el.querySelectorAll('.tk-h')].map((h) => h.textContent.replace(/\s+/g, ' ').trim());
+    const heads = [...el.querySelectorAll('.tk-group .tk-head')].map(
+      (h) => `${h.querySelector('span').textContent.replace(/^! /, '')} ${h.querySelector('.tk-fig').textContent}`,
+    );
     expect(heads).toEqual(['Overdue 1', 'Urgent 1', 'Returned for correction 1', 'Awaiting verification 1']);
     expect(el.textContent).toContain('Overdue by');
-    expect(el.querySelector('.tk-counts').textContent).toContain('Done (30 days)');
+    expect(el.querySelector('.tk-rail').textContent).toContain('Done in 30 days');
+  });
+
+  it('marks overdue and returned groups with a bang, never by colour alone', async () => {
+    await open('mine');
+    const bad = [...el.querySelectorAll('.tk-group .tk-head.is-bad')].map((h) => h.textContent);
+    expect(bad.length).toBe(2);
+    expect(bad.every((t) => t.trim().startsWith('! '))).toBe(true);
+  });
+
+  it('has To do and Done tabs that carry their counts and say which is chosen', async () => {
+    await open('mine');
+    const tabs = [...el.querySelectorAll('.tabs-seg [data-act="scope"]')];
+    expect(tabs.map((b) => b.textContent.replace(/\s+/g, ' ').trim())).toEqual(['To do 4', 'Done 5']);
+    expect(tabs.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+  });
+
+  it('marks only the first task to do, in the database order', async () => {
+    await open('mine');
+    const lead = [...el.querySelectorAll('.tk-lead-mark')];
+    expect(lead.length).toBe(1);
+    expect(lead[0].closest('[data-task]').dataset.task).toBe(T(1));
+  });
+
+  it('never marks a task that is already handed in as the one to do first', async () => {
+    api.listMine.mockResolvedValue([card(4, { status: 'submitted', rank: 6 })]);
+    await open('mine');
+    expect(el.querySelector('.tk-lead-mark')).toBeNull();
+  });
+
+  it('shows why a task was sent back, in its row', async () => {
+    api.getTask.mockImplementation(async (id) =>
+      id === T(3)
+        ? detail(3, {
+            task: { status: 'returned' },
+            submissions: [
+              {
+                n: 1,
+                at: '2026-11-24T05:00:00Z',
+                note: 'two shelves',
+                tick: false,
+                decision: 'rejected',
+                decision_comment: 'Count the lower shelves too.',
+              },
+            ],
+          })
+        : null,
+    );
+    await open('mine');
+    const row = el.querySelector('[data-task="' + T(3) + '"]');
+    expect(row.querySelector('.tk-return-line').textContent).toContain('Count the lower shelves too.');
+  });
+
+  it('still shows the list, with no error, when the reason cannot be read', async () => {
+    api.getTask.mockRejectedValue(new Error('offline'));
+    await open('mine');
+    expect(el.querySelectorAll('.tk-item').length).toBe(4);
+    expect(el.querySelector('.tk-return-line')).toBeNull();
+    expect(el.querySelector('.note-error')).toBeNull();
   });
 
   it('accepts a task with one tap and reloads', async () => {
@@ -156,7 +216,7 @@ describe('My Tasks', () => {
     await open('mine');
     await click('[data-act="accept"]');
     expect(el.querySelector('.tk-message .note-error').textContent).toContain('This task is no longer waiting for you.');
-    expect(el.querySelectorAll('.tk-card').length).toBe(4);
+    expect(el.querySelectorAll('.tk-item').length).toBe(4);
   });
 
   it('hands in with a note when the task asks for one, and refuses an empty note before sending', async () => {
@@ -250,12 +310,45 @@ describe('My Tasks', () => {
     await open('mine');
     api.listMine.mockRejectedValue(new Error('offline'));
     await click('[data-tk-refresh]');
-    expect(el.querySelectorAll('.tk-card').length).toBe(4);
+    expect(el.querySelectorAll('.tk-item').length).toBe(4);
     expect(el.textContent).toContain('may be out of date');
   });
 });
 
 describe('To Verify', () => {
+  it('says who handed in, when, and what they wrote, and offers Check this work', async () => {
+    api.verificationQueue.mockResolvedValue([
+      card(7, { status: 'submitted', submitted_note: 'All done', submitted_at: '2026-12-15T06:15:00Z' }),
+      card(8, { status: 'in_verification', submitted_tick: true, submitted_at: '2026-12-15T04:00:00Z', assignee_name: 'Hina Siddiqui' }),
+    ]);
+    await open('verify');
+    const rows = [...el.querySelectorAll('.tk-item')];
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain('Ayesha Khan');
+    expect(rows[0].textContent).toContain('Handed in');
+    expect(rows[0].textContent).toContain('“All done”');
+    expect(rows[1].textContent).toContain('Hina Siddiqui');
+    expect(rows[1].textContent).toContain('Ticked as done');
+    for (const r of rows) expect(r.querySelector('.btn-primary').textContent.trim()).toBe('Check this work');
+    expect(el.querySelector('.tk-head .tk-fig').textContent).toBe('2');
+  });
+
+  it('opens the decision before the brief', async () => {
+    api.verificationQueue.mockResolvedValue([card(7, { status: 'submitted' })]);
+    api.getTask.mockResolvedValue(detail(7, { task: { status: 'submitted' }, can: { is_assignee: false, verify: true } }));
+    await open('verify');
+    await click('[data-act="toggle"]');
+    const form = el.querySelector('form[data-act="decide"]');
+    const brief = [...el.querySelectorAll('h3')].find((h) => h.textContent === 'The task');
+    expect(form.compareDocumentPosition(brief) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('says plainly when nothing is waiting', async () => {
+    api.verificationQueue.mockResolvedValue([]);
+    await open('verify');
+    expect(el.textContent).toContain('Nothing is waiting for you to check.');
+  });
+
   it('lists other people’s hand-ins with their note and lets a verifier approve', async () => {
     api.verificationQueue.mockResolvedValue([card(7, { status: 'submitted', submitted_note: 'All done', submitted_tick: false })]);
     api.getTask.mockResolvedValue(detail(7, { task: { status: 'submitted' }, can: { is_assignee: false, verify: true } }));
@@ -311,6 +404,71 @@ describe('All Tasks (Owner)', () => {
       card(2, { status: 'in_progress', overdue: true }),
     ]);
     api.getTask.mockResolvedValue(null);
+  });
+
+  const waiting = { id: T(501), task_id: T(1), task_title: 'Task 1', kind: 'deadline', reason: 'Busy', requested_by_name: 'Ayesha Khan' };
+  const needs = () =>
+    Object.fromEntries(
+      [...el.querySelectorAll('.tk-rail .tk-sum > li')].map((li) => [
+        li.querySelector('span').textContent,
+        li.querySelector('.tk-fig').textContent,
+      ]),
+    );
+
+  it('shows what needs the owner, from numbers the database already worked out', async () => {
+    api.pendingRequests.mockResolvedValue([waiting]);
+    await open('manage');
+    expect(needs()).toEqual({ Overdue: '1', 'Waiting to be checked': '1', 'Sent back': '0', 'Change requests': '1' });
+  });
+
+  it('leads from Needs you to the screens that act on it', async () => {
+    api.pendingRequests.mockResolvedValue([waiting]);
+    await open('manage');
+    const rail = el.querySelector('.tk-rail');
+    expect(rail.querySelector('a[href="#/tasks/verify"]').textContent).toContain('Waiting to be checked');
+    expect(rail.querySelector('a[href="#/tasks/requests"]').textContent).toContain('Change requests');
+    api.listAll.mockClear();
+    await click('.tk-rail button[data-status="returned"]');
+    expect(api.listAll).toHaveBeenLastCalledWith('returned', null, 200);
+  });
+
+  it('leaves out only the request count when it cannot be read', async () => {
+    api.pendingRequests.mockRejectedValue(new Error('offline'));
+    await open('manage');
+    expect(Object.keys(needs())).toEqual(['Overdue', 'Waiting to be checked', 'Sent back']);
+    expect(el.querySelector('.note-error')).toBeNull();
+    expect(el.querySelectorAll('.tk-item').length).toBe(2);
+  });
+
+  it('no longer repeats the Owner guide link at the top of the page', async () => {
+    await open('manage');
+    expect(el.querySelector('a[href="#/tasks/guide"]')).toBeNull();
+  });
+
+  it('offers New task as a real button that opens the form', async () => {
+    await open('manage');
+    const summary = el.querySelector('details.tk-new > summary');
+    expect(summary.className).toContain('btn-primary');
+    expect(summary.textContent.trim()).toBe('New task');
+  });
+
+  it('counts the tasks and keeps the database order', async () => {
+    await open('manage');
+    expect(el.querySelector('.tk-count-line').textContent).toBe('2 tasks');
+    expect([...el.querySelectorAll('.tk-item')].map((r) => r.dataset.task)).toEqual([T(1), T(2)]);
+    expect(el.textContent).toContain('Not assigned');
+    fill('select[name="status"]', 'in_progress');
+    await submit('form[data-act="filter"]');
+    expect(el.querySelector('.tk-count-line').textContent).toBe('2 tasks match this filter');
+  });
+
+  it('keeps a half-typed new task when the list refreshes by itself', async () => {
+    await open('manage');
+    el.querySelector('details.tk-new').open = true;
+    fill('input[name="title"]', 'Wipe the shelves');
+    await vi.advanceTimersByTimeAsync(61_000);
+    await flush(vi);
+    expect(el.querySelector('input[name="title"]').value).toBe('Wipe the shelves');
   });
 
   it('creates a task with the evidence rule, priority, person and deadline', async () => {
@@ -392,7 +550,15 @@ describe('Requests (Owner)', () => {
   it('approves a deadline request', async () => {
     api.pendingRequests.mockResolvedValue([req(1)]);
     await open('requests');
-    expect(el.textContent.replace(/\s+/g, ' ')).toContain('Ayesha Khan asks: Change the deadline to 01 Feb 2099');
+    const text = el.textContent.replace(/\s+/g, ' ');
+    expect(text).toContain('Ayesha Khan');
+    expect(el.querySelector('.tk-ask .status-word').textContent).toBe('New deadline');
+    const diff = [...el.querySelectorAll('.tk-diff > div')].map(
+      (d) => `${d.querySelector('dt').textContent}: ${d.querySelector('dd').textContent}`,
+    );
+    expect(diff).toEqual(['Now: 01 Jan 2099', 'Asked for: 01 Feb 2099']);
+    expect(el.querySelector('.tk-quote').textContent).toContain('Busy');
+    expect(el.querySelector('.tk-head .tk-fig').textContent).toBe('1');
     await submit('form[data-act="approve"]');
     expect(api.decideChange).toHaveBeenCalledWith(T(501), true, '', null);
   });
@@ -400,6 +566,8 @@ describe('Requests (Owner)', () => {
   it('approves a reassignment to a chosen person, or to no one', async () => {
     api.pendingRequests.mockResolvedValue([req(2, { kind: 'reassign', proposed_due_on: null })]);
     await open('requests');
+    expect(el.querySelector('.tk-ask .status-word').textContent).toBe('Hand to someone else');
+    expect([...el.querySelectorAll('.tk-diff dd')].map((d) => d.textContent)).toEqual(['Ayesha Khan', 'Someone else']);
     fill('select[name="assignee"]', T(901));
     await submit('form[data-act="approve"]');
     expect(api.decideChange).toHaveBeenLastCalledWith(T(502), true, '', T(901));
@@ -414,6 +582,15 @@ describe('Requests (Owner)', () => {
     fill('input[name="note"]', 'Needed this week');
     await click('[data-from-form]');
     expect(api.decideChange).toHaveBeenCalledWith(T(501), false, 'Needed this week', null);
+  });
+
+  it('keeps a half-typed refusal note when the page refreshes by itself', async () => {
+    api.pendingRequests.mockResolvedValue([req(1)]);
+    await open('requests');
+    fill('input[name="note"]', 'Needed this week');
+    await vi.advanceTimersByTimeAsync(61_000);
+    await flush(vi);
+    expect(el.querySelector('input[name="note"]').value).toBe('Needed this week');
   });
 
   it('says so when nothing is waiting', async () => {
@@ -438,6 +615,47 @@ describe('Schedules (Owner)', () => {
     week_of_month: 3,
     active: true,
   };
+
+  it('shows each repeating duty as one line: what, who, how often, and whether it is on', async () => {
+    api.scheduleList.mockResolvedValue([
+      sched,
+      { ...sched, id: T(701), title: 'Cash drawer note', kind: 'daily', week_of_month: null, active: false },
+    ]);
+    await open('schedules');
+    const rows = [...el.querySelectorAll('.tk-sched')];
+    expect(rows.length).toBe(2);
+    expect(rows[0].querySelector('.tk-repeat').textContent).toBe('3rd week of every month (days 15 to 21)');
+    expect(rows[0].querySelector('.tk-side .status-word').textContent).toBe('On');
+    expect(rows[0].textContent).toContain('Ayesha Khan');
+    expect(rows[1].className).toContain('is-paused');
+    expect(rows[1].querySelector('.tk-side .status-word').textContent).toBe('Paused');
+    expect(rows[1].querySelector('[data-act="toggle-schedule"]').textContent.trim()).toBe('Switch on');
+    expect(el.querySelector('.tk-head .tk-fig').textContent).toBe('2');
+  });
+
+  it('keeps the fields for each kind of repeat in their own part of the form, so only the chosen kind shows', async () => {
+    api.scheduleList.mockResolvedValue([]);
+    await open('schedules');
+    const form = el.querySelector('form[data-act="create-schedule"]');
+    expect(form.querySelectorAll('.tk-only-weekly input[name="weekdays[]"]').length).toBe(7);
+    expect(form.querySelector('.tk-only-monthly input[name="monthDay"]')).not.toBeNull();
+    expect(form.querySelector('.tk-only-nth_week input[name="week"]')).not.toBeNull();
+    expect(form.querySelector('select[name="kind"]').value).toBe('daily');
+  });
+
+  it('keeps a half-typed schedule and its ticked weekdays when the page refreshes by itself', async () => {
+    api.scheduleList.mockResolvedValue([]);
+    await open('schedules');
+    el.querySelector('details.tk-new').open = true;
+    fill('input[name="title"]', 'Wipe the shelves');
+    fill('select[name="kind"]', 'weekly');
+    el.querySelector('input[name="weekdays[]"][value="4"]').checked = true;
+    await vi.advanceTimersByTimeAsync(61_000);
+    await flush(vi);
+    expect(el.querySelector('input[name="title"]').value).toBe('Wipe the shelves');
+    expect(el.querySelector('select[name="kind"]').value).toBe('weekly');
+    expect(el.querySelector('input[name="weekdays[]"][value="4"]').checked).toBe(true);
+  });
 
   it('lists schedules in words and pauses one', async () => {
     api.scheduleList.mockResolvedValue([sched]);
@@ -479,10 +697,41 @@ describe('Team (Owner)', () => {
     await open('team');
     const t = el.textContent;
     expect(t).toContain('Ayesha Khan');
-    expect(t).toContain('75% (3 of 4 on time)');
     expect(t).toContain('No tasks were due');
     expect(t).toContain('30 days');
+    expect(t).toContain('from 25 Oct 2026 to 23 Nov 2026');
     expect(t).not.toMatch(/attendance|present|leave/i);
+  });
+
+  it('leads each person with the completion rate, in figures and in words', async () => {
+    await open('team');
+    const [ayesha, bilal] = [...el.querySelectorAll('.tk-person')];
+    expect(ayesha.querySelector('.tk-pct').textContent).toBe('75%');
+    expect(ayesha.querySelector('.tk-rate-text').textContent).toBe('3 of 4 on time');
+    expect(bilal.querySelector('.tk-pct')).toBeNull();
+    expect(bilal.querySelector('.tk-rate-text').textContent).toBe('No tasks were due');
+    expect(bilal.textContent).not.toMatch(/NaN|0%/);
+  });
+
+  it('shows the five workload figures under their names, with overdue marked', async () => {
+    await open('team');
+    const cells = (row) =>
+      Object.fromEntries(
+        [...row.querySelectorAll('.tk-cell')].map((c) => [c.querySelector('dt').textContent, c.querySelector('dd').textContent]),
+      );
+    const [ayesha, bilal] = [...el.querySelectorAll('.tk-person')];
+    expect(cells(ayesha)).toEqual({ Open: '2', Overdue: '1', 'To verify': '0', Returned: '0', Done: '3' });
+    expect(cells(bilal)).toEqual({ Open: '0', Overdue: '0', 'To verify': '1', Returned: '0', Done: '0' });
+    expect(ayesha.querySelector('.tk-cell:nth-child(2) dd').className).toContain('is-bad');
+    expect(bilal.querySelector('.tk-cell:nth-child(2) dd').className).not.toContain('is-bad');
+  });
+
+  it('draws the rate bar as a picture with no style attribute, and says which period is chosen', async () => {
+    await open('team');
+    expect(el.querySelector('.tk-person svg.tk-meter')).not.toBeNull();
+    expect(el.innerHTML).not.toMatch(/\sstyle="/);
+    const pressed = [...el.querySelectorAll('.tabs-seg [data-act="period"]')].map((b) => b.getAttribute('aria-pressed'));
+    expect(pressed).toEqual(['false', 'true', 'false']);
   });
 
   it('asks the database for the period chosen', async () => {

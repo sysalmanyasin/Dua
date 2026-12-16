@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // The small pieces every Task Master screen is built from.
 import { describe, expect, it } from 'vitest';
-import { dueTone, empty, sectionHead, staffOptions, statusWord, sumLine, urgentWord } from '../../js/modules/tasks/ui/parts.js';
+import { rateText } from '../../js/modules/tasks/domain/tasks.js';
+import { dueTone, empty, ratePct, sectionHead, staffOptions, statusWord, sumLine, urgentWord } from '../../js/modules/tasks/ui/parts.js';
 
 const dom = (h) => {
   const d = document.createElement('div');
@@ -95,4 +96,22 @@ describe('staffOptions', () => {
     const d = dom(`<select>${staffOptions([{ id: 'a', name: '<b>x</b>' }])}</select>`);
     expect(d.querySelector('b')).toBeNull();
   });
+});
+
+describe('ratePct', () => {
+  it('never disagrees with the domain wording of the completion rate', () => {
+    for (const [due, ok] of [
+      [4, 3],
+      [14, 11],
+      [3, 1],
+      [7, 7],
+      [1, 0],
+      [9, 4],
+      [31, 25],
+    ]) {
+      const row = { rateDue: due, rateOnTime: ok };
+      expect(`${ratePct(row)}% (${ok} of ${due} on time)`).toBe(rateText(row));
+    }
+  });
+  it('is null, not NaN or 0, when nothing was due', () => expect(ratePct({ rateDue: 0, rateOnTime: 0 })).toBeNull());
 });

@@ -37,3 +37,7 @@ export function sumLine(label, n, { tone = '', href = '', act = '', data = '' } 
 
 export const staffOptions = (staff, blank) =>
   html`${blank ? html`<option value="">${blank}</option>` : ''}${staff.map((s) => html`<option value="${s.id}">${s.name}</option>`)}`;
+
+// The big figure of the completion rate. The database sends the two counts; this words the percentage exactly as `rateText` in the
+// domain does (a test holds them together). Null when nothing was due, so a screen never shows NaN or a false 0%.
+export const ratePct = (row) => (row.rateDue ? Math.round((row.rateOnTime / row.rateDue) * 100) : null);

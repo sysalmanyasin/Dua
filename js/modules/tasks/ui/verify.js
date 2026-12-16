@@ -1,5 +1,6 @@
-// To Verify: the queue for the Owner and the Seniors the owner has named (D-53). Approve, or send back with a reason.
-// Nobody sees their own work here; the database leaves it out and refuses to let anyone decide it.
+// To Verify: work handed in by others, waiting for a check. Only the Owner and verifiers the Owner named can open it, and nobody can
+// check their own work (the database refuses all of it again). Each row says who handed in, when, and what they wrote; opened, the decision
+// comes first.
 import { html } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { todayPkt } from '../../../shared/format.js';
@@ -8,6 +9,19 @@ import { normaliseTasks } from '../domain/tasks.js';
 import { detailView, taskCard } from './detail.js';
 import { loadDetail, taskAct } from './actions.js';
 import { mountScreen } from '../../../shared/screen.js';
+import { empty, sectionHead } from './parts.js';
+
+const handedIn = (iso) =>
+  iso
+    ? new Date(iso).toLocaleString('en-GB', {
+        timeZone: 'Asia/Karachi',
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      })
+    : '';
 
 export async function mount(el) {
   mountScreen(el, {
@@ -19,23 +33,30 @@ export async function mount(el) {
     act: taskAct,
     view(data, ui) {
       const today = todayPkt();
-      if (data.tasks === null) return html`<p class="home-empty">You have not been named to verify tasks. The owner can name you.</p>`;
-      if (!data.tasks.length) return html`<p class="home-empty">Nothing is waiting for you to check.</p>`;
-      return html`<ul class="tk-cards">
-        ${data.tasks.map((t) =>
-          taskCard(t, {
-            today,
-            open: ui.open === t.id,
-            showPerson: true,
-            extra:
-              t.submittedNote || t.submittedTick
-                ? html`<p class="tk-quote">${t.submittedNote ? `“${t.submittedNote}”` : 'Ticked as done'}</p>`
-                : '',
-            detailHtml:
-              data.detail?.task.id === t.id ? detailView(data.detail, { today, taskId: t.id }) : html`<p class="muted">Loading…</p>`,
-          }),
-        )}
-      </ul>`;
+      if (data.tasks === null)
+        return html`<div class="tk-app">${empty('You have not been named to verify tasks. The owner can name you.')}</div>`;
+      if (!data.tasks.length) return html`<div class="tk-app">${empty('Nothing is waiting for you to check.')}</div>`;
+      return html`<div class="tk-app">
+        <section>
+          ${sectionHead('Waiting for you', data.tasks.length)}
+          <ul class="tk-sheet">
+            ${data.tasks.map((t) =>
+              taskCard(t, {
+                today,
+                open: ui.open === t.id,
+                showPerson: true,
+                primary: 'Check this work',
+                extra: html`<p class="tk-quote">
+                  <span class="tk-when">Handed in ${handedIn(t.submittedAt)}</span>
+                  ${t.submittedNote ? `“${t.submittedNote}”` : t.submittedTick ? 'Ticked as done' : 'Nothing written'}
+                </p>`,
+                detailHtml:
+                  data.detail?.task.id === t.id ? detailView(data.detail, { today, taskId: t.id }) : html`<p class="tk-hint">Loading…</p>`,
+              }),
+            )}
+          </ul>
+        </section>
+      </div>`;
     },
   });
 }
