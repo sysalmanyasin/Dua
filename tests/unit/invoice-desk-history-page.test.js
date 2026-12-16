@@ -61,7 +61,9 @@ describe('Invoice History: loading and filters', () => {
     await open();
     expect(api.listInvoices).toHaveBeenCalledWith({ businessId: null, from: null, to: null, search: '', offset: 0, limit: 100 });
     expect(text()).toContain('Saved invoices (2)');
-    expect(text()).toContain('B.S Mart · #0001');
+    expect(text()).toContain('#0001');
+    expect(text()).toContain('B.S Mart');
+    expect(text()).not.toContain('bs-mart-v1'); // the raw template id is not row noise
     expect(text()).toContain('Rs. 301');
   });
   it('shows a plain message when nothing matches', async () => {
@@ -171,5 +173,86 @@ describe('Invoice History: reopening a saved invoice', () => {
     window.dispatchEvent(new Event('afterprint'));
     expect(document.body.classList.contains('printing-invoice')).toBe(false);
     expect(document.getElementById('print-root').textContent).toBe('');
+  });
+});
+
+describe('Invoice History: find and reopen without losing your place', () => {
+  it('Enter in the number box searches, from the first page', async () => {
+    await open();
+    el.querySelector('#search').value = '0002';
+    el.querySelector('#search').dispatchEvent(new Event('input', { bubbles: true }));
+    el.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await tick();
+    expect(api.listInvoices).toHaveBeenLastCalledWith(expect.objectContaining({ search: '0002', offset: 0 }));
+  });
+  it('the Search button is a submit button, so it and Enter share one path', async () => {
+    await open();
+    expect(el.querySelector('[data-act="search"]').type).toBe('submit');
+    el.querySelector('[data-act="search"]').click();
+    await tick();
+    expect(api.listInvoices).toHaveBeenCalledTimes(2);
+  });
+  it('each row is one button naming the number, business, date and total', async () => {
+    await open();
+    const btn = el.querySelector('[data-act="open"]');
+    expect(btn.tagName).toBe('BUTTON');
+    expect(btn.textContent.replace(/\s+/g, ' ')).toMatch(/#0001.*Rs\. 301.*B\.S Mart/);
+  });
+  it('shows which rows are on screen, and a pager above and (past ten rows) below the list', async () => {
+    api.listInvoices.mockResolvedValue(Array.from({ length: 100 }, (_, i) => row(i)));
+    await open();
+    expect(el.querySelectorAll('.idk-pager')).toHaveLength(2);
+    expect(el.querySelector('.idk-range').textContent).toBe('1 to 100');
+    await click('next');
+    expect(el.querySelector('.idk-range').textContent).toBe('101 to 200');
+  });
+  it('opening moves focus to the preview heading and marks the open row with a word and a mark', async () => {
+    await open();
+    el.querySelector('[data-act="open"]').click();
+    await tick();
+    expect(document.activeElement.id).toBe('idk-preview-h');
+    const open1 = el.querySelector('[data-act="open"][data-id="id-1"]');
+    expect(open1.getAttribute('aria-current')).toBe('true');
+    expect(open1.textContent).toContain('Viewing');
+  });
+  it('Close puts focus back on the row it came from', async () => {
+    await open();
+    api.getInvoice.mockResolvedValue({ ...FULL, id: 'id-2' });
+    el.querySelector('[data-act="open"][data-id="id-2"]').click();
+    await tick();
+    await click('close');
+    expect(document.activeElement).toBe(el.querySelector('[data-act="open"][data-id="id-2"]'));
+  });
+  it('the search, the page and the preview all survive opening, closing and printing', async () => {
+    api.listInvoices.mockResolvedValue(Array.from({ length: 100 }, (_, i) => row(i)));
+    await open();
+    el.querySelector('#search').value = '00';
+    el.querySelector('#search').dispatchEvent(new Event('input', { bubbles: true }));
+    await click('search');
+    await click('next');
+    const calls = api.listInvoices.mock.calls.length;
+    el.querySelector('[data-act="open"]').click();
+    await tick();
+    await click('print');
+    await click('close');
+    expect(api.listInvoices.mock.calls.length).toBe(calls); // nothing was reloaded
+    expect(el.querySelector('#search').value).toBe('00');
+    expect(el.querySelector('.idk-range').textContent).toBe('101 to 200');
+  });
+  it('an empty result offers to clear the filters, and clearing reloads everything', async () => {
+    await open();
+    el.querySelector('#search').value = 'zzz';
+    el.querySelector('#search').dispatchEvent(new Event('input', { bubbles: true }));
+    api.listInvoices.mockResolvedValue([]);
+    await click('search');
+    expect(text()).toContain('No invoices match these filters.');
+    api.listInvoices.mockResolvedValue([row(1)]);
+    await click('clear');
+    expect(api.listInvoices).toHaveBeenLastCalledWith({ businessId: null, from: null, to: null, search: '', offset: 0, limit: 100 });
+    expect(el.querySelector('#search').value).toBe('');
+  });
+  it('the page title is the tab name', async () => {
+    await open();
+    expect(el.querySelector('h1, .htitle, .hero')?.textContent).toContain('History');
   });
 });

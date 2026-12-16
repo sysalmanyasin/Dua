@@ -42,8 +42,8 @@ describe('Products page: list', () => {
     await open();
     expect(api.listProducts).toHaveBeenCalledWith('bs-mart', { includeInactive: true });
     expect(text()).toContain('Products (2)');
-    expect(text()).toContain('Test Pen Rs. 25.00 · Active');
-    expect(text()).toContain('Test Old Ruler Rs. 10.50 · Inactive');
+    expect(text()).toContain('Test Pen Rs. 25.00 ✓ Active');
+    expect(text()).toContain('Test Old Ruler Rs. 10.50 – Inactive');
     expect(el.querySelector('[data-id="p2"][data-act="toggle"]').textContent).toBe('Activate');
     expect(el.querySelector('[data-id="p1"][data-act="toggle"]').textContent).toBe('Deactivate');
   });
@@ -56,8 +56,9 @@ describe('Products page: list', () => {
   it('changing the business reloads that business and clears a half-typed form', async () => {
     await open();
     type('name', 'Half typed');
-    el.querySelector('#business').value = 'safari-book-land';
-    el.querySelector('#business').dispatchEvent(new Event('change', { bubbles: true }));
+    const radio = el.querySelector('input[name="business"][value="safari-book-land"]');
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change', { bubbles: true }));
     await tick();
     expect(api.listProducts).toHaveBeenLastCalledWith('safari-book-land', { includeInactive: true });
     expect(el.querySelector('#name').value).toBe('');
@@ -135,7 +136,7 @@ describe('Products page: add and edit', () => {
     await click('[data-act="save"]');
     expect(el.querySelector('.note-error').textContent).toContain('network down');
     expect(el.querySelector('#name').value).toBe('Test Gel Pen');
-    expect(el.querySelector('[data-act="save"]').disabled).toBe(false);
+    expect(el.querySelector('[data-act="save"]').getAttribute('aria-disabled')).toBe('false');
     await click('[data-act="save"]');
     expect(api.saveProduct).toHaveBeenCalledTimes(2);
     expect(api.saveProduct.mock.calls[1][1]).toBe(api.saveProduct.mock.calls[0][1]);
@@ -171,7 +172,52 @@ describe('Products page: activate and deactivate', () => {
     await open();
     await click('[data-id="p1"][data-act="toggle"]');
     expect(el.querySelector('.note-error').textContent).toContain('not allowed');
-    expect(text()).toContain('Test Pen Rs. 25.00 · Active');
+    expect(text()).toContain('Test Pen Rs. 25.00 ✓ Active');
     expect(api.listProducts).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Products page: marks, focus and the reactivation note', () => {
+  it('every product carries a status word AND a mark, not colour alone', async () => {
+    await open();
+    const words = [...el.querySelectorAll('.idk-prow .status-word')].map((n) => n.textContent.replace(/\s+/g, ' ').trim());
+    expect(words).toEqual(['✓ Active', '– Inactive']);
+    expect(el.querySelector('.idk-prow.is-inactive .idk-pname').textContent).toBe('Test Old Ruler');
+  });
+  it('editing an inactive product says that saving makes it active again (KI-12)', async () => {
+    await open();
+    await click('[data-id="p1"][data-act="edit"]');
+    expect(el.querySelector('.idk-react')).toBeNull();
+    await click('[data-id="p2"][data-act="edit"]');
+    expect(el.querySelector('.idk-react').textContent).toContain('makes it active again');
+    await click('[data-act="clear"]');
+    expect(el.querySelector('.idk-react')).toBeNull();
+  });
+  it('Edit brings focus to the name box, because the form is above the list', async () => {
+    await open();
+    await click('[data-id="p1"][data-act="edit"]');
+    expect(document.activeElement.id).toBe('name');
+  });
+  it("after Deactivate, focus returns to that product's button even though its word changed", async () => {
+    await open();
+    api.listProducts.mockResolvedValue([{ ...P1, active: false }, P2]);
+    await click('[data-id="p1"][data-act="toggle"]');
+    expect(document.activeElement).toBe(el.querySelector('[data-id="p1"][data-act="toggle"]'));
+    expect(document.activeElement.textContent).toBe('Activate');
+  });
+  it('a list error appears at the list, where the person is looking', async () => {
+    api.saveProduct.mockResolvedValue({ data: null, error: { message: 'not allowed' } });
+    await open();
+    await click('[data-id="p1"][data-act="toggle"]');
+    expect(el.querySelector('.idk-prow')?.closest('section').querySelector('.note-error').textContent).toContain('not allowed');
+  });
+  it('says so when a business has no products yet', async () => {
+    api.listProducts.mockResolvedValue([]);
+    await open();
+    expect(text()).toContain('No products yet for this business');
+  });
+  it('the page title is the tab name', async () => {
+    await open();
+    expect(el.querySelector('.hero')?.textContent).toContain('Products');
   });
 });
