@@ -71,3 +71,16 @@ describe('Tasks UI markup', () => {
     });
   }
 });
+
+describe('Tasks CSS shows only the fields of the chosen repeat', () => {
+  for (const kind of ['weekly', 'monthly', 'nth_week']) {
+    it(`reveals the ${kind} fields from the chosen option`, () => {
+      expect(fresh).toContain(`select[name='kind'] option[value='${kind}']:checked`);
+    });
+  }
+  it('hides the kind-specific fields until then', () => {
+    expect(fresh.replace(/\s+/g, ' ')).toMatch(
+      /\.tk-only-weekly,\s*\.tk-app \.tk-only-monthly,\s*\.tk-app \.tk-only-nth_week\s*\{\s*display: none/,
+    );
+  });
+});
