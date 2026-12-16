@@ -77,7 +77,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 95; module-level permission: `tools.view`.
 - 1 routes; 1 lazy-loaded files, all exist.
-- Unit test files whose name starts with `tools-`: 5 (other test files may also cover this module).
+- Unit test files whose name starts with `tools-`: 6 (other test files may also cover this module).
 - Module documents: `docs/modules/tools.md`, `docs/modules/tools.progress.md`.
 
 | Route | Title | Permission |
