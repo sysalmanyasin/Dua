@@ -1,3 +1,4 @@
+/* legacy:begin Home and the Inbox only, until they are redrawn. Frozen by tests/unit/tasks-look.test.js, do not edit */
 /* Task Master — My Tasks, To Verify, All Tasks, Requests, Schedules, Team, and the Home task sections.
    Mobile first: one column, 44px tap targets, status shown in words as well as colour. */
 .tk-page {
@@ -295,3 +296,7 @@
 .ib-body {
   overflow-wrap: anywhere;
 }
+/* legacy:end */
+
+/* Task Master screens (Dispensary Register). Every rule below is scoped under a Task page root (.tk-app), so the Inbox and Home,
+   which still use the older tk- rules above, are not reached. Shared tokens only: no colour literals, gradients, all-caps or pill radii. */
