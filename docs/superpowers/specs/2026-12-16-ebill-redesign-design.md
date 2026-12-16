@@ -2,7 +2,7 @@
 
 Branch `redesign/ebill`, from `origin/main` at `c476211` (Invoice Desk, Tools and the restore-drill work already merged). Look and layout only. Nothing under `js/modules/ebill/data/`, `js/modules/ebill/domain/`, `js/core/`, `supabase/` or `sw.js` changes. Not merged; the owner merges.
 
-**Status: awaiting approval.** Nothing has been built. Only this note is committed.
+**Approved 16 Dec 2026:** approach A, all recommendations taken (popups keep their current build and are lifted above the header; the "Workspace / Emergency POS" line is hidden on the billing screen). The owner also said "remove unneeded boxes": only the **U.Dist** column and the **"Sale and Return"** label change nothing that is saved, printed or counted, so those two go; Receipt disc, VAT / sales tax %, Adjustment, Additional comments and Receipt type feed the saved bill or the slip and stay (ruling, see the plan).
 
 ## Intent
 
