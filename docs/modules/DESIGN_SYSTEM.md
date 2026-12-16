@@ -97,6 +97,14 @@ The header and the module's page tabs are both sticky, so a total that pins itse
 
 A stylesheet that also styles printed paper fences it with `/* paper:begin … */` and `/* paper:end */`; `@media print` and `@page` blocks are frozen too. A test copies those parts to `tests/fixtures/*-paper-blocks.css` and fails if they change (`sales-css-tokens` for `css/sales.css`, `checklist-look` for `css/checklist.css`). Everything outside them must use tokens only: no colour literals, gradients or all-caps labels.
 
+## Paper that sits inside a themed page
+
+Paper must look the same in light and dark. A shared stylesheet such as `table-clarity.css` paints every `table` from the theme tokens, so it reaches a slip inside the page. Fence the slip's rules as paper and add a fenced `isolation` block that pins on the paper root the tokens those stylesheets read (`--surface`, `--text`, `--text-muted`, `--control-border`, `--dua-grid-line`, `--dua-grid-head`, `--dua-grid-hover`) to their light values (see `.id-paper` in `css/invoice-desk.css`). Light stays pixel-identical and dark becomes equal to light. Test the pinned tokens, not only the fence.
+
+## A button that can be pressed while unavailable
+
+`render()` rebuilds the page and finds the focused control again by its tag, attributes and, for buttons, its text. A native `disabled` button cannot be refocused, and a label that changes while it works ("Saving…") is not found again, so keyboard focus falls to the page. Use `aria-disabled="true|false"` (interpolated as a quoted attribute, never a pre-built attribute string, which the template escapes), keep the label constant, show progress in a separate note, and guard the click handler. This covers Save, the pager's Previous and Next, and Remove on the only line.
+
 ## Theme
 
 Light, Dark or System, chosen in the menu footer. A device setting, stored in `localStorage` as `dua.theme` and kept across sign-out. `js/theme-boot.js` applies it in `<head>` before first paint; `js/shared/theme.js` changes it. System follows `prefers-color-scheme`.

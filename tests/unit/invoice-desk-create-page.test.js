@@ -85,7 +85,7 @@ describe('Create Invoice page: first view', () => {
     expect(el.querySelector('#business')).toBeNull();
     expect(el.querySelectorAll('[data-line]')).toHaveLength(1);
     expect(api.listProducts).toHaveBeenCalledWith('bs-mart');
-    expect(el.querySelector('[data-act="remove"]').disabled).toBe(true);
+    expect(el.querySelector('[data-act="remove"]').getAttribute('aria-disabled')).toBe('true');
     expect(el.querySelector('#discount')).toBeNull();
   });
   it('still opens when the products cannot be loaded', async () => {
@@ -251,7 +251,7 @@ describe('Create Invoice page: saving', () => {
     typeLine(0, 'quantity', '3');
     typeLine(0, 'unitPrice', '150.50');
     expect(text()).toContain('Net payable must be a whole number of rupees');
-    expect(text()).toMatch(/Net payable\s*Rs\. 451\.50/); // the figure stays; it is just not savable
+    expect(text()).toMatch(/Net payable\s*Rs\. —/); // the figure is only ever the domain's answer; the reason is beside it
     expect(saveBlocked()).toBe(true);
   });
   it('a product picked from the list brings its suggested price and its id into the payload', async () => {
@@ -307,6 +307,29 @@ describe('Create Invoice page: saving', () => {
     expect(reg.querySelector('[data-act="new"]')).not.toBeNull();
     expect(reg.querySelector('[data-act="save"]')).toBeNull();
     expect(document.activeElement.id).toBe('idk-saved-h');
+  });
+  it('only the net figure is a live region, so typing does not make a screen reader read Save, the buttons and the errors again', async () => {
+    await open();
+    const live = [...el.querySelectorAll('[aria-live]')];
+    expect(live).toHaveLength(1);
+    expect(live[0].textContent).toMatch(/Net payable/);
+    expect(live[0].querySelector('button, [role="alert"]')).toBeNull();
+  });
+  it('Add item moves focus to the new line; Remove of the last pressed line keeps focus on a line, never on the page', async () => {
+    await open();
+    el.querySelector('[data-act="add"]').click();
+    expect(document.activeElement).toBe(el.querySelectorAll('.idk-desc input')[1]);
+    el.querySelectorAll('[data-act="remove"]')[1].click();
+    expect(el.querySelectorAll('[data-line]')).toHaveLength(1);
+    expect(document.activeElement).toBe(el.querySelector('.idk-desc input'));
+  });
+  it('the only Remove is aria-disabled, stays focusable and does nothing when pressed', async () => {
+    await open();
+    const rm = el.querySelector('[data-act="remove"]');
+    rm.focus();
+    rm.click();
+    expect(el.querySelectorAll('[data-line]')).toHaveLength(1);
+    expect(document.activeElement).toBe(rm);
   });
   it('a double tap on Save sends ONE request: the second tap meets a button that is aria-disabled', async () => {
     let release;

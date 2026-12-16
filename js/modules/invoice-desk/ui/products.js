@@ -119,6 +119,7 @@ export async function mount(el) {
     }
     if (b.dataset.act === 'save') {
       if (s.busy) return;
+      s.error = '';
       if (!s.name.trim() || !/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(s.price)) {
         s.error = 'Enter a product name and valid non-negative price.';
         return draw();
@@ -131,6 +132,7 @@ export async function mount(el) {
           s.key,
         );
         if (error) throw error;
+        s.error = '';
         s.editing = null;
         s.editingActive = true;
         s.name = '';
@@ -147,7 +149,8 @@ export async function mount(el) {
     }
     if (b.dataset.act === 'toggle') {
       const p = s.rows.find((x) => x.id === b.dataset.id);
-      if (!p) return;
+      if (!p || s.toggling) return;
+      s.toggling = true; // a second tap while the first is in flight would flip the product straight back
       try {
         const { error } = await api.saveProduct(
           { id: p.id, business_id: s.businessId, name: p.name, suggested_price: p.suggested_price, active: !p.active },
@@ -160,6 +163,8 @@ export async function mount(el) {
       } catch (err) {
         s.listError = err.message || 'Could not update product.';
         draw();
+      } finally {
+        s.toggling = false;
       }
     }
   });

@@ -141,6 +141,28 @@ describe('Products page: add and edit', () => {
     expect(api.saveProduct).toHaveBeenCalledTimes(2);
     expect(api.saveProduct.mock.calls[1][1]).toBe(api.saveProduct.mock.calls[0][1]);
   });
+  it('a save error is gone once a retry succeeds', async () => {
+    api.saveProduct.mockResolvedValueOnce({ data: null, error: { message: 'network down' } });
+    await open();
+    type('name', 'Test Gel Pen');
+    type('price', '30');
+    await click('[data-act="save"]');
+    expect(el.querySelector('.note-error')).not.toBeNull();
+    await click('[data-act="save"]');
+    expect(el.querySelector('.note-error')).toBeNull();
+  });
+  it('a double tap on Deactivate sends ONE request', async () => {
+    let release;
+    api.saveProduct.mockImplementation(() => new Promise((r) => (release = r)));
+    await open();
+    const btn = el.querySelector('[data-id="p1"][data-act="toggle"]');
+    btn.click();
+    btn.click();
+    await tick();
+    expect(api.saveProduct).toHaveBeenCalledTimes(1);
+    release({ data: 'p1', error: null });
+    await tick();
+  });
   it('editing the form after a failure starts a new key', async () => {
     api.saveProduct.mockResolvedValueOnce({ data: null, error: { message: 'x' } });
     await open();

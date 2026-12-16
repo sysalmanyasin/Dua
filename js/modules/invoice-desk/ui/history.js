@@ -38,9 +38,9 @@ export async function mount(el) {
   const range = () => (state.rows.length ? `${state.offset + 1} to ${state.offset + state.rows.length}` : '');
   const pager = () =>
     html`<div class="idk-pager">
-      <button class="btn" data-act="prev" ${state.offset === 0 ? 'disabled' : ''}>Previous</button>
+      <button class="btn" data-act="prev" aria-disabled="${state.offset === 0 ? 'true' : 'false'}">Previous</button>
       <span class="idk-range">${range()}</span>
-      <button class="btn" data-act="next" ${state.rows.length < PAGE ? 'disabled' : ''}>Next</button>
+      <button class="btn" data-act="next" aria-disabled="${state.rows.length < PAGE ? 'true' : 'false'}">Next</button>
     </div>`;
   function draw() {
     const sel = state.selected;
@@ -146,6 +146,8 @@ export async function mount(el) {
   el.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
+    // aria-disabled keeps the pressed pager button focusable, so a guard stands in for the native attribute.
+    if (b.getAttribute('aria-disabled') === 'true') return;
     if (b.dataset.act === 'prev') {
       state.offset = Math.max(0, state.offset - PAGE);
       return load(true);
