@@ -38,7 +38,7 @@ bash supabase/tests/run.sh # needs a local PostgreSQL and PGUSER/PGPASSWORD/PGHO
 
 `sw.js` (the offline service worker, with a fingerprint of every file the app loads) is **built, not committed**: CI, the deploy workflow (`.github/workflows/pages.yml`) and the unit tests generate it from `sw.template.js` with `node tools/sw-precache.mjs`, so it is always current and two pull requests can never conflict on it. To try the offline cache locally, `npm run serve` builds it first. Edit the worker's behaviour in `sw.template.js`, never in `sw.js`.
 
-CI (`.github/workflows/ci.yml`) runs the same app checks, the database suite on PostgreSQL 16, Deno type-checks of every Edge Function, and `actionlint`. **CI does not gate deployment:** GitHub Pages publishes from `main` on its own (see `docs/KNOWN_ISSUES.md`, KI-4). Never push without the checks passing. Never commit secrets or real staff or business data.
+CI (`.github/workflows/ci.yml`) runs the same app checks, the database suite on PostgreSQL 16, Deno type-checks of every Edge Function, and `actionlint`. **CI does not gate deployment:** GitHub Pages publishes from `main` on its own (see `docs/KNOWN_ISSUES.md`, KI-4). Never push without the checks passing. Never commit secrets or real staff or business data. The restore test (`.github/workflows/restore-drill.yml`, started from the Tools tab) restores the newest Drive backup into a scratch project to prove backups can be used; see `docs/RUNBOOK.md` §6.
 
 ## Android applications
 

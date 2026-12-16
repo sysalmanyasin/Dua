@@ -1,6 +1,6 @@
 # Tools — progress
 
-Updated: 22 November 2026  
+Updated: 15 December 2026 (restore drill)  
 Status: integrated operations module on `main`.
 
 ## Implemented source and operations
@@ -13,10 +13,10 @@ Operational control centre in the Dispensary Register: verdict, four status line
 
 ## Remaining
 
-- Restore a real encrypted Drive backup into a separate empty Supabase project using the documented restore procedure.
-- Record the restore drill result and verify row counts, hashes, migration registry, users, RLS, grants, policies and function permissions.
+- Repeat the restore drill every quarter (next by 15 Mar 2027) with `docs/ops/restore-drill-quickstart.md`. The first real drill passed on 15 Dec 2026 and is recorded (`restore_drill`, ok).
+- Fix the ops report secret (KI-22) so a drill can be recorded through `notify-push` instead of the SQL fallback.
 - Continue monitoring daily backup success and alert delivery; keep the backup environment restricted to `main`.
 
 ## Verification boundary
 
-The documented local 39/39 restore round trip and upload checksum do not prove a real Drive-to-Supabase restore. That drill remains open.
+The real Drive-to-Supabase restore drill passed on 15 Dec 2026 (`RESTORE VERIFIED`, recorded in `backup_log`). Evidence is the owner's terminal output, not an automated test; the script fixes made that day have not yet run end to end.
