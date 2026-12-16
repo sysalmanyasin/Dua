@@ -2,6 +2,10 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 16 Dec — One-click restore test: first green run
+- After PR #257, tapping **Run restore test now** on the Tools tab ran the whole drill on GitHub and passed: 10 min 46 s, 153 PASS lines, `RESTORE VERIFIED`, result recorded (`recorded: true`), scratch project emptied afterwards. The Tools tab showed "The restore test passed" and a new Restore test record dated 16 Dec 2026 (4.7 MB, the newest backup). Evidence: the owner's screenshots of the run page and the app (not a CI test).
+- The stored `OPS_REPORT_SECRET` in the GitHub `backup` environment is therefore correct (KI-22 narrowed); KI-23 updated. The monthly reminder on the 15th at 14:00 is in the owner's phone calendar, not in the repository.
+
 ## 16 Dec — Restore test: first live run, two fixes (branch `fix/restore-test-report`)
 - **Found by the first real run (run 49709110856):** the run started from the button and ran to the end, but the last step, recording the result, was rejected by `notify-push` with 400 "invalid report". A success report must carry the day, the size and the **sha256** of the backup; the workflow sent only the first two. `drive-download.mjs` now computes the sha256 and the workflow sends it. A failure report needs none of them, so the 400 most likely means the restore passed; it was not recorded.
 - **Also fixed:** the `restore-drill` function's cooldown looked up `activity_log.created_at`; the real column is `at`, so the check silently never blocked a second tap. Both fixes have tests that fail without them (the report is checked against the real `cleanBackupReport` rule; the test harness now records `gte` filters).
