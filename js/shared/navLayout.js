@@ -21,7 +21,7 @@ export const DEFAULT_LAYOUT = deepFreeze({
   version: 1,
   groups: [
     { id: 'today', name: 'Today', modules: ['home', 'tasks'] },
-    { id: 'sell', name: 'Sell', modules: ['sales', 'candela-sales', 'ebill', 'invoice-desk'] },
+    { id: 'sell', name: 'Sell', modules: ['sales', 'candela-sales', 'ebill', 'invoice-desk', 'counter-counselling'] },
     { id: 'stock', name: 'Stock', modules: ['inventory', 'str', 'audit'] },
     { id: 'money', name: 'Money & People', modules: ['closing', 'manager'] },
     { id: 'admin', name: 'Admin & Tools', modules: ['workspace', 'access', 'tools'] },
