@@ -201,7 +201,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 85; module-level permission: none (each page names its own).
 - 3 routes; 3 lazy-loaded files, all exist.
-- Unit test files whose name starts with `invoice-desk-`: 6 (other test files may also cover this module).
+- Unit test files whose name starts with `invoice-desk-`: 7 (other test files may also cover this module).
 - Module documents: `docs/modules/invoice-desk.md`, `docs/modules/invoice-desk.progress.md`.
 
 | Route | Title | Permission |

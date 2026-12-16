@@ -46,6 +46,7 @@
 .id-history-row {
   align-items: center;
 }
+/* paper:begin slip */
 /* ── The slips ──────────────────────────────────────────────────────────────────────────────────────────────
    Each template is its source worksheet rebuilt cell by cell (see ui/renderers.js). One unit rules everything:
    --p is one worksheet pixel and --pt one worksheet point, both derived from the slip width (--paper) divided by the
@@ -317,6 +318,21 @@
   height: calc(92 * var(--p));
   background: url('../assets/invoice-desk/bookland-logo.png') center / 100% 100% no-repeat;
 }
+/* paper:end */
+/* paper:begin isolation */
+/* The slip never follows the theme. table-clarity.css paints every table from the theme tokens, so in dark the slip turned dark
+   on screen and in print. These are the light values of the seven tokens that stylesheet reads, so dark gives the same slip as light. */
+.id-paper {
+  --surface: #ffffff;
+  --text: #0f2a2b;
+  --text-muted: #4a6361;
+  --control-border: #76908c;
+  --dua-grid-line: #d5dedc;
+  --dua-grid-head: #ffffff;
+  --dua-grid-hover: #e6f4f2;
+}
+/* paper:end */
+/* paper:begin print-setup */
 #print-root {
   display: none;
 }
@@ -326,6 +342,7 @@
   size: 80mm 200mm;
   margin: 0;
 }
+/* paper:end */
 @media (max-width: 640px) {
   .id-line {
     grid-template-columns: 1fr 1fr;
@@ -337,6 +354,7 @@
     grid-column: 1/-1;
   }
 }
+/* paper:begin print-measure */
 /* off-screen, at the real print width, only while ui/print.js measures the slip's height */
 #print-root.id-measuring {
   display: block;
@@ -374,3 +392,4 @@
     box-shadow: none;
   }
 }
+/* paper:end */
