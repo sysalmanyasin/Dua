@@ -80,6 +80,7 @@ const PIECES = [
   '#DIV/0!',
   '#NAME?',
   '#CIRC!',
+  '#N/A',
   '#',
   '%',
   ';',
@@ -125,7 +126,7 @@ const validResult = (v) =>
   (typeof v === 'number' && Number.isFinite(v)) ||
   (typeof v === 'string' && [...v].length <= MAX_TEXT) ||
   typeof v === 'boolean' ||
-  (isError(v) && ['#REF!', '#VALUE!', '#DIV/0!', '#NAME?', '#CIRC!'].includes(v.error));
+  (isError(v) && ['#REF!', '#VALUE!', '#DIV/0!', '#NAME?', '#CIRC!', '#N/A'].includes(v.error));
 
 function randomText(rnd) {
   const n = Math.floor(rnd() * 14);

@@ -13,7 +13,7 @@ import {
 
 describe('error values', () => {
   it('are frozen values, recognised by shape, never exceptions', () => {
-    expect(Object.values(ERR).map((e) => e.error)).toEqual(['#REF!', '#VALUE!', '#DIV/0!', '#NAME?', '#CIRC!']);
+    expect(Object.values(ERR).map((e) => e.error)).toEqual(['#REF!', '#VALUE!', '#DIV/0!', '#NAME?', '#CIRC!', '#N/A']);
     expect(Object.values(ERR).every((e) => Object.isFrozen(e))).toBe(true);
     expect(isError(ERR.REF)).toBe(true);
     for (const v of [null, undefined, 0, '', 'x', true, {}, { error: 5 }, [], NaN]) expect(isError(v), String(v)).toBe(false);

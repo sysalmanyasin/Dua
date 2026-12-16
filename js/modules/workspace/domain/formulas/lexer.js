@@ -3,7 +3,7 @@
 //   type 'num'  value is the number          type 'str'  value is the text
 //   type 'word' a name, function or cell      type 'err'  value is the error text, for example '#REF!'
 //   type 'op'   + - * / ^ & = <> < > <= >= : ( ) ,
-export const ERROR_LITERALS = Object.freeze(['#REF!', '#VALUE!', '#DIV/0!', '#NAME?', '#CIRC!']);
+export const ERROR_LITERALS = Object.freeze(['#REF!', '#VALUE!', '#DIV/0!', '#NAME?', '#CIRC!', '#N/A']);
 
 const NUMBER = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/;
 const WORD = /^[A-Za-z_$][A-Za-z0-9_.$]*/;
@@ -48,7 +48,7 @@ export function tokenize(body, offset = 1) {
     }
     if (ch === '#') {
       const lit = ERROR_LITERALS.find((e) => rest.slice(0, e.length).toUpperCase() === e);
-      if (!lit) return fail('"#" must be one of #REF!, #VALUE!, #DIV/0!, #NAME? or #CIRC!.', i);
+      if (!lit) return fail('"#" must be one of #REF!, #VALUE!, #DIV/0!, #NAME?, #CIRC! or #N/A.', i);
       tokens.push({ type: 'err', text: rest.slice(0, lit.length), start: offset + i, end: offset + i + lit.length, value: lit });
       i += lit.length;
       continue;

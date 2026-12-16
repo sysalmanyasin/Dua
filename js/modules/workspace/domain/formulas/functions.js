@@ -5,6 +5,7 @@
 //                             any other expression gives its one value with direct = true. fn returns true to stop.
 // Errors are returned as values. Argument counts are checked by the evaluator before call() runs.
 import { makeCriterion } from './criteria.js';
+import { LOOKUPS } from './lookup.js';
 import { ERR, MAX_TEXT, decimal, finite, isError, roundDirected, roundHalfAway, toBool, toNumber, toText } from './values.js';
 
 const many = (min = 1) => ({ min, max: Infinity });
@@ -106,6 +107,7 @@ function toMultiple(args, h, pick, zeroIsError) {
 }
 
 export const FUNCTIONS = {
+  ...LOOKUPS,
   SUM: {
     ...many(),
     call(args, h) {
