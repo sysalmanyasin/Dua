@@ -14,17 +14,17 @@ references. The server only stores text; the browser rewrites references when ro
 A value is one of: a number (a finite double), text, a boolean, **empty** (`null`), or an **error value**
 (`{ error: '#REF!' }` and so on). Errors are values: nothing in the engine throws for bad user input.
 
-The five errors: `#REF!` (a reference that points nowhere), `#VALUE!` (wrong kind of value, wrong number of arguments,
+The six errors: `#REF!` (a reference that points nowhere), `#VALUE!` (wrong kind of value, wrong number of arguments,
 a range where one value is needed, a result that is not a finite number, text longer than 32,767 characters),
 `#DIV/0!`, `#NAME?` (unknown function or name, or text that is not a valid formula), `#CIRC!` (the cell is part of a
-circular reference). There is no `#NUM!`: a result that is not finite becomes `#VALUE!`, except division by zero.
+circular reference), `#N/A` ("not found": what the lookup functions give when the value is not there; added 12 Dec 2026). There is no `#NUM!`: a result that is not finite becomes `#VALUE!`, except division by zero.
 
 A formula never ends as empty: an empty result is shown as 0 (`=A1` where A1 is empty shows 0).
 
 ## Syntax
 
 - Numbers: `12`, `3.5`, `.5`, `1e3`, `2E-2`. Text: `"like this"`, a quote inside text is written twice (`"say ""hi"""`).
-  `TRUE` and `FALSE` (any case). Error literals `#REF!`, `#VALUE!`, `#DIV/0!`, `#NAME?`, `#CIRC!` (the rewrite writes
+  `TRUE` and `FALSE` (any case). Error literals `#REF!`, `#VALUE!`, `#DIV/0!`, `#NAME?`, `#CIRC!`, `#N/A` (the rewrite writes
   `#REF!` into formulas whose reference was deleted).
 - References: `A1`, `$A$1`, `A$1`, `$A1`, and ranges `A1:B9`. Columns A to CV (100), rows 1 to 10,000. A reference to a
   cell that is not in the sheet (beyond its current rows or columns) is `#REF!`. A range may be written either way round
@@ -35,7 +35,7 @@ A formula never ends as empty: an empty result is shown as 0 (`=A1` where A1 is 
 - Names are case-insensitive. A word followed by `(` is a function; a word shaped like a reference (`LOG10` without a
   bracket) is a reference; any other word is `#NAME?`. At most 64 levels of nesting.
 
-## Functions (12, and 19 more in "Conditional sums and more maths" below)
+## Functions (12, then 19 in "Conditional sums and more maths" and 5 in "Lookups", below)
 
 | Function | Arguments | Result |
 |---|---|---|
@@ -145,6 +145,45 @@ toward zero; digits default 0, may be negative (`ROUNDUP(1250,-2)` is 1300), cla
 defaults to 1. A positive `x` with a negative significance is `#VALUE!`. `CEILING(x, 0)` is 0, `FLOOR(x, 0)` is `#DIV/0!`. Both follow Excel:
 `CEILING(-2.5, 2)` is -2, `CEILING(-2.5, -2)` is -4, `FLOOR(-2.5, 2)` is -4, `FLOOR(-2.5, -2)` is -2. `POWER(x, y)` is `x^y` (same results and errors as `^`).
 `SQRT(x)`: a negative `x` is `#VALUE!`.
+
+## Lookups (12 Dec 2026, "step f")
+
+Five functions: `MATCH` `INDEX` `VLOOKUP` `HLOOKUP` `XLOOKUP`. A lookup that finds nothing gives `#N/A`; together with `IFERROR`
+(a later step) that is how "not in the list" is handled. Table arguments are a cell or a range, nothing else (a typed number or text
+there is `#VALUE!`; a range past the sheet is `#REF!`). The value to look for is one value: an empty cell counts as 0, an error is the result.
+
+**Which values are equal.** Numbers equal numbers, text equals text with **capitals ignored** (no trimming), a boolean equals the same boolean.
+**There is no conversion between kinds**: the number 6281003 does not find the text "6281003" (the same as in Excel). A barcode typed into a
+formula as a number only finds a barcode stored as a number; put the barcode in quotes or store both the same way. Empty cells are never found,
+and error cells are skipped. Ordering (for the "or the next smaller/larger" searches) only compares values of the same kind: numbers with
+numbers, text with text (capitals ignored, by code point), `FALSE` before `TRUE`; cells of another kind are passed over.
+
+**`MATCH(value, array, [match_type])`**: the position (1 for the first cell) of `value` in a single row or a single column
+(`#N/A` for a table with more than one row and column). `match_type` is `1` (the default): the LAST position whose value is not
+above `value`, for a list sorted from small to large; `0`: the first value equal to it, and for text the wildcards `*`, `?`, `~`
+work as in `COUNTIF`; `-1`: the LAST position whose value is not below `value`, for a list sorted from large to small. Any number above 0 is read as
+1 and below 0 as -1; anything that is not a number is `#VALUE!`. With an unsorted list the answer for 1 and -1 is simply that last
+position (the list is not checked). Nothing found is `#N/A`.
+
+**`INDEX(array, row, [column])`**: the cell at that row and column of the table (1 is the first). In a single column (or single row), the one number
+is the position and `column` may be left out. In a table with several rows and columns both are needed (`#VALUE!` without the
+column, because a whole row or column would need an array result, which Sheets does not have). A number is cut to a whole number (2.9 is 2);
+below 0, or 0 (the "whole row or column" of Excel), or text, is `#VALUE!`; past the end of the table is `#REF!`. The result is the cell
+itself: an empty cell shows as 0 on its own and as empty inside a larger formula, like any reference.
+
+**`VLOOKUP(value, table, column, [range_lookup])`**: look in the FIRST COLUMN of `table` and give the cell in column number `column` (1 is that first
+column) of the row found. `range_lookup` TRUE (default): as `MATCH` with 1 (the first column sorted small to large; the last row not above `value`);
+FALSE or 0: as `MATCH` with 0 (an exact match, wildcards in text). `column` is cut to a whole number; below 1 or text is `#VALUE!`, past the
+table's width is `#REF!`; nothing found is `#N/A`. **`HLOOKUP(value, table, row, [range_lookup])`** is the same on the FIRST ROW,
+giving row number `row`.
+
+**`XLOOKUP(value, lookup_array, return_array, [if_not_found], [match_mode], [search_mode])`**: `lookup_array` is one row or one column and
+`return_array` the same shape and length (one row/column; a table with several columns would need to spill: `#VALUE!`). Gives the item of
+`return_array` at the position found. Not found: the value of `if_not_found` (worked out only then, so an error in it matters only then), or `#N/A` if there is none.
+`match_mode` 0 (default) exact (NO wildcards); -1 exact, else the largest value below `value`; 1 exact, else the smallest value above `value`;
+2 exact with wildcards (`*`, `?`, `~`). `search_mode` 1 (default) first to last; -1 last to first; 2 and -2 are "binary search" in Excel and
+here are read as 1 and -1 (the same answers on a sorted list). Among equal candidates the first one in the search direction wins, for
+exact matches and for "the next smaller/larger" alike. Any other mode is `#VALUE!`.
 
 ## Circular references
 
