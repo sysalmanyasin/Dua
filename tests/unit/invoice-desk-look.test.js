@@ -45,3 +45,35 @@ describe('Invoice Desk paper does not follow the theme (owner call 2, 16 Dec 202
     expect(block).toMatch(new RegExp(`\\.id-paper\\s*\\{[^}]*${token}:\\s*${value}\\s*;`));
   });
 });
+
+describe('Invoice Desk page CSS follows the design system', () => {
+  const page = css.replace(FENCE, '');
+  const rules = [...page.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
+  const pageJs = ['create', 'history', 'products', 'parts'].map((n) => read(`js/modules/invoice-desk/ui/${n}.js`)).join('\n');
+
+  it('scopes every page rule under .idk or an idk- class', () => {
+    const bad = rules.flatMap((r) => r.sel.split(',').map((s) => s.trim())).filter((s) => s.startsWith('@') === false && !/idk/.test(s));
+    expect(bad).toEqual([]);
+  });
+  it('has no id- page classes outside the paper', () => expect(page).not.toMatch(/\.id-/));
+  it('uses tokens only: no colour literals, gradients, pill radius or px/rem font sizes', () => {
+    expect(page).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+    expect(page).not.toMatch(/gradient\(/);
+    expect(page).not.toMatch(/border-radius:\s*(999|9999|50%)/);
+    expect(page).not.toMatch(/font-size:\s*[\d.]+(px|rem|em)/);
+    expect(page).not.toMatch(/text-transform:\s*uppercase/);
+  });
+  it('keeps the small button at 44 px inside .idk', () => expect(page).toMatch(/\.idk \.btn-sm\s*\{[^}]*min-height:\s*44px/));
+  it('has no inline style, innerHTML or storage in the page modules', () => {
+    expect(pageJs).not.toMatch(/\sstyle=|innerHTML|localStorage|sessionStorage/);
+  });
+  it('defines every idk- class the pages use, and uses every one it defines', () => {
+    const used = new Set([...pageJs.matchAll(/\bidk-[a-z0-9-]+/g)].map((m) => m[0]));
+    const defined = new Set([...page.matchAll(/\.(idk-[a-z0-9-]+)/g)].map((m) => m[1]));
+    // ids such as #idk-saved-h are not classes
+    const ids = new Set([...pageJs.matchAll(/id="(idk-[a-z0-9-]+)"/g)].map((m) => m[1]));
+    const usedClasses = [...used].filter((u) => !ids.has(u));
+    expect(usedClasses.filter((c) => !defined.has(c))).toEqual([]);
+    expect([...defined].filter((c) => !used.has(c))).toEqual([]);
+  });
+});
