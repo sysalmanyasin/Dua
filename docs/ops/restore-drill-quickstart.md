@@ -6,7 +6,7 @@
 
 ## Easiest: one tap (after the one-time setup in RUNBOOK §6)
 
-Open the app, **Tools**, **Backups**, **Restore test**, tap **Run restore test now**. Wait about 5 minutes; the result appears on the page and in the records. Nothing else to do. Use the manual steps below only if the button is not set up, fails for a reason you need to dig into, or the newest backup is key-locked.
+Open the app, **Tools**, **Backups**, **Restore test**, tap **Run restore test now**. Wait about 10 minutes; the result appears on the page and in the records. Nothing else to do. Use the manual steps below only if the button is not set up, fails for a reason you need to dig into, or the newest backup is key-locked.
 
 ## Manual steps (phone or computer)
 

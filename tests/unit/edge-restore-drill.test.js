@@ -57,6 +57,11 @@ describe('restore-drill: starting the run', () => {
     expect(url).toBe('https://api.github.com/repos/sysalmanyasin/Dua/actions/workflows/restore-drill.yml/dispatches');
     expect(JSON.parse(init.body)).toEqual({ ref: 'main' });
     expect(init.headers.Authorization).toBe(`Bearer ${TOKEN}`);
+    // the cooldown must filter on activity_log's real time column, which is `at` (a wrong name fails silently and never blocks anything)
+    const lookup = db.calls.find((c) => c.table === 'activity_log' && c.kind === 'select');
+    expect(lookup.filters).toMatchObject({ action: 'ops.restore_drill_requested' });
+    expect(Object.keys(lookup.filters)).toContain('at>=');
+    expect(Object.keys(lookup.filters)).not.toContain('created_at>=');
     expect(logs(db)).toHaveLength(1);
     expect(logs(db)[0].payload).toMatchObject({ user_id: 'owner-1', action: 'ops.restore_drill_requested' });
   });

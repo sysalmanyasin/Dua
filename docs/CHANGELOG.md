@@ -2,6 +2,12 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 16 Dec — Restore test: first live run, two fixes (branch `fix/restore-test-report`)
+- **Found by the first real run (run 49709110856):** the run started from the button and ran to the end, but the last step, recording the result, was rejected by `notify-push` with 400 "invalid report". A success report must carry the day, the size and the **sha256** of the backup; the workflow sent only the first two. `drive-download.mjs` now computes the sha256 and the workflow sends it. A failure report needs none of them, so the 400 most likely means the restore passed; it was not recorded.
+- **Also fixed:** the `restore-drill` function's cooldown looked up `activity_log.created_at`; the real column is `at`, so the check silently never blocked a second tap. Both fixes have tests that fail without them (the report is checked against the real `cleanBackupReport` rule; the test harness now records `gte` filters).
+- **Timings:** a real run takes about 10 minutes. The page now says so and looks for the result for up to 20 minutes (it was 5 and 15).
+- **Deployed:** the fixed `restore-drill` function was deployed to the live project the same day (it is now version 4; its code matches this branch).
+
 ## 16 Dec — One-click restore test (branch `feat/one-click-restore-test`; stacked on PR #253; not live until set up)
 - **What:** Tools tab, Backups, Restore test: a **Run restore test now** button. It asks the new Edge Function `restore-drill` (owner with the second factor, `tools.view`) to start `.github/workflows/restore-drill.yml`, which downloads the newest Drive backup (`tools/backup/drive-download.mjs`), empties the scratch Supabase project (`tools/backup/scratch-reset.sh`, which refuses the live project and any database without a `dua_scratch` schema), restores with `restore-test.sh`, records `restore_drill` ok or failed through `notify-push`, and empties the scratch project again. The page looks for the result every 30 seconds for up to 15 minutes.
 - **Why this shape:** a browser cannot run a Postgres restore, and typing the passphrase or a database string into the app would send them through the Supabase server that the encrypted backups are meant to protect against. The secrets stay in GitHub.

@@ -39,7 +39,8 @@ export function fakeDb(cfg = {}) {
         q.filters[k] = v;
         return b;
       },
-      gte() {
+      gte(k, v) {
+        q.filters[`${k}>=`] = v;
         return b;
       },
       maybeSingle() {

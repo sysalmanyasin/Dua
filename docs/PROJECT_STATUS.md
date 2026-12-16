@@ -20,7 +20,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 - GitHub workflows: 7
 <!-- /repo-facts -->
 
-"Edge Functions: 12" counts folders under `supabase/functions/` (not `_shared`). **10 are deployed** (read 10 Dec 2026); `notify-ntfy` and `restore-drill` (added 16 Dec 2026 for the one-click restore test) are in the repository and type-checked in CI but are **not deployed** live.
+"Edge Functions: 12" counts folders under `supabase/functions/` (not `_shared`). **11 are deployed** (10 read on 10 Dec 2026, plus `restore-drill`, deployed on 16 Dec 2026 for the one-click restore test and redeployed the same day with a fix); `notify-ntfy` is in the repository and type-checked in CI but is **not deployed** live.
 
 ### Evidence ladder (what each claim rests on)
 
@@ -37,7 +37,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 | Area | State | Evidence |
 |---|---|---|
 | Migrations | 167 rows in the live registry, the same 167 versions as the 167 files on `main` (no version missing either way) | live `list_migrations` compared with `supabase/migrations/` |
-| Edge Functions | 10 deployed, all `verify_jwt = false` (each checks its own caller): `admin-users`, `attendance-enrol`, `attendance-event`, `attendance-health`, `gateway-requests`, `ingest-candela-snapshot`, `notify-push`, `staff-login`, `sync-inventory-from-dropbox`, `widget-today`. `notify-ntfy` is not deployed. Function bodies: `staff-login` (with its 4 shared files) and `admin-users` were compared byte for byte with `main` and are identical; the other 8 share the same bulk-deploy time (10 Dec 04:12:35 UTC, 44 s after merge `4dcbcf5`) and unchanged sources but were not compared byte for byte (KI-10) | live function list |
+| Edge Functions | 11 deployed, all `verify_jwt = false` (each checks its own caller): `admin-users`, `attendance-enrol`, `attendance-event`, `attendance-health`, `gateway-requests`, `ingest-candela-snapshot`, `notify-push`, `restore-drill` (deployed 16 Dec 2026 from the merged code, then redeployed with a one-word fix; it needs the Edge secret `GITHUB_DISPATCH_TOKEN`), `staff-login`, `sync-inventory-from-dropbox`, `widget-today`. `notify-ntfy` is not deployed. Function bodies: `staff-login` (with its 4 shared files) and `admin-users` were compared byte for byte with `main` and are identical; the other 8 share the same bulk-deploy time (10 Dec 04:12:35 UTC, 44 s after merge `4dcbcf5`) and unchanged sources but were not compared byte for byte (KI-10) | live function list |
 | `public` schema | 148 tables, 0 without RLS; 8 views (all `security_invoker`); 477 routines, 409 SECURITY DEFINER, 0 without a pinned `search_path`; 83 triggers; 111 policies; 306 indexes; 80 permission keys; `anon` can run 0 functions and read 0 tables | live catalog queries |
 | Advisors (11 Dec 2026 07:56 UTC) | Security: leaked-password protection disabled (KI-20), plus the two by-design items; Performance: 155 unindexed foreign keys, 5 RLS initplan warnings, 15 unused indexes, 1 duplicate permissive policy (KI-21) | Supabase advisors, read-only |
 | Extensions | `pg_cron` 1.6.4, `pg_net` 0.20.4, `supabase_vault` 0.3.1, `pgcrypto`, `uuid-ossp`, `pg_stat_statements`, `plpgsql` | live |
