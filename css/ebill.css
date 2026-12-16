@@ -432,6 +432,15 @@ html.eb-full .status-bar {
   border-radius: var(--r-1);
   padding: 0 var(--space-1);
   color: var(--text-muted);
+  white-space: nowrap;
+}
+.eb-tag-bad {
+  color: var(--attention-text);
+  border-color: var(--attention);
+}
+.eb-tag-bad::before {
+  content: '! ';
+  font-weight: 700;
 }
 
 .eb-side {
@@ -773,6 +782,7 @@ html.eb-full .status-bar {
   z-index: 80; /* above the app header (60), so a popup's own head and Close are never covered */
   background: color-mix(in srgb, var(--text) 55%, transparent);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: var(--space-3);
 }
@@ -783,6 +793,7 @@ html.eb-full .status-bar {
   border-radius: var(--r-3);
   box-shadow: var(--shadow);
   width: min(1300px, 100%);
+  min-width: 0;
   max-height: 94dvh;
   display: grid;
   grid-template-rows: auto auto auto 1fr auto;
@@ -855,6 +866,80 @@ html.eb-full .status-bar {
 .eb-held-dlg {
   max-width: 62rem;
 }
+.eb-strong {
+  font-weight: 700;
+}
+.eb-wrap {
+  overflow-wrap: anywhere;
+  min-width: 4.5rem;
+}
+.eb-held-del {
+  color: var(--danger);
+}
+.eb-held-dlg .eb-table {
+  min-width: 46rem;
+}
+.eb-held-dlg .eb-table td:nth-child(5) {
+  white-space: nowrap;
+}
+.eb-held-dlg .eb-table th:last-child,
+.eb-held-dlg .eb-table td:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--surface);
+  white-space: nowrap;
+  box-shadow: -1px 0 0 var(--border);
+}
+.eb-held-dlg .eb-table thead th:last-child {
+  background: var(--surface-2);
+  z-index: 2;
+}
+.eb-rsearch .eb-table {
+  min-width: 32rem;
+}
+.eb-rsearch .eb-table td:nth-child(-n + 2) {
+  white-space: nowrap;
+}
+.eb-rsearch .eb-table th:last-child,
+.eb-rsearch .eb-table td:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--surface);
+  box-shadow: -1px 0 0 var(--border);
+}
+.eb-rsearch .eb-table thead th:last-child {
+  background: var(--surface-2);
+  z-index: 2;
+}
+@media (max-width: 640px) {
+  .eb-held-dlg .eb-table {
+    min-width: 30rem;
+  }
+  .eb-held-dlg .eb-table th,
+  .eb-held-dlg .eb-table td {
+    padding-inline: var(--space-1);
+  }
+  .eb-held-dlg .eb-table th:nth-child(2),
+  .eb-held-dlg .eb-table td:nth-child(2) {
+    min-width: 5.5rem;
+    white-space: nowrap;
+  }
+  .eb-held-dlg .eb-table th:nth-child(3),
+  .eb-held-dlg .eb-table td:nth-child(3) {
+    width: 2.5rem;
+  }
+  .eb-wrap {
+    min-width: 5.5rem;
+  }
+  .eb-held-dlg .eb-table td:last-child .btn {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+  }
+  .eb-rsearch .eb-table td:last-child .btn {
+    min-height: 44px;
+  }
+}
 .eb-net-line {
   text-align: right;
   font-size: var(--fs-4);
@@ -898,6 +983,35 @@ html.eb-full .status-bar {
 }
 .eb-ph-note {
   font-size: var(--fs-1);
+}
+@media (max-width: 640px) {
+  .eb-ph .eb-dlg-head {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .eb-ph .eb-dlg-head h2 {
+    flex: 1 1 60%;
+  }
+  .eb-ph .eb-dlg-head [data-act='close'] {
+    order: 1;
+  }
+  .eb-ph-code {
+    order: 2;
+    flex: 1 1 5rem;
+    width: auto;
+    min-width: 0;
+  }
+  .eb-ph-search {
+    order: 2;
+    flex: 2 1 8rem;
+    min-width: 0;
+  }
+  .eb-ph .eb-dlg-head > :not(h2):not(input):not([data-act='close']) {
+    order: 3;
+  }
+  .eb-ph .eb-dlg-foot > .muted {
+    display: none;
+  }
 }
 .eb-ph-wrap {
   height: 100%;

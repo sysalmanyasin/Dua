@@ -194,3 +194,66 @@ describe('Emergency Billing counter screen', () => {
     expect(css).toMatch(/\.eb\.eb-desk\s*\{[^}]*height:\s*calc\(100dvh\s*-\s*var\(--eb-top\)/);
   });
 });
+
+describe('Emergency Billing Product Help', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const src = read('js/modules/ebill/ui/productHelp.js');
+  const head = /<div class="eb-dlg-head">[\s\S]*?<\/div>/.exec(src)?.[0] ?? '';
+  it('the head is one row: title, code, search, online word, Clear, Refresh stock, Close', () => {
+    expect(head).toMatch(
+      /<h2>Product Help<\/h2>[\s\S]*id="ph-code"[\s\S]*id="ph-global"[\s\S]*id="ph-online"[\s\S]*clear-all[\s\S]*ph-refresh[\s\S]*data-act="close"/,
+    );
+    expect(css).toMatch(/\.eb-ph \.eb-dlg-head\s*\{[^}]*flex-wrap:\s*nowrap/);
+  });
+  it('the online word is a status word with a mark, not the dark-bar pill', () => {
+    expect(src).not.toMatch(/class="pill|eb-pill-off/);
+    expect(src).toMatch(/id="ph-online"/);
+    expect(src).toMatch(/status-word is-attention eb-m-bang/);
+  });
+  it('the no-stock tag has a mark as well as a word, and neutral tags have none', () => {
+    expect(src).toMatch(/eb-tag eb-tag-bad">no stock</);
+    expect(css).not.toMatch(/\.eb-tag::before/);
+    expect(css).toMatch(/\.eb-tag-bad::before\s*\{[^}]*content:\s*'! '/);
+  });
+  it('on a phone the head wraps and a popup cannot grow wider than the screen', () => {
+    expect(css).toMatch(/@media \(max-width:\s*640px\)\s*\{\s*\.eb-ph \.eb-dlg-head\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(css).toMatch(/\.eb-modal\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  });
+  it('the table scrolls inside its own wrapper, never the page', () => {
+    expect(css).toMatch(/\.eb-table-wrap\s*\{[^}]*overflow:\s*auto|\.eb-table-wrap\s*\{[^}]*overflow-x:\s*auto/);
+  });
+});
+
+describe('Emergency Billing held bills and Search receipt', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const held = read('js/modules/ebill/ui/heldBills.js');
+  const search = read('js/modules/ebill/ui/receiptSearch.js');
+  it('Resume is not a filled button, so a row never shouts; Delete is a quiet text button', () => {
+    expect(held).not.toMatch(/btn-primary/);
+    expect(held).toMatch(/class="btn btn-sm btn-ghost eb-held-del"[^>]*data-delete/);
+  });
+  it('the customer and the Net total are the bold columns', () => {
+    expect(held).toMatch(/<td class="eb-strong">\s*\$\{h\.customer/);
+    expect(held).toMatch(/<td class="num eb-strong">\$\{money\(h\.net_total/);
+    expect(css).toMatch(/\.eb-strong\s*\{[^}]*font-weight:\s*700/);
+  });
+  it('a long label wraps inside its cell instead of widening the table', () => {
+    expect(held).toMatch(/<td class="eb-wrap">\$\{h\.label\}/);
+    expect(css).toMatch(/\.eb-wrap\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  });
+  it('the Resume and Delete column stays in view while the held table scrolls sideways on a phone', () => {
+    expect(css).toMatch(/\.eb-held-dlg \.eb-table td:last-child[^{]*\{[^}]*position:\s*sticky/);
+  });
+  it('Net total sits next to the customer, so a phone sees it before the table scrolls', () => {
+    const head = /<thead>[\s\S]*?<\/thead>/.exec(held)?.[0] ?? '';
+    expect([...head.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]).slice(0, 2)).toEqual(['Customer', 'Net total']);
+  });
+  it('Search receipt keeps the invoice number whole and its Print column in view', () => {
+    expect(css).toMatch(/\.eb-rsearch \.eb-table td:nth-child\(-n \+ 2\)[^{]*\{[^}]*white-space:\s*nowrap/);
+    expect(css).toMatch(/\.eb-rsearch \.eb-table td:last-child[^{]*\{[^}]*position:\s*sticky/);
+  });
+  it('Search receipt has one filled button (Search); Print is outlined', () => {
+    expect((search.match(/btn-primary/g) ?? []).length).toBe(1);
+    expect(search).toMatch(/class="btn btn-sm" data-print/);
+  });
+});
