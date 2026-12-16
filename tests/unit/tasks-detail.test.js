@@ -60,6 +60,7 @@ describe('a task row', () => {
   it('says whether it is open, and what it controls', () => {
     const closed = row(1, {}, { quick: true });
     expect(closed.querySelector('[data-act="toggle"]').getAttribute('aria-expanded')).toBe('false');
+    expect(closed.querySelector('[data-act="toggle"]').hasAttribute('aria-controls')).toBe(false); // an empty reference is invalid
     const html = detailView(normaliseDetail(detail(1)), { today: TODAY, taskId: T(1) });
     const o = row(1, {}, { quick: true, open: true, detailHtml: html });
     const btn = o.querySelector('[data-act="toggle"]');

@@ -284,15 +284,9 @@ export function taskCard(
   { today, open, detailHtml = '', quick = false, showPerson = false, extra = '', primary = '', lead = false, preview = '' },
 ) {
   const a = quick ? nextAction(t) : null;
+  const controls = open ? html`aria-controls="${detailId(t.id)}"` : '';
   const toggle = (label, cls) =>
-    html`<button
-      class="${cls}"
-      type="button"
-      data-act="toggle"
-      data-id="${t.id}"
-      aria-expanded="${Boolean(open)}"
-      aria-controls="${open ? detailId(t.id) : ''}"
-    >
+    html`<button class="${cls}" type="button" data-act="toggle" data-id="${t.id}" aria-expanded="${Boolean(open)}" ${controls}>
       ${open ? 'Close' : label}
     </button>`;
   let main = '';

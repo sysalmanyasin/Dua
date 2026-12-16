@@ -454,6 +454,7 @@
 }
 .tk-app .tk-due.is-bad::before {
   content: '! ';
+  content: '! ' / '';
 }
 .tk-app .tk-due.is-soon {
   color: var(--attention-text);
@@ -520,6 +521,7 @@
 }
 .tk-app .tk-urgent-word::before {
   content: '! ';
+  content: '! ' / '';
 }
 .tk-app .tk-preview {
   display: -webkit-box;
@@ -622,6 +624,7 @@
 }
 .tk-app .tk-return strong::before {
   content: '! ';
+  content: '! ' / '';
 }
 .tk-app .tk-return p {
   margin: var(--space-1) 0 0;
@@ -1096,10 +1099,12 @@
 }
 .tk-page:has(.tk-app) .tk-message p.note-ok::before {
   content: '✓ ';
+  content: '✓ ' / '';
   color: var(--ok);
 }
 .tk-page:has(.tk-app) .tk-message p.note-error::before {
   content: '! ';
+  content: '! ' / '';
 }
 .tk-app .tabs-seg {
   max-width: 26rem;

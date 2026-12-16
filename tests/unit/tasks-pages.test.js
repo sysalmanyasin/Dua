@@ -432,6 +432,13 @@ describe('All Tasks (Owner)', () => {
     expect(api.listAll).toHaveBeenLastCalledWith('returned', null, 200);
   });
 
+  it('shows the chosen status in the filter after the Sent back shortcut, so the screen never says All while listing fewer', async () => {
+    await open('manage');
+    await click('.tk-rail button[data-status="returned"]');
+    expect(el.querySelector('select[name="status"]').value).toBe('returned');
+    expect(el.querySelector('select[name="person"]').value).toBe('');
+  });
+
   it('leaves out only the request count when it cannot be read', async () => {
     api.pendingRequests.mockRejectedValue(new Error('offline'));
     await open('manage');
@@ -455,6 +462,7 @@ describe('All Tasks (Owner)', () => {
   it('counts the tasks and keeps the database order', async () => {
     await open('manage');
     expect(el.querySelector('.tk-count-line').textContent).toBe('2 tasks');
+    expect(el.querySelector('.tk-count-line').hasAttribute('role')).toBe(false); // it is redrawn every minute; it must not be announced each time
     expect([...el.querySelectorAll('.tk-item')].map((r) => r.dataset.task)).toEqual([T(1), T(2)]);
     expect(el.textContent).toContain('Not assigned');
     fill('select[name="status"]', 'in_progress');

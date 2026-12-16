@@ -84,3 +84,11 @@ describe('Tasks CSS shows only the fields of the chosen repeat', () => {
     );
   });
 });
+
+describe('Tasks CSS marks are decorative', () => {
+  it('reads every mark added with content as nothing, because the word beside it carries the meaning', () => {
+    const plain = [...fresh.matchAll(/content:\s*'([^']+)';/g)].map((m) => m[1]);
+    expect(plain.length).toBeGreaterThan(0);
+    for (const mark of plain) expect(fresh).toContain(`content: '${mark}' / '';`);
+  });
+});

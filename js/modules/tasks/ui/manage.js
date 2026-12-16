@@ -32,6 +32,7 @@ export async function mount(el) {
         ui.status = p.status ?? '';
         ui.person = p.person ?? '';
         ui.open = null;
+        ui.forget = ['f-']; // the two selects show what was chosen, not what they held before a shortcut set it
         return null;
       }
       return taskAct(name, p, ui);
@@ -113,7 +114,7 @@ export async function mount(el) {
 
           ${
             n
-              ? html`<p class="tk-count-line" role="status">${countText}</p>
+              ? html`<p class="tk-count-line">${countText}</p>
                   <ul class="tk-sheet">
                     ${data.tasks.map((t) =>
                       taskCard(t, {
