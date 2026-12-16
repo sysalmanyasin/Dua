@@ -258,7 +258,10 @@ describe('Candela-style layout details', () => {
     expect(el.querySelector('[data-sum="count"]').textContent).toBe('Records: 2');
     type(el.querySelector('[data-edit="disc"]'), '10'); // 10% off the first line
     expect(el.querySelector('[data-sum="disc"]').textContent).toBe('1.00');
-    expect(el.querySelector('[data-udist]').textContent).toBe('0.50'); // per-unit discount
+    // The per-unit discount (U.Dist) column was removed from the grid on purpose (look-only ruling).
+    expect(el.querySelector('[data-udist]')).toBeNull();
+    expect(el.querySelector('[data-sum="udist"]')).toBeNull();
+    expect([...el.querySelectorAll('.eb-lines thead th')].map((t) => t.textContent.trim())).not.toContain('U.Dist');
   });
   it('the receipt discount only counts once its box is ticked', () => {
     const sku = el.querySelector('#eb-sku');
