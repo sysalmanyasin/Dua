@@ -1280,6 +1280,7 @@ html.eb-full .status-bar {
   background: #fff;
 }
 
+/* paper:begin print */
 /* Receipts: printed on a 58 mm or 80 mm roll; the same markup is the preview in Settings. */
 #eb-print-root {
   display: none;
@@ -1454,6 +1455,7 @@ html.eb-full .status-bar {
   display: flex;
   justify-content: center;
 }
+/* paper:end */
 
 /* Receipt settings form + preview */
 .ebs .ebs-rc-grid {
