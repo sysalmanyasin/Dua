@@ -56,8 +56,8 @@ export async function mount(el) {
           false,
           html`<ul class="tk-list">
             <li>
-              Create a task: title (3 to 120 characters), instructions, what the person hands in (nothing, a note, or a tick), priority, who
-              gets it, deadline (today or later).
+              Press <strong>New task</strong>: title (3 to 120 characters), instructions, what the person hands in (nothing, a note, or a
+              tick), priority, who gets it, deadline (today or later).
             </li>
             <li>Only people with a working login appear in "Give to".</li>
             <li>
