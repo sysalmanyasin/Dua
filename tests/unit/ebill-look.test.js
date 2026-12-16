@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 // Everything else in css/ebill.css uses the shared tokens only. PENDING lists the guards the stylesheet does not pass yet;
 // each is removed as its parts are converted and the list is empty after Task 15.
 const FILES = ['css/ebill.css'];
-const PENDING = ['caps', 'gradients', 'literals', 'pill', 'sizes', 'important', 'aliases', 'dead', 'hidden', 'checkbox'];
+const PENDING = [];
 
 // The slip, its printer and the report files are paper too: pinned by hash.
 const PAPER_JS = {
@@ -131,4 +131,66 @@ describe('Emergency Billing UI markup', () => {
       expect(read(`${dir}/${f}`)).not.toMatch(/innerHTML/);
     });
   }
+});
+
+describe('Emergency Billing counter screen', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const pos = read('js/modules/ebill/ui/pos.js');
+  const rule = (sel) => {
+    const at = css.indexOf(`${sel} {`);
+    return at < 0 ? '' : css.slice(at, css.indexOf('}', at));
+  };
+  it('the popup layer sits above the app header (60), so a popup head and its Close are never covered', () => {
+    const z = Number(/z-index:\s*(\d+)/.exec(rule('.eb-modal'))?.[1]);
+    expect(z).toBeGreaterThan(60);
+  });
+  it('the billing screen drops the Workspace crumb line and keeps the space for the grid', () => {
+    expect(css).toMatch(/\.workspace-main:has\(\.eb-desk\)\s+\.workspace-crumb\s*\{[^}]*display:\s*none/);
+  });
+  it('the strip has no "Sale and Return" tab and no title, only status words', () => {
+    expect(pos).not.toMatch(/class="eb-tab"|class="eb-title"|>Sale and Return</);
+  });
+  it('offline, pending and failed are words with a mark, never colour alone', () => {
+    expect(pos).toMatch(/status-word is-attention eb-m-bang">Offline</);
+    expect(pos).toMatch(/status-word is-attention eb-m-bang">Pending/);
+    expect(pos).toMatch(/status-word is-bad eb-m-bang">Failed/);
+    expect(css).toMatch(/\.eb-m-bang::before\s*\{[^}]*content:\s*'! '/);
+    expect(css).toMatch(/\.eb-m-ok::before\s*\{[^}]*content:\s*'✓ '/);
+  });
+  it('the grid has nine columns and no per-unit discount column', () => {
+    expect(pos).not.toMatch(/U\.Dist|data-udist|udist/);
+    const head = /<thead>[\s\S]*?<\/thead>/.exec(pos)?.[0] ?? '';
+    expect(head.match(/<th\b/g)).toHaveLength(9);
+  });
+  it('the grid head and the totals row stay in view while the lines scroll', () => {
+    expect(css).toMatch(/\.eb-table thead th\s*\{[^}]*position:\s*sticky/);
+    expect(css).toMatch(/\.eb-table tfoot td\s*\{[^}]*position:\s*sticky/);
+  });
+  it('a long product name wraps inside its cell', () => {
+    expect(css).toMatch(/overflow-wrap:\s*(anywhere|break-word)/);
+  });
+  it('Save and New live in the totals column, under the Net total', () => {
+    const side = /<aside class="eb-side"[\s\S]*?<\/aside>/.exec(pos)?.[0] ?? '';
+    expect(side).toContain('id="eb-save"');
+    expect(side).toContain('data-act="new"');
+    expect(side).toContain('data-out="netTotal"');
+    expect(/<div class="eb-bottom"[\s\S]*$/.exec(pos)?.[0].split('</aside>')[0] ?? '').not.toContain('id="eb-save"');
+  });
+  it('the Net total is a plain large figure, not a coloured block', () => {
+    expect(rule('.eb-net')).not.toMatch(/background:\s*var\(--primary\)/);
+    expect(css).toMatch(/\.eb-net output\s*\{[^}]*font-family:\s*var\(--mono\)/);
+  });
+  it('on a phone the Net total and Save are pinned in a bar that the page leaves room for', () => {
+    expect(css).toMatch(/--eb-bar:/);
+    expect(css).toMatch(/@media \(max-width:\s*640px\)[\s\S]*\.eb-actions\s*\{[^}]*position:\s*fixed/);
+    expect(css).toMatch(/padding-bottom:\s*calc\(var\(--eb-bar\)\s*\+\s*env\(safe-area-inset-bottom/);
+  });
+  it('no label is forced into capitals and no rule uses the thick soft-border accent', () => {
+    expect(css).not.toMatch(/text-transform:\s*uppercase/);
+    expect(css).not.toMatch(/border-left:\s*3px[^;]*primary-soft-border/);
+  });
+  it('the desk height is measured from the header, in the screen file', () => {
+    expect(pos).toMatch(/style\.setProperty\('--eb-top'/);
+    expect(css).toMatch(/\.eb\.eb-desk\s*\{[^}]*height:\s*calc\(100dvh\s*-\s*var\(--eb-top\)/);
+  });
 });
