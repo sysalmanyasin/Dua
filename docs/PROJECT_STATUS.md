@@ -16,11 +16,11 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 - Migration files: 172
 - Database test files: 155
 - Registered modules: 15
-- Edge Functions: 11
-- GitHub workflows: 6
+- Edge Functions: 12
+- GitHub workflows: 7
 <!-- /repo-facts -->
 
-"Edge Functions: 11" counts folders under `supabase/functions/` (not `_shared`). **10 are deployed**; `notify-ntfy` is in the repository (and type-checked in CI) but is **not deployed** live (read 10 Dec 2026).
+"Edge Functions: 12" counts folders under `supabase/functions/` (not `_shared`). **10 are deployed** (read 10 Dec 2026); `notify-ntfy` and `restore-drill` (added 16 Dec 2026 for the one-click restore test) are in the repository and type-checked in CI but are **not deployed** live.
 
 ### Evidence ladder (what each claim rests on)
 

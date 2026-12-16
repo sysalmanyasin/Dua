@@ -14,7 +14,7 @@ Phone / shop PC (browser)
 Supabase project "DuaPharmaPlus"
   Postgres: tables + views + functions, row-level security on everything
   Auth:     owner (email + password + MFA), staff (hidden email + 4-digit PIN)
-  Edge Functions (11 folders, 10 deployed): staff-login · admin-users · sync-inventory-from-dropbox · notify-push · widget-today · attendance-event · attendance-health · attendance-enrol · ingest-candela-snapshot · gateway-requests · notify-ntfy (retired; in the repository, not deployed)
+  Edge Functions (12 folders, 10 deployed): staff-login · admin-users · sync-inventory-from-dropbox · notify-push · widget-today · attendance-event · attendance-health · attendance-enrol · ingest-candela-snapshot · gateway-requests · notify-ntfy (retired; in the repository, not deployed) · restore-drill (starts the restore test on GitHub; not deployed until the owner sets it up)
       ▲
 GitHub: repository → Actions (lint, tests, database tests, function type-checks); Pages publishes the site from `main` separately (not gated by Actions)
 Google: only when someone presses "Send via Gmail" (sign-in window + Gmail send)
@@ -77,4 +77,4 @@ Several features keep working through a dropped connection by saving to the phon
 There is **one** Supabase project, `DuaPharmaPlus`, and the live site uses it (`js/core/config.js`).
 
 ## Continuous checks (GitHub Actions)
-`app` (lint, formatting, unit tests, secret scan, vendor hashes, workflow lint) · `database` (all migrations on an empty PostgreSQL 16, then the security tests) · `functions` (every Edge Function folder, 11 on 11 Dec 2026, type-checked with Deno; the list is in `ci.yml` and kept equal to the folders by `tests/unit/docs-consistency.test.js`). Also `backup.yml` (scheduled encrypted backup), `android-build.yml` (Android shell), `mailroutine-build.yml` (Mail Routine) and `inventory-lookup-build.yml` (Inventory Lookup, Flutter). **There is no deploy workflow:** GitHub Pages publishes from `main` through its built-in branch deployment, which starts in parallel with CI and is not gated by it (KI-4).
+`app` (lint, formatting, unit tests, secret scan, vendor hashes, workflow lint) · `database` (all migrations on an empty PostgreSQL 16, then the security tests) · `functions` (every Edge Function folder, 12 on 16 Dec 2026, type-checked with Deno; the list is in `ci.yml` and kept equal to the folders by `tests/unit/docs-consistency.test.js`). Also `backup.yml` (scheduled encrypted backup), `android-build.yml` (Android shell), `mailroutine-build.yml` (Mail Routine) and `inventory-lookup-build.yml` (Inventory Lookup, Flutter). **There is no deploy workflow:** GitHub Pages publishes from `main` through its built-in branch deployment, which starts in parallel with CI and is not gated by it (KI-4).

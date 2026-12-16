@@ -1,6 +1,6 @@
 // The only file in this module that talks to Supabase.
 import { changePassword } from '../../../core/auth.js';
-import { db } from '../../../core/supabase.js';
+import { callAdminFunction, db } from '../../../core/supabase.js';
 import { loadLayout, saveLayout } from '../../../shared/navLayoutStore.js';
 
 // Owner changes their own password (checks the current one first).
@@ -12,6 +12,9 @@ export async function toolsOverview() {
   if (error) throw error;
   return data;
 }
+// Asks the server to start the restore test (it runs on GitHub and reports its result back to the backup records).
+// Returns { ok, status, body } and never throws: the page turns it into one plain sentence.
+export const startRestoreDrill = () => callAdminFunction('restore-drill', {});
 export async function ackNotification(id) {
   const { error } = await db().rpc('notifications_ack', { p_id: id });
   if (error) throw error;

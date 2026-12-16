@@ -39,3 +39,6 @@ verify_jwt = false
 # gateway-requests is polled by the Candela gateway PC with the same per-device token (no user JWT).
 [functions.gateway-requests]
 verify_jwt = false
+# restore-drill checks the caller's JWT and tools.view (owner with the second factor) itself, then asks GitHub to start the restore test.
+[functions.restore-drill]
+verify_jwt = false

@@ -1,0 +1,118 @@
+# Restore test: restores the newest Google Drive backup into a SCRATCH Supabase project, checks every table, and records the result.
+# Started from the Tools tab (through the restore-drill Edge Function) or by hand: Actions -> Restore test -> Run workflow.
+# The job only runs on main, in the protected "backup" environment, which already holds the Drive access, the backup passphrase and the
+# ops report secret. It adds one secret there: RESTORE_TARGET_DB_URL, the Session pooler string of the scratch project.
+# Public repository: the log shows names, counts and PASS/FAIL only. Raw tool output is kept off the screen on purpose, because a failed
+# restore can quote a row value. The scratch project is emptied before and after every run. Setup and meaning: docs/RUNBOOK.md ("Backups").
+name: Restore test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dua-restore-drill
+  cancel-in-progress: false
+
+jobs:
+  drill:
+    if: github.repository == 'sysalmanyasin/Dua' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: backup
+    env:
+      OPS_FUNCTION_URL: ${{ vars.OPS_FUNCTION_URL }}
+      OPS_REPORT_SECRET: ${{ secrets.OPS_REPORT_SECRET }}
+      RESTORE_TARGET_DB_URL: ${{ secrets.RESTORE_TARGET_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the Postgres 17 client
+        run: |
+          echo "OUT_DIR=$RUNNER_TEMP/dua-restore" >> "$GITHUB_ENV"
+          sudo install -d /usr/share/keyrings
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /usr/share/keyrings/pgdg.gpg
+          echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-client-17
+
+      - name: Download the newest backup from Google Drive
+        id: fetch
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+        run: node tools/backup/drive-download.mjs
+
+      # Never fails the step: it writes outcome.json, the next step reports it, and the last step turns the run red when it did not pass.
+      - name: Restore into the scratch project and verify
+        id: restore
+        run: |
+          mkdir -p "$OUT_DIR"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          finish() { jq -n --arg s "$1" --arg e "$2" '{status: $s, error: $e}' > "$OUT_DIR/outcome.json"; echo "status=$1" >> "$GITHUB_OUTPUT"; echo "$1: $2"; exit 0; }
+          [ -n "${RESTORE_TARGET_DB_URL:-}" ] || finish failed "The restore test is not set up: the secret RESTORE_TARGET_DB_URL is missing."
+          [ -n "${BACKUP_PASSPHRASE:-}" ] || finish failed "The restore test cannot read the backup: BACKUP_PASSPHRASE is missing."
+          file=$(jq -r .file "$OUT_DIR/download.json")
+          case "$file" in *.tar.gpg) ;; *) finish failed "The newest backup ($file) is locked with a key, and this job holds only the passphrase. Restore it from a computer." ;; esac
+          if ! PGCONNECT_TIMEOUT=20 psql "$RESTORE_TARGET_DB_URL" -qAtX -c 'select 1' > /dev/null 2>&1; then
+            finish failed "Could not reach the scratch project. It may be paused (free projects pause after about a week): unpause it in Supabase and run the test again."
+          fi
+          if ! bash tools/backup/scratch-reset.sh "$RESTORE_TARGET_DB_URL" > "$OUT_DIR/reset.log" 2>&1; then
+            finish failed "The scratch project was not cleared. It must contain the schema dua_scratch (see the runbook), and must not be the live project."
+          fi
+          set +e
+          MODE=supabase bash tools/backup/restore-test.sh "$OUT_DIR/$file" - "$RESTORE_TARGET_DB_URL" > "$OUT_DIR/restore.log" 2>&1
+          code=$?
+          set -e
+          echo "PASS lines: $(grep -c '^PASS' "$OUT_DIR/restore.log" || true)"
+          grep -E '^(FAIL|REFUSING|RESTORE)' "$OUT_DIR/restore.log" | head -20 || true
+          if [ "$code" = "0" ] && grep -q '^RESTORE VERIFIED$' "$OUT_DIR/restore.log"; then
+            finish ok ""
+          fi
+          fails=$(grep -c '^FAIL' "$OUT_DIR/restore.log" || true)
+          if grep -qiE 'bad session key|decryption failed' "$OUT_DIR/restore.log"; then
+            finish failed "The backup could not be decrypted with the saved passphrase. Run: $run_url"
+          elif [ "${fails:-0}" -gt 0 ]; then
+            finish failed "The restored copy differs from the backup in $fails item(s). Run: $run_url"
+          fi
+          finish failed "The restore stopped before it finished. Run: $run_url"
+
+      - name: Record the result
+        if: always() && steps.restore.outcome != 'skipped'
+        run: |
+          if [ -s "$OUT_DIR/outcome.json" ]; then status=$(jq -r .status "$OUT_DIR/outcome.json"); err=$(jq -r .error "$OUT_DIR/outcome.json")
+          else status=failed; err="The restore test stopped before it could check anything. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
+          size=$(jq -r '.size_bytes // empty' "$OUT_DIR/download.json" 2>/dev/null || true)
+          jq -n --arg status "$status" --arg day "$(date -u +%F)" --arg err "$err" --arg size "${size:-}" \
+            '{action: "backup_report", kind: "restore_drill", status: $status, day: $day}
+             + (if $size != "" then {size_bytes: ($size | tonumber)} else {} end)
+             + (if $status == "failed" then {error: $err[0:380]} else {} end)' \
+            | curl -sS --fail-with-body -X POST "$OPS_FUNCTION_URL/notify-push" -H "x-ops-secret: $OPS_REPORT_SECRET" -H 'Content-Type: application/json' -d @-
+
+      - name: Record a download failure
+        if: failure() && steps.fetch.outcome == 'failure'
+        run: |
+          detail=""; if [ -s "$OUT_DIR/error.txt" ]; then detail=": $(head -c 300 "$OUT_DIR/error.txt" | tr '\n' ' ')"; fi
+          jq -n --arg day "$(date -u +%F)" --arg err "The restore test could not download the backup$detail" \
+            '{action: "backup_report", kind: "restore_drill", status: "failed", day: $day, error: $err}' \
+            | curl -sS --max-time 30 -X POST "$OPS_FUNCTION_URL/notify-push" -H "x-ops-secret: $OPS_REPORT_SECRET" -H 'Content-Type: application/json' -d @- || true
+
+      - name: Empty the scratch project and remove the backup from the runner
+        if: always()
+        run: |
+          if [ -n "${RESTORE_TARGET_DB_URL:-}" ]; then bash tools/backup/scratch-reset.sh "$RESTORE_TARGET_DB_URL" > /dev/null 2>&1 || echo "could not empty the scratch project; check it by hand"; fi
+          rm -rf "$OUT_DIR"
+
+      - name: Fail the run when the restore did not pass
+        if: always() && steps.fetch.outcome == 'success'
+        env:
+          RESTORE_STATUS: ${{ steps.restore.outputs.status }}
+        run: |
+          [ "$RESTORE_STATUS" = "ok" ] || { echo "The restore test did not pass."; exit 1; }

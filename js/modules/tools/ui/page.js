@@ -6,12 +6,13 @@ import { hero, sectionLabel } from '../../../shared/ui.js';
 import { alertLabel } from '../../../shared/alerts.js';
 import { shortDate } from '../../../shared/format.js';
 import { announce, scrollBehavior } from '../../../shared/a11y.js';
-import { ackNotification, changePassword, toolsOverview } from '../data/api.js';
+import { ackNotification, changePassword, startRestoreDrill, toolsOverview } from '../data/api.js';
 import { mountMenuLayout } from './menuLayout.js';
 import { drillItem, feedItem, overview } from './overview.js';
-import { ageText, alertDetail, alertText, canAck, notificationState, splitAlerts } from '../domain/tools.js';
+import { ageText, alertDetail, alertText, canAck, drillWatch, notificationState, splitAlerts } from '../domain/tools.js';
 
 const SHOWN_RECORDS = 3;
+const WATCH_EVERY_MS = 30e3; // how often a started restore test is looked for (the domain rule gives up after 15 minutes)
 const TONE = { good: ['is-ok', '✓'], warn: ['is-attention', '!'], bad: ['is-bad', '✕'] };
 const ALERT_STATE = {
   'Waiting to send': ['is-attention', '!'],
@@ -30,7 +31,18 @@ const kindName = (kind) => (kind === 'restore_drill' ? 'Restore test' : kind ===
 const head = (name, title) => html`<div class="tc-head" data-head="${name}" tabindex="-1">${sectionLabel(title)}</div>`;
 
 export async function mount(el, { ctx, modules } = {}) {
-  const state = { data: null, checked: null, open: new Set(), busy: new Set(), notes: new Map(), framed: false, unsaved: false, reads: 0 };
+  const state = {
+    data: null,
+    checked: null,
+    open: new Set(),
+    busy: new Set(),
+    notes: new Map(),
+    framed: false,
+    unsaved: false,
+    reads: 0,
+    drill: { phase: 'idle', startedAt: null, message: '' },
+  };
+  let watchTimer = null;
   el.classList.add('tc');
   const unsavedMark = () => {
     const mark = el.querySelector('[data-unsaved]');
@@ -83,6 +95,66 @@ export async function mount(el, { ctx, modules } = {}) {
       ${r.error ? html`<span class="small">${r.error}</span>` : ''}
     </li>`;
 
+  // The "Run restore test" control. It restores the newest backup into the scratch project on GitHub; the result lands in the records above.
+  const drillControl = () => {
+    const d = state.drill;
+    const busy = d.phase === 'starting' || d.phase === 'running';
+    const label = d.phase === 'starting' ? 'Starting…' : d.phase === 'running' ? 'Running…' : 'Run restore test now';
+    return html`<div class="tc-drill">
+      <button class="btn" type="button" data-act="drill" aria-disabled="${busy ? 'true' : 'false'}">${label}</button>
+      <span class="muted small"
+        >Restores last night's backup into the scratch project on GitHub, checks every table, then empties the scratch copy. Takes about 5
+        minutes.</span
+      >
+      ${d.message ? html`<p class="note ${d.phase === 'error' ? 'note-error' : 'note-info'}" role="status">${d.message}</p>` : ''}
+    </div>`;
+  };
+
+  const stopWatch = () => {
+    if (watchTimer) clearInterval(watchTimer);
+    watchTimer = null;
+  };
+  // After a start, look for the new restore-test record every half minute for up to 15 minutes, then say so plainly.
+  function watch() {
+    stopWatch();
+    watchTimer = setInterval(async () => {
+      const d = state.drill;
+      if (d.phase !== 'running') return stopWatch();
+      await load();
+      const seen = drillWatch(state.data?.backups, d.startedAt, new Date());
+      if (seen.state === 'waiting') return;
+      stopWatch();
+      d.phase = seen.state === 'ok' ? 'done' : seen.state === 'failed' ? 'error' : 'idle';
+      d.message = seen.message;
+      announce(seen.message);
+      if (state.data) paint();
+    }, WATCH_EVERY_MS);
+  }
+  async function runDrill() {
+    const d = state.drill;
+    if (d.phase === 'starting' || d.phase === 'running') return;
+    d.phase = 'starting';
+    d.message = '';
+    paint();
+    let r;
+    try {
+      r = await startRestoreDrill();
+    } catch {
+      r = { ok: false, body: { message: 'That did not work. Please try again.' } };
+    }
+    if (r.ok) {
+      d.phase = 'running';
+      d.startedAt = new Date();
+      d.message = 'Started. It takes about 5 minutes. This page checks for the result by itself.';
+      watch();
+    } else {
+      d.phase = 'error';
+      d.message = r.body?.message ?? 'That did not work. Please try again.';
+    }
+    announce(d.message);
+    paint();
+  }
+
   const backupsView = (b, now) => {
     const recent = b?.recent ?? [];
     const good = recent.find((r) => r.kind === 'daily' && r.status === 'ok');
@@ -117,6 +189,7 @@ export async function mount(el, { ctx, modules } = {}) {
           <span>${word(TONE[drill.tone], drill.word)} ${drill.text}</span>
           <span class="muted small">An upload check does not prove a backup can be restored.</span>
           <span class="muted small">A failed test is only noticed while it is among the newest 10 records.</span>
+          ${drillControl()}
         </div>
         ${
           recent.length === 0
@@ -351,6 +424,7 @@ export async function mount(el, { ctx, modules } = {}) {
     const { act, id, to } = btn.dataset;
     if (act === 'ack') acknowledge(id);
     if (act === 'retry') load();
+    if (act === 'drill') runDrill();
     if (act === 'jump') {
       // Not a "#" link: the address belongs to the router.
       const target = el.querySelector(`[data-head="${to}"]`);
@@ -368,6 +442,7 @@ export async function mount(el, { ctx, modules } = {}) {
   el.addEventListener('toggle', onToggle, true); // toggle does not bubble
   await load();
   return () => {
+    stopWatch();
     el.removeEventListener('toggle', onToggle, true);
     stopLayout();
   };

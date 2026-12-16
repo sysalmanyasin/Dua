@@ -4,7 +4,11 @@
 
 **You need:** the backup passphrase (password manager; for a `.tar.age` backup the key file instead), a Supabase account, and either a computer with `gpg`, `psql` and `git`, or an Android phone with **Termux from F-Droid** (not the Play Store version).
 
-## Steps
+## Easiest: one tap (after the one-time setup in RUNBOOK §6)
+
+Open the app, **Tools**, **Backups**, **Restore test**, tap **Run restore test now**. Wait about 5 minutes; the result appears on the page and in the records. Nothing else to do. Use the manual steps below only if the button is not set up, fails for a reason you need to dig into, or the newest backup is key-locked.
+
+## Manual steps (phone or computer)
 
 1. **Make a scratch project.** Supabase, New project, name it `DuaPharmaPlus-Restore`, leave it empty. Click **Connect** and copy the **Session pooler** string (port 5432, host ends `pooler.supabase.com`). Put the database password in and write any `@` in it as `%40`. Never use the live project.
 2. **Download the newest backup** from Drive, `Dua Backups/daily`, for example `dua-2026-12-14.tar.gpg`.
