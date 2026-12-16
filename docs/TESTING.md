@@ -74,7 +74,7 @@ The database runner needs a local PostgreSQL instance and `PGHOST`, `PGUSER`, `P
 
 These statements come from module progress records. Before production changes, query the actual live migration registry and verify the deployed function bodies.
 
-- **Real restore drill (15 Dec 2026):** the Drive backup `dua-2026-12-14.tar.gpg` was restored into a separate empty Supabase project and `tools/backup/restore-test.sh` printed `RESTORE VERIFIED` (all tables by row count and content hash, registry, users, security shape). Evidence is the owner's terminal output and the `restore_drill` row in `backup_log`; it is not a CI test. The script's Supabase fixes from that day have not yet run end to end (the next quarterly drill does that).
+- **Real restore drill (15 Dec 2026):** the Drive backup `dua-2026-12-14.tar.gpg` was restored into a separate empty Supabase project and `tools/backup/restore-test.sh` printed `RESTORE VERIFIED` (all tables by row count and content hash, registry, users, security shape). Evidence is the owner's terminal output and the `restore_drill` row in `backup_log`; it is not a CI test. The script's Supabase fixes were then exercised end to end by the one-tap restore test on 16 Dec 2026 (GitHub run, 10 min 46 s, 153 PASS, `RESTORE VERIFIED`; owner's screenshots).
 
 ## Not yet proven / gaps
 

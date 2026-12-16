@@ -1,6 +1,6 @@
 # Restore drill: short guide
 
-**Last done:** 15 Dec 2026, passed (`RESTORE VERIFIED`), from an Android phone. **Repeat every quarter** (next by 15 Mar 2027). Allow about 30 minutes. Detail and background: `docs/RUNBOOK.md` §6.
+**Last done:** 16 Dec 2026, passed, with the one-tap button (earlier, 15 Dec 2026, by hand from an Android phone). **Repeat at least every quarter** (next by 15 Mar 2027); the owner's calendar reminds on the 15th of every month. Allow about 30 minutes. Detail and background: `docs/RUNBOOK.md` §6.
 
 **You need:** the backup passphrase (password manager; for a `.tar.age` backup the key file instead), a Supabase account, and either a computer with `gpg`, `psql` and `git`, or an Android phone with **Termux from F-Droid** (not the Play Store version).
 
