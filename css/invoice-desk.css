@@ -249,6 +249,12 @@
     bottom: var(--space-3);
   }
 }
+/* The pinned register covers the foot of the screen below 1100 px, so keyboard focus scrolls a field clear of it. */
+@media (max-width: 1099px) {
+  :root:has(.idk-register) {
+    scroll-padding-bottom: 15rem;
+  }
+}
 .idk-saved h2 {
   margin-top: 0;
 }
