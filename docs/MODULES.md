@@ -186,8 +186,9 @@ Migrations are applied in filename order, on a clean database, by CI (`supabase/
 | `1300`–`1399` | Notifications & Reminders for staff (prefix `ntf_`) — reserved 21 Nov 2026 |
 | `1400`–`1499` | Android app: devices, push rules, home-screen widget (prefix `app_`) — reserved 25 Nov 2026 by the owner's request |
 | `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request |
+| `1600`–`1650` | Counter Counselling Scheduler (prefix `counselling_`) — reserved 16 Dec 2026 by the owner's request |
 
-Attendance has no range of its own: it lives in Manager's range (`0100`–`0199`) with its own permissions (§8.3; migration `0110`, built 25 Nov 2026). The Android app's devices, push rules and widget live in `1400`–`1499` (`docs/ANDROID_ARCHITECTURE.md`). Ranges `1600` and above are unassigned; the owner (or a session the owner has delegated to) reserves them here before using them. `tests/unit/migration-ranges.test.js` fails if a migration file falls outside every range above or two ranges overlap.
+Attendance has no range of its own: it lives in Manager's range (`0100`–`0199`) with its own permissions (§8.3; migration `0110`, built 25 Nov 2026). The Android app's devices, push rules and widget live in `1400`–`1499` (`docs/ANDROID_ARCHITECTURE.md`). Ranges `1651` and above are unassigned; the owner (or a session the owner has delegated to) reserves them here before using them. `tests/unit/migration-ranges.test.js` fails if a migration file falls outside every range above or two ranges overlap.
 
 File name: `<4-digit number>_<module>_<what>.sql`, e.g. `0201_closing_tables.sql`. Test name: `<same number>_<module>_<what>_test.sql` (the runner picks up every `*_test.sql`).
 
@@ -307,6 +308,7 @@ Update only your own row (and only when your brief is accepted). Statuses: **Pla
 | `inbox` | Per-person in-app notifications and overdue reminders (built in Stage 4, applied live 25 Nov 2026; announcements and staff push come later) | `ntf_` | `ntf.` (new) | `/inbox` | 26 | 1300–1399 | core | Planned |
 | `invoice-desk` | Business-specific invoice creation, history, product suggestions and 80mm print (brief: `docs/modules/invoice-desk.md`) | `invoice_desk_` | `invoice_desk.` | `/invoice-desk` | 85 | 1000–1099 | core | Building |
 | `workspace` | **Dua Workspace.** Rich-text notes and spreadsheets with per-document sharing (owner / editor / viewer), revision history, offline editing and attachments; separate from Manager's staff notes (brief: `docs/modules/workspace.md`) | `workspace_` | `workspace.` | `/workspace` | 86 | 1100–1199 | core | Notes integrated (Phase 4); Sheets planned |
+| `counter-counselling` | **Counter Counselling Scheduler.** Companies, monthly counselling dates, check-in, three WhatsApp reminders (manual `wa.me` in V1, provider interface for later automation) and a company reporting dashboard computed from the records (brief: `docs/modules/counter-counselling.md`) | `counselling_` | `counter_counselling.` | `/counter-counselling` | 87 | 1600–1650 | core | Building |
 | `access` | Users & Access (core) | — | `users.` | `/access` | 90 | — | core | Accepted |
 | `tools` | Owner operations, alerts, backup status and feed health | core / ops | `tools.` | `/tools` | 95 | Foundation | core | Building |
 
