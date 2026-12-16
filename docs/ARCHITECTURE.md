@@ -14,7 +14,7 @@ Phone / shop PC (browser)
 Supabase project "DuaPharmaPlus"
   Postgres: tables + views + functions, row-level security on everything
   Auth:     owner (email + password + MFA), staff (hidden email + 4-digit PIN)
-  Edge Functions (12 folders, 10 deployed): staff-login · admin-users · sync-inventory-from-dropbox · notify-push · widget-today · attendance-event · attendance-health · attendance-enrol · ingest-candela-snapshot · gateway-requests · notify-ntfy (retired; in the repository, not deployed) · restore-drill (starts the restore test on GitHub; not deployed until the owner sets it up)
+  Edge Functions (12 folders, 11 deployed): staff-login · admin-users · sync-inventory-from-dropbox · notify-push · widget-today · attendance-event · attendance-health · attendance-enrol · ingest-candela-snapshot · gateway-requests · notify-ntfy (retired; in the repository, not deployed) · restore-drill (starts the restore test on GitHub; deployed 16 Dec 2026, needs the Edge secret GITHUB_DISPATCH_TOKEN)
       ▲
 GitHub: repository → Actions (lint, tests, database tests, function type-checks); Pages publishes the site from `main` separately (not gated by Actions)
 Google: only when someone presses "Send via Gmail" (sign-in window + Gmail send)

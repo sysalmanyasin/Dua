@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
   // One run at a time is enough: a second tap within the cooldown is refused (the first is probably still running).
   const db = serviceClient();
   const since = new Date(Date.now() - COOLDOWN_MINUTES * 60_000).toISOString();
-  const { count } = await db.from('activity_log').select('id', { count: 'exact', head: true }).eq('action', ACTION).gte('created_at', since);
+  const { count } = await db.from('activity_log').select('id', { count: 'exact', head: true }).eq('action', ACTION).gte('at', since); // activity_log's time column is `at`
   if ((count ?? 0) > 0) {
     return json(req, 429, { error: 'recent', message: `A restore test was started in the last ${COOLDOWN_MINUTES} minutes. Wait for its result.` });
   }

@@ -90,9 +90,11 @@ jobs:
           if [ -s "$OUT_DIR/outcome.json" ]; then status=$(jq -r .status "$OUT_DIR/outcome.json"); err=$(jq -r .error "$OUT_DIR/outcome.json")
           else status=failed; err="The restore test stopped before it could check anything. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
           size=$(jq -r '.size_bytes // empty' "$OUT_DIR/download.json" 2>/dev/null || true)
-          jq -n --arg status "$status" --arg day "$(date -u +%F)" --arg err "$err" --arg size "${size:-}" \
+          sha=$(jq -r '.sha256 // empty' "$OUT_DIR/download.json" 2>/dev/null || true)
+          jq -n --arg status "$status" --arg day "$(date -u +%F)" --arg err "$err" --arg size "${size:-}" --arg sha "${sha:-}" \
             '{action: "backup_report", kind: "restore_drill", status: $status, day: $day}
              + (if $size != "" then {size_bytes: ($size | tonumber)} else {} end)
+             + (if $sha != "" then {sha256: $sha} else {} end)
              + (if $status == "failed" then {error: $err[0:380]} else {} end)' \
             | curl -sS --fail-with-body -X POST "$OPS_FUNCTION_URL/notify-push" -H "x-ops-secret: $OPS_REPORT_SECRET" -H 'Content-Type: application/json' -d @-
 

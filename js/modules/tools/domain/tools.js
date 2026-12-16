@@ -39,17 +39,17 @@ export function drillStatus(b, now = new Date()) {
 }
 
 // Has the restore test the owner just started reported yet? Looks only at restore-test records created after it was started (with a
-// minute of slack for clock differences). 'waiting' until one appears; 'lost' once 15 minutes have passed with none.
+// minute of slack for clock differences). 'waiting' until one appears; 'lost' once 20 minutes have passed with none.
 export function drillWatch(b, startedAt, now = new Date()) {
   const since = new Date(startedAt).getTime() - 60e3;
   const mine = (b?.recent ?? []).filter((r) => r.kind === 'restore_drill' && new Date(r.created_at).getTime() >= since);
   const latest = mine.sort((a, c) => new Date(c.created_at) - new Date(a.created_at))[0];
   if (latest?.status === 'ok') return { state: 'ok', message: 'The restore test passed. The backup can be restored.' };
   if (latest) return { state: 'failed', message: `The restore test failed.${latest.error ? ` ${latest.error}` : ''}` };
-  if (now - new Date(startedAt) > 15 * 60e3)
+  if (now - new Date(startedAt) > 20 * 60e3)
     return {
       state: 'lost',
-      message: 'No result after 15 minutes. Open the GitHub Actions page for the restore test to see what happened.',
+      message: 'No result after 20 minutes. Open the GitHub Actions page for the restore test to see what happened.',
     };
   return { state: 'waiting', message: '' };
 }

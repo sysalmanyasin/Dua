@@ -28,8 +28,9 @@ describe('drillWatch: has the restore test I started reported yet?', () => {
     expect(drillWatch({ recent: [rec('ok', 8), rec('failed', 4)] }, T0, new Date(at(9))).state).toBe('ok');
     expect(drillWatch({ recent: [rec('ok', -0.5)] }, T0, new Date(at(1))).state).toBe('ok');
   });
-  it('gives up after 15 minutes and says where to look', () => {
-    const r = drillWatch({ recent: [] }, T0, new Date(at(16)));
+  it('gives up after 20 minutes and says where to look', () => {
+    expect(drillWatch({ recent: [] }, T0, new Date(at(16))).state).toBe('waiting'); // a real run takes about 10 minutes
+    const r = drillWatch({ recent: [] }, T0, new Date(at(21)));
     expect(r.state).toBe('lost');
     expect(r.message).toContain('GitHub');
   });
@@ -88,7 +89,7 @@ describe('Tools page: Run restore test', () => {
     button(el).click();
     await vi.advanceTimersByTimeAsync(0);
     expect(start).toHaveBeenCalledTimes(1);
-    expect(el.textContent).toContain('Started. It takes about 5 minutes');
+    expect(el.textContent).toContain('Started. It takes about 10 minutes');
     expect(button(el).textContent.trim()).toBe('Running…');
     stop();
   });
