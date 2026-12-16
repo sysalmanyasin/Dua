@@ -58,7 +58,9 @@ export async function runDownload({ fetchFn = fetch, env = process.env, outDir =
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, pick.name), bytes, { mode: 0o600 });
   const day = BACKUP_NAME.exec(pick.name)[1];
-  const summary = { file: pick.name, day, size_bytes: bytes.length };
+  // The sha256 identifies the backup that was tested; notify-push will not record a success without it.
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  const summary = { file: pick.name, day, size_bytes: bytes.length, sha256 };
   writeFileSync(join(outDir, 'download.json'), JSON.stringify(summary));
   return summary;
 }

@@ -13,7 +13,7 @@ Operational control centre in the Dispensary Register: verdict, four status line
 
 ## Remaining
 
-- Repeat the restore drill every quarter (next by 15 Mar 2027) with `docs/ops/restore-drill-quickstart.md`. The first real drill passed on 15 Dec 2026 and is recorded (`restore_drill`, ok).
+- Repeat the restore test at least every quarter (next by 15 Mar 2027); the one-tap button on the Tools tab passed on 16 Dec 2026 (the first real drill, by hand, passed on 15 Dec 2026). A monthly reminder is set in the owner's calendar.
 - Fix the ops report secret (KI-22) so a drill can be recorded through `notify-push` instead of the SQL fallback.
 - Continue monitoring daily backup success and alert delivery; keep the backup environment restricted to `main`.
 

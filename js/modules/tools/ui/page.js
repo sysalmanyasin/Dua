@@ -12,7 +12,7 @@ import { drillItem, feedItem, overview } from './overview.js';
 import { ageText, alertDetail, alertText, canAck, drillWatch, notificationState, splitAlerts } from '../domain/tools.js';
 
 const SHOWN_RECORDS = 3;
-const WATCH_EVERY_MS = 30e3; // how often a started restore test is looked for (the domain rule gives up after 15 minutes)
+const WATCH_EVERY_MS = 30e3; // how often a started restore test is looked for (the domain rule gives up after 20 minutes)
 const TONE = { good: ['is-ok', '✓'], warn: ['is-attention', '!'], bad: ['is-bad', '✕'] };
 const ALERT_STATE = {
   'Waiting to send': ['is-attention', '!'],
@@ -103,7 +103,7 @@ export async function mount(el, { ctx, modules } = {}) {
     return html`<div class="tc-drill">
       <button class="btn" type="button" data-act="drill" aria-disabled="${busy ? 'true' : 'false'}">${label}</button>
       <span class="muted small"
-        >Restores last night's backup into the scratch project on GitHub, checks every table, then empties the scratch copy. Takes about 5
+        >Restores last night's backup into the scratch project on GitHub, checks every table, then empties the scratch copy. Takes about 10
         minutes.</span
       >
       ${d.message ? html`<p class="note ${d.phase === 'error' ? 'note-error' : 'note-info'}" role="status">${d.message}</p>` : ''}
@@ -114,7 +114,7 @@ export async function mount(el, { ctx, modules } = {}) {
     if (watchTimer) clearInterval(watchTimer);
     watchTimer = null;
   };
-  // After a start, look for the new restore-test record every half minute for up to 15 minutes, then say so plainly.
+  // After a start, look for the new restore-test record every half minute for up to 20 minutes, then say so plainly.
   function watch() {
     stopWatch();
     watchTimer = setInterval(async () => {
@@ -145,7 +145,7 @@ export async function mount(el, { ctx, modules } = {}) {
     if (r.ok) {
       d.phase = 'running';
       d.startedAt = new Date();
-      d.message = 'Started. It takes about 5 minutes. This page checks for the result by itself.';
+      d.message = 'Started. It takes about 10 minutes. This page checks for the result by itself.';
       watch();
     } else {
       d.phase = 'error';

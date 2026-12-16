@@ -158,7 +158,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 70; module-level permission: none (each page names its own).
 - 3 routes; 4 lazy-loaded files, all exist.
-- Unit test files whose name starts with `ebill-`: 16 (other test files may also cover this module).
+- Unit test files whose name starts with `ebill-`: 17 (other test files may also cover this module).
 - Module documents: `docs/modules/ebill.md`, `docs/modules/ebill.progress.md`.
 
 | Route | Title | Permission |
