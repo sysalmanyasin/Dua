@@ -248,3 +248,24 @@ describe('structural round trips', () => {
     expect(parseRef('A2')).toMatchObject({ row: 1 });
   });
 });
+
+describe('the #N/A literal, as every other error literal, passes through unchanged', () => {
+  it('copying, inserting and deleting leave it as it was written', () => {
+    expect(translateFormula('=IF(A1,#N/A,B1)', 2, 1)).toBe('=IF(B3,#N/A,C3)');
+    expect(translateFormula('=#n/a+A1', 1, 0)).toBe('=#n/a+A2');
+    expect(rewriteForInsert('=IFERROR(#N/A,A2)', 'row', 0, 1)).toBe('=IFERROR(#N/A,A3)');
+    expect(rewriteForDelete('=#N/A+A1+A2', 'row', [0])).toBe('=#N/A+#REF!+A1');
+  });
+  it('a formula holding it calculates', () => {
+    const e = createEngine({
+      rows: 3,
+      cols: 3,
+      cells: [
+        { row: 0, col: 0, value: null, formula: '=#N/A' },
+        { row: 1, col: 0, value: null, formula: '=A1+1' },
+      ],
+    });
+    expect(e.get(0, 0)).toEqual({ error: '#N/A' });
+    expect(e.get(1, 0)).toEqual({ error: '#N/A' });
+  });
+});

@@ -2,6 +2,13 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 16 Dec — One-click restore test (branch `feat/one-click-restore-test`; stacked on PR #253; not live until set up)
+- **What:** Tools tab, Backups, Restore test: a **Run restore test now** button. It asks the new Edge Function `restore-drill` (owner with the second factor, `tools.view`) to start `.github/workflows/restore-drill.yml`, which downloads the newest Drive backup (`tools/backup/drive-download.mjs`), empties the scratch Supabase project (`tools/backup/scratch-reset.sh`, which refuses the live project and any database without a `dua_scratch` schema), restores with `restore-test.sh`, records `restore_drill` ok or failed through `notify-push`, and empties the scratch project again. The page looks for the result every 30 seconds for up to 15 minutes.
+- **Why this shape:** a browser cannot run a Postgres restore, and typing the passphrase or a database string into the app would send them through the Supabase server that the encrypted backups are meant to protect against. The secrets stay in GitHub.
+- **Needs (RUNBOOK §6):** a `dua_scratch` schema in the scratch project, the secret `RESTORE_TARGET_DB_URL` in the `backup` environment, the Edge secret `GITHUB_DISPATCH_TOKEN` (fine-grained, Actions read/write on this repository only), and the function deployed. Passphrase-locked backups only.
+- **Tested:** unit tests for the Edge function (who may call it, the fixed workflow, cooldown, GitHub errors, no token leak), the Drive download, the result-watching rule and the button; the workflow's restore step was run locally with stand-in tools for success, a mismatch, a wrong passphrase, a crash, an unreachable project and a key-locked backup. **Not tested:** a real GitHub run, a real scratch project, the deployed function. The first live run is the real test (KI-23).
+- **Also:** the 15 Dec real restore drill passed (see PR #253); D-10 in `docs/DECISIONS.md` now says so.
+
 ## 15 Dec — Users & Access: redrawn in the Dispensary Register (branch `redesign/access`; web only, no database change; look and layout only)
 - **By person:** one ruled row per person with a summary line. The state is a word with a mark (Active, Locked, Disabled, Owner account); locked people come first with a red rule and a filled Unlock; Disable is quiet, last and never red (and still has no confirmation, as before). Permissions open inside the person's own row, and the panel's pinned bar is now one find row of about 64 px instead of 217. Set PIN is a proper dialog: a refusal appears inside it, both fields empty, and focus returns to the Set PIN button. By permission leads with who holds it (six names, then "and N more").
 - **Faults fixed on the way:** the Set PIN form opened over 2,300 px below its button on a phone and its refusal showed at the top of the page; a disabled person looked like an active holder under a permission; a locked person's state was a grey fragment; most targets were under 44 px.
@@ -16,6 +23,12 @@ Dates are 2026. Counts are as of the end of each step.
 - Unchanged: figures, permissions, the requests sent, polling and time-out, error messages, the guide's wording, the status pill. The Reports and guide printouts compare identical to the old ones, page image by page image, on stub data.
 - Some of this reached `main` first (pull request #239); the rest is on the branch.
 - **Still rough:** not tried on a real phone. All screenshots are harness shots on stub data in desktop Chrome at 390 and 1280 px. The Gateway and Ask Candela were never run against the live shop computer. The Gateway's Online or Offline is as of its "Read at" time until you reload. On a phone, figures past the first one or two need a swipe. A long customer name in Reports corrections makes that column wide. A negative share reads "-100%" beside bracketed money. A screen reader is not told when an answer turns "Old".
+
+## 12 Dec — Workspace Sheets formulas: lookups (branch `workspace/formulas-f`; web only, no database change)
+- **5 new functions:** `VLOOKUP`, `HLOOKUP`, `XLOOKUP`, `INDEX`, `MATCH`. For example `=VLOOKUP("6281003",A2:C6,2,FALSE)` gives the name for a barcode; `=XLOOKUP("6281003",A2:A6,C2:C6,"not found")` gives a price or your own message; `=VLOOKUP(750,E2:F5,2)` finds the discount tier for 750.
+- A lookup that finds nothing shows the new error **`#N/A`** (you can also type it). `XLOOKUP` can show a message instead.
+- A number does not find the same digits stored as text (as in Excel): `6281003` and `"6281003"` are different. Barcodes imported from a CSV file are text, so put quotes around the barcode you look for.
+- Tests: about 150 new; mutation check 47 changes, every one explained. Not yet tried in a browser.
 
 ## 12 Dec — Workspace Sheets formulas: conditional sums and more maths (branch `workspace/formulas-c`; web only, no database change)
 - **19 new functions** you can type in a cell: `SUMIF`, `SUMIFS`, `COUNTIF`, `COUNTIFS`, `AVERAGEIF` (add, count or average only the rows that match, e.g. `=SUMIF(B2:B8,"Tablet",C2:C8)` or `=COUNTIF(C2:C8,">5")`; text matching ignores capitals and understands `*` and `?`), `COUNTBLANK`, `SUMPRODUCT` (e.g. quantity times price), `PRODUCT`, `MEDIAN`, `LARGE`, `SMALL`, `MOD`, `INT`, `ROUNDUP`, `ROUNDDOWN`, `CEILING`, `FLOOR`, `POWER`, `SQRT`.

@@ -415,3 +415,63 @@ describe('incremental equals from scratch with the conditional and maths functio
     expect(engine.get(4, 0)).toBe(11);
   });
 });
+
+describe('incremental equals from scratch with the lookups', () => {
+  const ROWS = 8;
+  const COLS = 4;
+  for (const seed of [21, 22, 23, 24, 25, 26]) {
+    it(`seed ${seed}`, () => {
+      const rnd = prng(seed);
+      const pick = (list) => list[Math.floor(rnd() * list.length)];
+      const ref = () => `${colLetters(Math.floor(rnd() * COLS))}${1 + Math.floor(rnd() * ROWS)}`;
+      const range = () => `${ref()}:${ref()}`;
+      const key = () => pick(['"a"', '"b*"', '2', '0', ref(), ref(), '1/0']);
+      const call = () =>
+        pick([
+          () => `MATCH(${key()},${range()},${pick(['0', '1', '-1', ref()])})`,
+          () => `INDEX(${range()},${pick(['1', '2', ref()])},${pick(['1', '2', ref()])})`,
+          () => `INDEX(${range()},${pick(['1', '3', ref()])})`,
+          () => `VLOOKUP(${key()},${range()},${pick(['1', '2', ref()])},${pick(['0', 'TRUE', 'FALSE'])})`,
+          () => `VLOOKUP(${key()},${range()},${pick(['1', '2'])})`,
+          () => `HLOOKUP(${key()},${range()},${pick(['1', '2'])},${pick(['0', '1'])})`,
+          () => `XLOOKUP(${key()},${range()},${range()})`,
+          () => `XLOOKUP(${key()},${range()},${range()},${pick(['"none"', ref()])},${pick(['0', '-1', '1', '2'])},${pick(['1', '-1'])})`,
+          () => `INDEX(${range()},MATCH(${key()},${range()},0))`,
+        ])();
+      const randomCell = (row, col) => {
+        const k = rnd();
+        if (k < 0.15) return cell(row, col);
+        if (k < 0.45) return cell(row, col, Math.floor(rnd() * 5) - 1);
+        if (k < 0.65) return cell(row, col, pick(['a', 'b', 'ba', 'B', '2']));
+        if (k < 0.97) return f(row, col, `=${call()}`);
+        return f(row, col, pick(['=', '=MATCH(', '=XLOOKUP(1)']));
+      };
+      const model = new Map();
+      const initial = [];
+      for (let r = 0; r < ROWS; r += 1) {
+        for (let c = 0; c < COLS; c += 1) {
+          const x = randomCell(r, c);
+          model.set(`${r}:${c}`, x);
+          initial.push(x);
+        }
+      }
+      const engine = createEngine({ rows: ROWS, cols: COLS, cells: initial });
+      for (let round = 0; round < 250; round += 1) {
+        const changes = [];
+        for (let i = 0, n = 1 + Math.floor(rnd() * 3); i < n; i += 1) {
+          const x = randomCell(Math.floor(rnd() * ROWS), Math.floor(rnd() * COLS));
+          changes.push(x);
+          model.set(`${x.row}:${x.col}`, x);
+        }
+        engine.update(changes);
+        const expected = shownGrid(createEngine({ rows: ROWS, cols: COLS, cells: [...model.values()] }));
+        const after = shownGrid(engine);
+        for (let i = 0; i < after.length; i += 1)
+          expect(
+            same(after[i], expected[i]),
+            `seed ${seed} round ${round} cell ${i}: ${JSON.stringify(after[i])} vs ${JSON.stringify(expected[i])}`,
+          ).toBe(true);
+      }
+    });
+  }
+});

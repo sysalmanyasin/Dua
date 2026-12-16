@@ -18,7 +18,7 @@ function numberOf(text) {
 const cellNumber = (v) => (typeof v === 'number' ? v : typeof v === 'string' ? numberOf(v) : null);
 
 // "a*b?c~*" -> pieces: { lit: 'x' } | { any: true } (?) | { star: true }. ~ makes the next character literal.
-function compilePattern(operand) {
+export function compilePattern(operand) {
   const out = [];
   const chars = [...operand.toLowerCase()];
   for (let i = 0; i < chars.length; i += 1) {

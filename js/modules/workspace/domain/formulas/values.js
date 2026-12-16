@@ -8,6 +8,7 @@ export const ERR = Object.freeze({
   DIV0: Object.freeze({ error: '#DIV/0!' }),
   NAME: Object.freeze({ error: '#NAME?' }),
   CIRC: Object.freeze({ error: '#CIRC!' }),
+  NA: Object.freeze({ error: '#N/A' }),
 });
 const BY_TEXT = new Map(Object.values(ERR).map((e) => [e.error, e]));
 export const errorFromText = (text) => BY_TEXT.get(text) ?? ERR.VALUE;

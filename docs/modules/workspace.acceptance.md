@@ -119,3 +119,13 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 6. Try `=MOD(-7,3)` (2), `=INT(-2.1)` (-3), `=ROUNDUP(1250,-2)` (1300), `=CEILING(2.5,2)` (4), `=FLOOR(2.7,0.5)` (2.5), `=SQRT(16)` (4), `=POWER(2,10)` (1024), `=MEDIAN(C2:C6)` (5), `=LARGE(C2:C6,2)` (10), `=SMALL(C2:C6,1)` (0).
 7. `=SQRT(-1)` shows `#VALUE!` (there is no `#NUM!` in Sheets).
 
+## Lookups (feature 6, step f; no database change)
+1. In a sheet make a price list in A1:C6: A1 Barcode, B1 Name, C1 Price; then rows like 6281001 / Panadol / 50, 6281002 / Brufen / 85.5, 6281003 / Calpol / 400, 6281004 / Ventolin / 600, 6281005 / Disprin / 20. Make the barcodes TEXT (put an apostrophe or the Text format on them; a CSV import does this for you).
+2. In E1 type `=VLOOKUP("6281003",A2:C6,2,FALSE)`: it shows Calpol. `=VLOOKUP("6281003",A2:C6,3,FALSE)`: 400.
+3. `=VLOOKUP("6281009",A2:C6,2,FALSE)`: `#N/A` (not found). `=XLOOKUP("6281009",A2:A6,B2:B6,"not found")`: not found (your own message).
+4. `=XLOOKUP("6281003",A2:A6,C2:C6)`: 400. `=INDEX(B2:B6,MATCH("6281004",A2:A6,0))`: Ventolin. `=MATCH("6281005",A2:A6,0)`: 5.
+5. Try with the barcode without quotes: `=VLOOKUP(6281003,A2:C6,2,FALSE)` gives `#N/A` because a number is not the text "6281003" (the same in Excel).
+6. Discount tiers: put 0, 100, 500, 1000 in G2:G5 and 0, 0.02, 0.05, 0.1 in H2:H5. `=VLOOKUP(750,G2:H5,2)` gives 0.05; `=VLOOKUP(99,G2:H5,2)` gives 0; `=XLOOKUP(750,G2:G5,H2:H5,"none",-1)` gives 0.05.
+7. Wildcards: `=VLOOKUP("628100*",A2:C6,2,FALSE)` gives Panadol (the first that matches). Capitals do not matter: `=XLOOKUP("calpol",B2:B6,A2:A6)` gives 6281003.
+8. Change a price in C4: `=VLOOKUP("6281003",A2:C6,3,FALSE)` follows it at once.
+
