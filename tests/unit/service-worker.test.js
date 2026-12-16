@@ -25,7 +25,13 @@ const CRITICAL = currentCritical(SW);
 
 describe('service worker file list', () => {
   const list = currentList(SW);
-  it('is up to date: run `node tools/sw-precache.mjs` after changing any file the app loads', () => {
+  it('the committed template carries no generated file list, so pull requests can never conflict on it', () => {
+    const template = readFileSync(resolve(ROOT, 'sw.template.js'), 'utf8');
+    expect(currentList(template)).toEqual([]);
+    expect(currentCritical(template)).toEqual([]);
+    expect(readFileSync(resolve(ROOT, '.gitignore'), 'utf8')).toMatch(/^\/sw\.js$/m);
+  });
+  it('is up to date: the built sw.js matches the app files (the test setup builds it; run `node tools/sw-precache.mjs` to rebuild by hand)', () => {
     expect(list).toEqual(computePrecache(ROOT));
     expect(PRECACHE).toEqual(computeHashes(list, ROOT));
     expect(CRITICAL).toEqual(computeCritical(ROOT));

@@ -6,6 +6,7 @@
 import { hero } from '../../../shared/ui.js';
 import { html, render } from '../../../shared/html.js';
 import { localMirror, refreshOnReturn, syncFor } from '../data/local.js';
+import { refreshFailureNote } from '../data/mirror.js';
 import { joinProducts } from '../domain/join.js';
 import { clock } from './fmt.js';
 import { emptyCard, errorCard, loadingCard } from './parts.js';
@@ -65,7 +66,7 @@ export async function openReport(el, ctx, { title, sub, needsSales = true, build
       const r = await syncFor(ctx);
       if (r.status === 'offline') note = 'offline';
     } catch (e) {
-      note = e?.code === '42501' ? 'You no longer have access to the product list.' : 'Could not refresh. Showing the copy on this phone.';
+      note = refreshFailureNote(e);
     }
     try {
       await readLocal();

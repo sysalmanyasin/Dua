@@ -4,6 +4,7 @@
 #        restore-test.sh BACKUP.tar.gpg -               TARGET_DB_URL   (passphrase in the environment variable BACKUP_PASSPHRASE)
 #   MODE=local     (default) an empty plain Postgres; creates the Supabase roles it needs
 #   MODE=supabase  a fresh, empty Supabase project: auth rows first (data only), then public + migrations
+#                  (clears the starter objects a new project ships in `public`; skips the default-privilege rules a hosted project may not set)
 # It refuses to touch the live project, and prints names and PASS/FAIL only, never row values.
 set -euo pipefail
 umask 077
@@ -24,6 +25,12 @@ esac
 empty=$(psql "$TARGET" -qAtX -c "select count(*) from information_schema.tables where table_schema = 'public'")
 [ "$empty" = "0" ] || { echo "REFUSING: the target's public schema is not empty" >&2; exit 2; }
 
+# A fresh Supabase project ships a starter function in `public` (rls_auto_enable) that the backup also contains, so clear the schema first.
+# Safe: the check above proved it holds no tables, and the live project was refused at the top.
+if [ "$MODE" = "supabase" ]; then
+  psql "$TARGET" -qAtX -v ON_ERROR_STOP=1 -c "drop schema public cascade; create schema public"
+fi
+
 # A scratch target already has a public schema (and maybe an old registry): do not re-create those, and start the registry clean.
 psql "$TARGET" -qAtX -v ON_ERROR_STOP=1 -c "drop schema if exists supabase_migrations cascade"
 pg_restore -l "$WORK/dua.dump" > "$WORK/all.list"
@@ -41,7 +48,16 @@ if [ "$MODE" = "local" ]; then
   pg_restore --no-owner --exit-on-error -L "$WORK/use.list" -d "$TARGET" "$WORK/dua.dump"
 else
   # Supabase: the new project already has its own auth schema, so load the auth rows first (data only), then the app schemas.
-  pg_restore --no-owner --exit-on-error --data-only -n auth -d "$TARGET" "$WORK/dua.dump"
+  # The registry schema was dropped above and the -n filter does not re-create it.
+  psql "$TARGET" -qAtX -v ON_ERROR_STOP=1 -c "create schema if not exists supabase_migrations"
+  # The dump lists the auth tables alphabetically (identities before users), so load them in one session with foreign-key checks off.
+  # Auth's own migration table is skipped (the new project has it). Clearing the auth tables first makes a re-run after a failed attempt safe.
+  pg_restore -l "$WORK/dua.dump" | grep 'TABLE DATA auth ' | grep -v ' schema_migrations ' > "$WORK/auth.list"
+  authtables=$(awk '{print "auth." $7}' "$WORK/auth.list" | paste -sd, -)
+  psql "$TARGET" -qAtX -v ON_ERROR_STOP=1 -c "truncate $authtables cascade"
+  { echo "set session_replication_role = replica;"; pg_restore --no-owner --data-only -L "$WORK/auth.list" -f - "$WORK/dua.dump"; } | psql "$TARGET" -qX -v ON_ERROR_STOP=1 > /dev/null
+  # A hosted project's postgres role may not set default privileges for supabase_admin; each object's own grants are still restored.
+  grep -v -E 'DEFAULT ACL.*supabase_admin' "$WORK/use.list" > "$WORK/use2.list"; mv "$WORK/use2.list" "$WORK/use.list"
   pg_restore --no-owner --exit-on-error -L "$WORK/use.list" -n public -n supabase_migrations -d "$TARGET" "$WORK/dua.dump"
 fi
 

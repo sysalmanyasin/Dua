@@ -43,7 +43,7 @@ export async function mount(el) {
     const total = (label, v) =>
       html`<p class="ledger-total ${v !== null && Number(v) < 0 ? 'neg' : ''}">
         <span class="ledger-total-label">${label} </span
-        >${v === null ? '—' : Number(v) < 0 ? ledgerMoney(v, { symbol: true }) : `₨ ${m(v)}`}
+        >${v === null ? '—' : Number(v) < 0 ? ledgerMoney(v, { symbol: true, decimals: Math.round(Number(v) * 100) % 100 !== 0 }) : `₨ ${m(v)}`}
       </p>`;
 
     render(

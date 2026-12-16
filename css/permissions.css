@@ -1,28 +1,40 @@
 /* Grouped permission list (js/shared/permissionPanel.js). Phone: one stacked row per permission with the checkbox on the right.
    Wide screens: a real table with the columns Permission | Role default | Access. Colours come from the theme tokens. */
-.pg {
-  --pg-top: 70px; /* just under the sticky app header */
-}
-.pg-bar {
-  position: sticky;
-  top: var(--pg-top);
-  z-index: 5;
+/* The head scrolls away; the find row stays pinned under the shell header: one 64 px line, not a 217 px block. */
+.pg-head {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) 0 var(--space-2);
+}
+.pg-head .field {
+  margin-bottom: 0;
+}
+.pg-find {
+  position: sticky;
+  top: calc(var(--stick-top, 70px) + var(--ax-notice-h, 0px));
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
+.pg [hidden] {
+  display: none;
+}
+.pg-find [data-pg-msg] {
+  grid-column: 1 / -1;
+  margin: 0;
+}
 @media (max-height: 640px) {
-  .pg-bar {
+  .pg-find {
     position: static;
   }
 }
-.pg-bar .field {
-  margin-bottom: 0;
-}
 .pg-search {
-  min-height: 40px;
+  min-height: 44px;
 }
 .pg-meta {
   display: flex;
@@ -35,22 +47,22 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-.pg-chip {
-  min-height: 34px;
+.pg .pg-chip,
+.pm .pg-chip {
+  min-height: 44px;
   padding: 0 var(--space-3);
-  border-radius: 999px;
+  border-radius: var(--r-2);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
   cursor: pointer;
 }
 .pg-chip[aria-pressed='true'] {
-  background: var(--primary);
   border-color: var(--primary);
-  color: var(--primary-text);
-  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--primary);
+  font-weight: 700;
 }
 .pg-chip-n {
   opacity: 0.8;
@@ -58,11 +70,13 @@
 }
 .pg-reset {
   margin-left: auto;
-  min-height: 34px;
 }
 .pg-status {
-  flex-basis: 100%;
+  min-width: 5ch;
   min-height: 1.2em;
+}
+.pg .btn-sm {
+  min-height: 44px;
 }
 .pg-empty {
   padding: var(--space-4) 0;
@@ -100,16 +114,18 @@
 .pg-count {
   margin-left: auto;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
   font-variant-numeric: tabular-nums;
 }
 .pg-custom-n {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--blue-50);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--primary);
+  border-radius: var(--r-1);
   color: var(--primary);
-  font-size: 0.75rem;
+  font-size: var(--fs-0);
   font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
 }
 .pg-gactions {
   display: flex;
@@ -118,9 +134,9 @@
   padding-bottom: var(--space-2);
 }
 .pg-gactions .btn {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 var(--space-3);
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
 }
 
 /* rows */
@@ -157,17 +173,17 @@
 }
 .pg-desc {
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: var(--fs-1);
   line-height: 1.35;
 }
 .pg-role {
   display: none;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
 }
 .pg .pg-item input[type='checkbox'] {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -177,18 +193,25 @@
 .pg-tag {
   margin-left: var(--space-1);
   padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 0.72rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-1);
+  font-size: var(--fs-0);
   font-weight: 600;
   white-space: nowrap;
 }
 .pg-tag-grant {
-  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  border-color: var(--ok);
   color: var(--ok);
 }
 .pg-tag-deny {
-  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  border-color: var(--danger);
   color: var(--danger);
+}
+.pg-tag-grant::before {
+  content: '✓\00a0';
+}
+.pg-tag-deny::before {
+  content: '✕\00a0';
 }
 .pg-colhead {
   display: none;
@@ -206,10 +229,8 @@
     padding: var(--space-2) var(--space-1);
     border-bottom: 1px solid var(--border);
     color: var(--text-muted);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: var(--fs-1);
+    font-weight: 600;
   }
   .pg-colhead span:last-child,
   .pg .pg-item input[type='checkbox'] {
@@ -235,7 +256,7 @@
 }
 .pg-top select {
   width: auto;
-  min-height: 40px;
+  min-height: 44px;
   margin-left: auto;
 }
 
@@ -263,9 +284,10 @@
 }
 .pm-who {
   display: block;
+  min-width: 0;
   margin-top: 2px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  overflow-wrap: anywhere;
+  font-weight: 700;
   color: var(--text);
 }
 .pm-who.pm-none {
@@ -275,10 +297,9 @@
 .pm-count {
   flex: none;
   min-width: 3ch;
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: var(--fs-1);
   font-variant-numeric: tabular-nums;
 }
 .pm-people {
@@ -301,8 +322,207 @@
 }
 .pm-pname {
   flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .pm-state {
-  font-size: 0.85rem;
+  font-size: var(--fs-1);
+  white-space: nowrap;
+}
+.pm-allowed {
   font-weight: 600;
+}
+
+/* ───────── Users & Access: the people list (js/modules/access/ui/parts.js). Prefix ax-, under the .ax page root. ─────────
+   A ruled register: one line per person, the state in words with a mark, the one action the state calls for first. */
+.ax .tabs-seg .tab {
+  min-height: 44px;
+}
+.ax-notice {
+  position: sticky;
+  top: var(--stick-top, 0);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+.ax-notice.note-error {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+}
+.ax-notice-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ax-notice .btn {
+  min-height: 44px;
+  flex: none;
+}
+.note-info .ax-glyph {
+  color: var(--ok);
+}
+.ax-glyph {
+  font-weight: 700;
+}
+.ax-summary {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+}
+.ax-sheet {
+  max-width: 64rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ax-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0 var(--space-3) var(--space-3);
+  border-top: 1px solid var(--border);
+  border-inline-start: 3px solid transparent;
+}
+.ax-row:first-child {
+  border-top: 0;
+}
+.ax-row.is-locked {
+  border-inline-start: 3px solid var(--danger);
+}
+.ax-who {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+.ax-name {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+.ax-row.is-disabled .ax-name {
+  color: var(--text-muted);
+}
+.ax-meta {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.ax-state {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.ax-quiet {
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  white-space: nowrap;
+}
+.ax-actions {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ax-actions .btn {
+  min-height: 44px;
+  padding-inline: var(--space-3);
+}
+.ax-actions .btn-primary {
+  flex: 1 0 100%;
+}
+.ax-actions .btn-ghost {
+  margin-inline-start: auto;
+  padding-inline: var(--space-2);
+}
+.ax-panel {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .ax-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+  }
+  .ax-state {
+    grid-column: 2;
+  }
+  .ax-actions {
+    grid-column: 3;
+    grid-row: 1;
+    flex-wrap: nowrap;
+  }
+  .ax-actions .btn-primary {
+    flex: 0 0 auto;
+  }
+  .ax-actions .btn-ghost {
+    margin-inline-start: 0;
+  }
+  .ax-panel {
+    grid-row: 2;
+  }
+}
+
+/* ───────── Users & Access: the Set PIN dialog (js/modules/access/ui/pinDialog.js). The shell is the shared .dlg. ───────── */
+.ax-pin {
+  display: grid;
+  gap: var(--space-3);
+}
+.ax-pin .field {
+  margin: 0;
+}
+.ax-pin input {
+  min-height: 44px;
+  font-family: var(--mono);
+  font-size: var(--fs-4);
+  letter-spacing: 0.2em;
+}
+.ax-pin-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.ax-pin [data-pin-msg]:empty {
+  display: none;
+}
+.ax-pin [data-pin-msg] .note {
+  align-items: baseline;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.ax-pin [data-pin-msg] .note p {
+  margin: 0;
+  min-width: 0;
+}
+.ax-pin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.ax-pin-actions .btn {
+  min-height: 44px;
+  flex: 1 1 8rem;
+}
+@media (min-width: 760px) {
+  .ax-pin-actions .btn {
+    flex: 0 0 auto;
+  }
 }

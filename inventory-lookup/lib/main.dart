@@ -10,6 +10,14 @@ const anonKey = 'sb_publishable_F5kuTbAAFbn6hbCGBrv7LQ_yhKicdkX';
 
 class AuthExpired implements Exception {}
 
+/// An error that is safe to show to staff: plain words, no host names, no raw server text.
+class ApiError implements Exception {
+  final String message;
+  const ApiError(this.message);
+  @override
+  String toString() => message;
+}
+
 class Api {
   static const _s = FlutterSecureStorage();
   static String? _access, _refresh;
@@ -34,11 +42,16 @@ class Api {
 
   // Same login as the main app: the staff-login Edge Function (username + PIN).
   static Future<void> login(String username, String pin) async {
-    final r = await http.post(
-      Uri.parse('$supabaseUrl/functions/v1/staff-login'),
-      headers: {'Content-Type': 'application/json', 'apikey': anonKey, 'Authorization': 'Bearer $anonKey'},
-      body: jsonEncode({'username': username.trim().toLowerCase(), 'pin': pin}),
-    );
+    http.Response r;
+    try {
+      r = await http.post(
+        Uri.parse('$supabaseUrl/functions/v1/staff-login'),
+        headers: {'Content-Type': 'application/json', 'apikey': anonKey, 'Authorization': 'Bearer $anonKey'},
+        body: jsonEncode({'username': username.trim().toLowerCase(), 'pin': pin}),
+      );
+    } catch (_) {
+      throw const ApiError('No internet connection. Check your connection and try again.');
+    }
     final j = jsonDecode(r.body);
     if (r.statusCode != 200) throw (j is Map && j['message'] != null) ? j['message'] : 'Login failed';
     await _save(j);
@@ -60,11 +73,16 @@ class Api {
     for (var attempt = 0; attempt < 2; attempt++) {
       final h = {'apikey': anonKey, 'Authorization': 'Bearer $_access', 'Content-Type': 'application/json'};
       final u = Uri.parse('$supabaseUrl/rest/v1/$path');
-      final r = method == 'POST' ? await http.post(u, headers: h, body: jsonEncode(body)) : await http.get(u, headers: h);
+      http.Response r;
+      try {
+        r = method == 'POST' ? await http.post(u, headers: h, body: jsonEncode(body)) : await http.get(u, headers: h);
+      } catch (_) {
+        throw const ApiError('No internet connection. Check your connection and try again.');
+      }
       if (r.statusCode == 401 && attempt == 0 && await _refreshSession()) continue;
       if (r.statusCode == 401) { await logout(); throw AuthExpired(); }
-      if (r.statusCode == 403) throw 'Not permitted: ${r.body}';
-      if (r.statusCode >= 400) throw 'Error ${r.statusCode}';
+      if (r.statusCode == 403) throw const ApiError('Your login does not allow this, or it has been switched off. Ask the owner.');
+      if (r.statusCode >= 400) throw ApiError('Something went wrong (code ${r.statusCode}). Try again in a moment.');
       return jsonDecode(r.body);
     }
   }
@@ -197,7 +215,7 @@ class _SearchPageState extends State<SearchPage> {
     } on AuthExpired {
       widget.onLogout();
     } catch (e) {
-      if (mounted) setState(() => _err = '$e');
+      if (mounted) setState(() { _err = '$e'; _rows = []; });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -221,10 +239,10 @@ class _SearchPageState extends State<SearchPage> {
             ),
           ),
           if (_busy) const LinearProgressIndicator(),
-          if (_err != null) Padding(padding: const EdgeInsets.all(12), child: Text(_err!)),
+          if (_err != null) Padding(padding: const EdgeInsets.all(12), child: Text(_err!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
           Expanded(
             child: _rows.isEmpty
-                ? Center(child: Text(_q.text.isEmpty ? 'Type to search' : (_busy ? '' : 'No results')))
+                ? Center(child: Text(_q.text.isEmpty ? 'Type to search' : (_busy || _err != null ? '' : 'No results')))
                 : ListView.separated(
                     itemCount: _rows.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),
@@ -315,7 +333,10 @@ class DetailPage extends StatelessWidget {
             final qty = num.tryParse('${d['qty']}');
             final pack = num.tryParse('${d['conversion_factor']}');
             String? packs;
-            if (qty != null && pack != null && pack > 1) packs = '${(qty / pack).toStringAsFixed(1)} packs of ${n(pack)}';
+            if (qty != null && pack != null && pack > 1) {
+              final p = qty / pack;
+              packs = '${p == p.roundToDouble() ? p.toInt().toString() : p.toStringAsFixed(1)} packs of ${n(pack)}';
+            }
             final hasSales = d['net_qty_today'] != null;
             final low = qty != null && qty <= 0;
 

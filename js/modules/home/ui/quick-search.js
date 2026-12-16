@@ -101,7 +101,7 @@ export function startQuickSearch({ host, ctx }) {
       </div>
       <div class="qs-figures">
         <div class="qs-figure ${d.qty < 0 ? 'neg' : d.qty === 0 ? 'zero' : ''}"><b>${qty(d.qty)}</b><span>in stock</span></div>
-        <div class="qs-figure"><b>${money(d.price)}</b><span>retail price</span></div>
+        <div class="qs-figure"><b>${money(d.price, { decimals: !Number.isInteger(Number(d.price)) })}</b><span>retail price</span></div>
       </div>
       <dl class="qs-facts">${line('Generic', d.generic)}${line('Company', d.company)}${line('Supplier', d.supplier)}</dl>
       ${

@@ -4,7 +4,7 @@
 
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
-**`main` moved after this audit began (11 Dec 2026):** the audit measured `757e3c2`; `main` is now `fe443fe` (PR #206 Workspace Sheets filter, an Inventory review-fix commit, the merged documentation reconciliation #207 and a unit-test-count correction #208). No migration, Edge Function, workflow or module was added by those changes (170 migration files, 11 function folders, 15 modules, 5 workflows still derived from source below); unit test files are now 295. The CI and local test results in "Evidence, 11 Dec 2026" are for `757e3c2` unless a row says otherwise.
+**`main` moved after this audit began (11 Dec 2026):** the audit measured `757e3c2`; `main` is now `fe443fe` (PR #206 Workspace Sheets filter, an Inventory review-fix commit, the merged documentation reconciliation #207 and a unit-test-count correction #208). No migration, Edge Function, workflow or module was added by those changes (172 migration files, 11 function folders, 15 modules, 6 workflows still derived from source below); unit test files are now 295. The CI and local test results in "Evidence, 11 Dec 2026" are for `757e3c2` unless a row says otherwise.
 
 ### Current facts (11 Dec 2026)
 
@@ -13,14 +13,14 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 **Owner update, 11 Dec 2026 (evening):** the owner reports that the Dropbox App Secret was changed (KI-14 closed), that phone and printer testing is done and working, that Emergency Billing is now shared with the senior team, and that being back on Dropbox is intentional. The Dropbox Sync now button is restored (KI-18). Checked live the same evening: the newest stock runs are `dropbox` and succeeding, but at 23:37 PKT one person holds `ebill.use` and **no `ebill.*` right is granted to the Senior or Junior role** (the first read, earlier that evening, found none). The test results are the owner's statement and were not re-run here.
 
 <!-- repo-facts -->
-- Migration files: 170
-- Database test files: 154
+- Migration files: 172
+- Database test files: 155
 - Registered modules: 15
-- Edge Functions: 11
-- GitHub workflows: 5
+- Edge Functions: 12
+- GitHub workflows: 7
 <!-- /repo-facts -->
 
-"Edge Functions: 11" counts folders under `supabase/functions/` (not `_shared`). **10 are deployed**; `notify-ntfy` is in the repository (and type-checked in CI) but is **not deployed** live (read 10 Dec 2026).
+"Edge Functions: 12" counts folders under `supabase/functions/` (not `_shared`). **10 are deployed** (read 10 Dec 2026); `notify-ntfy` and `restore-drill` (added 16 Dec 2026 for the one-click restore test) are in the repository and type-checked in CI but are **not deployed** live.
 
 ### Evidence ladder (what each claim rests on)
 
@@ -46,7 +46,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 | **Inventory feed (who writes the stock)** | **The Dropbox path.** Cron job 1 `inventory-hourly-sync` is **active** and the last sync log rows (source `dropbox`) run hourly up to 10 Dec 19:00 UTC. The Gateway wrote the stock from 9 Dec 06:08 to 10 Dec 06:17 UTC (27 rows with source `gateway`) and has not written since | live `inventory_sync_log`, `cron.job` |
 | **Candela Gateway** | **Deployed but dormant, in shadow mode.** `gw_status.last_mode` is `shadow` for all six datasets, last ok 10 Dec 06:58 UTC; the one active device was last seen 10 Dec 06:58 UTC (nothing since); `gw_settings.requests_enabled` is `false` (Ask Candela on-demand is off); last request 10 Dec 06:34 UTC | live `gw_status`, `gw_devices`, `gw_settings`, `gw_requests` |
 | Live re-read, 12 Dec 2026 03:49 UTC | Dropbox is still the live stock writer (job 1 active, last ok Dropbox sync 12 Dec 03:00 UTC, last Gateway row 10 Dec 06:17 UTC); the Gateway is unchanged and dormant (shadow, last ok 10 Dec 06:58 UTC, on-demand off); 167 migrations in the live registry; Emergency Billing: 6 `ebill.*` keys, granted to **no role and 1 user** (it was 0 users on 10 Dec, matching the owner's report that it is now shared) | live `cron.job`, `inventory_sync_log`, `gw_status`, `gw_settings`, `schema_migrations`, `role_permissions`, `user_permissions` |
-| Backups | `backup_log`: 30 rows, 27 ok, 3 not ok; newest ok daily row is 10 Dec 2026; **no `restore_drill` row** (a restore into a separate real project has never been recorded, KI-5). GitHub `backup.yml` scheduled runs succeeded on 5, 6, 8 and 10 Dec (cadence irregular; not proven daily) | live `backup_log`; GitHub Actions API |
+| Backups | `backup_log` (live read 15 Dec 2026): newest ok daily row is 14 Dec 2026 and the last nine daily rows are ok; **one `restore_drill` row, `ok`, day 2026-12-15 (created 10:40 UTC)**. KI-5 is closed: on 15 Dec 2026 the owner restored the real Drive backup `dua-2026-12-14.tar.gpg` into a separate empty Supabase project from a phone and the script ended `RESTORE VERIFIED` (output seen on the owner's screen; see RUNBOOK §6). The drill row was written with the database function because the ops secret in hand was rejected by `notify-push` (KI-22). Earlier read, 12 Dec: 30 rows, 27 ok, 3 not ok; GitHub `backup.yml` scheduled runs succeeded on 5, 6, 8 and 10 Dec (cadence irregular; not proven daily) | live `backup_log`; owner's terminal output; GitHub Actions API |
 | Emergency Billing | 6 `ebill.*` permissions defined; on 10 Dec granted to no role and no user; on 12 Dec granted to no role and **1 user** (see the 12 Dec row) | live `permissions`, `role_permissions`, `user_permissions` |
 
 **Reading the Inventory and Gateway rows.** Earlier text in this file, in RUNBOOK, `docs/modules/gateway-design.md` and KNOWN_ISSUES said the Gateway was live and the Dropbox pull was off ("cut over 9 Dec"). That was true from 9 Dec until about 10 Dec 06:17 UTC. The live database now shows the rollback described in the in-app Gateway guide has been carried out (Dropbox cron active, mode `shadow`, on-demand switch off). The owner stated on 11 Dec 2026 that the move back to Dropbox is deliberate and temporary and that the Gateway will return (reason and exact time not given; the database puts it between 06:17 and 06:58 UTC on 10 Dec). Whether the Windows scheduled tasks `CandelaGateway-Cycle` and `CandelaGateway-Poller` were unregistered or only paused, and whether the old `SyncInventory` script is the thing now feeding Dropbox, cannot be seen from the database and was **not verified**.
@@ -87,7 +87,7 @@ This reconciliation covers the current documents listed in the README. Per-docum
 
 ## Earlier snapshots (history; numbers superseded by the section above)
 
-**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. **Current branch now has 170 migration files.**
+**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. **Current branch now has 172 migration files.**
 
 **Update, 10 Dec 2026 (history, superseded by the live read in "Production state"):** the text that stood here said the Candela Gateway was live with the Dropbox pull off. The Gateway wrote the stock only from 9 Dec 06:08 to 10 Dec 06:17 UTC; the owner moved back to Dropbox on purpose (KI-19). The Gateway notes it referred to: `docs/modules/gateway-design.md`, RUNBOOK, KNOWN_ISSUES KI-15 to KI-19 and the in-app Gateway guide.
 

@@ -7,7 +7,7 @@ import { printAmount, signedAmount, statusWord } from '../../js/modules/candela-
 // Candela paper is the Reports printout (css/candela.css) and the Gateway guide sheet (css/components.css).
 // tests/fixtures/candela-paper-blocks.css is a copy of those blocks taken before the redesign.
 // ALLOWED lists screens not converted yet; the last task empties it.
-const ALLOWED = ['reports.js', 'ask.js', 'gateway.js', 'guide.js'];
+const ALLOWED = [];
 const css = readFileSync('css/candela.css', 'utf8');
 const FENCE = /\/\* paper:begin[\s\S]*?\/\* paper:end \*\//g;
 const fenced = (text) => text.match(FENCE) ?? [];
@@ -97,6 +97,23 @@ describe('Candela shared pieces', () => {
 });
 
 describe('Candela page furniture', () => {
+  const rule = (selector) => open.split(`\n  ${selector} {`)[1]?.split('}')[0] ?? '';
+  it('lets a pinned product name wrap within half the screen, so it cannot cover the figures', () => {
+    const pinned = rule('.candela-scroll .candela-pin-wrap tr > :first-child');
+    expect(pinned).toMatch(/white-space: normal/);
+    expect(pinned).toMatch(/max-width: 45vw/);
+    expect(pinned).toMatch(/overflow-wrap: anywhere/);
+  });
+  it('keeps a one-digit bill number or a two-letter name wide enough to tap', () => {
+    expect(rule('.candela-name,\n  .candela-page [data-open-bill]')).toMatch(/min-width: 44px/);
+  });
+  it('wraps a long computer name instead of widening the page', () => {
+    expect(rule('.candela-state > span')).toMatch(/min-width: 0;\s*overflow-wrap: anywhere/);
+  });
+  it('stacks the guide’s prose tables on a phone, so no column is cut to a sliver', () => {
+    const phone = /@media \(max-width: 600px\) \{([\s\S]*?)\n {2}\}/.exec(open)?.[1] ?? '';
+    expect(phone).toMatch(/\.candela-scroll\.is-stack tr,\s*\.candela-scroll\.is-stack td \{[^}]*display: block/);
+  });
   it('scrolls a wide table inside its box, with the first column pinned', () => {
     expect(open).toMatch(/\.candela-scroll \{[^}]*overflow-x:\s*auto/);
     expect(open).toMatch(/\.candela-scroll tr > :first-child \{[^}]*position:\s*sticky[^}]*left:\s*0/);
@@ -117,5 +134,11 @@ describe('Candela page furniture', () => {
   });
   it('insets the focus ring inside a scroll box, which clips anything outside', () => {
     expect(open).toMatch(/\.candela-scroll :focus-visible[^{]*\{[^}]*outline-offset:\s*-3px/);
+  });
+});
+
+describe('Reports on screen', () => {
+  it("makes the month's Total column the one that stands out", () => {
+    expect(open).toMatch(/\.candela-print td:nth-child\(6\) \{[^}]*font-weight:\s*700/);
   });
 });

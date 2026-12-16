@@ -26,11 +26,32 @@ export function backupStatus(b, now = new Date()) {
 }
 
 // A restore test proves the backups can really be used. Overdue after about a quarter.
+// A failed test newer than the last good one is said out loud. Only the records sent to the page can be seen (the newest ten).
 export function drillStatus(b, now = new Date()) {
+  const failed = (b?.recent ?? []).find(
+    (r) => r.kind === 'restore_drill' && r.status === 'failed' && (!b.last_drill_ok || new Date(r.created_at) > new Date(b.last_drill_ok)),
+  );
+  if (failed) return { tone: 'bad', text: `The latest restore test failed (${ageText(failed.created_at, now)})` };
   if (!b?.last_drill_ok) return { tone: 'warn', text: 'A restore test has never been recorded' };
   if (now - new Date(b.last_drill_ok) > 100 * DAY)
     return { tone: 'warn', text: `Restore test is overdue (last ${ageText(b.last_drill_ok, now)})` };
   return { tone: 'good', text: `Restore tested ${ageText(b.last_drill_ok, now)}` };
+}
+
+// Has the restore test the owner just started reported yet? Looks only at restore-test records created after it was started (with a
+// minute of slack for clock differences). 'waiting' until one appears; 'lost' once 15 minutes have passed with none.
+export function drillWatch(b, startedAt, now = new Date()) {
+  const since = new Date(startedAt).getTime() - 60e3;
+  const mine = (b?.recent ?? []).filter((r) => r.kind === 'restore_drill' && new Date(r.created_at).getTime() >= since);
+  const latest = mine.sort((a, c) => new Date(c.created_at) - new Date(a.created_at))[0];
+  if (latest?.status === 'ok') return { state: 'ok', message: 'The restore test passed. The backup can be restored.' };
+  if (latest) return { state: 'failed', message: `The restore test failed.${latest.error ? ` ${latest.error}` : ''}` };
+  if (now - new Date(startedAt) > 15 * 60e3)
+    return {
+      state: 'lost',
+      message: 'No result after 15 minutes. Open the GitHub Actions page for the restore test to see what happened.',
+    };
+  return { state: 'waiting', message: '' };
 }
 
 export function feedStatus(feed, now = new Date()) {

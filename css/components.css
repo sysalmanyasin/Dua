@@ -465,25 +465,6 @@ textarea:disabled {
   }
 }
 
-/* Tools tab: the full text of a sent alert, folded away until asked for */
-.alert-body {
-  margin-top: var(--space-2);
-}
-.alert-body pre {
-  margin: var(--space-2) 0 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: inherit;
-  font-size: 0.9rem;
-}
-.alerts-older {
-  margin-top: var(--space-2);
-}
-.alerts-older > summary {
-  cursor: pointer;
-  padding: var(--space-2) 0;
-}
-
 /* Wide report tables scroll inside their card, not the page. */
 .gw-scroll {
   overflow-x: auto;

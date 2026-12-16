@@ -43,6 +43,10 @@ Closing reads the shared tokens only, in one stylesheet (`css/closing.css`). Shi
 
 STR reads the shared tokens only, in one stylesheet (`css/str.css`). The stage control leads Transfers: one full-width bar of segments (not pills), the chosen one solid teal, focus rings drawn inside because the bar clips its corners. Branch chips are quiet (hairline box, teal word and edge when chosen). A stage is the shared `.status-word` with its mark; notes are `.note-info`. Tables are ruled sheets that scroll inside their own box (nothing pinned); a table's grand total is ruled off with the ledger rules (a hairline above, a 4px double rule below) on the footer cells, since it has several figures. Difference keeps red short and green over (rule R5) with a mark and a word. Checkboxes are 24px in a 44px row. Every screen rule is scoped under `.str`, and `tests/unit/str-look.test.js` fails if a rule for a class the paper uses (`str-table`, `str-badge`, `str-fields` ...) reaches outside it. The printed pages keep their old look in the paper region at the end of the file, pinned by `tests/fixtures/str-paper-blocks.css`.
 
+## Candela Sales
+
+Candela reads the shared tokens only, in one stylesheet (`css/candela.css`). Today on Overview and the range totals are the register total. A state (computer, feed, Ask job, switch, corrected day) is a `.status-word` with a mark: green confirmed, amber waiting, old or off, red failed or offline. Wide tables sit in a focusable `.candela-scroll` box with the first column pinned; where that column is a product name it wraps within 45% of the screen (`.candela-pin-wrap`). Tables without a header row (the Gateway guide) stack on a phone (`.is-stack`). Screen rules sit inside `@media screen`; the printouts are pinned by `tests/fixtures/candela-paper-blocks.css`, so a screen-only mark-up (the guide's step numbers) is left out of the print sheet.
+
 ## Negative amounts
 
 Show `(1,200)` in `--danger`, not `-1,200`, on screen. Printed and customer-facing paper (Invoice Desk paper, the Emergency Billing 80 mm slip, exports) is not changed by the redesign.
@@ -105,6 +109,16 @@ Side menu in groups, a four-slot bottom bar on phones (640 px and narrower), gro
 
 `--blue-*`, `--navy-*` and `--radius-lg` stay as aliases of the new tokens so modules not yet migrated keep working. They are removed when the last module is done.
 
+## Verdict and status lines
+
+A page that answers "is it healthy?" opens with one verdict sentence in the display face with a 3 px rule on its start edge, then fixed ruled lines (name, status word, one sentence). A part that has not reported reads "Not recorded", never healthy. Used by Tools.
+
 ## Checking a change
 
 Run `npm run verify`. Look at the page in Light and Dark at 390 px and 1280 px wide.
+
+## Users & Access and the shared permission panel
+
+Users & Access reads the shared tokens only, in `css/permissions.css` under one new prefix, `ax-` (the shared panel keeps `pg-`, the By permission view `pm-`). A person is a ruled row: the state is a word with its own `aria-hidden` mark (`✓ Active` plain and quiet, `! Locked` and `✕ Disabled` as `.status-word.is-bad`, `Owner account`), a locked row has a 3 px red rule on its start edge, and the one filled button is the one the state calls for; Disable is `.btn-ghost`, last, never red. Notices are pinned under the shell header (`.ax-notice`, success is `.note-info` with a Done button). The page publishes the notice's height as `--ax-notice-h` so the panel's pinned find row sits just below it. Set PIN is the shared `openDialog`, with its refusal inside it.
+
+The shared panel (`js/shared/permissionPanel.js`, also used by the Audit team page) is a head that scrolls away (`.pg-head`: the optional bar and the filters) and one slim pinned find row (`.pg-find`: search, save status, message), pinned at `--stick-top`. Targets are 44 px and the checkbox is 28 px. Custom tags get their ✓ and ✕ from CSS, so their text is unchanged. `tests/unit/access-look.test.js` guards the stylesheet: no pill radius, no rem or px font sizes, no all-caps, no gradients or colour literals, no dead classes.

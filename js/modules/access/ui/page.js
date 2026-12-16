@@ -3,13 +3,14 @@ import { hero } from '../../../shared/ui.js';
 import { mountPermissionPanel } from '../../../shared/permissionPanel.js';
 import { buildPermissionRows, filterPermissionRows } from '../../../shared/permissionGroups.js';
 import * as api from '../data/api.js';
+import { openPinDialog } from './pinDialog.js';
+import { holdersLine, notice, orderPeople, permState, personRow, summaryLine } from './parts.js';
 
 export async function mount(el, { ctx }) {
   const state = {
     editing: null,
     notice: null,
     error: null,
-    pinFor: null,
     view: 'person', // 'person' = people with their permissions, 'permission' = permissions with their people
     pq: '', // search in the By permission view
     pfilter: 'all',
@@ -17,17 +18,18 @@ export async function mount(el, { ctx }) {
     pexp: new Set(), // permissions showing their full people list
   };
   let panel = null;
+  let people = []; // the last list drawn, so the Set PIN dialog can name the person
   let matrix = []; // By permission data, rebuilt on every full draw
 
   async function draw() {
-    const [people, catalog, locked] = await Promise.all([
+    const [list, catalog, locked] = await Promise.all([
       api.listPeople(),
       api.listPermissionCatalog(),
       api.lockedUsernames().catch(() => []), // a convenience: the page still works without it
     ]);
+    people = list;
     const isLocked = (p) => locked.includes(p.username);
-    const pinTarget = state.pinFor ? people.find((p) => p.user_id === state.pinFor) : null;
-    const editing = state.editing && state.view === 'person' ? people.find((p) => p.user_id === state.editing) : null;
+    const editing = state.editing && state.view === 'person' ? list.find((p) => p.user_id === state.editing) : null;
     const overrides = editing && state.view === 'person' ? await api.listUserPermissions(editing.user_id) : [];
     matrix =
       state.view === 'permission'
@@ -36,16 +38,10 @@ export async function mount(el, { ctx }) {
 
     render(
       el,
-      html`${hero({ label: 'Admin', title: 'Users & Access', sub: 'Set PINs, unlock and disable logins, and set what each person may do. Create a login from the Staff Registry.' })}
-        ${state.error ? html`<p class="note note-error" role="alert">${state.error}</p>` : ''}
-        ${
-          state.notice
-            ? html`<div class="card note-box" role="status">
-                <strong>${state.notice}</strong>
-                <button class="btn" data-act="dismiss">Done</button>
-              </div>`
-            : ''
-        }
+      html`<div class="ax">
+        ${hero({ label: 'Admin', title: 'Users & Access', sub: 'Set PINs, unlock and disable logins, and set what each person may do. Create a login from the Staff Registry.' })}
+        ${state.error ? notice({ kind: 'error', text: state.error }) : ''}
+        ${state.notice ? notice({ kind: 'ok', text: state.notice, dismissible: true }) : ''}
         <section class="card">
           <h2>${state.view === 'person' ? 'People' : 'Permissions'}</h2>
           <div class="tabs-seg" role="tablist" aria-label="View">
@@ -74,73 +70,15 @@ export async function mount(el, { ctx }) {
                   <div class="pm-chips" data-pm-chips></div>
                   <div data-pm-list></div>
                 </div>`
-              : people.map(
-                  (p) =>
-                    html`<div class="row">
-                      <div>
-                        <strong>${p.staff?.full_name ?? p.username}</strong> <br /><span class="muted small"
-                          >${p.username} · ${p.role_template}${p.disabled_at ? ' · disabled' : ''}${isLocked(p) ? ' · locked' : ''}</span
-                        >
-                      </div>
-                      <div class="actions">
-                        ${
-                          p.role_template === 'admin'
-                            ? html`<span class="muted small">Owner account</span>`
-                            : html` <button class="btn" data-act="perms" data-id="${p.user_id}">Permissions</button>
-                                <button class="btn" data-act="setpin" data-id="${p.user_id}">Set PIN</button>
-                                ${isLocked(p) ? html`<button class="btn btn-primary" data-act="unlock" data-id="${p.user_id}">Unlock</button>` : ''}
-                                <button class="btn btn-ghost" data-act="${p.disabled_at ? 'enable' : 'disable'}" data-id="${p.user_id}">
-                                  ${p.disabled_at ? 'Enable' : 'Disable'}
-                                </button>`
-                        }
-                      </div>
-                    </div>`,
-                )
+              : html`${summaryLine(people, isLocked) ? html`<p class="ax-summary">${summaryLine(people, isLocked)}</p>` : ''}
+                  <ul class="ax-sheet">
+                    ${orderPeople(people, isLocked).map((p) => personRow(p, { locked: isLocked(p), open: p.user_id === state.editing }))}
+                  </ul>`
           }
         </section>
-        ${
-          pinTarget
-            ? html`<section class="card">
-                <h2>Set PIN: ${pinTarget.staff?.full_name ?? pinTarget.username}</h2>
-                <form data-form="setpin" data-id="${pinTarget.user_id}">
-                  <label class="field"
-                    ><span>New 4-digit PIN</span
-                    ><input
-                      name="pin"
-                      type="password"
-                      inputmode="numeric"
-                      pattern="[0-9]{4}"
-                      maxlength="4"
-                      autocomplete="new-password"
-                      required
-                  /></label>
-                  <label class="field"
-                    ><span>Repeat PIN</span
-                    ><input
-                      name="pin2"
-                      type="password"
-                      inputmode="numeric"
-                      pattern="[0-9]{4}"
-                      maxlength="4"
-                      autocomplete="new-password"
-                      required
-                  /></label>
-                  <p class="muted small">The old PIN stops working now. Tell the new PIN to the person; it cannot be shown again.</p>
-                  <button class="btn btn-primary" type="submit">Save PIN</button>
-                  <button class="btn btn-ghost" type="button" data-act="cancelpin">Cancel</button>
-                </form>
-              </section>`
-            : ''
-        }
-        ${
-          editing
-            ? html`<section class="card">
-                <h2>Permissions: ${editing.staff?.full_name ?? editing.username}</h2>
-                <div data-pg-mount></div>
-              </section>`
-            : ''
-        }`,
+      </div>`,
     );
+    syncNoticeHeight();
     drawMatrix();
     panel?.destroy();
     panel = null;
@@ -211,7 +149,6 @@ export async function mount(el, { ctx }) {
               ? html`<ul class="pg-rows">
                   ${g.items.map((i) => {
                     const expanded = state.pexp.has(i.key);
-                    const names = i.people.filter((w) => w.allowed).map((w) => w.name);
                     return html`<li class="pg-row">
                       <button type="button" class="pm-item" data-pm="perm" data-key="${i.key}" aria-expanded="${expanded}">
                         <span class="pg-text">
@@ -219,7 +156,7 @@ export async function mount(el, { ctx }) {
                             >${i.name}${i.customCount > 0 ? html` <span class="pg-tag" title="Someone's access differs from their role preset">${i.customCount} custom</span>` : ''}</span
                           >
                           <span class="pg-desc">${i.description}</span>
-                          <span class="pm-who${names.length === 0 ? ' pm-none' : ''}">${names.length ? names.join(', ') : 'Nobody'}</span>
+                          ${holdersLine(i)}
                         </span>
                         <span class="pm-count" aria-label="${i.allowedCount} of ${i.total} allowed">${i.allowedCount}/${i.total}</span>
                       </button>
@@ -233,7 +170,7 @@ export async function mount(el, { ctx }) {
                                       >${w.name} <span class="muted small">${w.role}${w.disabled ? ' · disabled' : ''}</span></span
                                     >
                                     ${w.override ? html`<span class="pg-tag pg-tag-${w.override}">${w.override === 'grant' ? 'Custom: allowed' : 'Custom: blocked'}</span>` : ''}
-                                    <span class="pm-state">${w.allowed ? '✓ Allowed' : 'Not allowed'}</span>
+                                    ${permState(w)}
                                   </li>`,
                               )}
                             </ul>`
@@ -265,6 +202,39 @@ export async function mount(el, { ctx }) {
     throw Object.assign(new Error(r.body?.error ?? 'failed'), { userMessage: r.body?.message });
   };
 
+  // A pinned notice and the panel's pinned find row would stack on the same line, so the page tells the CSS how tall the notice is
+  // and the find row pins just below it (css/permissions.css, --ax-notice-h).
+  let noticeWatch = null;
+  function syncNoticeHeight() {
+    noticeWatch?.disconnect();
+    const root = el.querySelector('.ax');
+    const note = el.querySelector('.ax-notice');
+    if (!root) return;
+    if (!note) return root.style.removeProperty('--ax-notice-h');
+    const set = () => root.style.setProperty('--ax-notice-h', `${note.offsetHeight}px`);
+    set();
+    if (typeof ResizeObserver !== 'undefined') (noticeWatch = new ResizeObserver(set)).observe(note);
+  }
+
+  // The Set PIN dialog. Its refusals stay inside it; on success the page says so, and focus returns to this person's button.
+  function setPin(id) {
+    const person = people.find((p) => p.user_id === id);
+    openPinDialog({
+      id,
+      name: person?.staff?.full_name ?? person?.username ?? '',
+      submit: async (pin, pin2) => {
+        if (!/^\d{4}$/.test(pin)) throw Object.assign(new Error('pin'), { userMessage: 'The PIN must be exactly 4 digits.' });
+        if (pin !== pin2) throw Object.assign(new Error('pin'), { userMessage: 'The two PINs do not match.' });
+        must(await api.setPin(id, pin));
+        state.notice = 'New PIN saved. The old one no longer works.';
+      },
+      onClose: async () => {
+        await run(async () => {});
+        el.querySelector(`[data-act="setpin"][data-id="${id}"]`)?.focus();
+      },
+    });
+  }
+
   el.onclick = (e) => {
     const m = e.target.closest('[data-pm]');
     if (m && el.contains(m) && m.dataset.pm !== 'search') {
@@ -284,28 +254,13 @@ export async function mount(el, { ctx }) {
     const { act, id } = b.dataset;
     if (act === 'dismiss') return run(async () => (state.notice = null));
     if (act === 'perms') return run(async () => (state.editing = state.editing === id ? null : id));
-    if (act === 'setpin') return run(async () => (state.pinFor = state.pinFor === id ? null : id));
-    if (act === 'cancelpin') return run(async () => (state.pinFor = null));
+    if (act === 'setpin') return setPin(id);
     if (act === 'unlock')
       return run(async () => {
         must(await api.unlock(id));
         state.notice = 'Unlocked. They can try their PIN again now.';
       });
     if (act === 'disable' || act === 'enable') return run(async () => must(await api.setDisabled(id, act === 'disable')));
-  };
-  el.onsubmit = (e) => {
-    const form = e.target.closest('form[data-form="setpin"]');
-    if (!form) return;
-    e.preventDefault();
-    const { pin, pin2 } = Object.fromEntries(new FormData(form));
-    const id = form.dataset.id;
-    return run(async () => {
-      if (!/^\d{4}$/.test(pin)) throw Object.assign(new Error('pin'), { userMessage: 'The PIN must be exactly 4 digits.' });
-      if (pin !== pin2) throw Object.assign(new Error('pin'), { userMessage: 'The two PINs do not match.' });
-      must(await api.setPin(id, pin));
-      state.pinFor = null;
-      state.notice = 'New PIN saved. The old one no longer works.';
-    });
   };
   el.oninput = (e) => {
     if (e.target.closest('[data-pm="search"]')) {

@@ -355,12 +355,27 @@ describe('Salary page', () => {
     expect(api.salarySave).not.toHaveBeenCalled();
   });
 
-  it('flags a closed month whose credit changed, and a credit deduction that differs from the advance', async () => {
-    api.salaryMonth.mockResolvedValue([S({ closed: true, advance: 1500, advance_live: 2200, credit_deduction: 1000 })]);
+  it('flags a closed month whose credit changed, and posted deductions that differ from what closing takes back', async () => {
+    api.salaryMonth.mockResolvedValue([
+      S({ closed: true, advance: 1500, advance_live: 2200, credit_deduction: 100, generic_deduction: 0 }),
+    ]);
     await openSalary();
     expect(el.textContent).toContain('Staff Credit changed since closing');
-    expect(el.textContent).toContain('Staff Credit deducts');
+    expect(el.textContent).toContain('Staff Credit shows 100 taken back');
     expect(el.textContent).toContain('This month is closed');
+  });
+
+  it('previews what closing takes from Staff Credit and what carries forward, live while typing', async () => {
+    api.salaryMonth.mockResolvedValue([
+      S({ ho_salary: 0, advance: 18755, advance_live: 18755, generic: 5588, generic_live: 5588, prev_balance: 0 }),
+    ]);
+    await openSalary();
+    const chip = () => el.querySelector('[data-plan="s1"]').textContent;
+    expect(chip()).toContain('At close, Staff Credit gets back 5,588');
+    expect(chip()).toContain('13,167 carries to next month');
+    type(el.querySelector('[data-s="ho"][data-id="s1"]'), '30,000');
+    expect(chip()).toContain('gets back 18,755');
+    expect(chip()).toContain('0 carries to next month');
   });
 
   it('a read-only person sees no inputs enabled and no Save, Close, Add column or Stop', async () => {
@@ -383,7 +398,7 @@ describe('Salary page', () => {
     expect(api.salaryColumnAdd).toHaveBeenCalledWith('Allowance', -1, '2026-11-01', expect.any(String));
   });
 
-  it('stops a column from next month after confirmation, and shows the database refusal', async () => {
+  it('stops a column from the month being viewed after confirmation, and shows the database refusal', async () => {
     api.salaryColumnRetire.mockResolvedValueOnce({
       data: null,
       error: { message: 'amounts still exist in this column from that month on' },
@@ -393,8 +408,33 @@ describe('Salary page', () => {
     await tick();
     dlg().querySelector('[data-ok]').click();
     await tick();
-    expect(api.salaryColumnRetire).toHaveBeenCalledWith('c1', '2026-12-01', expect.any(String));
+    expect(api.salaryColumnRetire).toHaveBeenCalledWith('c1', '2026-11-01', expect.any(String));
     expect(document.getElementById('toasts').textContent).toContain('amounts still exist');
+  });
+
+  it('shows when a column already scheduled for retirement will disappear, without offering Stop again', async () => {
+    api.salaryColumns.mockResolvedValueOnce([
+      { ...COLS[0], retired_from: '2026-12-01' },
+      { ...COLS[1], retired_from: null },
+    ]);
+    await openSalary();
+    expect(el.textContent).toContain('stops from December 2026');
+    expect(el.querySelector('[data-act="retire"][data-col="c1"]')).toBeNull();
+    expect(el.querySelector('[data-act="retire"][data-col="c2"]')).not.toBeNull();
+  });
+
+  it('hides a retired column from this month’s display without changing salary totals, and can show it again', async () => {
+    api.salaryColumns.mockResolvedValueOnce([{ ...COLS[0], retired_from: '2026-12-01' }]);
+    api.salaryMonth.mockResolvedValueOnce([S({ extras: { c1: 25 } })]);
+    await openSalary();
+    const total = el.querySelector('[data-net="s1"]').textContent;
+    expect(el.querySelector('[data-x="c1"]')).not.toBeNull();
+    el.querySelector('[data-act="hidecol"][data-col="c1"]').click();
+    expect(el.querySelector('[data-x="c1"]')).toBeNull();
+    expect(el.querySelector('[data-net="s1"]').textContent).toBe(total);
+    expect(el.textContent).toContain('amounts remain included in salary totals');
+    el.querySelector('[data-act="showcol"][data-col="c1"]').click();
+    expect(el.querySelector('[data-x="c1"]')).not.toBeNull();
   });
 
   it('a closed month asks for a reason when saving, and Close month shows the database refusal', async () => {

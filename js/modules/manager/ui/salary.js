@@ -1,12 +1,13 @@
-// Salary sheet: Net = HO salary - advance + generic + custom columns, in whole rupees. The advance comes from that month's
-// Staff Credit entries and the generic from the Generic sheet; both are read-only here (MGR-16). Saving adds a revision, and
+// Salary sheet: Net = HO salary - advance + generic + custom columns, in whole rupees. The advance is what the person owed this
+// month (the balance brought forward plus that month's Staff Credit entries) and the generic comes from the Generic sheet; both
+// are read-only here (MGR-16). Closing the month takes the recovery back from Staff Credit by itself and carries the rest forward. Saving adds a revision, and
 // only when something changed. A closed month needs a reason and shows the figures saved when it was closed.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { monthLabel, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { monthStart, shiftMonth } from '../domain/credit.js';
-import { salaryFlags, salaryNet } from '../domain/salary.js';
+import { salaryFlags, salaryNet, salaryRecovery } from '../domain/salary.js';
 import { openPayslip } from './payslip.js';
 import {
   askReason,
@@ -32,7 +33,8 @@ export async function mount(el, { ctx }) {
   const canClose = perms.has('mgmt.close_month');
   const canSeeCredit = perms.has('credit.view') || perms.has('mgmt.credit_manage');
   const thisMonth = monthStart(todayPkt());
-  const state = { month: thisMonth, rows: null, cols: [], error: false, edits: {}, key: null, openId: null };
+  const state = { month: thisMonth, rows: null, cols: [], hiddenCols: new Set(), error: false, edits: {}, key: null, openId: null };
+  const visibleCols = () => state.cols.filter((c) => !state.hiddenCols.has(c.column_id));
 
   const orig = (p) => ({
     ho: asText(p.ho_salary),
@@ -46,6 +48,16 @@ export async function mount(el, { ctx }) {
   };
   const extrasOf = (p) => state.cols.map((c) => ({ sign: c.sign, amount: typedNumber(parseAmount, cur(p).x[c.column_id]) }));
   const netOf = (p) => salaryNet({ ho: typedNumber(parseAmount, cur(p).ho), advance: p.advance, generic: p.generic, extras: extrasOf(p) });
+  // What closing will take back from Staff Credit (live while typing) and what carries to next month.
+  const planOf = (p) =>
+    salaryRecovery({ owed: p.advance, ho: typedNumber(parseAmount, cur(p).ho), generic: p.generic, extras: extrasOf(p) });
+  const planText = (p) => {
+    const r = planOf(p);
+    if (!r.owed && !r.recovered) return '';
+    const lead = closed() ? 'Taken from Staff Credit' : 'At close, Staff Credit gets back';
+    const split = r.recovered ? ` (${m(r.salaryDeduction)} from salary, ${m(r.lessGeneric)} from generic)` : '';
+    return `${lead} ${m(r.recovered)}${split}; ${m(r.carry)} ${r.carry < 0 ? "in the person's favour " : ''}carries to next month`;
+  };
   const isDirty = () => state.rows?.some((p) => JSON.stringify(cur(p)) !== JSON.stringify(orig(p)));
   const closed = () => Boolean(state.rows?.[0]?.closed);
   const hasSheet = () => state.rows?.some((p) => p.has_row);
@@ -65,14 +77,17 @@ export async function mount(el, { ctx }) {
   // One numbered row per person (plus a note row for the advance details and any warnings).
   function personRow(p, i) {
     const e = cur(p);
-    const f = salaryFlags(p);
+    const f = salaryFlags(p, planOf(p));
     const open = state.openId === p.staff_id;
-    const span = 9 + state.cols.length;
+    const span = 9 + visibleCols().length;
     const notes = [
       f.advanceChanged ? `Staff Credit changed since closing: advance would now be ${m(p.advance_live)}` : '',
       f.genericChanged ? `Generic changed since closing: it would now be ${m(p.generic_live)}` : '',
-      f.creditDiffers ? `Staff Credit deducts ${m(p.credit_deduction)} as salary; the advance is ${m(p.advance)}` : '',
+      f.creditDiffers
+        ? `Staff Credit shows ${m(Number(p.credit_deduction) + Number(p.generic_deduction))} taken back, but this sheet would take ${m(planOf(p).recovered)}. Save a revision to correct it`
+        : '',
     ].filter(Boolean);
+    const plan = planText(p);
     return html`<tr data-row="${p.staff_id}">
         <td class="idx">${i + 1}</td>
         <td class="name">
@@ -116,7 +131,7 @@ export async function mount(el, { ctx }) {
           </button>
         </td>
         <td class="num ${mc(p.generic)}">${m(p.generic)}</td>
-        ${state.cols.map(
+        ${visibleCols().map(
           (c) =>
             html`<td>
               <input
@@ -134,11 +149,13 @@ export async function mount(el, { ctx }) {
         <td><button type="button" class="btn btn-ghost btn-sm" data-act="payslip" data-id="${p.staff_id}">Payslip</button></td>
       </tr>
       ${
-        open || notes.length
+        open || notes.length || plan
           ? html`<tr class="mg-note">
               <td></td>
               <td colspan="${span - 1}">
+                ${open && Number(p.prev_balance) ? html`<div>Brought forward from earlier months · ${m(p.prev_balance)}</div>` : ''}
                 ${open ? (p.entries.length ? p.entries.map((x) => html`<div>${shortDate(x.entry_date)} · ${x.description || '—'} · ${m(x.amount)}</div>`) : html`<div class="muted">No credit entries this month.</div>`) : ''}
+                ${plan ? html`<div><span class="chip" data-plan="${p.staff_id}">${plan}</span></div>` : ''}
                 ${notes.map((n) => html`<div><span class="chip chip-warn">${n}</span></div>`)}
               </td>
             </tr>`
@@ -163,7 +180,7 @@ export async function mount(el, { ctx }) {
             <th class="num">HO salary</th>
             <th class="num">Advance (−)</th>
             <th class="num">Generic (+)</th>
-            ${state.cols.map((c) => html`<th class="num">${c.name} (${c.sign > 0 ? '+' : '−'})</th>`)}
+            ${visibleCols().map((c) => html`<th class="num">${c.name} (${c.sign > 0 ? '+' : '−'})</th>`)}
             <th class="num">Net salary</th>
             <th>Slip</th>
           </tr>
@@ -180,7 +197,7 @@ export async function mount(el, { ctx }) {
             <td class="num ${mc(ho)}" data-tot="ho">${m(ho)}</td>
             <td class="num ${mc(advance)}">${m(advance)}</td>
             <td class="num ${mc(generic)}">${m(generic)}</td>
-            ${state.cols.map((c) => {
+            ${visibleCols().map((c) => {
               const x = sum((p) => typedNumber(parseAmount, cur(p).x[c.column_id]));
               return html`<td class="num ${mc(x)}" data-tot="x:${c.column_id}">${m(x)}</td>`;
             })}
@@ -196,7 +213,11 @@ export async function mount(el, { ctx }) {
   function refreshTotals() {
     const sum = (fn) => state.rows.reduce((t, p) => t + fn(p), 0);
     const set = (sel, v) => setFigure(el.querySelector(sel), v);
-    for (const p of state.rows) set(`[data-net="${p.staff_id}"]`, netOf(p));
+    for (const p of state.rows) {
+      set(`[data-net="${p.staff_id}"]`, netOf(p));
+      const chip = el.querySelector(`[data-plan="${p.staff_id}"]`);
+      if (chip) chip.textContent = planText(p);
+    }
     set(
       '[data-tot="ho"]',
       sum((p) => typedNumber(parseAmount, cur(p).ho)),
@@ -220,7 +241,26 @@ export async function mount(el, { ctx }) {
         <div class="card">
           <p class="small">
             <strong>Extra columns:</strong>
-            ${state.cols.length ? state.cols.map((c) => html`${c.name} (${c.sign > 0 ? '+' : '−'})${canEdit ? html` <button type="button" class="link" data-act="retire" data-col="${c.column_id}">stop</button>` : ''}; `) : 'none yet'}
+            ${
+              state.cols.length
+                ? state.cols.map(
+                    (c) =>
+                      html`${c.name}
+                      (${c.sign > 0 ? '+' : '−'})${
+                        state.hiddenCols.has(c.column_id)
+                          ? html` — hidden here
+                              <button type="button" class="link" data-act="showcol" data-col="${c.column_id}">show</button>`
+                          : c.retired_from
+                            ? html` — stops from ${monthLabel(c.retired_from)}
+                                <button type="button" class="link" data-act="hidecol" data-col="${c.column_id}">hide here</button>`
+                            : canEdit
+                              ? html` <button type="button" class="link" data-act="retire" data-col="${c.column_id}">stop</button>`
+                              : ''
+                      }; `,
+                  )
+                : 'none yet'
+            }
+            ${state.hiddenCols.size ? html`<span class="muted"> Hidden for display only; amounts remain included in salary totals.</span>` : ''}
             ${canEdit ? html` <button type="button" class="link" data-act="addcol">+ Add column</button>` : ''}
           </p>
         </div>
@@ -360,7 +400,16 @@ export async function mount(el, { ctx }) {
       state.month = shiftMonth(state.month, act === 'prev' ? -1 : 1);
       state.edits = {};
       state.openId = null;
+      state.hiddenCols.clear();
       return load();
+    }
+    if (act === 'hidecol') {
+      state.hiddenCols.add(t.dataset.col);
+      return paint();
+    }
+    if (act === 'showcol') {
+      state.hiddenCols.delete(t.dataset.col);
+      return paint();
     }
     if (act === 'detail') {
       state.openId = state.openId === t.dataset.id ? null : t.dataset.id;
@@ -371,7 +420,7 @@ export async function mount(el, { ctx }) {
     if (act === 'payslip') return payslip(state.rows.find((r) => r.staff_id === t.dataset.id));
     if (act === 'retire') {
       const col = state.cols.find((c) => c.column_id === t.dataset.col);
-      const from = shiftMonth(state.month, 1);
+      const from = state.month; // stop from the month being viewed
       const ok = await confirmDialog({
         title: `Stop using "${col.name}"?`,
         body: `It will no longer appear from ${monthLabel(from)}. Earlier months keep it. It cannot be stopped while amounts remain in it from that month on.`,
@@ -387,7 +436,7 @@ export async function mount(el, { ctx }) {
       if (isDirty()) return toast('Save your changes first, then close the month.', 'error');
       const ok = await confirmDialog({
         title: `Close ${monthLabel(state.month)}?`,
-        body: 'The saved figures are fixed from now on. Any change is a revision that needs a reason. Close the Generic sheet first.',
+        body: "The saved figures are fixed from now on. Closing also takes each person's advance back from Staff Credit (generic first, then salary) and carries whatever is left into next month. Any later change is a revision that needs a reason. Close the Generic sheet first.",
         confirm: 'Close month',
       });
       if (!ok) return;
