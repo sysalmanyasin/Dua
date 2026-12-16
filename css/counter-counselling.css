@@ -1,0 +1,51 @@
+/* Counter Counselling screens. Colours, spacing and fonts come from tokens.css. */
+.cc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.cc-visit {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.cc-reminder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1) 0 var(--space-1) var(--space-3);
+  font-size: 0.9rem;
+}
+.cc-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+.cc-figures div {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.cc-figures strong {
+  font-size: 1.3rem;
+}
+.cc-figures span {
+  font-size: 0.8rem;
+}
+.cc-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+.cc-row .btn,
+.cc-reminder .btn {
+  min-height: 44px;
+}

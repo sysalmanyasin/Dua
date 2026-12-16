@@ -15,4 +15,5 @@ export const MODULE_IDS = [
   'workspace',
   'tasks',
   'inbox',
+  'counter-counselling',
 ];
