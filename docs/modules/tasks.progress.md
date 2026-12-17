@@ -2,7 +2,7 @@
 
 Database layer: applied live. `1200`–`1203` on 24 Nov 2026 (D-65). `1204` (inbox messages and overdue reminders) on 25 Nov 2026 (D-68). `1205` (owner-only permissions can no longer be granted to staff) and `1206` ("work handed in" goes to the Owner only; the waiting-to-check message is marked read once the task is decided) on 27 Nov 2026.
 
-Screens: Stage 3b, built 24 Nov 2026 (D-67). Redrawn in the Dispensary Register on branch `redesign/tasks` (16 Dec 2026, D-80): look and layout only, no change to the domain layer, the data layer, the manifest, the database or any permission. Not merged yet.
+Screens: Stage 3b, built 24 Nov 2026 (D-67). Redrawn in the Dispensary Register on branch `redesign/tasks` (16 Dec 2026, D-81): look and layout only, no change to the domain layer, the data layer, the manifest, the database or any permission. Not merged yet.
 
 Done and tested (unit, jsdom, data layer mocked): My Tasks, To Verify, All Tasks, Requests, Schedules, Team, the Owner guide (it had no test before the redraw) and the Home sections. Action Centre rules in migration 0703 (applied live 25 Nov 2026). Notices and reminders are live (1204, 1206); this progress file used to list them as "not done"; that was out of date.
 

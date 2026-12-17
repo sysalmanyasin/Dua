@@ -1,6 +1,6 @@
 # Task Master redesign: design note (16 Dec 2026)
 
-**Status: APPROVED 16 Dec 2026, all seven decisions answered yes (recommendations adopted).** Branch `redesign/tasks`, created from `origin/main` at `8d8f247`. The audit was made on `main` at `4ac9c07`; main then gained the Access and Tools redesigns and a Manager salary fix. None of it touches Tasks, `screen.js`, the tokens, or any shared part Tasks uses (checked by diff: `components.css` only lost Tools' alert rules).
+**Status: APPROVED 16 Dec 2026, all seven decisions answered yes (recommendations adopted).** Branch `redesign/tasks`, created from `origin/main` at `8d8f247` and rebased onto `5c8fbf8` before it was pushed (main had moved on by 30 commits: other modules' redesigns, Counter Counselling and restore-test docs; none touched Tasks, `screen.js`, the tokens or any shared part Tasks uses). The audit was made on `main` at `4ac9c07`; main then gained the Access and Tools redesigns and a Manager salary fix. None of it touches Tasks, `screen.js`, the tokens, or any shared part Tasks uses (checked by diff: `components.css` only lost Tools' alert rules).
 
 Look and layout only. Nothing under `js/modules/tasks/domain/`, `data/`, `manifest.js`, `js/shared/screen.js`, `supabase/` or the permission system changes. Not merged; the owner merges.
 
