@@ -119,7 +119,7 @@ ${rc.address}</textarea>
             <div class="field">
               <span>Logo (optional, PNG, JPEG, WebP or GIF, up to 100 KB)</span>
               <div class="ebs-rc-logo">
-                ${rc.logo ? html`<img src="${rc.logo}" alt="Current logo" /><button type="button" class="btn btn-sm" data-act="rm-logo">Remove logo</button>` : html`<span class="muted">No logo</span>`}
+                ${rc.logo ? html`<img src="${rc.logo}" alt="Current logo" /><button type="button" class="btn btn-sm btn-ghost ebs-danger" data-act="rm-logo">Remove logo</button>` : html`<span class="muted">No logo</span>`}
                 <input data-act="logo" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Choose a logo" />
               </div>
             </div>
@@ -129,7 +129,7 @@ ${rc.address}</textarea>
             <div class="ebs-rc-actions">
               <button type="button" class="btn btn-primary" data-act="save" ${busy ? 'disabled' : ''}>Save receipt settings</button>
               <button type="button" class="btn" data-act="test">Print a test slip</button>
-              <button type="button" class="btn btn-sm" data-act="reset">Back to plain defaults</button>
+              <button type="button" class="btn btn-sm btn-ghost" data-act="reset">Back to plain defaults</button>
             </div>
           </div>
           <div class="ebs-rc-side">

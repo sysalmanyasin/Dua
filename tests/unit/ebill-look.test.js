@@ -348,3 +348,71 @@ describe('Emergency Billing invoice detail', () => {
     expect(css).toMatch(/\.eb-ask \.note-error::before\s*\{[^}]*content:\s*'! '/);
   });
 });
+
+describe('Emergency Billing report window', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  it('the warning mark sits beside the warning text, not on a line of its own', () => {
+    expect(css).toMatch(/\.eb-report-warn\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*auto 1fr/);
+    expect(css).toMatch(/\.eb-report-warn > \*\s*\{[^}]*grid-column:\s*2/);
+  });
+});
+
+describe('Emergency Billing touch targets on a phone', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  it('every small button in a popup or on the History and Settings pages is 44px tall on a phone', () => {
+    expect(css).toMatch(/@media \(max-width:\s*640px\)\s*\{[^}]*\.eb-modal \.btn-sm[^{]*\{[^}]*min-height:\s*44px/);
+  });
+  it('report dates stay on one line', () => {
+    expect(css).toMatch(/\.eb-report \.eb-table td:first-child\s*\{[^}]*white-space:\s*nowrap/);
+  });
+});
+
+describe('Emergency Billing Settings', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const src = read('js/modules/ebill/ui/settings.js');
+  it('Remove PIN and Switch off are quiet text buttons, never the loud ones', () => {
+    expect(src).toMatch(/class="btn btn-sm btn-ghost ebs-danger" data-act="rmpin"/);
+    expect(src).toMatch(/class="btn btn-sm btn-ghost ebs-danger" data-act="off"/);
+    expect(css).toMatch(/\.ebs-danger\s*\{[^}]*color:\s*var\(--danger\)/);
+  });
+  it('no button on the Settings page is the filled one (nothing there is the main job)', () => {
+    expect(src).not.toMatch(/btn-primary/);
+  });
+  it('disabled and locked carry a mark as well as a word', () => {
+    expect(src).toMatch(/eb-tag eb-tag-bad">disabled</);
+    expect(src).toMatch(/eb-tag eb-tag-bad">locked</);
+  });
+  it('a device is Active with a tick or Switched off with a cross, never colour alone', () => {
+    expect(src).toMatch(/class="eb-m-ok">Active</);
+    expect(src).toMatch(/class="neg eb-m-x">Switched off</);
+    expect(css).toMatch(/\.eb-m-x::before\s*\{[^}]*content:\s*'✕ '/);
+  });
+  it('the empty note area takes no room and the sections are spaced evenly', () => {
+    expect(css).toMatch(/\.ebs > div:empty\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/\.ebs > div\s*\{[^}]*display:\s*grid[^}]*gap:\s*var\(--space-5\)/);
+  });
+  it('on a phone the Settings row buttons stay in view on the right and stack as finger targets', () => {
+    expect(css).toMatch(/@media \(max-width:\s*640px\)\s*\{[^}]*\.ebs \.eb-table td:last-child\s*\{[^}]*position:\s*sticky/);
+  });
+  it('sections are separated with space and a rule, and tables scroll inside their own box', () => {
+    expect(css).toMatch(/\.ebs section\s*\{[^}]*border-top|\.ebs section\s*\{[^}]*margin/);
+  });
+});
+
+describe('Emergency Billing Settings, Receipt', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const src = read('js/modules/ebill/ui/receiptForm.js');
+  it('Save receipt settings is the one filled button; the test slip is outlined; the rest are quiet', () => {
+    expect((src.match(/btn-primary/g) ?? []).length).toBe(1);
+    expect(src).toMatch(/btn-primary" data-act="save"/);
+    expect(src).toMatch(/class="btn" data-act="test"/);
+    expect(src).toMatch(/class="btn btn-sm btn-ghost ebs-danger" data-act="rm-logo"/);
+    expect(src).toMatch(/class="btn btn-sm btn-ghost" data-act="reset"/);
+  });
+  it('the preview stays in view while the form scrolls on a wide screen', () => {
+    expect(css).toMatch(/\.ebs \.ebs-rc-side\s*\{[^}]*position:\s*sticky/);
+  });
+  it('on a phone the Settings tables scroll sideways inside their box instead of squeezing the dates', () => {
+    expect(css).toMatch(/@media \(max-width:\s*640px\)\s*\{[\s\S]*?\.ebs \.eb-table\s*\{[^}]*min-width:\s*3\d(rem|em)/);
+  });
+});

@@ -57,6 +57,9 @@ html.eb-full .status-bar {
 .eb-m-ok::before {
   content: '✓ ';
 }
+.eb-m-x::before {
+  content: '✕ ';
+}
 .eb-m-bang::before {
   content: '! ';
   font-weight: 700;
@@ -1253,9 +1256,20 @@ html.eb-full .status-bar {
 .eb-report-warn p {
   margin: 0 0 var(--space-1);
 }
+.eb-report-warn {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-2);
+  align-items: start;
+}
+.eb-report-warn > * {
+  grid-column: 2;
+}
 .eb-report-warn::before {
-  content: '! ';
+  content: '!';
   font-weight: 700;
+  grid-column: 1;
+  grid-row: 1 / span 5;
 }
 .eb-report-actions {
   flex-wrap: wrap;
@@ -1291,12 +1305,22 @@ html.eb-full .status-bar {
   padding: var(--space-3) 0;
   border-top: 1px solid var(--border);
 }
+.ebs > div {
+  display: grid;
+  gap: var(--space-5);
+}
+.ebs > div:empty {
+  display: none;
+}
 .ebs h2 {
   margin: 0;
   font-size: var(--fs-4);
 }
 .ebs .eb-table-wrap {
   max-height: none;
+}
+.ebs-danger {
+  color: var(--danger);
 }
 .ebs td .btn {
   margin-right: var(--space-1);
@@ -1348,7 +1372,7 @@ html.eb-full .status-bar {
 }
 .ebs .ebs-rc-side {
   position: sticky;
-  top: var(--space-2);
+  top: calc(var(--stick-top, 0px) + var(--space-2));
 }
 
 /* paper:begin print */
@@ -1527,3 +1551,41 @@ html.eb-full .status-bar {
   justify-content: center;
 }
 /* paper:end */
+
+.eb-report .eb-table td:first-child {
+  white-space: nowrap;
+}
+
+/* phone: every small button inside a popup, and on the History and Settings pages, is a full finger target */
+@media (max-width: 640px) {
+  .eb-modal .btn-sm,
+  .eb-hist .btn-sm,
+  .ebs .btn-sm {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ebs .eb-table th:last-child,
+  .ebs .eb-table td:last-child {
+    position: sticky;
+    right: 0;
+    background: var(--surface);
+    box-shadow: -1px 0 0 var(--border);
+  }
+  .ebs .eb-table thead th:last-child {
+    background: var(--surface-2);
+    z-index: 2;
+  }
+  .ebs .eb-table td:last-child .btn {
+    display: block;
+    width: 100%;
+    margin: 0 0 var(--space-1);
+  }
+  .ebs .eb-table {
+    min-width: 36rem;
+  }
+  .ebs .eb-table td:first-child {
+    min-width: 6rem;
+  }
+}
