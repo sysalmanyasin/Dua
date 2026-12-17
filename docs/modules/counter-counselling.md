@@ -5,6 +5,8 @@ Route prefix `/counter-counselling` · tables `counselling_*` · permissions `co
 ## Scope
 Companies and their WhatsApp representative, monthly counselling dates (5–8 companies a month), reschedule and cancel, check-in, three WhatsApp reminders, and a reporting dashboard computed from the records. It does not touch Tasks, Notifications or Foundation code and uses no paid service.
 
+- **Calendar** (`/counter-counselling/calendar`): a read-only month grid (Monday start) of every visit with day counts, company chips and a day detail list. Built by `domain/calendar.js`; changes are still made in Monthly Schedule.
+
 ## Structure
 - `counselling_companies` — name, representative, WhatsApp number (digits with country code), active.
 - `counselling_appointments` — company, date, month, status `upcoming | completed | cancelled`, metadata. One live appointment per company per day.

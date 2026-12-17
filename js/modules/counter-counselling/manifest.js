@@ -13,6 +13,13 @@ export default {
       load: () => import('./ui/upcoming.js'),
     },
     {
+      path: '/counter-counselling/calendar',
+      title: 'Calendar',
+      desc: 'Every company visit, month by month',
+      permission: 'counter_counselling.view',
+      load: () => import('./ui/calendar.js'),
+    },
+    {
       path: '/counter-counselling/schedule',
       title: 'Monthly Schedule',
       desc: 'Assign, reschedule and cancel counselling dates',
