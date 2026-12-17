@@ -21,20 +21,18 @@ const staff = ['tasks.view_own', 'ntf.view_own'];
 const owner = [...staff, 'tasks.verify', 'tasks.manage'];
 
 describe('menu links (pure)', () => {
-  it('the Owner sees Tasks then Team; staff see Tasks only; Inbox is never in the menu', () => {
+  it('Tasks is one entry for the Owner and staff (Team is a tab inside it); Inbox is never in the menu', () => {
     const all = [home, tasks, inbox];
     const o = navLinks(resolveModules(all, { permissions: owner }));
-    expect(o.map((l) => l.title)).toEqual(['Home', 'Tasks', 'Team']);
-    expect(o.find((l) => l.title === 'Team').path).toBe('/tasks/team');
+    expect(o.map((l) => l.title)).toEqual(['Home', 'Tasks']);
     const s = navLinks(resolveModules(all, { permissions: staff }));
     expect(s.map((l) => l.title)).toEqual(['Home', 'Tasks']);
   });
-  it('Attendance is in the menu: its own entry for the owner, and the only Manager entry (named Attendance) for staff who may only check in', () => {
+  it('Manager is one entry for the owner; staff who may only check in see that entry named Attendance', () => {
     const all = [home, manager];
     const o = navLinks(resolveModules(all, { permissions: ['mgmt.staff_view', 'attendance.view_all', 'attendance.manage'] }));
-    expect(o.map((l) => l.title)).toEqual(['Home', 'Manager', 'Attendance']);
+    expect(o.map((l) => l.title)).toEqual(['Home', 'Manager']);
     expect(o.find((l) => l.title === 'Manager').path).toBe('/manager');
-    expect(o.find((l) => l.title === 'Attendance').path).toBe('/manager/attendance');
     const s = navLinks(resolveModules(all, { permissions: ['attendance.check_in'] }));
     expect(s.map((l) => l.title)).toEqual(['Home', 'Attendance']);
     expect(s.find((l) => l.title === 'Attendance').path).toBe('/manager/attendance');
@@ -59,7 +57,7 @@ describe('shell menu and bell slot', () => {
     await tick();
   });
   afterEach(() => stop?.());
-  it('highlights Team, not Tasks, on the Team page', async () => {
+  it('highlights Tasks on the Team page', async () => {
     const bellless = { ...inbox, bell: undefined };
     stop = startShell(root, { full_name: 'O', role: 'admin', permissions: owner, modules_disabled: [] }, [
       stub(home),
@@ -69,8 +67,8 @@ describe('shell menu and bell slot', () => {
     await tick();
     location.hash = '#/tasks/team';
     await tick();
-    expect(root.querySelector('[data-link="tasks:team"]').classList.contains('is-active')).toBe(true);
-    expect(root.querySelector('[data-link="tasks"]').classList.contains('is-active')).toBe(false);
+    expect(root.querySelector('[data-link="tasks:team"]')).toBeNull();
+    expect(root.querySelector('[data-link="tasks"]').classList.contains('is-active')).toBe(true);
     location.hash = '#/tasks';
     await tick();
     expect(root.querySelector('[data-link="tasks"]').classList.contains('is-active')).toBe(true);
