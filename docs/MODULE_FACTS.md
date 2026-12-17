@@ -287,4 +287,4 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request | 9 | 5 |
 | `1600`–`1650` | Counter Counselling Scheduler (prefix `counselling_`) — reserved 16 Dec 2026 by the owner's request | 2 | 2 |
 
-Total: 174 migration files, 157 database test files.
+Total: 175 migration files, 158 database test files.
