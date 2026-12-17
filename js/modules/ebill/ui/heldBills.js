@@ -56,9 +56,9 @@ export function openHeldBills({ host, held, start, currentId = null, onResume, o
         <thead>
           <tr>
             <th>Customer</th>
-            <th>Label</th>
-            <th class="num">Items</th>
             <th class="num">Net total</th>
+            <th class="num">Items</th>
+            <th>Label</th>
             <th>Held</th>
             <th>Where</th>
             <th></th>
@@ -70,17 +70,19 @@ export function openHeldBills({ host, held, start, currentId = null, onResume, o
               ? shown.map(
                   (h, i) =>
                     html`<tr class="${i === cursor ? 'sel' : ''}" data-i="${i}">
-                      <td>${h.customer || 'Walk-in'}${h.id === currentId ? html` <span class="eb-tag">on screen</span>` : ''}</td>
-                      <td>${h.label}</td>
+                      <td class="eb-strong">
+                        ${h.customer || 'Walk-in'}${h.id === currentId ? html` <span class="eb-tag">on screen</span>` : ''}
+                      </td>
+                      <td class="num eb-strong">${money(h.net_total, { decimals: true })}</td>
                       <td class="num">${h.item_count}</td>
-                      <td class="num">${money(h.net_total, { decimals: true })}</td>
+                      <td class="eb-wrap">${h.label}</td>
                       <td>${when(h.updated_at)}</td>
                       <td class="${h.where === 'device' ? '' : 'muted'}">
                         ${WHERE[h.where]}${h.last_error ? html` <span class="neg" title="${h.last_error.message}">⚠</span>` : ''}
                       </td>
                       <td>
                         <button type="button" class="btn btn-sm" data-resume="${i}">Resume</button
-                        ><button type="button" class="btn btn-sm" data-delete="${i}">Delete</button>
+                        ><button type="button" class="btn btn-sm btn-ghost eb-held-del" data-delete="${i}">Delete</button>
                       </td>
                     </tr>`,
                 )

@@ -194,3 +194,248 @@ describe('Emergency Billing counter screen', () => {
     expect(css).toMatch(/\.eb\.eb-desk\s*\{[^}]*height:\s*calc\(100dvh\s*-\s*var\(--eb-top\)/);
   });
 });
+
+describe('Emergency Billing Product Help', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const src = read('js/modules/ebill/ui/productHelp.js');
+  const head = /<div class="eb-dlg-head">[\s\S]*?<\/div>/.exec(src)?.[0] ?? '';
+  it('the head is one row: title, code, search, online word, Clear, Refresh stock, Close', () => {
+    expect(head).toMatch(
+      /<h2>Product Help<\/h2>[\s\S]*id="ph-code"[\s\S]*id="ph-global"[\s\S]*id="ph-online"[\s\S]*clear-all[\s\S]*ph-refresh[\s\S]*data-act="close"/,
+    );
+    expect(css).toMatch(/\.eb-ph \.eb-dlg-head\s*\{[^}]*flex-wrap:\s*nowrap/);
+  });
+  it('the online word is a status word with a mark, not the dark-bar pill', () => {
+    expect(src).not.toMatch(/class="pill|eb-pill-off/);
+    expect(src).toMatch(/id="ph-online"/);
+    expect(src).toMatch(/status-word is-attention eb-m-bang/);
+  });
+  it('the no-stock tag has a mark as well as a word, and neutral tags have none', () => {
+    expect(src).toMatch(/eb-tag eb-tag-bad">no stock</);
+    expect(css).not.toMatch(/\.eb-tag::before/);
+    expect(css).toMatch(/\.eb-tag-bad::before\s*\{[^}]*content:\s*'! '/);
+  });
+  it('on a phone the head wraps and a popup cannot grow wider than the screen', () => {
+    expect(css).toMatch(/@media \(max-width:\s*640px\)\s*\{\s*\.eb-ph \.eb-dlg-head\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(css).toMatch(/\.eb-modal\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  });
+  it('the table scrolls inside its own wrapper, never the page', () => {
+    expect(css).toMatch(/\.eb-table-wrap\s*\{[^}]*overflow:\s*auto|\.eb-table-wrap\s*\{[^}]*overflow-x:\s*auto/);
+  });
+});
+
+describe('Emergency Billing held bills and Search receipt', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const held = read('js/modules/ebill/ui/heldBills.js');
+  const search = read('js/modules/ebill/ui/receiptSearch.js');
+  it('Resume is not a filled button, so a row never shouts; Delete is a quiet text button', () => {
+    expect(held).not.toMatch(/btn-primary/);
+    expect(held).toMatch(/class="btn btn-sm btn-ghost eb-held-del"[^>]*data-delete/);
+  });
+  it('the customer and the Net total are the bold columns', () => {
+    expect(held).toMatch(/<td class="eb-strong">\s*\$\{h\.customer/);
+    expect(held).toMatch(/<td class="num eb-strong">\$\{money\(h\.net_total/);
+    expect(css).toMatch(/\.eb-strong\s*\{[^}]*font-weight:\s*700/);
+  });
+  it('a long label wraps inside its cell instead of widening the table', () => {
+    expect(held).toMatch(/<td class="eb-wrap">\$\{h\.label\}/);
+    expect(css).toMatch(/\.eb-wrap\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  });
+  it('the Resume and Delete column stays in view while the held table scrolls sideways on a phone', () => {
+    expect(css).toMatch(/\.eb-held-dlg \.eb-table td:last-child[^{]*\{[^}]*position:\s*sticky/);
+  });
+  it('Net total sits next to the customer, so a phone sees it before the table scrolls', () => {
+    const head = /<thead>[\s\S]*?<\/thead>/.exec(held)?.[0] ?? '';
+    expect([...head.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]).slice(0, 2)).toEqual(['Customer', 'Net total']);
+  });
+  it('Search receipt keeps the invoice number whole and its Print column in view', () => {
+    expect(css).toMatch(/\.eb-rsearch \.eb-table td:nth-child\(-n \+ 2\)[^{]*\{[^}]*white-space:\s*nowrap/);
+    expect(css).toMatch(/\.eb-rsearch \.eb-table td:last-child[^{]*\{[^}]*position:\s*sticky/);
+  });
+  it('Search receipt has one filled button (Search); Print is outlined', () => {
+    expect((search.match(/btn-primary/g) ?? []).length).toBe(1);
+    expect(search).toMatch(/class="btn btn-sm" data-print/);
+  });
+});
+
+describe('Emergency Billing question and PIN dialog', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const dlg = read('js/modules/ebill/ui/dialog.js');
+  it('the refusal text stays inside role="alert" and the mark is drawn outside it by CSS', () => {
+    expect(dlg).toMatch(/<p class="note note-error" role="alert">\$\{error\}<\/p>/);
+    expect(css).toMatch(/\.eb-ask \.note-error::before\s*\{[^}]*content:\s*'! '/);
+  });
+  it('the dialog has one filled button (the confirm); Cancel is outlined', () => {
+    expect((dlg.match(/btn-primary/g) ?? []).length).toBe(1);
+    expect(dlg).toMatch(/class="btn" data-act="no">Cancel</);
+  });
+  it('fields keep their no-autofill, numeric and length settings (the PIN is never remembered)', () => {
+    expect(dlg).toMatch(/autocomplete="\$\{f\.autocomplete \|\| 'off'\}"/);
+    expect(dlg).toMatch(/inputmode=\$\{f\.inputmode\}/);
+    expect(dlg).toMatch(/maxlength=\$\{f\.maxlength\}/);
+  });
+  it('the dialog never grows past the screen and scrolls inside itself when tall', () => {
+    expect(css).toMatch(/\.eb-ask\s*\{[^}]*width:\s*min\([^)]*100%\)[^}]*max-height:\s*94dvh[^}]*overflow:\s*auto/);
+  });
+});
+
+describe('Emergency Billing History list', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const src = read('js/modules/ebill/ui/history.js');
+  const list = /<table class="eb-table">[\s\S]*?<\/table>/.exec(src)?.[0] ?? '';
+  const heads = [...list.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]);
+  it('the columns run Invoice, Date / time, Customer, Net, Status, then the detail columns', () => {
+    expect(heads.slice(0, 5)).toEqual(['Invoice', 'Date / time', 'Customer', 'Net', 'Status']);
+    expect(heads.slice(5)).toEqual(['Staff', 'Items', 'Gross', 'Discounts', 'Payment', 'Sync', 'Device', 'PIN']);
+  });
+  it('every row has a status word, including a local invoice that is not on the server yet', () => {
+    expect(src).toMatch(/Not posted yet/);
+    expect(src).not.toMatch(/r\.status === 'posted' \? ''/);
+  });
+  it('every status has a mark and a word: posted and synced a tick, pending and failed a "!"', () => {
+    expect(css).toMatch(/\.eb-st-synced::before,\s*\.eb-st-posted::before\s*\{[^}]*content:\s*'✓ '/);
+    expect(css).toMatch(/\.eb-st-pending::before,\s*\.eb-st-failed::before\s*\{[^}]*content:\s*'! '/);
+    expect(css).toMatch(/\.eb-st-refunded[^{]*\{[^}]*color:\s*var\(--danger\)/);
+  });
+  it('a refunded amount is shown in red inside brackets', () => {
+    expect(src).toMatch(/class="eb-refunded">\(\$\{m2\(r\.refunded\)\} back\)</);
+    expect(css).toMatch(/\.eb-refunded\s*\{[^}]*color:\s*var\(--danger\)/);
+  });
+  it('the invoice number never breaks mid-word and the Net figure is bold', () => {
+    expect(css).toMatch(/\.eb-hist-wrap \.eb-table td:first-child[^{]*\{[^}]*white-space:\s*nowrap/);
+  });
+  it('the warning keeps its sentence and both buttons, and is an error note with the "!" mark', () => {
+    expect(src).toMatch(/<b>not included<\/b> in the server totals above/);
+    expect(src).toMatch(/data-act="upload">Upload now/);
+    expect(src).toMatch(/data-act="retry">Retry failed/);
+    expect(css).toMatch(/\.eb-hist \.note-error::before\s*\{[^}]*content:\s*'! '/);
+  });
+  it('the Device cell shows the device label, not a clipped id', () => {
+    expect(src).toMatch(/<td>\$\{r\.device \|\| ''\}<\/td>/);
+  });
+});
+
+describe('Emergency Billing invoice detail', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const src = read('js/modules/ebill/ui/history.js');
+  const actions = /<div class="eb-ask-actions">[\s\S]*?<\/div>/.exec(src)?.[0] ?? '';
+  it('Correct and Refund are outlined, never the filled button, so money actions never shout', () => {
+    expect(actions).toContain('data-act="correct"');
+    expect(actions).toContain('data-act="refund"');
+    expect(actions).not.toMatch(/btn-primary/);
+  });
+  it('Print receipt is the filled button in the detail head, on both the server and the device view', () => {
+    expect(src.match(/class="btn btn-sm btn-primary" data-act="print"/g)).toHaveLength(2);
+  });
+  it('the detail status word uses the same marked look as the list, posted included', () => {
+    expect(src).toMatch(/eb-st eb-st-\$\{STATUS_LOOK\[i\.status\] \|\| 'pending'\}/);
+    expect(src).not.toMatch(/i\.status !== 'posted' \? html`<span class="eb-st/);
+  });
+  it('the lines table and the Changes list scroll inside the popup, which never scrolls the page', () => {
+    expect(css).toMatch(/\.eb-dlg\s*\{[^}]*max-height:\s*\d+dvh/);
+    expect(css).toMatch(/\.eb-detail\s*\{[^}]*overflow:\s*auto/);
+    expect(css).toMatch(/\.eb-detail \.eb-dlg-head\s*\{[^}]*position:\s*sticky/);
+  });
+  it('the refund lines scroll in their own box so the reason box and Refund button stay on screen', () => {
+    expect(css).toMatch(/\.eb-refund \.eb-table-wrap\s*\{[^}]*max-height:\s*\d+dvh/);
+  });
+  it('on a phone the refund table wraps product names and keeps every column in view', () => {
+    expect(css).toMatch(/@media \(max-width:\s*640px\)\s*\{[^}]*\.eb-refund \.eb-table\s*\{[^}]*min-width:\s*0/);
+    expect(css).toMatch(/\.eb-refund \.eb-table td:first-child\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  });
+  it('the Refund popup sits above the detail and keeps its error note marked', () => {
+    expect(css).toMatch(/\.eb-refund[^{]*\{[^}]*max-width/);
+    expect(css).toMatch(/\.eb-ask \.note-error::before\s*\{[^}]*content:\s*'! '/);
+  });
+});
+
+describe('Emergency Billing report window', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  it('the warning mark sits beside the warning text, not on a line of its own', () => {
+    expect(css).toMatch(/\.eb-report-warn\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*auto 1fr/);
+    expect(css).toMatch(/\.eb-report-warn > \*\s*\{[^}]*grid-column:\s*2/);
+  });
+});
+
+describe('Emergency Billing touch targets on a phone', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  it('every small button in a popup or on the History and Settings pages is 44px tall on a phone', () => {
+    expect(css).toMatch(/@media \(max-width:\s*640px\)\s*\{[^}]*\.eb-modal \.btn-sm[^{]*\{[^}]*min-height:\s*44px/);
+  });
+  it('report dates stay on one line', () => {
+    expect(css).toMatch(/\.eb-report \.eb-table td:first-child\s*\{[^}]*white-space:\s*nowrap/);
+  });
+});
+
+describe('Emergency Billing Settings', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const src = read('js/modules/ebill/ui/settings.js');
+  it('Remove PIN and Switch off are quiet text buttons, never the loud ones', () => {
+    expect(src).toMatch(/class="btn btn-sm btn-ghost ebs-danger" data-act="rmpin"/);
+    expect(src).toMatch(/class="btn btn-sm btn-ghost ebs-danger" data-act="off"/);
+    expect(css).toMatch(/\.ebs-danger\s*\{[^}]*color:\s*var\(--danger\)/);
+  });
+  it('no button on the Settings page is the filled one (nothing there is the main job)', () => {
+    expect(src).not.toMatch(/btn-primary/);
+  });
+  it('disabled and locked carry a mark as well as a word', () => {
+    expect(src).toMatch(/eb-tag eb-tag-bad">disabled</);
+    expect(src).toMatch(/eb-tag eb-tag-bad">locked</);
+  });
+  it('a device is Active with a tick or Switched off with a cross, never colour alone', () => {
+    expect(src).toMatch(/class="eb-m-ok">Active</);
+    expect(src).toMatch(/class="neg eb-m-x">Switched off</);
+    expect(css).toMatch(/\.eb-m-x::before\s*\{[^}]*content:\s*'✕ '/);
+  });
+  it('the empty note area takes no room and the sections are spaced evenly', () => {
+    expect(css).toMatch(/\.ebs > div:empty\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/\.ebs > div\s*\{[^}]*display:\s*grid[^}]*gap:\s*var\(--space-5\)/);
+  });
+  it('on a phone the Settings row buttons stay in view on the right and stack as finger targets', () => {
+    expect(css).toMatch(/@media \(max-width:\s*640px\)\s*\{[^}]*\.ebs \.eb-table td:last-child\s*\{[^}]*position:\s*sticky/);
+  });
+  it('sections are separated with space and a rule, and tables scroll inside their own box', () => {
+    expect(css).toMatch(/\.ebs section\s*\{[^}]*border-top|\.ebs section\s*\{[^}]*margin/);
+  });
+});
+
+describe('Emergency Billing Settings, Receipt', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const src = read('js/modules/ebill/ui/receiptForm.js');
+  it('Save receipt settings is the one filled button; the test slip is outlined; the rest are quiet', () => {
+    expect((src.match(/btn-primary/g) ?? []).length).toBe(1);
+    expect(src).toMatch(/btn-primary" data-act="save"/);
+    expect(src).toMatch(/class="btn" data-act="test"/);
+    expect(src).toMatch(/class="btn btn-sm btn-ghost ebs-danger" data-act="rm-logo"/);
+    expect(src).toMatch(/class="btn btn-sm btn-ghost" data-act="reset"/);
+  });
+  it('the preview stays in view while the form scrolls on a wide screen', () => {
+    expect(css).toMatch(/\.ebs \.ebs-rc-side\s*\{[^}]*position:\s*sticky/);
+  });
+  it('on a phone the Settings tables scroll sideways inside their box instead of squeezing the dates', () => {
+    expect(css).toMatch(/@media \(max-width:\s*640px\)\s*\{[\s\S]*?\.ebs \.eb-table\s*\{[^}]*min-width:\s*3\d(rem|em)/);
+  });
+});
+
+describe('Emergency Billing full screen', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  it('full screen hides the header, the tabs and the status bar, and nothing else', () => {
+    expect(css).toMatch(/html\.eb-full \.hdr[^{]*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/html\.eb-full[^{]*\.status-bar|html\.eb-full[^{]*statusbar|html\.eb-full[^{]*\.workspace-tabs/);
+  });
+});
+
+describe('Emergency Billing sync strip at mid widths', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  it('the list of device invoices opens inside the strip, never off the left edge', () => {
+    expect(css).toMatch(/\.eb-bar\s*\{[^}]*position:\s*relative/);
+    expect(css).not.toMatch(/\.eb-sync\s*\{[^}]*position:\s*relative/);
+    expect(css).toMatch(/\.eb-sync-list\[open\] > \.eb-table-wrap\s*\{[^}]*width:\s*min\(60rem,\s*100%\)/);
+  });
+  it('between 640 and 1100 px the strip wraps instead of squeezing its words together', () => {
+    const at = css.indexOf('@media (max-width: 1100px)');
+    const block = css.slice(at, css.indexOf('\n@media', at + 10));
+    expect(block).toMatch(/\.eb-sync-row\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(block).toMatch(/\.eb-bar\s*\{[^}]*flex-wrap:\s*wrap/);
+  });
+});

@@ -73,17 +73,17 @@ export async function mount(el, { ctx }) {
                 ${staff.map(
                   (s) =>
                     html`<tr data-user="${s.user_id}">
-                      <td>${s.full_name}${s.disabled ? html` <span class="eb-tag">disabled</span>` : ''}</td>
+                      <td>${s.full_name}${s.disabled ? html` <span class="eb-tag eb-tag-bad">disabled</span>` : ''}</td>
                       <td>${s.username}</td>
                       <td>${s.can_bill ? 'Yes' : html`<span class="muted">No</span>`}</td>
                       <td>
-                        ${s.has_pin ? html`Set ${s.locked ? html`<span class="eb-tag">locked</span>` : ''}` : html`<span class="muted">Not set</span>`}
+                        ${s.has_pin ? html`Set ${s.locked ? html`<span class="eb-tag eb-tag-bad">locked</span>` : ''}` : html`<span class="muted">Not set</span>`}
                       </td>
                       <td>
                         ${s.max_discount_pct === null && s.max_discount_amount === null ? html`<span class="muted">Shop default</span>` : `${s.max_discount_pct ?? shop.maxPct}% / ${money(s.max_discount_amount ?? shop.maxAmount)}`}
                       </td>
                       <td>
-                        ${canPin ? html`<button type="button" class="btn btn-sm" data-act="pin">${s.has_pin ? 'Change PIN' : 'Set PIN'}</button>${s.has_pin ? html`<button type="button" class="btn btn-sm" data-act="rmpin">Remove PIN</button>` : ''}` : ''}${canManage ? html`<button type="button" class="btn btn-sm" data-act="limits">Limits</button>` : ''}
+                        ${canPin ? html`<button type="button" class="btn btn-sm" data-act="pin">${s.has_pin ? 'Change PIN' : 'Set PIN'}</button>${s.has_pin ? html`<button type="button" class="btn btn-sm btn-ghost ebs-danger" data-act="rmpin">Remove PIN</button>` : ''}` : ''}${canManage ? html`<button type="button" class="btn btn-sm" data-act="limits">Limits</button>` : ''}
                       </td>
                     </tr>`,
                 )}
@@ -132,12 +132,12 @@ export async function mount(el, { ctx }) {
                                 html`<tr data-device="${d.device_id}">
                                   <td>${d.label}${d.device_id === here ? html` <span class="eb-tag">this device</span>` : ''}</td>
                                   <td>
-                                    ${d.status === 'active' ? 'Active' : html`<span class="neg">Switched off</span>${d.deactivate_reason ? html` <span class="muted">(${d.deactivate_reason})</span>` : ''}`}
+                                    ${d.status === 'active' ? html`<span class="eb-m-ok">Active</span>` : html`<span class="neg eb-m-x">Switched off</span>${d.deactivate_reason ? html` <span class="muted">(${d.deactivate_reason})</span>` : ''}`}
                                   </td>
                                   <td>${when(d.registered_at)}</td>
                                   <td>${when(d.last_seen_at)}</td>
                                   <td>
-                                    ${d.status === 'active' ? html`<button type="button" class="btn btn-sm" data-act="off">Switch off</button>` : ''}
+                                    ${d.status === 'active' ? html`<button type="button" class="btn btn-sm btn-ghost ebs-danger" data-act="off">Switch off</button>` : ''}
                                   </td>
                                 </tr>`,
                             )

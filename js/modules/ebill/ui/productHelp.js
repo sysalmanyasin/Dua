@@ -199,7 +199,9 @@ export function openProductHelp({ host, holder, products, meta, online, initialT
             aria-label="Search everything (name, generic, code, manufacturer, supplier)"
             value="${holder.state.global}"
           />
-          <span class="pill ${online ? '' : 'eb-pill-off'}" id="ph-online">${online ? 'Online' : 'Offline'}</span>
+          <span class="${online ? 'eb-quiet eb-m-ok' : 'status-word is-attention eb-m-bang'}" id="ph-online"
+            >${online ? 'Online' : 'Offline'}</span
+          >
           <button type="button" class="btn btn-sm" data-act="clear-all" title="Clear all filters">✕ Clear</button>
           ${onRefresh ? html`<button type="button" class="btn btn-sm" id="ph-refresh" data-act="refresh" title="Download the latest stock" ${online ? '' : 'disabled'}>↻ Refresh stock</button>` : ''}
           <button type="button" class="btn btn-sm" data-act="close" aria-label="Close Product Help">Close (Esc)</button>
@@ -273,7 +275,7 @@ export function openProductHelp({ host, holder, products, meta, online, initialT
                 <td>${p.name}</td>
                 <td class="num">${fmt(p.price)}</td>
                 <td class="num ${p.qty <= 0 ? 'neg' : ''}">
-                  ${fmt(p.qty)}${p.qty <= 0 ? html` <span class="eb-tag">no stock</span>` : ''}
+                  ${fmt(p.qty)}${p.qty <= 0 ? html` <span class="eb-tag eb-tag-bad">no stock</span>` : ''}
                 </td>
                 <td>${p.generic}</td>
                 <td>${p.company}</td>
