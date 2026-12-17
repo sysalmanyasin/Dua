@@ -35,7 +35,7 @@ A formula never ends as empty: an empty result is shown as 0 (`=A1` where A1 is 
 - Names are case-insensitive. A word followed by `(` is a function; a word shaped like a reference (`LOG10` without a
   bracket) is a reference; any other word is `#NAME?`. At most 64 levels of nesting.
 
-## Functions (12, then 19 in "Conditional sums and more maths" and 5 in "Lookups", below)
+## Functions (12, then 19 in "Conditional sums and more maths", 5 in "Lookups" and 9 in "Logic and checks", below)
 
 | Function | Arguments | Result |
 |---|---|---|
@@ -184,6 +184,31 @@ giving row number `row`.
 2 exact with wildcards (`*`, `?`, `~`). `search_mode` 1 (default) first to last; -1 last to first; 2 and -2 are "binary search" in Excel and
 here are read as 1 and -1 (the same answers on a sorted list). Among equal candidates the first one in the search direction wins, for
 exact matches and for "the next smaller/larger" alike. Any other mode is `#VALUE!`.
+
+## Logic and checks (12 Dec 2026, "step d")
+
+Nine functions: `IFERROR` `IFS` `SWITCH` `NOT` `XOR` `ISBLANK` `ISNUMBER` `ISTEXT` `ISERROR`.
+
+**`IFERROR(value, value_if_error)`**: the value, unless it is any of the six errors; then `value_if_error`. The second argument is worked out only
+when it is needed (an error in it matters only then). A range as the first argument is `#VALUE!` as everywhere, and so gives `value_if_error`.
+This is how a lookup that finds nothing becomes a friendly word: `=IFERROR(VLOOKUP(A1,B:C,2,FALSE),"not found")`. A cell that only READS a circular
+reference gets `#CIRC!` and so `IFERROR` replaces it; a cell that is itself in the circle is still `#CIRC!`.
+
+**`IFS(condition1, value1, condition2, value2, ...)`**: the value that goes with the first condition that is true. Conditions are worked out in order and
+stop at the first true one; the values that are not chosen are never worked out. Pairs only (an odd number of arguments is `#VALUE!`). No condition true
+gives `#N/A`. A condition is read as in `IF` (text other than TRUE and FALSE is `#VALUE!`); an error in a condition that is worked out is the result.
+**`SWITCH(expression, case1, result1, case2, result2, ..., [default])`**: the result that goes with the first case equal to the expression, then
+nothing else is worked out; with an even number of arguments the last one is the default; no match and no default is `#N/A`. Equality is the lookup
+kind (numbers with numbers, text with text with capitals ignored, booleans with booleans, no conversion: the number 2 is not the text "2"); an empty
+expression counts as 0; an error in the expression, or in a case that is worked out, is the result.
+
+**`NOT(x)`**: TRUE for FALSE and the other way round, read as in `IF` (0 is FALSE, any other number TRUE, empty is FALSE). **`XOR(a, ...)`**: TRUE
+when an odd number of the arguments are TRUE; arguments are read as in `AND` and `OR` (typed values are converted, cells and ranges count only booleans
+and numbers, text and empty cells are ignored, at least one logical value is needed or `#VALUE!`).
+
+**The `IS` checks** take exactly one value and never give an error themselves. A range counts as `#VALUE!`, as everywhere. **`ISBLANK(x)`**: TRUE only for an
+empty cell (not for `0`, not for `""`, not for a formula that gives `""`). **`ISNUMBER(x)`**: a number (not the text "5", not a boolean, not an empty cell).
+**`ISTEXT(x)`**: text, including the empty text `""` (not a number, not an empty cell). **`ISERROR(x)`**: any of the six errors.
 
 ## Circular references
 

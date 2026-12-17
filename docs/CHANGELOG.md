@@ -24,6 +24,11 @@ Dates are 2026. Counts are as of the end of each step.
 - Some of this reached `main` first (pull request #239); the rest is on the branch.
 - **Still rough:** not tried on a real phone. All screenshots are harness shots on stub data in desktop Chrome at 390 and 1280 px. The Gateway and Ask Candela were never run against the live shop computer. The Gateway's Online or Offline is as of its "Read at" time until you reload. On a phone, figures past the first one or two need a swipe. A long customer name in Reports corrections makes that column wide. A negative share reads "-100%" beside bracketed money. A screen reader is not told when an answer turns "Old".
 
+## 12 Dec — Workspace Sheets formulas: logic and checks (branch `workspace/formulas-d`; web only, no database change)
+- **9 new functions:** `IFERROR(value, if_error)` (a friendly word instead of an error, e.g. `=IFERROR(VLOOKUP(A1,D:E,2,FALSE),"not found")`), `IFS` (several conditions in a row), `SWITCH` (pick a result by value, with an optional default), `NOT`, `XOR`, and the checks `ISBLANK`, `ISNUMBER`, `ISTEXT`, `ISERROR`.
+- Only the part of the formula that is needed is worked out (the other choices are never touched).
+- Tests: about 150 new; mutation check 32 changes, every one explained. Not yet tried in a browser.
+
 ## 12 Dec — Workspace Sheets formulas: lookups (branch `workspace/formulas-f`; web only, no database change)
 - **5 new functions:** `VLOOKUP`, `HLOOKUP`, `XLOOKUP`, `INDEX`, `MATCH`. For example `=VLOOKUP("6281003",A2:C6,2,FALSE)` gives the name for a barcode; `=XLOOKUP("6281003",A2:A6,C2:C6,"not found")` gives a price or your own message; `=VLOOKUP(750,E2:F5,2)` finds the discount tier for 750.
 - A lookup that finds nothing shows the new error **`#N/A`** (you can also type it). `XLOOKUP` can show a message instead.

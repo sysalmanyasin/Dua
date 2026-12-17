@@ -25209,6 +25209,1451 @@
         "N2": "b",
         "N3": 5
       }
+    },
+    {
+      "f": "=IFERROR(1/0,\"x\")",
+      "expect": "x"
+    },
+    {
+      "f": "=IFERROR(5,\"x\")",
+      "expect": 5
+    },
+    {
+      "f": "=IFERROR(#N/A,0)",
+      "expect": 0
+    },
+    {
+      "f": "=IFERROR(#REF!,\"r\")",
+      "expect": "r"
+    },
+    {
+      "f": "=IFERROR(#NAME?,\"n\")",
+      "expect": "n"
+    },
+    {
+      "f": "=IFERROR(#VALUE!,\"v\")",
+      "expect": "v"
+    },
+    {
+      "f": "=IFERROR(VLOOKUP(\"none\",A2:C6,2,FALSE),\"not found\")",
+      "expect": "not found",
+      "cells": {
+        "A1": "Barcode",
+        "B1": "Name",
+        "C1": "Price",
+        "A2": "6281001",
+        "B2": "Panadol",
+        "C2": 10,
+        "A3": "6281002",
+        "B3": "Brufen",
+        "C3": 85.5,
+        "A4": "6281003",
+        "B4": "Calpol",
+        "C4": 400,
+        "A5": "6281004",
+        "B5": "Ventolin",
+        "C5": 600,
+        "A6": "6281005",
+        "B6": "Disprin",
+        "C6": 20,
+        "E1": "Spend",
+        "F1": "Rate",
+        "E2": 0,
+        "E3": 100,
+        "E4": 500,
+        "E5": 1000,
+        "F2": 0,
+        "F3": 0.02,
+        "F4": 0.05,
+        "F5": 0.1,
+        "G2": 1000,
+        "G3": 500,
+        "G4": 100,
+        "G5": 0,
+        "H2": "a",
+        "H3": "b",
+        "H4": "d",
+        "A8": "Mon",
+        "B8": "Tue",
+        "C8": "Wed",
+        "D8": "Thu",
+        "A9": 10,
+        "B9": 20,
+        "C9": 30,
+        "D9": 40,
+        "A10": "x",
+        "B10": "y",
+        "C10": "z",
+        "D10": "w",
+        "A12": 10,
+        "B12": 20,
+        "C12": 30,
+        "D12": 40,
+        "A13": "a",
+        "B13": "b",
+        "C13": "c",
+        "D13": "d",
+        "K2": 0,
+        "M1": 1,
+        "M2": "a",
+        "M3": "c",
+        "M4": true,
+        "Q1": "a",
+        "Q2": "b",
+        "Q3": "a",
+        "Q4": "b",
+        "R1": 1,
+        "R2": 2,
+        "R3": 3,
+        "R4": 4,
+        "T1": 0,
+        "T2": 100,
+        "T3": 100,
+        "T4": 500,
+        "U1": 1,
+        "U2": 2,
+        "U3": 3,
+        "U4": 4,
+        "V1": 10,
+        "V2": 5,
+        "V3": 3,
+        "V4": 8,
+        "W1": 1,
+        "W2": 2,
+        "W3": 3,
+        "W4": 4,
+        "Y1": "x",
+        "Y2": "=\"\"",
+        "Y3": "=1/0",
+        "Z1": "6281002"
+      }
+    },
+    {
+      "f": "=IFERROR(VLOOKUP(\"6281003\",A2:C6,2,FALSE),\"not found\")",
+      "expect": "Calpol",
+      "cells": {
+        "A1": "Barcode",
+        "B1": "Name",
+        "C1": "Price",
+        "A2": "6281001",
+        "B2": "Panadol",
+        "C2": 10,
+        "A3": "6281002",
+        "B3": "Brufen",
+        "C3": 85.5,
+        "A4": "6281003",
+        "B4": "Calpol",
+        "C4": 400,
+        "A5": "6281004",
+        "B5": "Ventolin",
+        "C5": 600,
+        "A6": "6281005",
+        "B6": "Disprin",
+        "C6": 20,
+        "E1": "Spend",
+        "F1": "Rate",
+        "E2": 0,
+        "E3": 100,
+        "E4": 500,
+        "E5": 1000,
+        "F2": 0,
+        "F3": 0.02,
+        "F4": 0.05,
+        "F5": 0.1,
+        "G2": 1000,
+        "G3": 500,
+        "G4": 100,
+        "G5": 0,
+        "H2": "a",
+        "H3": "b",
+        "H4": "d",
+        "A8": "Mon",
+        "B8": "Tue",
+        "C8": "Wed",
+        "D8": "Thu",
+        "A9": 10,
+        "B9": 20,
+        "C9": 30,
+        "D9": 40,
+        "A10": "x",
+        "B10": "y",
+        "C10": "z",
+        "D10": "w",
+        "A12": 10,
+        "B12": 20,
+        "C12": 30,
+        "D12": 40,
+        "A13": "a",
+        "B13": "b",
+        "C13": "c",
+        "D13": "d",
+        "K2": 0,
+        "M1": 1,
+        "M2": "a",
+        "M3": "c",
+        "M4": true,
+        "Q1": "a",
+        "Q2": "b",
+        "Q3": "a",
+        "Q4": "b",
+        "R1": 1,
+        "R2": 2,
+        "R3": 3,
+        "R4": 4,
+        "T1": 0,
+        "T2": 100,
+        "T3": 100,
+        "T4": 500,
+        "U1": 1,
+        "U2": 2,
+        "U3": 3,
+        "U4": 4,
+        "V1": 10,
+        "V2": 5,
+        "V3": 3,
+        "V4": 8,
+        "W1": 1,
+        "W2": 2,
+        "W3": 3,
+        "W4": 4,
+        "Y1": "x",
+        "Y2": "=\"\"",
+        "Y3": "=1/0",
+        "Z1": "6281002"
+      }
+    },
+    {
+      "f": "=IFERROR(C1,\"e\")",
+      "expect": "e",
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=IFERROR(A9,\"e\")",
+      "expect": 0
+    },
+    {
+      "f": "=IFERROR(\"\",1)",
+      "expect": ""
+    },
+    {
+      "f": "=IFERROR(1/0,1/0)",
+      "expect": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "f": "=IFERROR(5,1/0)",
+      "expect": 5
+    },
+    {
+      "f": "=IFERROR(A1:A3,\"r\")",
+      "expect": "r",
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=IFERROR(1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=IFERROR(1,2,3)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=IFERROR(SQRT(-1),-1)",
+      "expect": -1
+    },
+    {
+      "f": "=IFERROR(MATCH(\"z\",H2:H4,0),0)",
+      "expect": 0,
+      "cells": {
+        "A1": "Barcode",
+        "B1": "Name",
+        "C1": "Price",
+        "A2": "6281001",
+        "B2": "Panadol",
+        "C2": 10,
+        "A3": "6281002",
+        "B3": "Brufen",
+        "C3": 85.5,
+        "A4": "6281003",
+        "B4": "Calpol",
+        "C4": 400,
+        "A5": "6281004",
+        "B5": "Ventolin",
+        "C5": 600,
+        "A6": "6281005",
+        "B6": "Disprin",
+        "C6": 20,
+        "E1": "Spend",
+        "F1": "Rate",
+        "E2": 0,
+        "E3": 100,
+        "E4": 500,
+        "E5": 1000,
+        "F2": 0,
+        "F3": 0.02,
+        "F4": 0.05,
+        "F5": 0.1,
+        "G2": 1000,
+        "G3": 500,
+        "G4": 100,
+        "G5": 0,
+        "H2": "a",
+        "H3": "b",
+        "H4": "d",
+        "A8": "Mon",
+        "B8": "Tue",
+        "C8": "Wed",
+        "D8": "Thu",
+        "A9": 10,
+        "B9": 20,
+        "C9": 30,
+        "D9": 40,
+        "A10": "x",
+        "B10": "y",
+        "C10": "z",
+        "D10": "w",
+        "A12": 10,
+        "B12": 20,
+        "C12": 30,
+        "D12": 40,
+        "A13": "a",
+        "B13": "b",
+        "C13": "c",
+        "D13": "d",
+        "K2": 0,
+        "M1": 1,
+        "M2": "a",
+        "M3": "c",
+        "M4": true,
+        "Q1": "a",
+        "Q2": "b",
+        "Q3": "a",
+        "Q4": "b",
+        "R1": 1,
+        "R2": 2,
+        "R3": 3,
+        "R4": 4,
+        "T1": 0,
+        "T2": 100,
+        "T3": 100,
+        "T4": 500,
+        "U1": 1,
+        "U2": 2,
+        "U3": 3,
+        "U4": 4,
+        "V1": 10,
+        "V2": 5,
+        "V3": 3,
+        "V4": 8,
+        "W1": 1,
+        "W2": 2,
+        "W3": 3,
+        "W4": 4,
+        "Y1": "x",
+        "Y2": "=\"\"",
+        "Y3": "=1/0",
+        "Z1": "6281002"
+      }
+    },
+    {
+      "f": "=IFERROR(1/0,\"a\")&\"b\"",
+      "expect": "ab"
+    },
+    {
+      "f": "=IFERROR(IFERROR(1/0,2/0),3)",
+      "expect": 3
+    },
+    {
+      "f": "=IFERROR(INDEX(A2:C6,9,1),\"none\")",
+      "expect": "none",
+      "cells": {
+        "A1": "Barcode",
+        "B1": "Name",
+        "C1": "Price",
+        "A2": "6281001",
+        "B2": "Panadol",
+        "C2": 10,
+        "A3": "6281002",
+        "B3": "Brufen",
+        "C3": 85.5,
+        "A4": "6281003",
+        "B4": "Calpol",
+        "C4": 400,
+        "A5": "6281004",
+        "B5": "Ventolin",
+        "C5": 600,
+        "A6": "6281005",
+        "B6": "Disprin",
+        "C6": 20,
+        "E1": "Spend",
+        "F1": "Rate",
+        "E2": 0,
+        "E3": 100,
+        "E4": 500,
+        "E5": 1000,
+        "F2": 0,
+        "F3": 0.02,
+        "F4": 0.05,
+        "F5": 0.1,
+        "G2": 1000,
+        "G3": 500,
+        "G4": 100,
+        "G5": 0,
+        "H2": "a",
+        "H3": "b",
+        "H4": "d",
+        "A8": "Mon",
+        "B8": "Tue",
+        "C8": "Wed",
+        "D8": "Thu",
+        "A9": 10,
+        "B9": 20,
+        "C9": 30,
+        "D9": 40,
+        "A10": "x",
+        "B10": "y",
+        "C10": "z",
+        "D10": "w",
+        "A12": 10,
+        "B12": 20,
+        "C12": 30,
+        "D12": 40,
+        "A13": "a",
+        "B13": "b",
+        "C13": "c",
+        "D13": "d",
+        "K2": 0,
+        "M1": 1,
+        "M2": "a",
+        "M3": "c",
+        "M4": true,
+        "Q1": "a",
+        "Q2": "b",
+        "Q3": "a",
+        "Q4": "b",
+        "R1": 1,
+        "R2": 2,
+        "R3": 3,
+        "R4": 4,
+        "T1": 0,
+        "T2": 100,
+        "T3": 100,
+        "T4": 500,
+        "U1": 1,
+        "U2": 2,
+        "U3": 3,
+        "U4": 4,
+        "V1": 10,
+        "V2": 5,
+        "V3": 3,
+        "V4": 8,
+        "W1": 1,
+        "W2": 2,
+        "W3": 3,
+        "W4": 4,
+        "Y1": "x",
+        "Y2": "=\"\"",
+        "Y3": "=1/0",
+        "Z1": "6281002"
+      }
+    },
+    {
+      "f": "=IFERROR(A1,\"cyc\")",
+      "expect": "cyc",
+      "cells": {
+        "A1": "=B1",
+        "B1": "=A1"
+      }
+    },
+    {
+      "f": "=IFERROR(FALSE,1)",
+      "expect": false
+    },
+    {
+      "f": "=IFERROR(0,1)",
+      "expect": 0
+    },
+    {
+      "f": "=SUM(IFERROR(1/0,10),IFERROR(2,10))",
+      "expect": 12
+    },
+    {
+      "f": "=IFS(TRUE,1)",
+      "expect": 1
+    },
+    {
+      "f": "=IFS(FALSE,1,TRUE,2)",
+      "expect": 2
+    },
+    {
+      "f": "=IFS(FALSE,1,FALSE,2)",
+      "expect": {
+        "error": "#N/A"
+      }
+    },
+    {
+      "f": "=IFS(E7>5,\"high\",E7>0,\"low\",TRUE,\"none\")",
+      "expect": "high",
+      "cells": {
+        "E7": 10,
+        "E8": 3,
+        "E9": 0,
+        "E10": 12
+      }
+    },
+    {
+      "f": "=IFS(E8>5,\"high\",E8>0,\"low\",TRUE,\"none\")",
+      "expect": "low",
+      "cells": {
+        "E7": 10,
+        "E8": 3,
+        "E9": 0,
+        "E10": 12
+      }
+    },
+    {
+      "f": "=IFS(E9>5,\"high\",E9>0,\"low\",TRUE,\"none\")",
+      "expect": "none",
+      "cells": {
+        "E7": 10,
+        "E8": 3,
+        "E9": 0,
+        "E10": 12
+      }
+    },
+    {
+      "f": "=IFS(TRUE,1,1/0,2)",
+      "expect": 1
+    },
+    {
+      "f": "=IFS(FALSE,1/0,TRUE,2)",
+      "expect": 2
+    },
+    {
+      "f": "=IFS(TRUE,1/0)",
+      "expect": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "f": "=IFS(1/0,1)",
+      "expect": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "f": "=IFS(TRUE)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=IFS(TRUE,1,FALSE)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=IFS(\"x\",1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=IFS(0,\"a\",1,\"b\")",
+      "expect": "b"
+    },
+    {
+      "f": "=IFS(\"TRUE\",1)",
+      "expect": 1
+    },
+    {
+      "f": "=IFS()",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=IFS(FALSE,1,TRUE,\"x\"&\"y\")",
+      "expect": "xy"
+    },
+    {
+      "f": "=IFS(A9,\"empty\",TRUE,\"other\")",
+      "expect": "other"
+    },
+    {
+      "f": "=SWITCH(2,1,\"one\",2,\"two\",3,\"three\")",
+      "expect": "two"
+    },
+    {
+      "f": "=SWITCH(4,1,\"one\",2,\"two\",\"other\")",
+      "expect": "other"
+    },
+    {
+      "f": "=SWITCH(4,1,\"one\",2,\"two\")",
+      "expect": {
+        "error": "#N/A"
+      }
+    },
+    {
+      "f": "=SWITCH(\"B\",\"a\",\"first\",\"b\",\"second\")",
+      "expect": "second"
+    },
+    {
+      "f": "=SWITCH(\"2\",1,\"one\",2,\"two\",\"none\")",
+      "expect": "none"
+    },
+    {
+      "f": "=SWITCH(TRUE,TRUE,\"yes\")",
+      "expect": "yes"
+    },
+    {
+      "f": "=SWITCH(TRUE,1,\"yes\",\"no\")",
+      "expect": "no"
+    },
+    {
+      "f": "=SWITCH(1/0,1,\"x\")",
+      "expect": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "f": "=SWITCH(1,1,1/0,2,3)",
+      "expect": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "f": "=SWITCH(1,1,\"a\",1/0,\"b\")",
+      "expect": "a"
+    },
+    {
+      "f": "=SWITCH(2,1,\"a\",1/0,\"b\")",
+      "expect": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "f": "=SWITCH(1,2)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=SWITCH(1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=SWITCH(1,1,\"a\",\"b\",\"c\")",
+      "expect": "a"
+    },
+    {
+      "f": "=SWITCH(C4,0,\"zero\",1,\"one\",\"many\")",
+      "expect": "zero",
+      "cells": {
+        "C4": 0
+      }
+    },
+    {
+      "f": "=SWITCH(A9,0,\"zero\",\"other\")",
+      "expect": "zero"
+    },
+    {
+      "f": "=SWITCH(\"x\",\"X\",1,\"y\",2)",
+      "expect": 1
+    },
+    {
+      "f": "=SWITCH(3,1,\"a\",2,\"b\",3,\"c\",\"d\")",
+      "expect": "c"
+    },
+    {
+      "f": "=SWITCH(5,1,\"a\",2,\"b\",3,\"c\",\"d\")",
+      "expect": "d"
+    },
+    {
+      "f": "=SWITCH(1,1,\"a\",1,\"b\")",
+      "expect": "a"
+    },
+    {
+      "f": "=SWITCH(2.5,2.5,\"half\")",
+      "expect": "half"
+    },
+    {
+      "f": "=NOT(TRUE)",
+      "expect": false
+    },
+    {
+      "f": "=NOT(FALSE)",
+      "expect": true
+    },
+    {
+      "f": "=NOT(0)",
+      "expect": true
+    },
+    {
+      "f": "=NOT(5)",
+      "expect": false
+    },
+    {
+      "f": "=NOT(\"TRUE\")",
+      "expect": false
+    },
+    {
+      "f": "=NOT(\"x\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=NOT(1/0)",
+      "expect": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "f": "=NOT()",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=NOT(1,2)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=NOT(A9)",
+      "expect": true
+    },
+    {
+      "f": "=NOT(NOT(5))",
+      "expect": true
+    },
+    {
+      "f": "=XOR(TRUE,FALSE)",
+      "expect": true
+    },
+    {
+      "f": "=XOR(TRUE,TRUE)",
+      "expect": false
+    },
+    {
+      "f": "=XOR(TRUE,TRUE,TRUE)",
+      "expect": true
+    },
+    {
+      "f": "=XOR(FALSE)",
+      "expect": false
+    },
+    {
+      "f": "=XOR(TRUE)",
+      "expect": true
+    },
+    {
+      "f": "=XOR(1,0)",
+      "expect": true
+    },
+    {
+      "f": "=XOR(E7:E9)",
+      "expect": false,
+      "cells": {
+        "E7": 10,
+        "E8": 3,
+        "E9": 0,
+        "E10": 12
+      }
+    },
+    {
+      "f": "=XOR(E7:E10)",
+      "expect": true,
+      "cells": {
+        "E7": 10,
+        "E8": 3,
+        "E9": 0,
+        "E10": 12
+      }
+    },
+    {
+      "f": "=XOR(A2:A3)",
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "cells": {
+        "A1": "Barcode",
+        "B1": "Name",
+        "C1": "Price",
+        "A2": "6281001",
+        "B2": "Panadol",
+        "C2": 10,
+        "A3": "6281002",
+        "B3": "Brufen",
+        "C3": 85.5,
+        "A4": "6281003",
+        "B4": "Calpol",
+        "C4": 400,
+        "A5": "6281004",
+        "B5": "Ventolin",
+        "C5": 600,
+        "A6": "6281005",
+        "B6": "Disprin",
+        "C6": 20,
+        "E1": "Spend",
+        "F1": "Rate",
+        "E2": 0,
+        "E3": 100,
+        "E4": 500,
+        "E5": 1000,
+        "F2": 0,
+        "F3": 0.02,
+        "F4": 0.05,
+        "F5": 0.1,
+        "G2": 1000,
+        "G3": 500,
+        "G4": 100,
+        "G5": 0,
+        "H2": "a",
+        "H3": "b",
+        "H4": "d",
+        "A8": "Mon",
+        "B8": "Tue",
+        "C8": "Wed",
+        "D8": "Thu",
+        "A9": 10,
+        "B9": 20,
+        "C9": 30,
+        "D9": 40,
+        "A10": "x",
+        "B10": "y",
+        "C10": "z",
+        "D10": "w",
+        "A12": 10,
+        "B12": 20,
+        "C12": 30,
+        "D12": 40,
+        "A13": "a",
+        "B13": "b",
+        "C13": "c",
+        "D13": "d",
+        "K2": 0,
+        "M1": 1,
+        "M2": "a",
+        "M3": "c",
+        "M4": true,
+        "Q1": "a",
+        "Q2": "b",
+        "Q3": "a",
+        "Q4": "b",
+        "R1": 1,
+        "R2": 2,
+        "R3": 3,
+        "R4": 4,
+        "T1": 0,
+        "T2": 100,
+        "T3": 100,
+        "T4": 500,
+        "U1": 1,
+        "U2": 2,
+        "U3": 3,
+        "U4": 4,
+        "V1": 10,
+        "V2": 5,
+        "V3": 3,
+        "V4": 8,
+        "W1": 1,
+        "W2": 2,
+        "W3": 3,
+        "W4": 4,
+        "Y1": "x",
+        "Y2": "=\"\"",
+        "Y3": "=1/0",
+        "Z1": "6281002"
+      }
+    },
+    {
+      "f": "=XOR(1/0,TRUE)",
+      "expect": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "f": "=XOR()",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=XOR(\"x\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=XOR(\"TRUE\",FALSE)",
+      "expect": true
+    },
+    {
+      "f": "=XOR(E7:E9,TRUE)",
+      "expect": true,
+      "cells": {
+        "E7": 10,
+        "E8": 3,
+        "E9": 0,
+        "E10": 12
+      }
+    },
+    {
+      "f": "=ISBLANK(Z9)",
+      "expect": true
+    },
+    {
+      "f": "=ISBLANK(A1)",
+      "expect": false,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISBLANK(B1)",
+      "expect": false,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISBLANK(\"\")",
+      "expect": false
+    },
+    {
+      "f": "=ISBLANK(0)",
+      "expect": false
+    },
+    {
+      "f": "=ISBLANK(1/0)",
+      "expect": false
+    },
+    {
+      "f": "=ISBLANK(A1:A3)",
+      "expect": false,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISBLANK()",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=ISBLANK(1,2)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=ISNUMBER(5)",
+      "expect": true
+    },
+    {
+      "f": "=ISNUMBER(\"5\")",
+      "expect": false
+    },
+    {
+      "f": "=ISNUMBER(D1)",
+      "expect": true,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISNUMBER(E1)",
+      "expect": false,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISNUMBER(Z9)",
+      "expect": false
+    },
+    {
+      "f": "=ISNUMBER(1/0)",
+      "expect": false
+    },
+    {
+      "f": "=ISNUMBER(TRUE)",
+      "expect": false
+    },
+    {
+      "f": "=ISNUMBER(D1*2)",
+      "expect": true,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISNUMBER(A1)",
+      "expect": false,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISNUMBER(F1)",
+      "expect": false,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISNUMBER()",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=ISTEXT(\"x\")",
+      "expect": true
+    },
+    {
+      "f": "=ISTEXT(\"\")",
+      "expect": true
+    },
+    {
+      "f": "=ISTEXT(5)",
+      "expect": false
+    },
+    {
+      "f": "=ISTEXT(Z9)",
+      "expect": false
+    },
+    {
+      "f": "=ISTEXT(A1)",
+      "expect": true,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISTEXT(B1)",
+      "expect": true,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISTEXT(E1)",
+      "expect": true,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISTEXT(1/0)",
+      "expect": false
+    },
+    {
+      "f": "=ISTEXT(TRUE)",
+      "expect": false
+    },
+    {
+      "f": "=ISTEXT(D1)",
+      "expect": false,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISTEXT(1,2)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=ISERROR(1/0)",
+      "expect": true
+    },
+    {
+      "f": "=ISERROR(#N/A)",
+      "expect": true
+    },
+    {
+      "f": "=ISERROR(5)",
+      "expect": false
+    },
+    {
+      "f": "=ISERROR(\"x\")",
+      "expect": false
+    },
+    {
+      "f": "=ISERROR(Z9)",
+      "expect": false
+    },
+    {
+      "f": "=ISERROR(C1)",
+      "expect": true,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISERROR(VLOOKUP(\"none\",A2:C6,2,FALSE))",
+      "expect": true,
+      "cells": {
+        "A1": "Barcode",
+        "B1": "Name",
+        "C1": "Price",
+        "A2": "6281001",
+        "B2": "Panadol",
+        "C2": 10,
+        "A3": "6281002",
+        "B3": "Brufen",
+        "C3": 85.5,
+        "A4": "6281003",
+        "B4": "Calpol",
+        "C4": 400,
+        "A5": "6281004",
+        "B5": "Ventolin",
+        "C5": 600,
+        "A6": "6281005",
+        "B6": "Disprin",
+        "C6": 20,
+        "E1": "Spend",
+        "F1": "Rate",
+        "E2": 0,
+        "E3": 100,
+        "E4": 500,
+        "E5": 1000,
+        "F2": 0,
+        "F3": 0.02,
+        "F4": 0.05,
+        "F5": 0.1,
+        "G2": 1000,
+        "G3": 500,
+        "G4": 100,
+        "G5": 0,
+        "H2": "a",
+        "H3": "b",
+        "H4": "d",
+        "A8": "Mon",
+        "B8": "Tue",
+        "C8": "Wed",
+        "D8": "Thu",
+        "A9": 10,
+        "B9": 20,
+        "C9": 30,
+        "D9": 40,
+        "A10": "x",
+        "B10": "y",
+        "C10": "z",
+        "D10": "w",
+        "A12": 10,
+        "B12": 20,
+        "C12": 30,
+        "D12": 40,
+        "A13": "a",
+        "B13": "b",
+        "C13": "c",
+        "D13": "d",
+        "K2": 0,
+        "M1": 1,
+        "M2": "a",
+        "M3": "c",
+        "M4": true,
+        "Q1": "a",
+        "Q2": "b",
+        "Q3": "a",
+        "Q4": "b",
+        "R1": 1,
+        "R2": 2,
+        "R3": 3,
+        "R4": 4,
+        "T1": 0,
+        "T2": 100,
+        "T3": 100,
+        "T4": 500,
+        "U1": 1,
+        "U2": 2,
+        "U3": 3,
+        "U4": 4,
+        "V1": 10,
+        "V2": 5,
+        "V3": 3,
+        "V4": 8,
+        "W1": 1,
+        "W2": 2,
+        "W3": 3,
+        "W4": 4,
+        "Y1": "x",
+        "Y2": "=\"\"",
+        "Y3": "=1/0",
+        "Z1": "6281002"
+      }
+    },
+    {
+      "f": "=ISERROR(A1:A3)",
+      "expect": true,
+      "cells": {
+        "A1": "x",
+        "B1": "=\"\"",
+        "C1": "=1/0",
+        "D1": 5,
+        "E1": "5",
+        "F1": true
+      }
+    },
+    {
+      "f": "=ISERROR(IFERROR(1/0,1))",
+      "expect": false
+    },
+    {
+      "f": "=ISERROR(#CIRC!)",
+      "expect": true
+    },
+    {
+      "f": "=ISERROR()",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=ISERROR(A1)",
+      "expect": true,
+      "cells": {
+        "A1": "=B1",
+        "B1": "=A1"
+      }
+    },
+    {
+      "f": "=IF(ISERROR(1/0),\"bad\",\"ok\")",
+      "expect": "bad"
+    },
+    {
+      "f": "=IF(ISBLANK(Z9),\"empty\",\"filled\")",
+      "expect": "empty"
+    },
+    {
+      "f": "=IF(ISNUMBER(C7),C7,0)",
+      "expect": 0,
+      "cells": {
+        "C7": "n/a"
+      }
+    },
+    {
+      "f": "=IFS(ISBLANK(Z9),\"blank\",ISNUMBER(Z9),\"num\",TRUE,\"other\")",
+      "expect": "blank"
+    },
+    {
+      "f": "=IFERROR(VLOOKUP(\"6281004\",A2:C6,3,FALSE),0)*2",
+      "expect": 1200,
+      "cells": {
+        "A1": "Barcode",
+        "B1": "Name",
+        "C1": "Price",
+        "A2": "6281001",
+        "B2": "Panadol",
+        "C2": 10,
+        "A3": "6281002",
+        "B3": "Brufen",
+        "C3": 85.5,
+        "A4": "6281003",
+        "B4": "Calpol",
+        "C4": 400,
+        "A5": "6281004",
+        "B5": "Ventolin",
+        "C5": 600,
+        "A6": "6281005",
+        "B6": "Disprin",
+        "C6": 20,
+        "E1": "Spend",
+        "F1": "Rate",
+        "E2": 0,
+        "E3": 100,
+        "E4": 500,
+        "E5": 1000,
+        "F2": 0,
+        "F3": 0.02,
+        "F4": 0.05,
+        "F5": 0.1,
+        "G2": 1000,
+        "G3": 500,
+        "G4": 100,
+        "G5": 0,
+        "H2": "a",
+        "H3": "b",
+        "H4": "d",
+        "A8": "Mon",
+        "B8": "Tue",
+        "C8": "Wed",
+        "D8": "Thu",
+        "A9": 10,
+        "B9": 20,
+        "C9": 30,
+        "D9": 40,
+        "A10": "x",
+        "B10": "y",
+        "C10": "z",
+        "D10": "w",
+        "A12": 10,
+        "B12": 20,
+        "C12": 30,
+        "D12": 40,
+        "A13": "a",
+        "B13": "b",
+        "C13": "c",
+        "D13": "d",
+        "K2": 0,
+        "M1": 1,
+        "M2": "a",
+        "M3": "c",
+        "M4": true,
+        "Q1": "a",
+        "Q2": "b",
+        "Q3": "a",
+        "Q4": "b",
+        "R1": 1,
+        "R2": 2,
+        "R3": 3,
+        "R4": 4,
+        "T1": 0,
+        "T2": 100,
+        "T3": 100,
+        "T4": 500,
+        "U1": 1,
+        "U2": 2,
+        "U3": 3,
+        "U4": 4,
+        "V1": 10,
+        "V2": 5,
+        "V3": 3,
+        "V4": 8,
+        "W1": 1,
+        "W2": 2,
+        "W3": 3,
+        "W4": 4,
+        "Y1": "x",
+        "Y2": "=\"\"",
+        "Y3": "=1/0",
+        "Z1": "6281002"
+      }
+    },
+    {
+      "f": "=IF(AND(ISNUMBER(C2),NOT(ISBLANK(C2))),XOR(C2>5,C2>50),\"no\")",
+      "expect": true,
+      "cells": {
+        "C2": 10
+      }
+    },
+    {
+      "f": "=SWITCH(0,A9,\"empty is zero\",\"no\")",
+      "expect": "empty is zero"
+    },
+    {
+      "f": "=SWITCH(\"\",A9,\"same\",\"different\")",
+      "expect": "different"
+    },
+    {
+      "f": "=SWITCH(TRUE,1,\"a\",TRUE,\"b\")",
+      "expect": "b"
+    },
+    {
+      "f": "=SWITCH(\"1\",1,\"number\",\"1\",\"text\")",
+      "expect": "text"
+    },
+    {
+      "f": "=SWITCH(A9,\"\",\"text\",\"other\")",
+      "expect": "other"
+    },
+    {
+      "f": "=SWITCH(A9,0,\"zero\",\"other\")",
+      "expect": "zero"
     }
   ]
 }
