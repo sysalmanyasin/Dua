@@ -99,6 +99,7 @@ describe('audit overview', () => {
 
   it('shows highlighted items as Plus and Less and lets a reviewer remove one', async () => {
     const h = (id, variance, variance_value) => ({
+      round_id: `round-${id}`,
       round_item_id: id,
       round_label: '1',
       person_name: 'P',
@@ -110,6 +111,8 @@ describe('audit overview', () => {
     await open(['audit.review']);
     expect(el.querySelector('[data-highlights="plus"]').textContent).toContain('up');
     expect(el.querySelector('[data-highlights="less"]').textContent).toContain('down');
+    el.querySelector('[data-highlight="down"] [data-open-item]').click();
+    expect(getView().round).toBe('round-down');
     el.querySelector('[data-unhighlight="up"]').click();
     await flush();
     expect(api.setHighlight).toHaveBeenCalledWith('up', false);

@@ -227,7 +227,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 25; module-level permission: none (each page names its own).
 - 7 routes; 7 lazy-loaded files, all exist.
-- Unit test files whose name starts with `tasks-`: 3 (other test files may also cover this module).
+- Unit test files whose name starts with `tasks-`: 7 (other test files may also cover this module).
 - Module documents: `docs/modules/tasks.owner-manual.md`, `docs/modules/tasks.progress.md`.
 
 | Route | Title | Permission |
@@ -254,13 +254,14 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 ## Counselling (`counter-counselling`)
 
 - Navigation order 87; module-level permission: none (each page names its own).
-- 4 routes; 4 lazy-loaded files, all exist.
-- Unit test files whose name starts with `counter-counselling-`: 5 (other test files may also cover this module).
+- 5 routes; 5 lazy-loaded files, all exist.
+- Unit test files whose name starts with `counter-counselling-`: 6 (other test files may also cover this module).
 - Module documents: `docs/modules/counter-counselling.md`, `docs/modules/counter-counselling.progress.md`.
 
 | Route | Title | Permission |
 |---|---|---|
 | `/counter-counselling` | Upcoming | `counter_counselling.view` |
+| `/counter-counselling/calendar` | Calendar | `counter_counselling.view` |
 | `/counter-counselling/schedule` | Monthly Schedule | `counter_counselling.view` |
 | `/counter-counselling/companies` | Companies | `counter_counselling.view` |
 | `/counter-counselling/profile` | Reports | `counter_counselling.view` |
@@ -287,4 +288,4 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request | 9 | 5 |
 | `1600`–`1650` | Counter Counselling Scheduler (prefix `counselling_`) — reserved 16 Dec 2026 by the owner's request | 2 | 2 |
 
-Total: 174 migration files, 157 database test files.
+Total: 175 migration files, 158 database test files.

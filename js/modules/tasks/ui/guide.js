@@ -2,20 +2,21 @@
 // The route needs tasks.manage (the Owner), so staff never see this page. Keep it in step with docs/modules/tasks.owner-manual.md.
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
+import { statusWord } from './parts.js';
 
 const section = (title, open, body) =>
   html`<details class="tk-more" ${open ? 'open' : ''}>
     <summary>${title}</summary>
-    <div class="tk-form">${body}</div>
+    <div class="tk-prose">${body}</div>
   </details>`;
 
 export async function mount(el) {
   render(
     el,
     html`${hero({ label: 'Tasks', title: 'Owner guide', sub: 'How to run Task Master. Only you can see this page.' })}
-      <div class="tk-page">
+      <div class="tk-app tk-guide">
         ${section(
-          '1. Who can do what',
+          'Who can do what',
           true,
           html`<ul class="tk-list">
               <li>
@@ -38,25 +39,25 @@ export async function mount(el) {
             </p>`,
         )}
         ${section(
-          '2. The life of a task',
+          'The life of a task',
           false,
-          html`<ol class="tk-list">
-            <li><strong>Not assigned</strong>: created, nobody holds it yet.</li>
-            <li><strong>To accept</strong>: given to someone, who must accept it.</li>
-            <li><strong>Accepted</strong>, then <strong>In progress</strong> when they press Start work.</li>
-            <li><strong>Handed in</strong>: they submit it, with a note or a tick if you asked for one.</li>
-            <li><strong>Being checked</strong>: a verifier has opened it.</li>
-            <li><strong>Done</strong> when approved, or <strong>Needs correction</strong> when sent back with a reason.</li>
-            <li><strong>Cancelled</strong>: you stopped it (a reason is needed). A finished task cannot be cancelled.</li>
+          html`<ol class="tk-life">
+            <li>${statusWord('created')} Created, nobody holds it yet.</li>
+            <li>${statusWord('assigned')} Given to someone, who must accept it.</li>
+            <li>${statusWord('accepted')} Accepted, then ${statusWord('in_progress')} when they press Start work.</li>
+            <li>${statusWord('submitted')} They submit it, with a note or a tick if you asked for one.</li>
+            <li>${statusWord('in_verification')} A verifier has opened it.</li>
+            <li>${statusWord('completed')} when approved, or ${statusWord('returned')} when sent back with a reason.</li>
+            <li>${statusWord('cancelled')} You stopped it (a reason is needed). A finished task cannot be cancelled.</li>
           </ol>`,
         )}
         ${section(
-          '3. Creating and changing tasks (All Tasks)',
+          'Creating and changing tasks (All Tasks)',
           false,
           html`<ul class="tk-list">
             <li>
-              Create a task: title (3 to 120 characters), instructions, what the person hands in (nothing, a note, or a tick), priority, who
-              gets it, deadline (today or later).
+              Press <strong>New task</strong>: title (3 to 120 characters), instructions, what the person hands in (nothing, a note, or a
+              tick), priority, who gets it, deadline (today or later).
             </li>
             <li>Only people with a working login appear in "Give to".</li>
             <li>
@@ -66,7 +67,7 @@ export async function mount(el) {
           </ul>`,
         )}
         ${section(
-          '4. Checking work (To Verify)',
+          'Checking work (To Verify)',
           false,
           html`<ul class="tk-list">
             <li>Press <strong>Start checking</strong> so nobody else checks it at the same time.</li>
@@ -75,7 +76,7 @@ export async function mount(el) {
           </ul>`,
         )}
         ${section(
-          '5. Change requests',
+          'Change requests',
           false,
           html`<p>
             Staff can ask to give a task to someone else or to change its deadline, with a reason. Open <strong>Requests</strong> to decide.
@@ -83,7 +84,7 @@ export async function mount(el) {
           </p>`,
         )}
         ${section(
-          '6. Schedules (tasks that repeat)',
+          'Schedules (tasks that repeat)',
           false,
           html`<ul class="tk-list">
             <li>
@@ -95,7 +96,7 @@ export async function mount(el) {
           </ul>`,
         )}
         ${section(
-          '7. Team page and overdue',
+          'Team page and overdue',
           false,
           html`<p>
               Team shows each person's open, overdue, to-verify and returned tasks, and a completion rate for 7, 30 or 90 days: tasks
@@ -107,7 +108,7 @@ export async function mount(el) {
             </p>`,
         )}
         ${section(
-          '8. Who gets which message',
+          'Who gets which message',
           false,
           html`<div class="tk-table-wrap">
             <table class="tk-table">
@@ -147,7 +148,7 @@ export async function mount(el) {
           </div>`,
         )}
         ${section(
-          '9. If something looks wrong',
+          'If something looks wrong',
           false,
           html`<ul class="tk-list">
             <li><strong>A staff member sees "Owner controls"</strong>: they hold the manage permission. Remove it in Access.</li>

@@ -25,6 +25,12 @@
   flex-direction: column;
   min-width: 0;
 }
+.aud .aud-list li > .aud-link {
+  flex: 1;
+  min-width: 0;
+  border-top: 0;
+  padding: 0;
+}
 .aud .aud-pending li br {
   display: none;
 }

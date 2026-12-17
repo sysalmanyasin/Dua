@@ -5,6 +5,7 @@ import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { EVIDENCE, WEEKDAYS, checkSchedule, describeSchedule, normaliseSchedules, normaliseTeam } from '../domain/tasks.js';
 import { mountScreen } from '../../../shared/screen.js';
+import { empty, sectionHead, staffOptions, urgentWord } from './parts.js';
 
 export async function mount(el) {
   mountScreen(el, {
@@ -43,36 +44,54 @@ export async function mount(el) {
       return null;
     },
     view(data) {
-      if (data.schedules === null) return html`<p class="home-empty">Only the owner can manage schedules.</p>`;
-      return html`<div class="tk-buttons"><button class="btn" type="button" data-act="generate">Make today’s tasks now</button></div>
-        ${
-          data.schedules.length
-            ? html`<ul class="tk-cards">
-                ${data.schedules.map(
-                  (s) =>
-                    html`<li class="tk-card ${s.active ? '' : 'tk-paused'}">
-                      <div class="tk-row">
-                        <div class="tk-main">
-                          <strong class="tk-title">${s.title}</strong>
-                          <span class="tk-sub">${describeSchedule(s)} · ${s.assigneeName || 'Not assigned'} · ${EVIDENCE[s.evidence]}</span>
+      if (data.schedules === null) return html`<div class="tk-app">${empty('Only the owner can manage schedules.')}</div>`;
+      return html`<div class="tk-app">
+        <section>
+          ${sectionHead('Repeating tasks', data.schedules.length)}
+          <div class="tk-bar">
+            <p class="tk-hint">
+              The system makes each day’s tasks at 00:05. This button runs the same job and can never make a second copy.
+            </p>
+            <button class="btn" type="button" data-act="generate">Make today’s tasks now</button>
+          </div>
+          ${
+            data.schedules.length
+              ? html`<ul class="tk-sheet">
+                  ${data.schedules.map(
+                    (s) =>
+                      html`<li class="${s.active ? 'tk-sched' : 'tk-sched is-paused'}">
+                        <div class="tk-what">
+                          <strong class="tk-name">${s.priority === 'urgent' ? html`${urgentWord()} ` : ''}${s.title}</strong>
+                          <span class="tk-meta"><span>${s.assigneeName || 'Not assigned'}</span><span>${EVIDENCE[s.evidence]}</span></span>
                         </div>
-                        <span class="tk-chip ${s.active ? 'tk-ok' : 'tk-muted'}">${s.active ? 'On' : 'Paused'}</span>
-                      </div>
-                      <button class="btn" type="button" data-act="toggle-schedule" data-id="${s.id}" data-active="${!s.active}">
-                        ${s.active ? 'Pause' : 'Switch on'}
-                      </button>
-                    </li>`,
-                )}
-              </ul>`
-            : html`<p class="home-empty">No schedules yet.</p>`
-        }
-        <details class="tk-more tk-new" data-keep="new-schedule">
-          <summary>New schedule</summary>
-          <form class="tk-form" data-act="create-schedule">
-            <label class="field"
+                        <div class="tk-repeat">${describeSchedule(s)}</div>
+                        <div class="tk-side">
+                          <span class="${s.active ? 'status-word is-ok' : 'status-word'}">${s.active ? 'On' : 'Paused'}</span>
+                        </div>
+                        <div class="tk-act">
+                          <button
+                            class="btn btn-ghost"
+                            type="button"
+                            data-act="toggle-schedule"
+                            data-id="${s.id}"
+                            data-active="${!s.active}"
+                          >
+                            ${s.active ? 'Pause' : 'Switch on'}
+                          </button>
+                        </div>
+                      </li>`,
+                  )}
+                </ul>`
+              : empty('No schedules yet.')
+          }
+        </section>
+        <details class="tk-new" data-keep="new-schedule">
+          <summary class="btn">New schedule</summary>
+          <form class="tk-form tk-panel tk-schedform" data-act="create-schedule">
+            <label class="field tk-wide"
               ><span>Title (needed)</span><input type="text" name="title" maxlength="120" required data-keep="s-title"
             /></label>
-            <label class="field"
+            <label class="field tk-wide"
               ><span>Instructions</span><textarea name="instructions" rows="3" maxlength="2000" data-keep="s-instr"></textarea>
             </label>
             <label class="field"
@@ -84,22 +103,29 @@ export async function mount(el) {
                 <option value="nth_week">In a week of the month</option>
               </select></label
             >
-            <fieldset class="tk-weekdays">
-              <legend>Weekdays (for “chosen weekdays”)</legend>
-              ${WEEKDAYS.map(([n, d]) => html`<label class="tk-check"><input type="checkbox" name="weekdays[]" value="${n}" data-keep="s-wd-${n}" /> <span>${d}</span></label>`)}
+            <fieldset class="tk-weekdays tk-only-weekly">
+              <legend>Weekdays</legend>
+              ${WEEKDAYS.map(
+                ([n, d]) =>
+                  html`<label class="tk-check"
+                    ><input type="checkbox" name="weekdays[]" value="${n}" data-keep="s-wd-${n}" /> <span>${d}</span></label
+                  >`,
+              )}
             </fieldset>
-            <label class="field"
-              ><span>Day of the month, 1 to 31 (for “a day of the month”)</span
+            <label class="field tk-only-monthly"
+              ><span>Day of the month, 1 to 31</span
               ><input type="number" name="monthDay" min="1" max="31" inputmode="numeric" data-keep="s-md"
             /></label>
-            <label class="field"
-              ><span>Week of the month, 1 to 5 (for “a week of the month”)</span
-              ><input type="number" name="week" min="1" max="5" inputmode="numeric" data-keep="s-wk"
-            /></label>
-            <p class="muted">
-              Week 1 is days 1 to 7, week 2 is days 8 to 14, week 3 is days 15 to 21, week 4 is days 22 to 28 and week 5 is day 29 to the
-              end of the month. The task is due on the last day of that week.
-            </p>
+            <div class="tk-only-nth_week">
+              <label class="field"
+                ><span>Week of the month, 1 to 5</span
+                ><input type="number" name="week" min="1" max="5" inputmode="numeric" data-keep="s-wk"
+              /></label>
+              <p class="tk-hint">
+                Week 1 is days 1 to 7, week 2 is days 8 to 14, week 3 is days 15 to 21, week 4 is days 22 to 28 and week 5 is day 29 to the
+                end of the month. The task is due on the last day of that week.
+              </p>
+            </div>
             <label class="field"
               ><span>What should the person hand in?</span>
               <select name="evidence" data-keep="s-evidence">
@@ -107,8 +133,8 @@ export async function mount(el) {
               </select></label
             >
             <label class="field"
-              ><span>Priority</span
-              ><select name="priority" data-keep="s-priority">
+              ><span>Priority</span>
+              <select name="priority" data-keep="s-priority">
                 <option value="normal">Normal</option>
                 <option value="urgent">Urgent</option>
               </select></label
@@ -116,14 +142,16 @@ export async function mount(el) {
             <label class="field"
               ><span>Give to</span>
               <select name="assignee" data-keep="s-assignee">
-                <option value="">Nobody yet</option>
-                ${data.staff.map((s) => html`<option value="${s.id}">${s.name}</option>`)}
+                ${staffOptions(data.staff, 'Nobody yet')}
               </select></label
             >
-            <button class="btn btn-primary" type="submit">Create schedule</button>
-            <p class="muted">Creating a schedule approves it.</p>
+            <div class="tk-wide">
+              <button class="btn btn-primary" type="submit">Create schedule</button>
+              <span class="tk-hint">Creating a schedule approves it.</span>
+            </div>
           </form>
-        </details>`;
+        </details>
+      </div>`;
     },
   });
 }

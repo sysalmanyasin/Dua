@@ -49,3 +49,63 @@
 .cc-reminder .btn {
   min-height: 44px;
 }
+.cc-cal-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+.cc-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.cc-cal-dow {
+  text-align: center;
+  font-size: 0.75rem;
+  padding: var(--space-1) 0;
+}
+.cc-cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: stretch;
+  min-height: 64px;
+  padding: 4px;
+  overflow: hidden;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.cc-cal-day.cc-out {
+  opacity: 0.45;
+}
+.cc-cal-day.cc-today .cc-cal-num {
+  font-weight: 700;
+  text-decoration: underline;
+}
+.cc-cal-day.cc-picked {
+  outline: 2px solid currentcolor;
+}
+.cc-cal-count {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.cc-cal-chip {
+  overflow: hidden;
+  font-size: 0.65rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-top: 1px solid var(--border);
+}
+.cc-cancelled {
+  text-decoration: line-through;
+}

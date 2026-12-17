@@ -121,6 +121,10 @@ Side menu in groups, a four-slot bottom bar on phones (640 px and narrower), gro
 
 A page that answers "is it healthy?" opens with one verdict sentence in the display face with a 3 px rule on its start edge, then fixed ruled lines (name, status word, one sentence). A part that has not reported reads "Not recorded", never healthy. Used by Tools.
 
+## Task Master
+
+Task Master reads the shared tokens only, in `css/tasks.css` under `.tk-app` (prefix `tk-` kept). The old unscoped `tk-` rules in the same file belong to Home and the Inbox, are fenced by `legacy:begin` and `legacy:end`, and are frozen by `tests/unit/tasks-look.test.js` until those modules are redrawn. A task is a ruled row in one sheet: a due column (red with `!` when overdue, amber text when due within two days, quiet once handed in), the title, one `.status-word` taken from the domain's own tone, and one main action with a quiet Details beside it. Urgent is a plain-ink boxed word with a `!`, never a red one, so it does not compete with overdue. A closed task is quieter, in the same order. A count is a ruled line with the label left and the figure in the mono face right (`.tk-sum`), in a rail on a wide screen. Section titles are serif over a rule with the count at the far end. A task opens in place and the first thing in it is why it was sent back or what to do now. Nothing fades with `opacity` (it lowers contrast). The result of an action is pinned under the header on Task pages.
+
 ## Checking a change
 
 Run `npm run verify`. Look at the page in Light and Dark at 390 px and 1280 px wide.
