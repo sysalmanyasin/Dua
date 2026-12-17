@@ -227,7 +227,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 25; module-level permission: none (each page names its own).
 - 7 routes; 7 lazy-loaded files, all exist.
-- Unit test files whose name starts with `tasks-`: 3 (other test files may also cover this module).
+- Unit test files whose name starts with `tasks-`: 7 (other test files may also cover this module).
 - Module documents: `docs/modules/tasks.owner-manual.md`, `docs/modules/tasks.progress.md`.
 
 | Route | Title | Permission |
