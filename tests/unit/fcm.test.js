@@ -118,6 +118,7 @@ describe('message', () => {
     expect(buildFcmMessage('t', { ...push, priority: 5 }, 'backup.failed').message.android.notification.channel_id).toBe('dua_urgent');
   });
   it('opens the right screen when tapped', () => {
+    expect(hrefFor('counselling.reminder_ready')).toBe('#/counter-counselling');
     expect(hrefFor('backup.failed')).toBe('#/tools');
     expect(hrefFor('restore_drill.failed')).toBe('#/tools');
     expect(hrefFor('inventory.sync_stale')).toBe('#/tools');

@@ -25,9 +25,16 @@ Companies and their WhatsApp representative, monthly counselling dates (5–8 co
 ## WhatsApp provider interface
 `domain/whatsapp.js`: a provider has `id`, `mode` (`manual` or `automatic`), `prepare({ number, message })` (no side effects) and `deliver(prepared)`. V1 is `createManualWaMeProvider()`. A Cloud API provider later is a new provider object (calling an Edge Function, credentials in Supabase secrets only), swapped in with `setWhatsAppProvider`; appointment, check-in and reminder logic do not change.
 
+## Push notifications and schedule (migration 1601)
+- A `pg_cron` job `counselling-reminders` runs `counselling_reminder_prepare_at(now())` every 5 minutes, so reminders are prepared on time with the app closed.
+- Each newly prepared reminder calls `notify_owner('counselling.reminder_ready', ...)` once (the unique prepared row guarantees once; `dedupe_key` is a second guard). The 6 PM push is never made for a company that has checked in.
+- The push names the company (owner exception, 17 Dec 2026, like the arrival alert). It carries no phone number. Wording: `supabase/functions/_shared/ntfy.ts`; tapping it opens `#/counter-counselling` (`hrefFor` in `_shared/fcm.ts`).
+- Recipients follow `app_push_rules` (default `%` to `notifications.view`, the owner). To also push to staff who manage counselling, add the rule `counselling.%` to `counter_counselling.manage` (`app_push_rule_set`).
+- `notify-push` was redeployed with the new wording on 17 Dec 2026 (version 35).
+
 ## Foundation requests
 1. **Menu entry.** Done on the owner's instruction: `'counter-counselling'` is in the `Admin & Tools` group of `DEFAULT_LAYOUT` (`js/shared/navLayout.js`, a one-line Foundation edit).
-2. (A scheduled server-side preparation job could be added later in this module's range; V1 prepares when the screen opens.)
+2. **Push wording and route.** Done on the owner's instruction: the `counselling.reminder_ready` wording in `supabase/functions/_shared/ntfy.ts`, its tap route in `_shared/fcm.ts`, and its label in `js/shared/alerts.js`.
 
 ## Handoff
 Open items: real-phone try-out; owner answer on CCS-6; the 6 PM reminder wording is ours (only 4 PM and 10 AM wording was specified). `npm run verify` and `npm run test:db` passed on the commit that introduced this file.
