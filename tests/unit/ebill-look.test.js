@@ -416,3 +416,26 @@ describe('Emergency Billing Settings, Receipt', () => {
     expect(css).toMatch(/@media \(max-width:\s*640px\)\s*\{[\s\S]*?\.ebs \.eb-table\s*\{[^}]*min-width:\s*3\d(rem|em)/);
   });
 });
+
+describe('Emergency Billing full screen', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  it('full screen hides the header, the tabs and the status bar, and nothing else', () => {
+    expect(css).toMatch(/html\.eb-full \.hdr[^{]*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/html\.eb-full[^{]*\.status-bar|html\.eb-full[^{]*statusbar|html\.eb-full[^{]*\.workspace-tabs/);
+  });
+});
+
+describe('Emergency Billing sync strip at mid widths', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  it('the list of device invoices opens inside the strip, never off the left edge', () => {
+    expect(css).toMatch(/\.eb-bar\s*\{[^}]*position:\s*relative/);
+    expect(css).not.toMatch(/\.eb-sync\s*\{[^}]*position:\s*relative/);
+    expect(css).toMatch(/\.eb-sync-list\[open\] > \.eb-table-wrap\s*\{[^}]*width:\s*min\(60rem,\s*100%\)/);
+  });
+  it('between 640 and 1100 px the strip wraps instead of squeezing its words together', () => {
+    const at = css.indexOf('@media (max-width: 1100px)');
+    const block = css.slice(at, css.indexOf('\n@media', at + 10));
+    expect(block).toMatch(/\.eb-sync-row\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(block).toMatch(/\.eb-bar\s*\{[^}]*flex-wrap:\s*wrap/);
+  });
+});

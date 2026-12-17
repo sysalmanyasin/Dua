@@ -128,10 +128,10 @@ html.eb-full .status-bar {
 
 /* sync strip */
 .eb-bar {
+  position: relative;
   justify-content: flex-end;
 }
 .eb-sync {
-  position: relative;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -165,7 +165,7 @@ html.eb-full .status-bar {
   right: 0;
   top: 120%;
   z-index: 30;
-  width: min(60rem, 90vw);
+  width: min(60rem, 100%);
   max-height: 50vh;
   box-shadow: var(--shadow);
 }
@@ -673,6 +673,15 @@ html.eb-full .status-bar {
 }
 
 @media (max-width: 1100px) {
+  .eb-bar {
+    flex-wrap: wrap;
+  }
+  .eb-sync,
+  .eb-sync-row {
+    flex-wrap: wrap;
+    white-space: normal;
+    row-gap: var(--space-1);
+  }
   .eb.eb-desk {
     height: auto;
     min-height: 0;
