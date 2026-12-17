@@ -1,10 +1,12 @@
-// Audit Overview. Exactly five sections: Main actions (three cards), Product Search, Pending Actions, Individual Audit, Active Team Audit.
+// Audit Overview. Main actions (three cards), Product Search, Highlighted items (audit.review), Pending Actions, Individual Audit, Active Team Audit.
 // A permission-filtered presentation of existing Audit reads; the database and its row-level security remain authoritative.
 import { html, render } from '../../../shared/html.js';
 import { monthLabel } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { friendlyError } from '../domain/errors.js';
 import { currentMonth } from '../domain/history.js';
+import { splitHighlights } from '../domain/highlights.js';
+import { auditMoney, auditMoneyClass, diffQty } from '../domain/figures.js';
 import { activeTeamAudit, individualCard, pendingActions, quickActions } from '../domain/overview.js';
 import { setView } from '../domain/nav.js';
 import manifest from '../manifest.js';
@@ -189,6 +191,38 @@ function teamSection({ audit, mine, error, mineError, canView }) {
   </section>`;
 }
 
+function highlightRows(title, key, rows) {
+  if (!rows.length) return '';
+  return html`<h3>${title}</h3>
+    <ul class="aud-list" data-highlights="${key}">
+      ${rows.map(
+        (r) =>
+          html`<li data-highlight="${r.round_item_id}">
+            <span>
+              <strong>${r.name || r.code}</strong><br />
+              <span class="small"
+                >${diffQty(r.variance)} ·
+                <strong class="${auditMoneyClass(r.variance_value)}">${auditMoney(r.variance_value)}</strong></span
+              ><br />
+              <span class="muted small">Round ${r.round_label} · ${r.person_name}</span>
+            </span>
+            <button type="button" class="btn btn-sm btn-ghost" data-unhighlight="${r.round_item_id}">Remove highlight</button>
+          </li>`,
+      )}
+    </ul>`;
+}
+
+// Items any reviewer highlighted, shared by all of them (0423).
+function highlightSection({ rows, error }) {
+  const { plus, less } = splitHighlights(rows);
+  return html`<section class="card aud-card" aria-label="Highlighted items" data-section="highlights">
+    <h2>Highlighted items</h2>
+    ${error ? html`<p class="note note-error" role="alert">${error}</p>` : ''}
+    ${plus.length || less.length ? '' : error ? '' : html`<p class="aud-empty" data-empty>No items are highlighted.</p>`}
+    ${highlightRows('Plus (+)', 'plus', plus)} ${highlightRows('Less (−)', 'less', less)}
+  </section>`;
+}
+
 // The compile overview of each compiled round (newest audits first, bounded), to find corrections approved but not yet compiled in.
 async function checkCompiled(open, overviews) {
   const rounds = open.flatMap((e) =>
@@ -216,6 +250,7 @@ export async function mount(el, { ctx } = {}) {
   const canSearch = perms.has('audit.view') || perms.has('audit.review') || perms.has('audit.report');
   const canAttention = perms.has('audit.compile') || perms.has('audit.review');
   const canRecheck = has('audit.compile') || has('audit.finalize');
+  const canHighlight = perms.has('audit.review');
   installSignOutGuard(); // unsent count events must remain protected (AUD-9)
   render(el, loadingCard());
 
@@ -226,12 +261,14 @@ export async function mount(el, { ctx } = {}) {
     return null;
   };
 
-  const [mineRows, engagementRows, attention, monthRows] = await Promise.all([
+  const [mineRows, engagementRows, attention, monthRows, highlightData] = await Promise.all([
     canCount || canIndividual ? api.myAssignments().catch(keep('mine')) : null,
     canView ? api.listEngagements(20).catch(keep('engagements')) : null,
     canAttention ? api.attentionSummary().catch(keep('attention')) : null,
     canView ? api.individualOverview(month).catch(keep('month')) : null,
+    canHighlight ? api.activeHighlights().catch(keep('highlights')) : null,
   ]);
+  const highlights = { rows: highlightData ?? [], error: failed.highlights ? `Could not load highlights: ${failed.highlights}` : '' };
   const mine = (mineRows ?? []).filter((a) => a.status !== 'revoked');
   const engagements = engagementRows ?? [];
   const scopeOf = (id) => engagements.find((e) => e.id === id)?.scope_type ?? null;
@@ -277,6 +314,7 @@ export async function mount(el, { ctx } = {}) {
         <button type="button" class="aud-refresh" data-refresh aria-label="Refresh overview">Refresh ↻</button>
       </div>
       ${quickSection(quickActions(manifest.routes, perms), openRound)} ${canSearch ? html`<div data-search-host></div>` : ''}
+      ${canHighlight ? html`<div data-highlight-host>${highlightSection(highlights)}</div>` : ''}
       ${canAttention || (canView && canRecheck) ? pendingSection(pending, failed.attention) : ''}
       ${canView || canIndividual ? individualSection(card, failed.month, !canView) : ''}
       ${canView || canCount ? teamSection({ audit: teamModel, mine: teamMine, error: failed.engagements, mineError: failed.mine, canView }) : ''}
@@ -286,7 +324,22 @@ export async function mount(el, { ctx } = {}) {
 
   applyProgressBars(el);
 
+  async function unhighlight(button) {
+    button.disabled = true;
+    const id = button.dataset.unhighlight;
+    try {
+      await api.setHighlight(id, false);
+      highlights.rows = highlights.rows.filter((r) => r.round_item_id !== id);
+      highlights.error = '';
+    } catch (e) {
+      highlights.error = friendlyError(e).message;
+    }
+    render(el.querySelector('[data-highlight-host]'), highlightSection(highlights));
+  }
+
   el.onclick = (event) => {
+    const marked = event.target.closest('[data-unhighlight]');
+    if (marked) return void unhighlight(marked);
     if (event.target.closest('[data-refresh]')) return void mount(el, { ctx });
     // the counting page opens the assignment named here; with none named it shows the list (or the only open one)
     const assignment = event.target.closest('[data-open-assignment]');
