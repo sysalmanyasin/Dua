@@ -871,6 +871,12 @@ html.eb-full .status-bar {
 .eb-detail > * + * {
   margin-top: var(--space-3);
 }
+.eb-detail .eb-dlg-head {
+  position: sticky;
+  top: calc(var(--space-4) * -1);
+  z-index: 3;
+  background: var(--surface);
+}
 .eb-events {
   margin: 0;
   padding-left: var(--space-5);
@@ -968,6 +974,36 @@ html.eb-full .status-bar {
 .eb-refund-qty {
   width: 5.5rem;
   text-align: right;
+}
+.eb-refund .eb-table-wrap {
+  max-height: 44dvh;
+}
+.eb-refund .eb-table td:first-child {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .eb-refund .eb-table {
+    min-width: 0;
+  }
+  .eb-refund .eb-table thead th {
+    white-space: normal;
+    line-height: 1.2;
+    height: auto;
+    padding-block: var(--space-1);
+  }
+  .eb-refund .eb-table td:first-child {
+    min-width: 6.5rem;
+    overflow-wrap: break-word;
+  }
+  .eb-refund .eb-table th,
+  .eb-refund .eb-table td {
+    padding-inline: var(--space-1);
+    font-size: var(--fs-1);
+  }
+  .eb-refund-qty {
+    width: 3.75rem;
+    padding-inline: var(--space-1);
+  }
 }
 .eb-refund-sum {
   display: flex;
@@ -1158,15 +1194,15 @@ html.eb-full .status-bar {
 .eb-hist-wrap {
   max-height: 60vh;
 }
-.eb-hist .eb-table td:first-child,
-.eb-hist .eb-table th:first-child {
+.eb-hist-wrap .eb-table td:first-child,
+.eb-hist-wrap .eb-table th:first-child {
   white-space: nowrap;
 }
 .eb-hist .note-error::before {
   content: '! ';
   font-weight: 700;
 }
-.eb-hist .note-error {
+.eb-hist-sum ~ .note-error {
   color: var(--text);
 }
 .eb-hist .note-error::before,

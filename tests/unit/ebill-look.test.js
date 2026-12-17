@@ -302,7 +302,7 @@ describe('Emergency Billing History list', () => {
     expect(css).toMatch(/\.eb-refunded\s*\{[^}]*color:\s*var\(--danger\)/);
   });
   it('the invoice number never breaks mid-word and the Net figure is bold', () => {
-    expect(css).toMatch(/\.eb-hist \.eb-table td:first-child[^{]*\{[^}]*white-space:\s*nowrap/);
+    expect(css).toMatch(/\.eb-hist-wrap \.eb-table td:first-child[^{]*\{[^}]*white-space:\s*nowrap/);
   });
   it('the warning keeps its sentence and both buttons, and is an error note with the "!" mark', () => {
     expect(src).toMatch(/<b>not included<\/b> in the server totals above/);
@@ -312,5 +312,39 @@ describe('Emergency Billing History list', () => {
   });
   it('the Device cell shows the device label, not a clipped id', () => {
     expect(src).toMatch(/<td>\$\{r\.device \|\| ''\}<\/td>/);
+  });
+});
+
+describe('Emergency Billing invoice detail', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const src = read('js/modules/ebill/ui/history.js');
+  const actions = /<div class="eb-ask-actions">[\s\S]*?<\/div>/.exec(src)?.[0] ?? '';
+  it('Correct and Refund are outlined, never the filled button, so money actions never shout', () => {
+    expect(actions).toContain('data-act="correct"');
+    expect(actions).toContain('data-act="refund"');
+    expect(actions).not.toMatch(/btn-primary/);
+  });
+  it('Print receipt is the filled button in the detail head, on both the server and the device view', () => {
+    expect(src.match(/class="btn btn-sm btn-primary" data-act="print"/g)).toHaveLength(2);
+  });
+  it('the detail status word uses the same marked look as the list, posted included', () => {
+    expect(src).toMatch(/eb-st eb-st-\$\{STATUS_LOOK\[i\.status\] \|\| 'pending'\}/);
+    expect(src).not.toMatch(/i\.status !== 'posted' \? html`<span class="eb-st/);
+  });
+  it('the lines table and the Changes list scroll inside the popup, which never scrolls the page', () => {
+    expect(css).toMatch(/\.eb-dlg\s*\{[^}]*max-height:\s*\d+dvh/);
+    expect(css).toMatch(/\.eb-detail\s*\{[^}]*overflow:\s*auto/);
+    expect(css).toMatch(/\.eb-detail \.eb-dlg-head\s*\{[^}]*position:\s*sticky/);
+  });
+  it('the refund lines scroll in their own box so the reason box and Refund button stay on screen', () => {
+    expect(css).toMatch(/\.eb-refund \.eb-table-wrap\s*\{[^}]*max-height:\s*\d+dvh/);
+  });
+  it('on a phone the refund table wraps product names and keeps every column in view', () => {
+    expect(css).toMatch(/@media \(max-width:\s*640px\)\s*\{[^}]*\.eb-refund \.eb-table\s*\{[^}]*min-width:\s*0/);
+    expect(css).toMatch(/\.eb-refund \.eb-table td:first-child\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  });
+  it('the Refund popup sits above the detail and keeps its error note marked', () => {
+    expect(css).toMatch(/\.eb-refund[^{]*\{[^}]*max-width/);
+    expect(css).toMatch(/\.eb-ask \.note-error::before\s*\{[^}]*content:\s*'! '/);
   });
 });

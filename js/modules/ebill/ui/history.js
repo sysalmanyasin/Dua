@@ -312,7 +312,7 @@ export async function mount(el, { ctx }) {
             <div class="eb-dlg-head">
               <h2>${row.no}</h2>
               <span class="eb-st eb-st-${r.status}">${SYNC[r.status]}</span><span class="eb-grow"></span
-              ><button type="button" class="btn btn-sm" data-act="print">Print receipt</button
+              ><button type="button" class="btn btn-sm btn-primary" data-act="print">Print receipt</button
               ><button type="button" class="btn btn-sm" data-close>Close</button>
             </div>
             <p class="note ${r.status === 'failed' ? 'note-error' : 'note-info'}">
@@ -375,10 +375,8 @@ export async function mount(el, { ctx }) {
         <div class="eb-dlg eb-detail">
           <div class="eb-dlg-head">
             <h2>${i.invoice_no}</h2>
-            ${i.status !== 'posted' ? html`<span class="eb-st eb-st-${done ? 'failed' : 'pending'}">${STATUS_WORDS[i.status] || i.status}</span>` : ''}<span
-              class="eb-grow"
-            ></span
-            ><button type="button" class="btn btn-sm" data-act="print">Print receipt</button
+            <span class="eb-st eb-st-${STATUS_LOOK[i.status] || 'pending'}">${STATUS_WORDS[i.status] || i.status}</span
+            ><span class="eb-grow"></span><button type="button" class="btn btn-sm btn-primary" data-act="print">Print receipt</button
             ><button type="button" class="btn btn-sm" data-close>Close</button>
           </div>
           <p>
@@ -456,7 +454,7 @@ export async function mount(el, { ctx }) {
                   <button type="button" class="btn" data-act="correct" ${done || navigator.onLine === false ? 'disabled' : ''}>
                     Correct
                   </button>
-                  <button type="button" class="btn btn-primary" data-act="refund" ${done || navigator.onLine === false ? 'disabled' : ''}>
+                  <button type="button" class="btn" data-act="refund" ${done || navigator.onLine === false ? 'disabled' : ''}>
                     Refund…
                   </button>
                 </div>`
