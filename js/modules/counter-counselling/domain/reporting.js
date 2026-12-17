@@ -13,8 +13,11 @@ export function companyReport(companyId, { appointments = [], checkins = [], his
   const pendingApps = apps.filter((a) => a.status === 'upcoming');
   const checkedIn = cks.filter((c) => c.status === 'checked_in').length;
   const missed = cks.filter((c) => c.status === 'missed' && apps.find((a) => a.id === c.appointment_id)?.status === 'upcoming').length;
-  const prepared = events.filter((e) => e.event_type === 'reminder_prepared');
-  const sent = events.filter((e) => e.event_type === 'reminder_sent');
+  // WhatsApp reminders to the company are 4 PM and 10 AM. The 6 PM item is a staff alert, counted on its own.
+  const toCompany = (e) => e.reminder_kind !== 'checkin_6pm';
+  const prepared = events.filter((e) => e.event_type === 'reminder_prepared' && toCompany(e));
+  const sent = events.filter((e) => e.event_type === 'reminder_sent' && toCompany(e));
+  const staffAlerts = events.filter((e) => e.event_type === 'reminder_prepared' && !toCompany(e));
   return {
     total,
     completed,
@@ -26,8 +29,13 @@ export function companyReport(companyId, { appointments = [], checkins = [], his
     checkins: cks
       .map((c) => ({ ...c, scheduled_date: apps.find((a) => a.id === c.appointment_id)?.scheduled_date }))
       .sort((a, b) => (b.scheduled_date ?? '').localeCompare(a.scheduled_date ?? '')),
-    reminders: { prepared: prepared.length, sent: sent.length, waiting: Math.max(prepared.length - sent.length, 0) },
-    reminderHistory: [...prepared, ...sent].sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    reminders: {
+      prepared: prepared.length,
+      sent: sent.length,
+      waiting: Math.max(prepared.length - sent.length, 0),
+      staffAlerts: staffAlerts.length,
+    },
+    reminderHistory: [...prepared, ...sent, ...staffAlerts].sort((a, b) => b.created_at.localeCompare(a.created_at)),
   };
 }
 

@@ -81,7 +81,7 @@ describe('reminder messages and records', () => {
     expect(reminderMessage('day_of_10am', '2026-12-21')).toBe(
       'Assalam-o-Alaikum! A gentle reminder that your Counter Counselling session is scheduled for today. Thank you.',
     );
-    expect(reminderMessage('checkin_6pm', '2026-12-21')).toMatch(/check-in/);
+    expect(() => reminderMessage('checkin_6pm', '2026-12-21')).toThrow(/staff alert/);
     expect(() => reminderMessage('nope', '2026-12-21')).toThrow();
   });
   it('reads prepared and sent from history for the current date only', () => {

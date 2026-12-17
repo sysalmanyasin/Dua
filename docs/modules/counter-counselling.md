@@ -15,8 +15,8 @@ Companies and their WhatsApp representative, monthly counselling dates (5–8 co
 - Reads: RLS for `view` or `manage`. Writes: RPCs only, each checking `counter_counselling.manage`, each taking an idempotency key.
 
 ## Rules (CCS-1 to CCS-8)
-- CCS-1 Reminders: 4 PM the day before, 10 AM on the day, 6 PM on the day. Windows are half-open: the 4 PM reminder closes at midnight (never sent as "tomorrow" on the day), the others close at the end of the appointment day.
-- CCS-2 The 6 PM reminder is prepared only while the check-in is not `checked_in`.
+- CCS-1 Reminders: the company gets WhatsApp reminders at 4 PM the day before and 10 AM on the day. At 6 PM on the day pharmacy staff get a push to mark attendance (below); the company gets no 6 PM message. Windows are half-open: the 4 PM reminder closes at midnight (never sent as "tomorrow" on the day), the others close at the end of the appointment day.
+- CCS-2 The 6 PM staff alert is raised only while the check-in is not `checked_in`. It cannot be marked as sent (`counselling_reminder_mark_sent` refuses `checkin_6pm`).
 - CCS-3 `counselling_reminder_prepare()` is idempotent; opening the Upcoming screen runs it. It also marks past, unattended appointments `missed`.
 - CCS-4 Rescheduling gives the new date a clean reminder state (reminders are keyed by appointment date).
 - CCS-5 Recording a check-in completes the appointment and logs two history rows. A missed visit can still be checked in late.
@@ -29,8 +29,9 @@ Companies and their WhatsApp representative, monthly counselling dates (5–8 co
 
 ## Push notifications and schedule (migration 1601)
 - A `pg_cron` job `counselling-reminders` runs `counselling_reminder_prepare_at(now())` every 5 minutes, so reminders are prepared on time with the app closed.
-- Each newly prepared reminder calls `notify_owner('counselling.reminder_ready', ...)` once (the unique prepared row guarantees once; `dedupe_key` is a second guard). The 6 PM push is never made for a company that has checked in.
+- Each newly prepared reminder calls `notify_owner` once: `counselling.reminder_ready` (4 PM and 10 AM, for the owner to send the WhatsApp) or `counselling.checkin_due` (6 PM, mark attendance; migration 1602) (the unique prepared row guarantees once; `dedupe_key` is a second guard). The 6 PM push is never made for a company that has checked in.
 - The push names the company (owner exception, 17 Dec 2026, like the arrival alert). It carries no phone number. Wording: `supabase/functions/_shared/ntfy.ts`; tapping it opens `#/counter-counselling` (`hrefFor` in `_shared/fcm.ts`).
+- `counselling.checkin_due` goes to everyone holding `counter_counselling.manage` (rule seeded by 1602) and, as with every alert, the owner/admin. Staff need the Dua Android app signed in.
 - Recipients follow `app_push_rules` (default `%` to `notifications.view`, the owner). To also push to staff who manage counselling, add the rule `counselling.%` to `counter_counselling.manage` (`app_push_rule_set`).
 - `notify-push` was redeployed with the new wording on 17 Dec 2026 (version 35).
 

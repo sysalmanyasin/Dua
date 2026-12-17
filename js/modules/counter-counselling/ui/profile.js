@@ -72,8 +72,8 @@ export async function mount(el) {
               ? html`<p class="muted small">${co.representative_name} · ${co.whatsapp_number} · ${co.active ? '✓ Active' : '✕ Inactive'}</p>
                   ${figures(rep)}
                   <p class="muted small">
-                    Missed: ${rep.missed} · Reminders prepared ${rep.reminders.prepared}, sent ${rep.reminders.sent}, waiting
-                    ${rep.reminders.waiting}
+                    Missed: ${rep.missed} · WhatsApp reminders prepared ${rep.reminders.prepared}, sent ${rep.reminders.sent}, waiting
+                    ${rep.reminders.waiting} · staff alerts ${rep.reminders.staffAlerts}
                   </p>`
               : html`<p class="muted">Add a company first.</p>`
           }
@@ -101,7 +101,8 @@ export async function mount(el) {
                       html`<div class="row cc-row">
                         <span>${REMINDERS[r.reminder_kind]?.label} · ${shortDate(r.reminder_for_date)}</span
                         ><span class="muted small"
-                          >${r.event_type === 'reminder_sent' ? '✓ Sent' : '○ Prepared'} · ${karachiStamp(r.created_at)}</span
+                          >${r.reminder_kind === 'checkin_6pm' ? '✓ Staff alerted' : r.event_type === 'reminder_sent' ? '✓ Sent' : '○ Prepared'}
+                          · ${karachiStamp(r.created_at)}</span
                         >
                       </div>`,
                   )}

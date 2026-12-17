@@ -24,7 +24,7 @@ begin
   ts := ((d - 1)::timestamp + interval '16 hours') at time zone tz;
   r := public.counselling_reminder_prepare_at(ts);
   select count(*) into n from public.notifications where kind = 'counselling.reminder_ready';
-  perform pg_temp.ok(n = 2, 'a push for each company at 4 PM the day before');
+  perform pg_temp.ok(n = 2, 'a reminder push for each company at 4 PM the day before');
   select payload into p from public.notifications where kind = 'counselling.reminder_ready' and payload->>'name' = 'Push Test Pharma';
   perform pg_temp.ok(p->>'reminder' = 'prev_day_4pm' and p->>'date' = d::text, 'the push carries the company name, reminder kind and date');
   perform pg_temp.ok(not (p::text ~ '923001112233'), 'the push does not carry the phone number');
@@ -43,11 +43,14 @@ begin
   update public.counselling_appointments set status = 'completed' where id = a2;
   ts := (d::timestamp + interval '18 hours') at time zone tz;
   r := public.counselling_reminder_prepare_at(ts);
-  select count(*) into n from public.notifications where kind = 'counselling.reminder_ready' and payload->>'reminder' = 'checkin_6pm';
-  perform pg_temp.ok(n = 1, 'at 6 PM only the company that has not checked in is pushed');
-  perform pg_temp.ok((select payload->>'name' from public.notifications where kind = 'counselling.reminder_ready' and payload->>'reminder' = 'checkin_6pm') = 'Push Test Pharma', 'and it is the right company');
+  select count(*) into n from public.notifications where kind = 'counselling.checkin_due';
+  perform pg_temp.ok(n = 1, 'at 6 PM only the company that has not checked in raises the staff alert');
+  perform pg_temp.ok((select payload->>'name' from public.notifications where kind = 'counselling.checkin_due') = 'Push Test Pharma', 'and it is the right company');
   r := public.counselling_reminder_prepare_at(ts);
+  select count(*) into n from public.notifications where kind = 'counselling.checkin_due';
+  perform pg_temp.ok(n = 1, 'a repeated run raises no second staff alert');
   select count(*) into n from public.notifications where kind = 'counselling.reminder_ready';
-  perform pg_temp.ok(n = 5, 'five pushes in total, none repeated');
+  perform pg_temp.ok(n = 4, 'four owner reminder pushes in total (4 PM and 10 AM), none at 6 PM');
+  perform pg_temp.ok(exists (select 1 from public.app_push_rules where kind_like = 'counselling.checkin_due' and perm_key = 'counter_counselling.manage' and enabled), 'staff with manage receive the staff alert by rule');
 end $t$;
 rollback;

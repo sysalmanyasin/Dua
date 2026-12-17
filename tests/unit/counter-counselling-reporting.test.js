@@ -46,6 +46,15 @@ const history = [
     reminder_for_date: '2026-12-22',
     created_at: '2026-12-22T05:00:00Z',
   },
+  {
+    id: 'h5',
+    company_id: 'c1',
+    appointment_id: 'a4',
+    event_type: 'reminder_prepared',
+    reminder_kind: 'checkin_6pm',
+    reminder_for_date: '2026-12-22',
+    created_at: '2026-12-22T13:00:00Z',
+  },
   { id: 'h4', company_id: 'c2', appointment_id: 'a5', event_type: 'appointment_created', created_at: '2026-12-01T05:00:00Z' },
 ];
 const data = { appointments: apps, checkins, history };
@@ -64,8 +73,8 @@ describe('company report', () => {
     expect(companyReport('c2', data)).toMatchObject({ total: 2, pending: 1, missed: 1 });
   });
   it('summarises reminders', () => {
-    expect(r.reminders).toEqual({ prepared: 2, sent: 1, waiting: 1 });
-    expect(r.reminderHistory.map((e) => e.id)).toEqual(['h3', 'h2', 'h1']);
+    expect(r.reminders).toEqual({ prepared: 2, sent: 1, waiting: 1, staffAlerts: 1 });
+    expect(r.reminderHistory.map((e) => e.id)).toEqual(['h5', 'h3', 'h2', 'h1']);
   });
   it('lists check-ins newest first with their dates', () => {
     expect(r.checkins.map((c) => c.scheduled_date)).toEqual(['2026-12-22', '2026-12-08', '2026-11-24', '2026-11-10']);
@@ -107,8 +116,8 @@ describe('date-filtered timeline', () => {
       history.filter((h) => h.company_id === 'c1'),
       { from: '2026-12-21', to: '2026-12-22', dateOf },
     );
-    expect(rows.map((e) => e.id)).toEqual(['h3', 'h2', 'h1']);
-    expect(filterTimeline(history, { from: '2026-12-22', dateOf }).map((e) => e.id)).toEqual(['h3']);
+    expect(rows.map((e) => e.id)).toEqual(['h5', 'h3', 'h2', 'h1']);
+    expect(filterTimeline(history, { from: '2026-12-22', dateOf }).map((e) => e.id)).toEqual(['h5', 'h3']);
   });
   it('uses the Karachi day for events near midnight UTC', () => {
     const late = [{ id: 'x', created_at: '2026-12-21T20:00:00Z' }]; // 22 Dec 01:00 PKT

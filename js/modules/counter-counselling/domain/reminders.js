@@ -3,9 +3,10 @@
 import { addDays, karachiInstant, longDate } from './time.js';
 
 export const REMINDERS = Object.freeze({
-  prev_day_4pm: { kind: 'prev_day_4pm', label: '4 PM the day before', short: 'Day before, 4 PM' },
-  day_of_10am: { kind: 'day_of_10am', label: '10 AM on the day', short: 'Morning, 10 AM' },
-  checkin_6pm: { kind: 'checkin_6pm', label: '6 PM check-in reminder', short: 'Evening, 6 PM' },
+  prev_day_4pm: { kind: 'prev_day_4pm', label: '4 PM the day before', short: 'Day before, 4 PM', toCompany: true },
+  day_of_10am: { kind: 'day_of_10am', label: '10 AM on the day', short: 'Morning, 10 AM', toCompany: true },
+  // Not a message to the company: at 6 PM, while the company has not checked in, pharmacy staff get a push to mark attendance.
+  checkin_6pm: { kind: 'checkin_6pm', label: '6 PM staff alert: mark attendance', short: 'Evening, 6 PM (staff)', toCompany: false },
 });
 export const REMINDER_KINDS = Object.freeze(Object.keys(REMINDERS));
 
@@ -42,7 +43,7 @@ export function reminderMessage(kind, date) {
     return `Assalam-o-Alaikum! This is a reminder that your company's Counter Counselling session is scheduled for tomorrow, ${longDate(date)}. We look forward to meeting you.`;
   if (kind === 'day_of_10am')
     return 'Assalam-o-Alaikum! A gentle reminder that your Counter Counselling session is scheduled for today. Thank you.';
-  if (kind === 'checkin_6pm')
-    return 'Assalam-o-Alaikum! This is a gentle reminder to complete your Counter Counselling check-in for today. Thank you.';
+  // checkin_6pm is a staff push (counselling.checkin_due), not a WhatsApp text, so it has no company message.
+  if (kind === 'checkin_6pm') throw new Error('The 6 PM reminder is a staff alert and has no company message');
   throw new Error(`Unknown reminder kind: ${kind}`);
 }
