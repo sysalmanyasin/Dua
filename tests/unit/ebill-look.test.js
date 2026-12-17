@@ -257,3 +257,60 @@ describe('Emergency Billing held bills and Search receipt', () => {
     expect(search).toMatch(/class="btn btn-sm" data-print/);
   });
 });
+
+describe('Emergency Billing question and PIN dialog', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const dlg = read('js/modules/ebill/ui/dialog.js');
+  it('the refusal text stays inside role="alert" and the mark is drawn outside it by CSS', () => {
+    expect(dlg).toMatch(/<p class="note note-error" role="alert">\$\{error\}<\/p>/);
+    expect(css).toMatch(/\.eb-ask \.note-error::before\s*\{[^}]*content:\s*'! '/);
+  });
+  it('the dialog has one filled button (the confirm); Cancel is outlined', () => {
+    expect((dlg.match(/btn-primary/g) ?? []).length).toBe(1);
+    expect(dlg).toMatch(/class="btn" data-act="no">Cancel</);
+  });
+  it('fields keep their no-autofill, numeric and length settings (the PIN is never remembered)', () => {
+    expect(dlg).toMatch(/autocomplete="\$\{f\.autocomplete \|\| 'off'\}"/);
+    expect(dlg).toMatch(/inputmode=\$\{f\.inputmode\}/);
+    expect(dlg).toMatch(/maxlength=\$\{f\.maxlength\}/);
+  });
+  it('the dialog never grows past the screen and scrolls inside itself when tall', () => {
+    expect(css).toMatch(/\.eb-ask\s*\{[^}]*width:\s*min\([^)]*100%\)[^}]*max-height:\s*94dvh[^}]*overflow:\s*auto/);
+  });
+});
+
+describe('Emergency Billing History list', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const src = read('js/modules/ebill/ui/history.js');
+  const list = /<table class="eb-table">[\s\S]*?<\/table>/.exec(src)?.[0] ?? '';
+  const heads = [...list.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]);
+  it('the columns run Invoice, Date / time, Customer, Net, Status, then the detail columns', () => {
+    expect(heads.slice(0, 5)).toEqual(['Invoice', 'Date / time', 'Customer', 'Net', 'Status']);
+    expect(heads.slice(5)).toEqual(['Staff', 'Items', 'Gross', 'Discounts', 'Payment', 'Sync', 'Device', 'PIN']);
+  });
+  it('every row has a status word, including a local invoice that is not on the server yet', () => {
+    expect(src).toMatch(/Not posted yet/);
+    expect(src).not.toMatch(/r\.status === 'posted' \? ''/);
+  });
+  it('every status has a mark and a word: posted and synced a tick, pending and failed a "!"', () => {
+    expect(css).toMatch(/\.eb-st-synced::before,\s*\.eb-st-posted::before\s*\{[^}]*content:\s*'✓ '/);
+    expect(css).toMatch(/\.eb-st-pending::before,\s*\.eb-st-failed::before\s*\{[^}]*content:\s*'! '/);
+    expect(css).toMatch(/\.eb-st-refunded[^{]*\{[^}]*color:\s*var\(--danger\)/);
+  });
+  it('a refunded amount is shown in red inside brackets', () => {
+    expect(src).toMatch(/class="eb-refunded">\(\$\{m2\(r\.refunded\)\} back\)</);
+    expect(css).toMatch(/\.eb-refunded\s*\{[^}]*color:\s*var\(--danger\)/);
+  });
+  it('the invoice number never breaks mid-word and the Net figure is bold', () => {
+    expect(css).toMatch(/\.eb-hist \.eb-table td:first-child[^{]*\{[^}]*white-space:\s*nowrap/);
+  });
+  it('the warning keeps its sentence and both buttons, and is an error note with the "!" mark', () => {
+    expect(src).toMatch(/<b>not included<\/b> in the server totals above/);
+    expect(src).toMatch(/data-act="upload">Upload now/);
+    expect(src).toMatch(/data-act="retry">Retry failed/);
+    expect(css).toMatch(/\.eb-hist \.note-error::before\s*\{[^}]*content:\s*'! '/);
+  });
+  it('the Device cell shows the device label, not a clipped id', () => {
+    expect(src).toMatch(/<td>\$\{r\.device \|\| ''\}<\/td>/);
+  });
+});

@@ -189,6 +189,18 @@ html.eb-full .status-bar {
   color: var(--danger);
   border-color: var(--danger);
 }
+.eb-st-refunded {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.eb-st-refunded::before {
+  content: '↩ ';
+}
+.eb-refunded {
+  color: var(--danger);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .eb-st-synced,
 .eb-st-posted {
   color: var(--ok);
@@ -1145,6 +1157,39 @@ html.eb-full .status-bar {
 }
 .eb-hist-wrap {
   max-height: 60vh;
+}
+.eb-hist .eb-table td:first-child,
+.eb-hist .eb-table th:first-child {
+  white-space: nowrap;
+}
+.eb-hist .note-error::before {
+  content: '! ';
+  font-weight: 700;
+}
+.eb-hist .note-error {
+  color: var(--text);
+}
+.eb-hist .note-error::before,
+.eb-hist .note-error > b:first-child {
+  color: var(--danger);
+}
+.eb-hist .note .btn {
+  margin-inline-start: var(--space-2);
+  vertical-align: middle;
+}
+.eb-hist-filters .field select {
+  min-width: 7rem;
+}
+@media (max-width: 640px) {
+  .eb-hist-filters .field {
+    flex: 1 1 8rem;
+  }
+  .eb-hist-filters .field.eb-grow {
+    flex-basis: 100%;
+  }
+  .eb-hist-filters .field input[type='date'] {
+    min-width: 0;
+  }
 }
 .eb-hist-pager {
   display: flex;

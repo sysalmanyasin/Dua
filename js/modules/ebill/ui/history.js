@@ -24,6 +24,14 @@ const stamp = (iso) =>
   iso ? `${new Intl.DateTimeFormat('en-GB', { timeZone: tz, day: '2-digit', month: 'short' }).format(new Date(iso))} ${clock(iso)}` : '';
 const SYNC = { synced: 'Synced', pending: 'Pending', failed: 'Failed' };
 
+// Status column: always a word. A local invoice that is not on the server yet has no server status.
+const STATUS_LOOK = { posted: 'posted', corrected: 'pending', partially_refunded: 'refunded', refunded: 'refunded' };
+const statusCell = (r) =>
+  r.local && r.sync !== 'synced'
+    ? html`<span class="eb-quiet">Not posted yet</span>`
+    : html`<span class="eb-st eb-st-${STATUS_LOOK[r.status] || 'pending'}">${STATUS_WORDS[r.status] || r.status}</span
+        >${r.refunded ? html` <span class="eb-refunded">(${m2(r.refunded)} back)</span>` : ''}`;
+
 const fromServer = (r) => ({
   key: r.invoice_id,
   invoice_id: r.invoice_id,
@@ -217,14 +225,14 @@ export async function mount(el, { ctx }) {
           <tr>
             <th>Invoice</th>
             <th>Date / time</th>
-            <th>Staff</th>
             <th>Customer</th>
+            <th class="num">Net</th>
+            <th>Status</th>
+            <th>Staff</th>
             <th class="num">Items</th>
             <th class="num">Gross</th>
             <th class="num">Discounts</th>
-            <th class="num">Net</th>
             <th>Payment</th>
-            <th>Status</th>
             <th>Sync</th>
             ${
               manager
@@ -242,16 +250,14 @@ export async function mount(el, { ctx }) {
                     html`<tr data-key="${r.key}" class="eb-click ${r.sync === 'failed' ? 'eb-row-failed' : ''}">
                       <td>${r.no}</td>
                       <td>${stamp(r.time)}</td>
-                      <td>${r.staff}</td>
                       <td>${r.customer || 'Walk-in'}</td>
+                      <td class="num"><b>${m2(r.net)}</b></td>
+                      <td>${statusCell(r)}</td>
+                      <td>${r.staff}</td>
                       <td class="num">${r.items}</td>
                       <td class="num">${m2(r.gross)}</td>
                       <td class="num">${m2(r.discounts)}</td>
-                      <td class="num"><b>${m2(r.net)}</b></td>
                       <td>${r.mode || ''}</td>
-                      <td>
-                        ${r.status === 'posted' ? '' : html`<span class="eb-st eb-st-${r.status === 'refunded' ? 'failed' : 'pending'}">${STATUS_WORDS[r.status] || r.status}</span>${r.refunded ? html` <span class="muted">${m2(r.refunded)} back</span>` : ''}`}
-                      </td>
                       <td><span class="eb-st eb-st-${r.sync}">${SYNC[r.sync]}</span></td>
                       ${
                         manager
