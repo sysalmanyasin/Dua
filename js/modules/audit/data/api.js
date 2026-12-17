@@ -302,4 +302,12 @@ export const roundHighlights = async (roundId) =>
   (await one(db().from('audit_highlights').select('round_item_id').eq('round_id', roundId))).map((r) => r.round_item_id);
 export const setHighlight = (itemId, on) => one(db().rpc('audit_highlight_set', { p_item: itemId, p_on: on }));
 /** Every highlighted item that still differs, with its figures from the newest compilation. */
-export const activeHighlights = () => one(db().rpc('audit_highlights_active'));
+export async function activeHighlights() {
+  // the function gives the figures; which round each item belongs to is read from the table itself, to open it
+  const [rows, marks] = await Promise.all([
+    one(db().rpc('audit_highlights_active')),
+    one(db().from('audit_highlights').select('round_item_id, round_id')),
+  ]);
+  const roundOf = new Map(marks.map((m) => [m.round_item_id, m.round_id]));
+  return rows.map((r) => ({ ...r, round_id: roundOf.get(r.round_item_id) ?? null }));
+}

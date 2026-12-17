@@ -198,14 +198,14 @@ function highlightRows(title, key, rows) {
       ${rows.map(
         (r) =>
           html`<li data-highlight="${r.round_item_id}">
-            <span>
-              <strong>${r.name || r.code}</strong><br />
+            <a class="aud-link" href="#/audit/individual-review" data-r="${r.round_id ?? ''}" data-open-item>
+              <strong>${r.name || r.code}</strong>
               <span class="small"
                 >${diffQty(r.variance)} ·
                 <strong class="${auditMoneyClass(r.variance_value)}">${auditMoney(r.variance_value)}</strong></span
-              ><br />
-              <span class="muted small">Round ${r.round_label} · ${r.person_name}</span>
-            </span>
+              >
+              <span class="muted small">Round ${r.round_label} · ${r.person_name} ›</span>
+            </a>
             <button type="button" class="btn btn-sm btn-ghost" data-unhighlight="${r.round_item_id}">Remove highlight</button>
           </li>`,
       )}

@@ -12,7 +12,7 @@ const safe = (fn) => {
 export const setView = (target) => {
   const done = safe(() => sessionStorage.setItem(KEY, JSON.stringify(target)));
   // only ids are kept; what the person may open is still decided by the database when the page loads
-  if (target?.engagement || target?.round) {
+  if (target?.engagement) {
     safe(() => localStorage.setItem(LAST, JSON.stringify({ engagement: target.engagement ?? null, round: target.round ?? null })));
   }
   return done;
