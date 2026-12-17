@@ -254,13 +254,14 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 ## Counselling (`counter-counselling`)
 
 - Navigation order 87; module-level permission: none (each page names its own).
-- 4 routes; 4 lazy-loaded files, all exist.
-- Unit test files whose name starts with `counter-counselling-`: 5 (other test files may also cover this module).
+- 5 routes; 5 lazy-loaded files, all exist.
+- Unit test files whose name starts with `counter-counselling-`: 6 (other test files may also cover this module).
 - Module documents: `docs/modules/counter-counselling.md`, `docs/modules/counter-counselling.progress.md`.
 
 | Route | Title | Permission |
 |---|---|---|
 | `/counter-counselling` | Upcoming | `counter_counselling.view` |
+| `/counter-counselling/calendar` | Calendar | `counter_counselling.view` |
 | `/counter-counselling/schedule` | Monthly Schedule | `counter_counselling.view` |
 | `/counter-counselling/companies` | Companies | `counter_counselling.view` |
 | `/counter-counselling/profile` | Reports | `counter_counselling.view` |
