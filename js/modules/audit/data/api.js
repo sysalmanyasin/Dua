@@ -111,16 +111,16 @@ export const deleteTemplate = (id) => one(db().rpc('audit_template_delete', { p_
 /** Everything the review screen needs in one call: round, people with progress, newest compilation, history, conflicts, corrections. */
 export const compileOverview = (roundId) => one(db().rpc('audit_compile_overview', { p_round: roundId }));
 /** One page of compiled rows. mode: 'all' | 'diff' | 'missing'. Returns { rows, total }. */
-export async function compiledRows({ compilationId, mode = 'diff', text = '', from = 0, to = 49 }) {
+export async function compiledRows({ compilationId, mode = 'diff', text = '', from = 0, to = 49, byName = false }) {
   let q = db()
     .from('audit_compiled_rows')
     .select(
       'round_item_id, position, company, code, name, system_qty, retail_price, counted_qty, variance, variance_value, missing, auto_matched, auditor_id, note, corrected_by',
       { count: 'exact' },
     )
-    .eq('compilation_id', compilationId)
-    .order('position')
-    .range(from, to);
+    .eq('compilation_id', compilationId);
+  if (byName) q = q.order('name').order('code');
+  q = q.order('position').range(from, to);
   if (mode === 'diff') q = q.neq('variance', 0);
   if (mode === 'missing') q = q.eq('missing', true);
   const t = text.replace(/[,()%*\\]/g, ' ').trim();
@@ -291,3 +291,15 @@ export const roundLive = (roundId) => one(db().rpc('audit_round_live', { p_round
 export const assignmentProgress = (assignmentId) => one(db().rpc('audit_assignment_progress', { p_assignment: assignmentId }));
 /** Rounds ready to compile, open conflicts and corrections waiting, each only for what the person may act on. */
 export const attentionSummary = () => one(db().rpc('audit_attention_summary'));
+
+// ── review marks and shared highlights (migration 0423); every call needs audit.review ──
+export const markReviewed = (roundId) => one(db().rpc('audit_review_mark', { p_round: roundId }));
+/** Whether this person already marked the round (row-level security returns only their own marks). */
+export const isReviewed = async (roundId) =>
+  (await one(db().from('audit_round_reviews').select('round_id').eq('round_id', roundId).limit(1))).length > 0;
+/** The ids of the highlighted items of one round. */
+export const roundHighlights = async (roundId) =>
+  (await one(db().from('audit_highlights').select('round_item_id').eq('round_id', roundId))).map((r) => r.round_item_id);
+export const setHighlight = (itemId, on) => one(db().rpc('audit_highlight_set', { p_item: itemId, p_on: on }));
+/** Every highlighted item that still differs, with its figures from the newest compilation. */
+export const activeHighlights = () => one(db().rpc('audit_highlights_active'));

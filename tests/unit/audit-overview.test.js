@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The Audit Overview: exactly five sections, each showing only what the person may act on, each item opening the right screen.
+// The Audit Overview: exactly six sections, each showing only what the person may act on, each item opening the right screen.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../js/modules/audit/data/api.js', () => ({
@@ -11,6 +11,8 @@ vi.mock('../../js/modules/audit/data/api.js', () => ({
   roundOverview: vi.fn(async () => null),
   compileOverview: vi.fn(async () => null),
   productHistory: vi.fn(async () => []),
+  activeHighlights: vi.fn(async () => []),
+  setHighlight: vi.fn(async () => null),
 }));
 const api = await import('../../js/modules/audit/data/api.js');
 const { mount } = await import('../../js/modules/audit/ui/hub.js');
@@ -88,11 +90,37 @@ beforeEach(() => {
 });
 
 describe('audit overview', () => {
-  it('has exactly the five agreed sections, in order, and none of the old ones', async () => {
+  it('has exactly the agreed sections, in order, and none of the old ones', async () => {
     await open(OWNER);
-    expect(sections(el)).toEqual(['quick', 'pending', 'individual', 'team']);
+    expect(sections(el)).toEqual(['quick', 'highlights', 'pending', 'individual', 'team']);
     expect(el.querySelector('[data-search-host] [aria-label], [data-search-host] form, [data-search-host] input')).not.toBeNull();
     expect(text(el)).not.toMatch(/recent activity/i);
+  });
+
+  it('shows highlighted items as Plus and Less and lets a reviewer remove one', async () => {
+    const h = (id, variance, variance_value) => ({
+      round_item_id: id,
+      round_label: '1',
+      person_name: 'P',
+      name: id,
+      variance,
+      variance_value,
+    });
+    api.activeHighlights.mockResolvedValue([h('up', 2, 40), h('down', -1, -10)]);
+    await open(['audit.review']);
+    expect(el.querySelector('[data-highlights="plus"]').textContent).toContain('up');
+    expect(el.querySelector('[data-highlights="less"]').textContent).toContain('down');
+    el.querySelector('[data-unhighlight="up"]').click();
+    await flush();
+    expect(api.setHighlight).toHaveBeenCalledWith('up', false);
+    expect(el.querySelector('[data-highlight="up"]')).toBeNull();
+    expect(el.querySelector('[data-highlights="plus"]')).toBeNull();
+  });
+
+  it('does not read highlights without audit.review', async () => {
+    await open(['audit.view']);
+    expect(api.activeHighlights).not.toHaveBeenCalled();
+    expect(el.querySelector('[data-section="highlights"]')).toBeNull();
   });
 
   it('there are three main action cards, in this order, to pages the person may open', async () => {
@@ -220,7 +248,7 @@ describe('audit overview', () => {
     api.attentionSummary.mockRejectedValue(new Error('boom'));
     await open(OWNER);
     expect(el.querySelector('[data-section="pending"] .note-error')).not.toBeNull();
-    expect(sections(el)).toEqual(['quick', 'pending', 'individual', 'team']);
+    expect(sections(el)).toEqual(['quick', 'highlights', 'pending', 'individual', 'team']);
     expect(el.querySelector('[data-team-summary]')).not.toBeNull();
   });
 

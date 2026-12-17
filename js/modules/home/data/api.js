@@ -122,3 +122,10 @@ export async function myInboxUnread() {
   if (error) throw error;
   return data;
 }
+
+// Submitted, self-compiled Individual audit rounds this person has not marked as reviewed (0423). Needs audit.review.
+export async function pendingReviews() {
+  const { data, error } = await db().rpc('audit_pending_reviews');
+  if (error) throw error;
+  return data;
+}
