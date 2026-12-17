@@ -67,6 +67,14 @@ describe('a task row', () => {
     expect(btn.getAttribute('aria-expanded')).toBe('true');
     expect(o.querySelector(`#${btn.getAttribute('aria-controls')}`)).not.toBeNull();
   });
+  it('shows the next step once while a task is open: the opened task owns it, the row only offers Close', () => {
+    const html = detailView(normaliseDetail(detail(1, { task: { status: 'assigned' } })), { today: TODAY, taskId: T(1) });
+    const r = row(1, { status: 'assigned' }, { quick: true, open: true, detailHtml: html });
+    expect(r.querySelectorAll('[data-act="accept"]').length).toBe(1);
+    expect(r.querySelector('.tk-detail [data-act="accept"]')).not.toBeNull();
+    expect(r.querySelector('.tk-act [data-act="toggle"]').textContent.trim()).toBe('Close');
+    expect(row(1, { status: 'assigned' }, { quick: true }).querySelectorAll('[data-act="accept"]').length).toBe(1);
+  });
   it('shows the person only when asked (the owner lists everyone)', () => {
     expect(row(1, {}, { showPerson: true }).querySelector('.tk-meta').textContent).toContain('Ayesha Khan');
     expect(row(1, {}, {}).querySelector('.tk-meta')).toBeNull();

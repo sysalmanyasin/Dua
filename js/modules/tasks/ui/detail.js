@@ -292,7 +292,8 @@ export function taskCard(
   let main = '';
   if (primary) main = toggle(primary, 'btn btn-primary');
   else if (a?.key === 'submit') main = toggle('Hand in', 'btn btn-primary');
-  else if (a) main = html`<button class="btn btn-primary" type="button" data-act="${a.key}" data-id="${t.id}">${a.label}</button>`;
+  // While a task is open its next step is the first thing inside it, so the row does not repeat the button.
+  else if (a && !open) main = html`<button class="btn btn-primary" type="button" data-act="${a.key}" data-id="${t.id}">${a.label}</button>`;
   const quiet = primary || a?.key === 'submit' ? '' : toggle('Details', 'btn btn-ghost');
   const closed = ['completed', 'cancelled'].includes(t.status);
   const cls = ['tk-item', main ? '' : 'is-plain', t.overdue ? 'is-overdue' : '', closed ? 'is-closed' : '', lead ? 'is-lead' : '']
