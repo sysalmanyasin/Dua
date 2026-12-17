@@ -40,9 +40,12 @@ const KNOWN: Record<string, (p: Record<string, unknown>) => PushMessage> = {
     const day = dateOf(p);
     if (p?.reminder === 'prev_day_4pm')
       return { title: `Dua: ${name} - visit tomorrow`, message: `Send ${name} the 4 PM reminder. Their Counter Counselling visit is tomorrow${day}. Open Counselling to send it.`, priority: 3, tags: ['calendar'] };
-    if (p?.reminder === 'checkin_6pm')
-      return { title: `Dua: ${name} - not checked in`, message: `${name} has not checked in yet${day}. Open Counselling to send the 6 PM reminder.`, priority: 4, tags: ['warning'] };
     return { title: `Dua: ${name} - visit today`, message: `Send ${name} the morning reminder. Their Counter Counselling visit is today${day}. Open Counselling to send it.`, priority: 3, tags: ['calendar'] };
+  },
+  // The 6 PM prompt goes to pharmacy staff (rule: counter_counselling.manage), not to the company (migration 1602).
+  'counselling.checkin_due': (p) => {
+    const name = cleanLabel(p?.name, false).slice(0, 60) || 'A company';
+    return { title: `Dua: ${name} - mark attendance`, message: `${name} has not been checked in yet${dateOf(p)}. Open Counselling and mark their attendance.`, priority: 4, tags: ['warning'] };
   },
   'attendance.key_refused': (p) => ({ title: 'Dua: iPhone key refused', message: `An iPhone attendance key was refused${dateOf(p)}. It may have been copied. Open Attendance to check.`, priority: 4, tags: ['warning'] }),
   'attendance.ios_rejects': (p) => ({ title: 'Dua: iPhone check-ins refused', message: `An iPhone's check-ins were refused several times${dateOf(p)}. Open Attendance to see why.`, priority: 4, tags: ['warning'] }),

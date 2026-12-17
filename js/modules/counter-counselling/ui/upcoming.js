@@ -40,6 +40,10 @@ export async function mount(el, { ctx } = {}) {
     }).map((k) => {
       const st = reminderState(s.history, a.id, k, a.scheduled_date);
       const key = `${a.id}:${k}`;
+      if (!REMINDERS[k].toCompany)
+        return html`<div class="cc-reminder">
+          <span>${REMINDERS[k].label} · ✓ Staff alerted. Mark them checked in when they arrive.</span>
+        </div>`;
       return html`<div class="cc-reminder">
         <span>${REMINDERS[k].label} · ${st.sent ? '✓ Sent' : s.opened.has(key) ? '… Waiting for you to confirm' : '○ Ready'}</span>
         ${

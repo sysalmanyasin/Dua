@@ -120,8 +120,8 @@ begin
   perform pg_temp.ok(public.counselling_reminder_mark_sent(ap, 'day_of_10am', k) is true, 'the same key is answered again');
   perform pg_temp.ok(public.counselling_reminder_mark_sent(ap, 'day_of_10am', gen_random_uuid()) is false, 'a second send of the same reminder logs nothing');
   perform pg_temp.ok((select count(*) from public.counselling_history where event_type = 'reminder_sent' and reminder_kind = 'day_of_10am') = 1, 'exactly one sent record');
-  perform public.counselling_reminder_mark_sent(ap, 'checkin_6pm', gen_random_uuid());
-  perform pg_temp.ok((select reminder_status from public.counselling_checkins where appointment_id = ap) = 'sent', 'check-in reminder status is sent');
+  perform pg_temp.fails(format($q$select public.counselling_reminder_mark_sent(%L, 'checkin_6pm', gen_random_uuid())$q$, ap), 'the 6 PM reminder is for staff and cannot be marked as sent to the company', '22023');
+  perform pg_temp.ok((select reminder_status from public.counselling_checkins where appointment_id = ap) = 'prepared', 'check-in reminder status stays prepared');
   perform pg_temp.fails(format($q$select public.counselling_reminder_mark_sent(%L, 'prev_day_4pm', gen_random_uuid())$q$, ap2), 'cannot mark sent for a cancelled appointment', '22023');
   perform pg_temp.fails(format($q$select public.counselling_reminder_mark_sent(%L, 'nope', gen_random_uuid())$q$, ap), 'unknown reminder refused', '22023');
   reset role;

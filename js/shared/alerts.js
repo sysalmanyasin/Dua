@@ -7,6 +7,7 @@ const TEXT = {
   'audit.finalized': 'An audit round was made final',
   'attendance.checked_in': 'Someone arrived at work',
   'counselling.reminder_ready': 'A counselling reminder is ready to send',
+  'counselling.checkin_due': 'A company has not been checked in',
   'attendance.rejected': 'A check-in attempt was refused',
   'attendance.tracking_off': 'A staff phone stopped tracking',
   'attendance.checkout_missed': 'A check-out is missing',
