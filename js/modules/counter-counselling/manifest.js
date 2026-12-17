@@ -2,9 +2,7 @@ export default {
   id: 'counter-counselling',
   title: 'Counselling',
   icon: 'clipboard',
-  // Hidden from the side menu until Foundation lists the module in DEFAULT_LAYOUT (js/shared/navLayout.js, Foundation-owned; see the brief's
-  // "Foundation requests"). The pages work and are reachable by their routes meanwhile.
-  nav: { order: 87, hidden: true },
+  nav: { order: 87 },
   permission: null, // each page says who may open it (the database checks again)
   routes: [
     {
