@@ -97,6 +97,14 @@ The header and the module's page tabs are both sticky, so a total that pins itse
 
 A stylesheet that also styles printed paper fences it with `/* paper:begin … */` and `/* paper:end */`; `@media print` and `@page` blocks are frozen too. A test copies those parts to `tests/fixtures/*-paper-blocks.css` and fails if they change (`sales-css-tokens` for `css/sales.css`, `checklist-look` for `css/checklist.css`). Everything outside them must use tokens only: no colour literals, gradients or all-caps labels.
 
+## Paper that sits inside a themed page
+
+Paper must look the same in light and dark. A shared stylesheet such as `table-clarity.css` paints every `table` from the theme tokens, so it reaches a slip inside the page. Fence the slip's rules as paper and add a fenced `isolation` block that pins on the paper root the tokens those stylesheets read (`--surface`, `--text`, `--text-muted`, `--control-border`, `--dua-grid-line`, `--dua-grid-head`, `--dua-grid-hover`) to their light values (see `.id-paper` in `css/invoice-desk.css`). Light stays pixel-identical and dark becomes equal to light. Test the pinned tokens, not only the fence.
+
+## A button that can be pressed while unavailable
+
+`render()` rebuilds the page and finds the focused control again by its tag, attributes and, for buttons, its text. A native `disabled` button cannot be refocused, and a label that changes while it works ("Saving…") is not found again, so keyboard focus falls to the page. Use `aria-disabled="true|false"` (interpolated as a quoted attribute, never a pre-built attribute string, which the template escapes), keep the label constant, show progress in a separate note, and guard the click handler. This covers Save, the pager's Previous and Next, and Remove on the only line.
+
 ## Theme
 
 Light, Dark or System, chosen in the menu footer. A device setting, stored in `localStorage` as `dua.theme` and kept across sign-out. `js/theme-boot.js` applies it in `<head>` before first paint; `js/shared/theme.js` changes it. System follows `prefers-color-scheme`.
@@ -112,6 +120,10 @@ Side menu in groups, a four-slot bottom bar on phones (640 px and narrower), gro
 ## Verdict and status lines
 
 A page that answers "is it healthy?" opens with one verdict sentence in the display face with a 3 px rule on its start edge, then fixed ruled lines (name, status word, one sentence). A part that has not reported reads "Not recorded", never healthy. Used by Tools.
+
+## Task Master
+
+Task Master reads the shared tokens only, in `css/tasks.css` under `.tk-app` (prefix `tk-` kept). The old unscoped `tk-` rules in the same file belong to Home and the Inbox, are fenced by `legacy:begin` and `legacy:end`, and are frozen by `tests/unit/tasks-look.test.js` until those modules are redrawn. A task is a ruled row in one sheet: a due column (red with `!` when overdue, amber text when due within two days, quiet once handed in), the title, one `.status-word` taken from the domain's own tone, and one main action with a quiet Details beside it. Urgent is a plain-ink boxed word with a `!`, never a red one, so it does not compete with overdue. A closed task is quieter, in the same order. A count is a ruled line with the label left and the figure in the mono face right (`.tk-sum`), in a rail on a wide screen. Section titles are serif over a rule with the count at the far end. A task opens in place and the first thing in it is why it was sent back or what to do now. Nothing fades with `opacity` (it lowers contrast). The result of an action is pinned under the header on Task pages.
 
 ## Checking a change
 

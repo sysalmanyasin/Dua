@@ -25,6 +25,16 @@ const type = (selector, value, root = el) => {
 };
 const typeLine = (i, field, value) => type(`[data-line="${i}"] [data-field="${field}"]`, value);
 const text = () => el.textContent.replace(/\s+/g, ' ');
+// The business is a radio group now (the template choice), not a select.
+const pick = async (id) => {
+  const radio = el.querySelector(`input[name="business"][value="${id}"]`);
+  radio.checked = true;
+  radio.dispatchEvent(new Event('change', { bubbles: true }));
+  await tick();
+};
+const chosen = () => el.querySelector('input[name="business"]:checked').value;
+// Save uses aria-disabled (plus a guard) so it keeps keyboard focus while it is unavailable.
+const saveBlocked = () => el.querySelector('[data-act="save"]').getAttribute('aria-disabled') === 'true';
 const SAVED = {
   id: 'inv-1',
   business_id: 'bs-mart',
@@ -70,10 +80,12 @@ afterEach(() => {
 describe('Create Invoice page: first view', () => {
   it("opens on B.S Mart with one blank line and loads that business's products", async () => {
     await open();
-    expect(el.querySelector('#business').value).toBe('bs-mart');
+    expect(chosen()).toBe('bs-mart');
+    expect(el.querySelectorAll('input[name="business"]')).toHaveLength(3);
+    expect(el.querySelector('#business')).toBeNull();
     expect(el.querySelectorAll('[data-line]')).toHaveLength(1);
     expect(api.listProducts).toHaveBeenCalledWith('bs-mart');
-    expect(el.querySelector('[data-act="remove"]').disabled).toBe(true);
+    expect(el.querySelector('[data-act="remove"]').getAttribute('aria-disabled')).toBe('true');
     expect(el.querySelector('#discount')).toBeNull();
   });
   it('still opens when the products cannot be loaded', async () => {
@@ -116,13 +128,11 @@ describe('Create Invoice page: totals', () => {
     typeLine(1, 'quantity', 'abc');
     el.querySelector('[data-act="add"]').click();
     expect(el.querySelector('.note-error')).not.toBeNull();
-    expect(el.querySelector('[data-act="save"]').disabled).toBe(true);
+    expect(saveBlocked()).toBe(true);
   });
   it('the discount field exists only for Best Choice Store, and it is taken off the subtotal', async () => {
     await open();
-    el.querySelector('#business').value = 'best-choice-store';
-    el.querySelector('#business').dispatchEvent(new Event('change', { bubbles: true }));
-    await tick();
+    await pick('best-choice-store');
     expect(api.listProducts).toHaveBeenLastCalledWith('best-choice-store');
     expect(el.querySelector('#discount')).not.toBeNull();
     typeLine(0, 'quantity', '2');
@@ -133,24 +143,46 @@ describe('Create Invoice page: totals', () => {
   });
   it('a discount larger than the subtotal is refused and cannot be saved', async () => {
     await open();
-    el.querySelector('#business').value = 'best-choice-store';
-    el.querySelector('#business').dispatchEvent(new Event('change', { bubbles: true }));
-    await tick();
+    await pick('best-choice-store');
     typeLine(0, 'quantity', '1');
     typeLine(0, 'unitPrice', '10');
     type('#discount', '50');
     el.querySelector('[data-act="add"]').click();
-    expect(el.querySelector('[data-act="save"]').disabled).toBe(true);
+    expect(saveBlocked()).toBe(true);
   });
-  it('switching business clears the lines and the number of items', async () => {
+  it('switching business with nothing typed switches at once', async () => {
     await open();
-    el.querySelector('[data-act="add"]').click();
+    await pick('safari-book-land');
+    expect(chosen()).toBe('safari-book-land');
+    expect(el.querySelector('.idk-confirm')).toBeNull();
+    expect(api.listProducts).toHaveBeenLastCalledWith('safari-book-land');
+  });
+  it('switching business with items typed asks first, and keeps everything until the person agrees (call 3)', async () => {
+    await open();
+    type('#invoice-number', '00123');
     typeLine(0, 'description', 'Old');
-    el.querySelector('#business').value = 'safari-book-land';
-    el.querySelector('#business').dispatchEvent(new Event('change', { bubbles: true }));
+    await pick('safari-book-land');
+    expect(el.querySelector('.idk-confirm')).not.toBeNull();
+    expect(chosen()).toBe('bs-mart'); // the radio snaps back
+    expect(el.querySelector('[data-field="description"]').value).toBe('Old');
+    expect(document.activeElement.dataset.act).toBe('keep-business'); // the safe answer has focus
+    el.querySelector('[data-act="switch-business"]').click();
     await tick();
-    expect(el.querySelectorAll('[data-line]')).toHaveLength(1);
+    expect(chosen()).toBe('safari-book-land');
     expect(el.querySelector('[data-field="description"]').value).toBe('');
+    expect(el.querySelector('#invoice-number').value).toBe('00123'); // number and date stay
+  });
+  it('"Keep" leaves the business and the typed items alone; typing elsewhere withdraws the question', async () => {
+    await open();
+    typeLine(0, 'description', 'Old');
+    await pick('best-choice-store');
+    el.querySelector('[data-act="keep-business"]').click();
+    expect(chosen()).toBe('bs-mart');
+    expect(el.querySelector('[data-field="description"]').value).toBe('Old');
+    expect(el.querySelector('.idk-confirm')).toBeNull();
+    await pick('best-choice-store');
+    type('#invoice-number', '9');
+    expect(el.querySelector('.idk-confirm')).toBeNull();
   });
 });
 
@@ -198,7 +230,7 @@ describe('Create Invoice page: saving', () => {
     await save();
     expect(el.querySelector('[role="alert"]').textContent).toContain('network down');
     expect(el.querySelector('#invoice-number').value).toBe('00123');
-    expect(el.querySelector('[data-act="save"]').disabled).toBe(false);
+    expect(saveBlocked()).toBe(false);
     await save();
     expect(api.saveInvoice).toHaveBeenCalledTimes(2);
     expect(api.saveInvoice.mock.calls[1][2]).toBe(api.saveInvoice.mock.calls[0][2]);
@@ -214,12 +246,13 @@ describe('Create Invoice page: saving', () => {
     await save();
     expect(api.saveInvoice.mock.calls[1][2]).not.toBe(api.saveInvoice.mock.calls[0][2]);
   });
-  it('a net payable with paisa shows the reason and disables Save (whole rupees only)', async () => {
+  it('a net payable with paisa shows the reason beside the figure and disables Save (whole rupees only)', async () => {
     await open();
     typeLine(0, 'quantity', '3');
     typeLine(0, 'unitPrice', '150.50');
     expect(text()).toContain('Net payable must be a whole number of rupees');
-    expect(el.querySelector('[data-act="save"]').disabled).toBe(true);
+    expect(text()).toMatch(/Net payable\s*Rs\. —/); // the figure is only ever the domain's answer; the reason is beside it
+    expect(saveBlocked()).toBe(true);
   });
   it('a product picked from the list brings its suggested price and its id into the payload', async () => {
     api.listProducts.mockResolvedValue([{ id: 'p-9', name: 'Test Pen', suggested_price: '25' }]);
@@ -252,6 +285,111 @@ describe('Create Invoice page: saving', () => {
     await save();
     el.querySelector('[data-act="new"]').click();
     expect(el.querySelector('#invoice-number').value).toBe('');
-    expect(el.querySelector('.id-saved-card')).toBeNull();
+    expect(el.querySelector('.idk-saved')).toBeNull();
+    expect(chosen()).toBe('bs-mart');
+  });
+  it('New invoice keeps the business that was chosen (call 4)', async () => {
+    await open();
+    await pick('safari-book-land');
+    await fillValid();
+    api.getInvoice.mockResolvedValue({ ...SAVED, business_id: 'safari-book-land', template_id: 'safari-book-land-v1' });
+    await save();
+    el.querySelector('[data-act="new"]').click();
+    expect(chosen()).toBe('safari-book-land');
+  });
+  it('after a save the register says Saved and offers Print and New; focus moves to the saved heading', async () => {
+    await open();
+    await fillValid();
+    await save();
+    const reg = el.querySelector('#id-total-preview');
+    expect(reg.textContent).toContain('Saved');
+    expect(reg.querySelector('[data-act="print"]')).not.toBeNull();
+    expect(reg.querySelector('[data-act="new"]')).not.toBeNull();
+    expect(reg.querySelector('[data-act="save"]')).toBeNull();
+    expect(document.activeElement.id).toBe('idk-saved-h');
+  });
+  it('only the net figure is a live region, so typing does not make a screen reader read Save, the buttons and the errors again', async () => {
+    await open();
+    const live = [...el.querySelectorAll('[aria-live]')];
+    expect(live).toHaveLength(1);
+    expect(live[0].textContent).toMatch(/Net payable/);
+    expect(live[0].querySelector('button, [role="alert"]')).toBeNull();
+  });
+  it('Add item moves focus to the new line; Remove of the last pressed line keeps focus on a line, never on the page', async () => {
+    await open();
+    el.querySelector('[data-act="add"]').click();
+    expect(document.activeElement).toBe(el.querySelectorAll('.idk-desc input')[1]);
+    el.querySelectorAll('[data-act="remove"]')[1].click();
+    expect(el.querySelectorAll('[data-line]')).toHaveLength(1);
+    expect(document.activeElement).toBe(el.querySelector('.idk-desc input'));
+  });
+  it('the only Remove is aria-disabled, stays focusable and does nothing when pressed', async () => {
+    await open();
+    const rm = el.querySelector('[data-act="remove"]');
+    rm.focus();
+    rm.click();
+    expect(el.querySelectorAll('[data-line]')).toHaveLength(1);
+    expect(document.activeElement).toBe(rm);
+  });
+  it('a double tap on Save sends ONE request: the second tap meets a button that is aria-disabled', async () => {
+    let release;
+    api.saveInvoice.mockReset().mockReturnValue(new Promise((r) => (release = r)));
+    await open();
+    await fillValid();
+    el.querySelector('[data-act="save"]').click();
+    el.querySelector('[data-act="save"]').click(); // a fresh lookup, as a second finger would hit the redrawn button
+    await tick();
+    expect(api.saveInvoice).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('#id-total-preview').textContent).toContain('Saving…');
+    expect(saveBlocked()).toBe(true);
+    release({ data: 'inv-1', error: null });
+    await tick();
+    expect(api.saveInvoice).toHaveBeenCalledTimes(1);
+  });
+  it('an unavailable Save does nothing when pressed and keeps keyboard focus', async () => {
+    await open(); // blank: the figure is fine but the number is empty, so make the total invalid instead
+    typeLine(0, 'quantity', 'abc');
+    const btn = el.querySelector('[data-act="save"]');
+    btn.focus();
+    btn.click();
+    await tick();
+    expect(api.saveInvoice).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(el.querySelector('[data-act="save"]'));
+  });
+  it('a failed save leaves focus on Save so a retry is one key press away', async () => {
+    api.saveInvoice.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
+    await open();
+    await fillValid();
+    el.querySelector('[data-act="save"]').focus();
+    await save();
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    expect(document.activeElement).toBe(el.querySelector('[data-act="save"]'));
+  });
+});
+
+describe('Create Invoice page: the register', () => {
+  it('keeps the total, its words and Save in one element', async () => {
+    await open();
+    typeLine(0, 'unitPrice', '300');
+    const reg = el.querySelector('#id-total-preview');
+    expect(reg.querySelector('.ledger-total').textContent).toContain('Rs. 300.00');
+    expect(reg.querySelector('.idk-words').textContent).toBe(amountInWords(30000));
+    expect(reg.querySelector('[data-act="save"]')).not.toBeNull();
+  });
+  it('shows the subtotal and discount only for Best Choice Store', async () => {
+    await open();
+    expect(el.querySelector('.idk-sub')).toBeNull();
+    await pick('best-choice-store');
+    typeLine(0, 'unitPrice', '300');
+    type('#discount', '50');
+    expect(el.querySelector('.idk-sub').textContent).toMatch(/Subtotal Rs\. 300\.00\s*Discount Rs\. 50\.00/);
+  });
+  it("shows each line's own total and follows typing", async () => {
+    await open();
+    typeLine(0, 'quantity', '2.5');
+    typeLine(0, 'unitPrice', '100');
+    expect(el.querySelector('[data-line-total="0"]').textContent).toBe('Rs. 250.00');
+    typeLine(0, 'quantity', 'x');
+    expect(el.querySelector('[data-line-total="0"]').textContent).toBe('Rs. —');
   });
 });

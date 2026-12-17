@@ -5,7 +5,6 @@
 // Stock comes only from this device's saved product copy and is always labelled as such.
 import { html, render } from '../../../shared/html.js';
 import { money } from '../../../shared/format.js';
-import { BRAND } from '../../../core/config.js';
 import { addProduct, emptyCart, removeLine, setLineDiscount, setQty, stockIssue } from '../domain/cart.js';
 import { billTotals, lineTotals, payment } from '../domain/calc.js';
 import { emptyState } from '../domain/productFilter.js';
@@ -112,8 +111,6 @@ export async function mount(el, { ctx }) {
     el,
     html`<section class="eb eb-desk">
       <div class="eb-bar">
-        <span class="eb-tab">Sale and Return</span>
-        <span class="eb-title">${BRAND.title}</span>
         <span id="eb-status" class="eb-status"></span>
         <span class="eb-grow"></span>
         <div id="eb-sync" class="eb-sync"></div>
@@ -241,7 +238,9 @@ export async function mount(el, { ctx }) {
                 <dt>Cash</dt>
                 <dd><input id="eb-cash" class="eb-cash" type="number" min="0" step="any" value="0" aria-label="Cash received" /></dd>
               </div>
-              <div class="eb-cash-toggle"><label class="eb-check"><input id="eb-cash-entry" type="checkbox" checked /> Enable cash received entry</label></div>
+              <div class="eb-cash-toggle">
+                <label class="eb-check"><input id="eb-cash-entry" type="checkbox" checked /> Enable cash received entry</label>
+              </div>
               <div>
                 <dt>Change</dt>
                 <dd class="eb-change"><output data-out="change"></output></dd>
@@ -252,6 +251,13 @@ export async function mount(el, { ctx }) {
               </div>
             </dl>
           </fieldset>
+          <div class="eb-actions">
+            <span class="eb-bar-net"><span class="eb-lbl">Net total</span><output data-out="netTotal"></output></span>
+            <button type="button" class="btn btn-primary eb-save" id="eb-save" data-act="save" disabled title="Add items to save">
+              Save invoice
+            </button>
+            <button type="button" class="btn eb-new" data-act="new" title="New bill">＋ New</button>
+          </div>
         </aside>
       </div>
 
@@ -276,7 +282,9 @@ export async function mount(el, { ctx }) {
         <label class="eb-area"><span class="eb-lbl">Additional comments</span><textarea id="eb-more" rows="2"></textarea></label>
         <div class="eb-print">
           <label class="eb-check"><input id="eb-print" type="checkbox" /> Print receipt</label>
-          <label class="eb-copies"><span>Copies</span><input id="eb-copies" type="number" value="1" min="1" max="5" step="1" inputmode="numeric" /></label>
+          <label class="eb-copies"
+            ><span>Copies</span><input id="eb-copies" type="number" value="1" min="1" max="5" step="1" inputmode="numeric"
+          /></label>
           <button type="button" class="btn btn-sm" id="eb-rsearch">Search receipt</button>
         </div>
         <div class="eb-rtype">
@@ -284,15 +292,6 @@ export async function mount(el, { ctx }) {
           <select id="eb-rtype">
             ${RECEIPT_TYPES.map((x) => html`<option>${x}</option>`)}
           </select>
-        </div>
-        <div class="eb-actions">
-          <button type="button" class="btn btn-primary eb-save" id="eb-save" data-act="save" disabled title="Add items to save">
-            💾 Save invoice
-          </button>
-          <div class="eb-navs">
-            <button type="button" class="btn btn-sm" data-act="new" title="New bill">＋ New</button
-
-          </div>
         </div>
       </div>
       <div id="eb-help"></div>
@@ -311,7 +310,6 @@ export async function mount(el, { ctx }) {
       taxPct: bill.taxPct,
     });
   }
-  const udist = (l, total) => (l.qty > 0 ? total.discount / l.qty : 0);
 
   function drawTotals() {
     const t = totals();
@@ -324,7 +322,6 @@ export async function mount(el, { ctx }) {
       if (n) n.textContent = v;
     };
     set('qty', String(sum((l) => l.qty)));
-    set('udist', m2(sum((l, x) => udist(l, x))));
     set('disc', m2(t.lineDiscounts));
     set('total', m2(t.grossTotal));
     set('count', `Records: ${cart.lines.length}`);
@@ -343,7 +340,6 @@ export async function mount(el, { ctx }) {
             <th>Unit</th>
             <th class="num">Rate</th>
             <th class="num">Qty</th>
-            <th class="num">U.Dist</th>
             <th>Discount</th>
             <th class="num">Total</th>
             <th><span class="eb-sr-only">Delete</span></th>
@@ -377,7 +373,6 @@ export async function mount(el, { ctx }) {
                         aria-label="Quantity of ${l.name}"
                       />
                     </td>
-                    <td class="num" data-udist="${l.id}">${m2(udist(l, t.lines[i]))}</td>
                     <td class="eb-disc">
                       <input
                         class="eb-edit"
@@ -399,7 +394,7 @@ export async function mount(el, { ctx }) {
                   </tr>`;
                 })
               : html`<tr>
-                  <td colspan="10" class="muted eb-empty">
+                  <td colspan="9" class="muted eb-empty">
                     No items yet. Scan or type a code and press Enter, or press F2 to search the whole list.
                   </td>
                 </tr>`
@@ -408,7 +403,7 @@ export async function mount(el, { ctx }) {
             { length: Math.max(0, 8 - cart.lines.length) },
             () =>
               html`<tr class="eb-filler" aria-hidden="true">
-                ${Array.from({ length: 10 }, () => html`<td>&nbsp;</td>`)}
+                ${Array.from({ length: 9 }, () => html`<td>&nbsp;</td>`)}
               </tr>`,
           )}
         </tbody>
@@ -420,7 +415,6 @@ export async function mount(el, { ctx }) {
             <td></td>
             <td></td>
             <td class="num" data-sum="qty"></td>
-            <td class="num" data-sum="udist"></td>
             <td class="num" data-sum="disc"></td>
             <td class="num" data-sum="total"></td>
             <td></td>
@@ -642,13 +636,17 @@ export async function mount(el, { ctx }) {
     render(
       q('#eb-sync'),
       html`<div class="eb-sync-row">
-          <span class="pill ${online ? '' : 'eb-pill-off'}">${online ? 'Online' : 'Offline'}</span>
-          <span>Pending <b>${s.pending}</b></span>
-          ${s.failed ? html`<span class="neg">Failed <b>${s.failed}</b></span>` : ''}
-          <span class="muted">Last sync: ${s.lastSyncAt ? clock(s.lastSyncAt) : 'never'}</span>
-          <span class="${ready.ready && shell ? '' : 'muted eb-ellip'}" title="${ready.ready ? '' : ready.why}"
-            >${ready.ready && shell ? '✓ Ready for offline billing' : 'Not ready for offline billing yet'}</span
-          >
+          ${online ? html`<span class="eb-quiet eb-m-ok">Online</span>` : html`<span class="status-word is-attention eb-m-bang">Offline</span>`}
+          ${s.pending ? html`<span class="status-word is-attention eb-m-bang">Pending <b>${s.pending}</b></span>` : html`<span class="eb-quiet">Pending <b>0</b></span>`}
+          ${s.failed ? html`<span class="status-word is-bad eb-m-bang">Failed <b>${s.failed}</b></span>` : ''}
+          <span class="eb-quiet">Last sync: ${s.lastSyncAt ? clock(s.lastSyncAt) : 'never'}</span>
+          ${
+            ready.ready && shell
+              ? html`<span class="eb-quiet eb-m-ok">Ready for offline billing</span>`
+              : html`<span class="status-word is-attention eb-m-bang eb-ellip" title="${ready.ready ? '' : ready.why}"
+                  >Not ready for offline billing yet</span
+                >`
+          }
           ${s.failed ? html`<button type="button" class="btn btn-sm" data-act="retry">Retry failed</button>` : ''}
           ${s.pending && online ? html`<button type="button" class="btn btn-sm" data-act="syncnow">Upload now</button>` : ''}
           ${online && !ready.ready && !String(ready.why).includes('Ask the owner') ? html`<button type="button" class="btn btn-sm" data-act="prep">Prepare offline</button>` : ''}
@@ -678,7 +676,7 @@ export async function mount(el, { ctx }) {
                             <td>${clock(i.created_at)}</td>
                             <td>${i.customer || '–'}</td>
                             <td class="num">${m2(i.net_total)}</td>
-                            <td><span class="eb-st eb-st-${i.status}">${STATE[i.status] || i.status}</span></td>
+                            <td><span class="status-word eb-st eb-st-${i.status}">${STATE[i.status] || i.status}</span></td>
                             <td class="muted">
                               ${i.status === 'failed' ? i.last_error?.message || '' : i.status === 'pending' && i.last_error?.code === 'network' ? 'Waiting for a connection' : ''}
                             </td>
@@ -1170,7 +1168,6 @@ export async function mount(el, { ctx }) {
     const row = cart.lines.find((l) => l.id === id);
     const lt = lineTotals(row);
     q(`[data-line-total="${id}"]`).textContent = m2(lt.total); // update in place: typing never loses focus
-    q(`[data-udist="${id}"]`).textContent = m2(udist(row, lt));
     drawTotals();
   });
   q('#eb-lines').addEventListener('change', (e) => {

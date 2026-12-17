@@ -10,6 +10,7 @@ const ALLOWED = new Set([
   'home -> sales',
   'home -> tasks',
   'home -> inbox',
+  'home -> audit', // the Open for review cards reuse Audit's pure round-card helpers (0423)
   // Emergency Billing sells from Inventory's on-device product copy by design (docs/modules/ebill.md).
   'ebill -> inventory',
   // Home's Quick product search reads that same single on-device product copy rather than keeping a second one.
