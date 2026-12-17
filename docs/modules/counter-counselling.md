@@ -26,7 +26,7 @@ Companies and their WhatsApp representative, monthly counselling dates (5–8 co
 `domain/whatsapp.js`: a provider has `id`, `mode` (`manual` or `automatic`), `prepare({ number, message })` (no side effects) and `deliver(prepared)`. V1 is `createManualWaMeProvider()`. A Cloud API provider later is a new provider object (calling an Edge Function, credentials in Supabase secrets only), swapped in with `setWhatsAppProvider`; appointment, check-in and reminder logic do not change.
 
 ## Foundation requests
-1. **Menu entry.** Add `'counter-counselling'` to a group in `DEFAULT_LAYOUT` (`js/shared/navLayout.js`), for example `Admin & Tools`, then remove `hidden: true` from this module's `manifest.js`. Until then `tests/unit/nav-layout.test.js` fails for a visible module that is in no default group, so the manifest keeps it out of the side menu and the pages open by route only.
+1. **Menu entry.** Done on the owner's instruction: `'counter-counselling'` is in the `Admin & Tools` group of `DEFAULT_LAYOUT` (`js/shared/navLayout.js`, a one-line Foundation edit).
 2. (A scheduled server-side preparation job could be added later in this module's range; V1 prepares when the screen opens.)
 
 ## Handoff
