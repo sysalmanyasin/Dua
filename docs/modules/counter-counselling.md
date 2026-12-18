@@ -1,0 +1,43 @@
+# Counter Counselling Scheduler — module brief
+
+Route prefix `/counter-counselling` · tables `counselling_*` · permissions `counter_counselling.view` and `counter_counselling.manage` · migrations `1600`–`1650` (reserved 16 Dec 2026, recorded in `docs/MODULES.md`) · all times Asia/Karachi.
+
+## Scope
+Companies and their WhatsApp representative, monthly counselling dates (5–8 companies a month), reschedule and cancel, check-in, three WhatsApp reminders, and a reporting dashboard computed from the records. It does not touch Tasks, Notifications or Foundation code and uses no paid service.
+
+- **Calendar** (`/counter-counselling/calendar`): a read-only month grid (Monday start) of every visit with day counts, company chips and a day detail list. Built by `domain/calendar.js`; changes are still made in Monthly Schedule.
+
+## Structure
+- `counselling_companies` — name, representative, WhatsApp number (digits with country code), active.
+- `counselling_appointments` — company, date, month, status `upcoming | completed | cancelled`, metadata. One live appointment per company per day.
+- `counselling_checkins` — one per appointment: `pending | checked_in | missed`, `checked_in_at`, `reminder_status` (`none | prepared | sent`, for the 6 PM reminder).
+- `counselling_history` — append-only (trigger refuses update, delete and truncate). Also the idempotency ledger (unique key) and the reminder ledger (unique per appointment, reminder kind, appointment date and event).
+- Reads: RLS for `view` or `manage`. Writes: RPCs only, each checking `counter_counselling.manage`, each taking an idempotency key.
+
+## Rules (CCS-1 to CCS-8)
+- CCS-1 Reminders: the company gets WhatsApp reminders at 4 PM the day before and 10 AM on the day. At 6 PM on the day pharmacy staff get a push to mark attendance (below); the company gets no 6 PM message. Windows are half-open: the 4 PM reminder closes at midnight (never sent as "tomorrow" on the day), the others close at the end of the appointment day.
+- CCS-2 The 6 PM staff alert is raised only while the check-in is not `checked_in`. It cannot be marked as sent (`counselling_reminder_mark_sent` refuses `checkin_6pm`).
+- CCS-3 `counselling_reminder_prepare()` is idempotent; opening the Upcoming screen runs it. It also marks past, unattended appointments `missed`.
+- CCS-4 Rescheduling gives the new date a clean reminder state (reminders are keyed by appointment date).
+- CCS-5 Recording a check-in completes the appointment and logs two history rows. A missed visit can still be checked in late.
+- CCS-6 Attendance rate = checked-in ÷ all scheduled appointments of the company (cancelled ones included, as specified). **ASK owner:** should cancelled visits leave the denominator?
+- CCS-7 WhatsApp V1 is manual: `wa.me` opens with the text filled in; the person presses Send, then taps "I sent it", which logs `reminder_sent`. The app cannot see whether Send was pressed, so it asks.
+- CCS-8 Reporting stores no counters; `domain/reporting.js` recomputes from rows.
+
+## WhatsApp provider interface
+`domain/whatsapp.js`: a provider has `id`, `mode` (`manual` or `automatic`), `prepare({ number, message })` (no side effects) and `deliver(prepared)`. V1 is `createManualWaMeProvider()`. A Cloud API provider later is a new provider object (calling an Edge Function, credentials in Supabase secrets only), swapped in with `setWhatsAppProvider`; appointment, check-in and reminder logic do not change.
+
+## Push notifications and schedule (migration 1601)
+- A `pg_cron` job `counselling-reminders` runs `counselling_reminder_prepare_at(now())` every 5 minutes, so reminders are prepared on time with the app closed.
+- Each newly prepared reminder calls `notify_owner` once: `counselling.reminder_ready` (4 PM and 10 AM, for the owner to send the WhatsApp) or `counselling.checkin_due` (6 PM, mark attendance; migration 1602) (the unique prepared row guarantees once; `dedupe_key` is a second guard). The 6 PM push is never made for a company that has checked in.
+- The push names the company (owner exception, 17 Dec 2026, like the arrival alert). It carries no phone number. Wording: `supabase/functions/_shared/ntfy.ts`; tapping it opens `#/counter-counselling` (`hrefFor` in `_shared/fcm.ts`).
+- `counselling.checkin_due` goes to everyone holding `counter_counselling.manage` (rule seeded by 1602) and, as with every alert, the owner/admin. Staff need the Dua Android app signed in.
+- Recipients follow `app_push_rules` (default `%` to `notifications.view`, the owner). To also push to staff who manage counselling, add the rule `counselling.%` to `counter_counselling.manage` (`app_push_rule_set`).
+- `notify-push` was redeployed with the new wording on 17 Dec 2026 (version 35).
+
+## Foundation requests
+1. **Menu entry.** Done on the owner's instruction: `'counter-counselling'` is in the `Admin & Tools` group of `DEFAULT_LAYOUT` (`js/shared/navLayout.js`, a one-line Foundation edit).
+2. **Push wording and route.** Done on the owner's instruction: the `counselling.reminder_ready` wording in `supabase/functions/_shared/ntfy.ts`, its tap route in `_shared/fcm.ts`, and its label in `js/shared/alerts.js`.
+
+## Handoff
+Open items: real-phone try-out; owner answer on CCS-6; the 6 PM reminder wording is ours (only 4 PM and 10 AM wording was specified). `npm run verify` and `npm run test:db` passed on the commit that introduced this file.

@@ -4,7 +4,7 @@
 
 Derived from the source on `main`: the module registry (`js/modules/index.js`), each `manifest.js`, the migration range table in `docs/MODULES.md` section 5.1, `tests/` and `docs/modules/`. It states **what is in the code**, not what is deployed, tested on a device or accepted: for that see `docs/PROJECT_STATUS.md` and `docs/TEST_ACCEPTANCE_MATRIX.md`. The "Status" lines inside the individual module documents are dated snapshots (many are from 22 Nov 2026); where they disagree with this file, this file is right about the code.
 
-15 registered modules.
+16 registered modules.
 
 ## Home (`home`)
 
@@ -171,7 +171,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 50; module-level permission: none (each page names its own).
 - 20 routes; 23 lazy-loaded files, all exist.
-- Unit test files whose name starts with `audit-`: 48 (other test files may also cover this module).
+- Unit test files whose name starts with `audit-`: 49 (other test files may also cover this module).
 - Module documents: `docs/modules/audit.foundation-request-shortcuts.md`, `docs/modules/audit.md`, `docs/modules/audit.next-session.md`, `docs/modules/audit.phone-tests.md`, `docs/modules/audit.progress.md`.
 
 | Route | Title | Permission |
@@ -227,7 +227,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 25; module-level permission: none (each page names its own).
 - 7 routes; 7 lazy-loaded files, all exist.
-- Unit test files whose name starts with `tasks-`: 3 (other test files may also cover this module).
+- Unit test files whose name starts with `tasks-`: 7 (other test files may also cover this module).
 - Module documents: `docs/modules/tasks.owner-manual.md`, `docs/modules/tasks.progress.md`.
 
 | Route | Title | Permission |
@@ -251,6 +251,21 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 |---|---|---|
 | `/inbox` | Inbox | `ntf.view_own` |
 
+## Counselling (`counter-counselling`)
+
+- Navigation order 87; module-level permission: none (each page names its own).
+- 5 routes; 5 lazy-loaded files, all exist.
+- Unit test files whose name starts with `counter-counselling-`: 6 (other test files may also cover this module).
+- Module documents: `docs/modules/counter-counselling.md`, `docs/modules/counter-counselling.progress.md`.
+
+| Route | Title | Permission |
+|---|---|---|
+| `/counter-counselling` | Upcoming | `counter_counselling.view` |
+| `/counter-counselling/calendar` | Calendar | `counter_counselling.view` |
+| `/counter-counselling/schedule` | Monthly Schedule | `counter_counselling.view` |
+| `/counter-counselling/companies` | Companies | `counter_counselling.view` |
+| `/counter-counselling/profile` | Reports | `counter_counselling.view` |
+
 ## Migration ranges (from docs/MODULES.md section 5.1)
 
 | Range | Owner | Migration files | Database test files |
@@ -259,7 +274,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `0100`–`0199` | Manager | 15 | 14 |
 | `0200`–`0299` | Closing | 28 | 21 |
 | `0300`–`0399` | Inventory (screens/reports; the feed itself is Foundation F3) | 14 | 12 |
-| `0400`–`0499` | Audit | 22 | 21 |
+| `0400`–`0499` | Audit | 23 | 22 |
 | `0500`–`0599` | STR | 7 | 7 |
 | `0600`–`0699` | Emergency Billing | 16 | 16 |
 | `0700`–`0749` | Operations Dashboard (Home read RPCs, alert rules, activity feed; prefix `ops_`) — reserved 21 Nov 2026 | 5 | 5 |
@@ -271,5 +286,6 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1300`–`1399` | Notifications & Reminders for staff (prefix `ntf_`) — reserved 21 Nov 2026 | 2 | 3 |
 | `1400`–`1499` | Android app: devices, push rules, home-screen widget (prefix `app_`) — reserved 25 Nov 2026 by the owner's request | 11 | 10 |
 | `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request | 9 | 5 |
+| `1600`–`1650` | Counter Counselling Scheduler (prefix `counselling_`) — reserved 16 Dec 2026 by the owner's request | 3 | 2 |
 
-Total: 172 migration files, 155 database test files.
+Total: 176 migration files, 158 database test files.

@@ -204,6 +204,8 @@ export async function mount(el, { ctx, modules = [] }) {
       </section>`
     : '';
 
+  const showReviews = perms.includes('audit.review'); // submitted Individual rounds this person has not reviewed
+  const reviews = showReviews ? html`<div id="home-reviews"></div>` : '';
   const messages = showMessages ? html`<div id="home-messages"></div>` : '';
   const showQuickSearch = canQuickSearch(perms); // inventory.search only; the search code is not even loaded for anyone else
   const quickSearch = showQuickSearch ? html`<div id="home-quick-search"></div>` : '';
@@ -211,7 +213,7 @@ export async function mount(el, { ctx, modules = [] }) {
   // The money sections sit on one ruled sheet, like one page of the register: takings first. A sheet with nothing on it is not drawn.
   const sheet = (parts) => html`<div class="home-sheet">${parts}</div>`;
 
-  const ownerBody = html`${priority}
+  const ownerBody = html`${reviews}${priority}
   ${sheet(
     html`${numbers}
       <div id="home-closing-summary"></div>
@@ -220,7 +222,7 @@ export async function mount(el, { ctx, modules = [] }) {
   )}
   ${messages}${showTeam ? html`<div id="home-team"></div>` : ''}${fold('Recent activity', 'home-ops-activity')}`;
 
-  const staffBody = html`${showMyTasks ? html`<div id="home-staff-work"></div>` : ''}${priority}${numbers || stockRow ? sheet(html`${numbers}${stockRow}`) : ''}${messages}
+  const staffBody = html`${reviews}${showMyTasks ? html`<div id="home-staff-work"></div>` : ''}${priority}${numbers || stockRow ? sheet(html`${numbers}${stockRow}`) : ''}${messages}
   ${showStaff ? html`${fold('My recent activity', 'home-staff-activity')}${fold('My payroll (private)', 'home-staff-pay')}` : ''}`;
 
   render(
@@ -245,6 +247,10 @@ export async function mount(el, { ctx, modules = [] }) {
     import('./quick-search.js')
       .then(({ startQuickSearch }) => startQuickSearch({ host: el.querySelector('#home-quick-search'), ctx }))
       .catch(() => {});
+  }
+  if (showReviews) {
+    // loaded on demand, like quick search, and never allowed to break Home
+    import('./reviews.js').then(({ startReviews }) => startReviews({ host: el.querySelector('#home-reviews') })).catch(() => {});
   }
   if (showMessages) startMessages({ host: el.querySelector('#home-messages'), perms });
   if (showMyTasks || showTeam) {
@@ -301,7 +307,9 @@ export async function mount(el, { ctx, modules = [] }) {
   // One Refresh for the whole page: it presses each section's own (hidden) refresh button.
   const refreshAll = () =>
     el
-      .querySelectorAll('[data-ops-refresh], [data-task-refresh], [data-msg-refresh], [data-staff-refresh], [data-qs-refresh]')
+      .querySelectorAll(
+        '[data-ops-refresh], [data-task-refresh], [data-msg-refresh], [data-staff-refresh], [data-qs-refresh], [data-review-refresh]',
+      )
       .forEach((button) => button.click());
 
   el.addEventListener('click', (event) => {

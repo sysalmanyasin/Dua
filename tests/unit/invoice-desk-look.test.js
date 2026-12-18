@@ -64,6 +64,12 @@ describe('Invoice Desk page CSS follows the design system', () => {
     expect(page).not.toMatch(/text-transform:\s*uppercase/);
   });
   it('keeps the small button at 44 px inside .idk', () => expect(page).toMatch(/\.idk \.btn-sm\s*\{[^}]*min-height:\s*44px/));
+  it('keeps the other touch targets at 44 px or more', () => {
+    const minH = (sel) => Number(new RegExp(String.raw`${sel}\s*\{[^}]*?min-height:\s*(\d+)px`).exec(page)?.[1] ?? 0);
+    expect(minH(String.raw`\.idk-seg`)).toBeGreaterThanOrEqual(44);
+    expect(minH(String.raw`\.idk-hrow`)).toBeGreaterThanOrEqual(44);
+    expect(minH(String.raw`\.idk-fig`)).toBeGreaterThanOrEqual(44);
+  });
   it('has no inline style, innerHTML or storage in the page modules', () => {
     expect(pageJs).not.toMatch(/\sstyle=|innerHTML|localStorage|sessionStorage/);
   });

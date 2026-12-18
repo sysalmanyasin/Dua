@@ -53,17 +53,6 @@ export async function mount(el) {
       return { result: null, calcError: e.message };
     }
   };
-  // Display only. When the net payable has paisa the saved total cannot exist, but the person still sees what they typed add up to;
-  // Save stays refused until calculateInvoice accepts it.
-  function roughNet() {
-    try {
-      const sub = state.lines.reduce((sum, l) => sum + lineTotalPaisa(l.quantity, toPaisa(l.unitPrice)), 0);
-      const net = sub - (state.businessId === 'best-choice-store' ? toPaisa(state.discount || '0') : 0);
-      return net >= 0 && Number.isSafeInteger(net) ? net : null;
-    } catch {
-      return null;
-    }
-  }
   function lineFigure(l) {
     try {
       return `Rs. ${fmt(lineTotalPaisa(l.quantity, toPaisa(l.unitPrice)))}`;
@@ -81,14 +70,11 @@ export async function mount(el) {
   function registerView() {
     const { result, calcError } = compute();
     const best = state.businessId === 'best-choice-store';
-    const rough = result ? null : roughNet();
     // The label never changes: the redraw finds the focused button again by its text, so a changed label would drop keyboard focus.
     const unsavable = state.busy || !result;
-    return html`<div class="idk-net-box">
+    return html`<div class="idk-net-box" aria-live="polite">
         <span class="ledger-total-label">Net payable</span>
-        <div class="ledger-total idk-net">
-          ${result ? `Rs. ${fmt(result.grandTotalPaisa)}` : rough === null ? 'Rs. —' : `Rs. ${fmt(rough)}`}
-        </div>
+        <div class="ledger-total idk-net">${result ? `Rs. ${fmt(result.grandTotalPaisa)}` : 'Rs. —'}</div>
       </div>
       <div class="idk-act">
         ${
@@ -176,7 +162,12 @@ export async function mount(el) {
                     <div class="idk-ltot">
                       <span class="idk-cap">Line total</span><span class="idk-fig" data-line-total="${i}">${lineFigure(line)}</span>
                     </div>
-                    <button class="btn btn-sm idk-remove" data-act="remove" data-index="${i}" ${state.lines.length === 1 ? 'disabled' : ''}>
+                    <button
+                      class="btn btn-sm idk-remove"
+                      data-act="remove"
+                      data-index="${i}"
+                      aria-disabled="${state.lines.length === 1 ? 'true' : 'false'}"
+                    >
                       Remove
                     </button>
                   </div>`,
@@ -203,7 +194,7 @@ export async function mount(el) {
             </section>
           </div>
           <div class="idk-rail">
-            <section class="idk-register" id="id-total-preview" aria-label="Invoice total" aria-live="polite">${registerView()}</section>
+            <section class="idk-register" id="id-total-preview" aria-label="Invoice total">${registerView()}</section>
             ${
               state.saved
                 ? html`<section class="card idk-saved">
@@ -294,12 +285,17 @@ export async function mount(el) {
       state.saved = null;
       state.key = crypto.randomUUID();
       draw();
+      el.querySelectorAll('.idk-desc input')
+        .item(state.lines.length - 1)
+        ?.focus(); // the new line is ready to type in
     }
     if (b.dataset.act === 'remove') {
       state.lines.splice(Number(b.dataset.index), 1);
       state.saved = null;
       state.key = crypto.randomUUID();
       draw();
+      const rows = el.querySelectorAll('.idk-desc input');
+      rows.item(Math.min(Number(b.dataset.index), rows.length - 1))?.focus(); // the pressed Remove is gone; land on the line that took its place
     }
     if (b.dataset.act === 'switch-business') await switchBusiness(state.pendingBusiness);
     if (b.dataset.act === 'keep-business') {

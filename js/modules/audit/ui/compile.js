@@ -40,6 +40,7 @@ export async function mount(el, { ctx, screen = null } = {}) {
   const canPeek = can('audit.assign') || can('audit.compile') || can('audit.view');
   const canRecount = individual && can('audit.assign') && can('audit.compile');
   const canDelete = individual && can('audit.manage'); // the database lets only the owner through
+  const canMark = individual && perms.includes('audit.review'); // reviewed marks and shared highlights (0423)
   const view = getView();
   if (!view?.round) {
     return render(
@@ -69,6 +70,8 @@ export async function mount(el, { ctx, screen = null } = {}) {
     assignee: '',
     recountKey: newKey(),
     del: { open: false, reason: '', renumber: true, followups: false, sure: false },
+    highlights: null, // ids of the highlighted items; null = not read (no permission, or the read failed)
+    reviewed: null, // whether this person marked the round as reviewed
     live: {}, // product code -> { qty, active, found }: today's stock, for the correction views (view only)
     liveFailed: false,
     busy: false,
@@ -88,6 +91,7 @@ export async function mount(el, { ctx, screen = null } = {}) {
       text: s.text,
       from: s.page * PAGE,
       to: s.page * PAGE + PAGE - 1,
+      byName: individual,
     });
     s.rows = r.rows;
     s.total = r.total;
@@ -95,8 +99,22 @@ export async function mount(el, { ctx, screen = null } = {}) {
   async function load() {
     s.o = await api.compileOverview(view.round);
     await loadRows();
+    if (canMark) await loadMarks();
     await loadLive(s.o.corrections.filter((x) => x.status === 'proposed').map((x) => x.code));
     if (canRecount && s.people === null) s.people = await api.listPeopleForAudit().catch(() => []);
+  }
+
+  // the person's reviewed mark and the shared highlights. Best effort: the review works without them.
+  async function loadMarks() {
+    try {
+      const [ids, reviewed] = await Promise.all([api.roundHighlights(view.round), api.isReviewed(view.round)]);
+      s.highlights = new Set(ids);
+      s.reviewed = reviewed;
+    } catch (e) {
+      s.highlights = null;
+      s.reviewed = null;
+      s.error = `Highlights and review status could not be read: ${friendlyError(e).message}`;
+    }
   }
 
   // today's quantity for some codes, kept in s.live. Best effort and read only: the page works without it.
@@ -322,6 +340,22 @@ export async function mount(el, { ctx, screen = null } = {}) {
               ? html`<div class="aud-actions">
                   <button type="button" class="btn btn-sm btn-ghost" data-form="suggest" data-id="${r.round_item_id}">
                     Suggest a correction
+                  </button>
+                </div>`
+              : ''
+          }
+          ${
+            s.highlights && ['compiled', 'final'].includes(round.state)
+              ? html`<div class="aud-actions">
+                  <button
+                    type="button"
+                    class="btn btn-sm ${s.highlights.has(r.round_item_id) ? '' : 'btn-ghost'}"
+                    data-act="highlight"
+                    data-id="${r.round_item_id}"
+                    aria-pressed="${s.highlights.has(r.round_item_id) ? 'true' : 'false'}"
+                    ${s.busy ? 'disabled' : ''}
+                  >
+                    ${s.highlights.has(r.round_item_id) ? '★ Remove highlight' : '☆ Highlight'}
                   </button>
                 </div>`
               : ''
@@ -653,6 +687,14 @@ export async function mount(el, { ctx, screen = null } = {}) {
             !individual && (round.state === 'compiled' || round.state === 'final')
               ? html`<a class="btn btn-sm" href="#/audit/final">${round.state === 'final' ? 'Final' : 'Final snapshot'}</a> `
               : ''
+          }${
+            s.reviewed === null || !['compiled', 'final'].includes(round.state)
+              ? ''
+              : s.reviewed
+                ? html`<span class="aud-badge aud-badge-compiled" data-reviewed>✓ Reviewed</span>`
+                : html`<button type="button" class="btn btn-sm btn-primary" data-act="reviewed" ${s.busy ? 'disabled' : ''}>
+                    Mark as reviewed
+                  </button>`
           }`,
         })}
         ${screen === 'corrections' || individual ? '' : pipelineStrip(s.o, perms, 'compile')} ${stepBar()}
@@ -769,6 +811,28 @@ export async function mount(el, { ctx, screen = null } = {}) {
     const id = b.dataset.id;
     const reason = (s.form?.reason ?? '').trim();
     switch (b.dataset.act) {
+      case 'reviewed':
+      case 'highlight': {
+        s.busy = true;
+        s.error = null;
+        draw();
+        try {
+          if (b.dataset.act === 'reviewed') {
+            await api.markReviewed(view.round);
+            s.reviewed = true;
+            toast('Marked as reviewed.');
+          } else {
+            const on = !s.highlights.has(id);
+            await api.setHighlight(id, on);
+            if (on) s.highlights.add(id);
+            else s.highlights.delete(id);
+          }
+        } catch (err) {
+          s.error = friendlyError(err).message;
+        }
+        s.busy = false;
+        return draw();
+      }
       case 'close-form':
         s.form = null;
         return draw();

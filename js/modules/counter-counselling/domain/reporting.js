@@ -1,0 +1,84 @@
+// Every figure is computed from the underlying rows each time. Nothing here is stored.
+// Attendance rate = checked-in check-ins / total appointments (cancelled ones included, as specified).
+const pct = (n, d) => (d === 0 ? null : Math.round((n / d) * 1000) / 10);
+
+export function companyReport(companyId, { appointments = [], checkins = [], history = [] } = {}) {
+  const apps = appointments.filter((a) => a.company_id === companyId);
+  const ids = new Set(apps.map((a) => a.id));
+  const cks = checkins.filter((c) => ids.has(c.appointment_id));
+  const events = history.filter((h) => h.company_id === companyId);
+  const total = apps.length;
+  const completed = apps.filter((a) => a.status === 'completed').length;
+  const cancelled = apps.filter((a) => a.status === 'cancelled').length;
+  const pendingApps = apps.filter((a) => a.status === 'upcoming');
+  const checkedIn = cks.filter((c) => c.status === 'checked_in').length;
+  const missed = cks.filter((c) => c.status === 'missed' && apps.find((a) => a.id === c.appointment_id)?.status === 'upcoming').length;
+  // WhatsApp reminders to the company are 4 PM and 10 AM. The 6 PM item is a staff alert, counted on its own.
+  const toCompany = (e) => e.reminder_kind !== 'checkin_6pm';
+  const prepared = events.filter((e) => e.event_type === 'reminder_prepared' && toCompany(e));
+  const sent = events.filter((e) => e.event_type === 'reminder_sent' && toCompany(e));
+  const staffAlerts = events.filter((e) => e.event_type === 'reminder_prepared' && !toCompany(e));
+  return {
+    total,
+    completed,
+    cancelled,
+    pending: pendingApps.length - missed,
+    missed,
+    checkedIn,
+    attendanceRate: pct(checkedIn, total),
+    checkins: cks
+      .map((c) => ({ ...c, scheduled_date: apps.find((a) => a.id === c.appointment_id)?.scheduled_date }))
+      .sort((a, b) => (b.scheduled_date ?? '').localeCompare(a.scheduled_date ?? '')),
+    reminders: {
+      prepared: prepared.length,
+      sent: sent.length,
+      waiting: Math.max(prepared.length - sent.length, 0),
+      staffAlerts: staffAlerts.length,
+    },
+    reminderHistory: [...prepared, ...sent, ...staffAlerts].sort((a, b) => b.created_at.localeCompare(a.created_at)),
+  };
+}
+
+export function combinedReport(data) {
+  const ids = [...new Set((data.appointments ?? []).map((a) => a.company_id))];
+  const parts = ids.map((id) => companyReport(id, data));
+  const sum = (k) => parts.reduce((n, p) => n + p[k], 0);
+  const total = sum('total');
+  const checkedIn = sum('checkedIn');
+  return {
+    companies: ids.length,
+    total,
+    completed: sum('completed'),
+    cancelled: sum('cancelled'),
+    pending: sum('pending'),
+    missed: sum('missed'),
+    checkedIn,
+    attendanceRate: pct(checkedIn, total),
+    remindersSent: parts.reduce((n, p) => n + p.reminders.sent, 0),
+  };
+}
+
+// Timeline for a company between two Karachi dates (inclusive), newest first. `dateOf` turns an event into its Karachi date.
+export function filterTimeline(events, { from = '', to = '', dateOf } = {}) {
+  return (events ?? [])
+    .filter((e) => {
+      const d = dateOf(e);
+      return (!from || d >= from) && (!to || d <= to);
+    })
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export const EVENT_LABELS = {
+  company_created: 'Company added',
+  company_updated: 'Company details changed',
+  company_activated: 'Company activated',
+  company_deactivated: 'Company deactivated',
+  appointment_created: 'Appointment scheduled',
+  appointment_rescheduled: 'Appointment rescheduled',
+  appointment_cancelled: 'Appointment cancelled',
+  appointment_status_changed: 'Appointment status changed',
+  checkin_recorded: 'Check-in recorded',
+  checkin_missed: 'Check-in missed',
+  reminder_prepared: 'Reminder prepared',
+  reminder_sent: 'Reminder sent',
+};

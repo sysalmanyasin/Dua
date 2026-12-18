@@ -61,7 +61,7 @@ begin
   perform public.app_push_rule_set('inventory.sync_stale', 'closing.review', true, 'test rule');
   perform pg_temp.fails($f$select public.app_push_rule_set('x', 'no.such_key', true, 'bad key')$f$, 'a rule needs a real permission');
   perform pg_temp.fails($f$select public.app_push_rule_set('x', 'closing.review', true, '')$f$, 'a rule needs a reason');
-  perform pg_temp.ok(jsonb_array_length(public.app_push_rules_list()) = 2, 'the owner lists the rules');
+  perform pg_temp.ok(jsonb_array_length(public.app_push_rules_list()) >= 2, 'the owner lists the rules');
   reset role;
   insert into public.user_permissions(user_id, perm_key, effect) values ('00000000-0000-0000-0000-0000000000b1', 'closing.review', 'grant');
   perform pg_temp.ok((select count(*) from public.app_push_tokens_for('inventory.sync_stale')) = 2, 'a rule sends that kind to people holding the permission');

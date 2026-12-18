@@ -34,6 +34,19 @@ const KNOWN: Record<string, (p: Record<string, unknown>) => PushMessage> = {
     const time = typeof p?.time === 'string' && TIME.test(p.time) ? p.time : '';
     return { title: `Dua: ${name} arrived${time ? ` ${time}` : ''}`, message: `${name} arrived${time ? ` at ${time}` : ''}${dateOf(p)}.`, priority: 3, tags: ['white_check_mark'] };
   },
+  // FOURTH owner exception (requested 17 Dec 2026): a counselling reminder push names the company (migration 1601).
+  'counselling.reminder_ready': (p) => {
+    const name = cleanLabel(p?.name, false).slice(0, 60) || 'A company';
+    const day = dateOf(p);
+    if (p?.reminder === 'prev_day_4pm')
+      return { title: `Dua: ${name} - visit tomorrow`, message: `Send ${name} the 4 PM reminder. Their Counter Counselling visit is tomorrow${day}. Open Counselling to send it.`, priority: 3, tags: ['calendar'] };
+    return { title: `Dua: ${name} - visit today`, message: `Send ${name} the morning reminder. Their Counter Counselling visit is today${day}. Open Counselling to send it.`, priority: 3, tags: ['calendar'] };
+  },
+  // The 6 PM prompt goes to pharmacy staff (rule: counter_counselling.manage), not to the company (migration 1602).
+  'counselling.checkin_due': (p) => {
+    const name = cleanLabel(p?.name, false).slice(0, 60) || 'A company';
+    return { title: `Dua: ${name} - mark attendance`, message: `${name} has not been checked in yet${dateOf(p)}. Open Counselling and mark their attendance.`, priority: 4, tags: ['warning'] };
+  },
   'attendance.key_refused': (p) => ({ title: 'Dua: iPhone key refused', message: `An iPhone attendance key was refused${dateOf(p)}. It may have been copied. Open Attendance to check.`, priority: 4, tags: ['warning'] }),
   'attendance.ios_rejects': (p) => ({ title: 'Dua: iPhone check-ins refused', message: `An iPhone's check-ins were refused several times${dateOf(p)}. Open Attendance to see why.`, priority: 4, tags: ['warning'] }),
   'inventory.sync_stale': () => ({ title: 'Dua: inventory feed is late', message: 'No successful inventory sync for over 3 hours.', priority: 4, tags: ['warning'] }),

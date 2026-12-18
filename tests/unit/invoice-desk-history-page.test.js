@@ -113,12 +113,26 @@ describe('Invoice History: loading and filters', () => {
 describe('Invoice History: paging', () => {
   it('Previous is disabled on the first page and Next only when a full page of 100 came back', async () => {
     await open();
-    expect(el.querySelector('[data-act="prev"]').disabled).toBe(true);
-    expect(el.querySelector('[data-act="next"]').disabled).toBe(true);
+    const off = (a) => el.querySelector(`[data-act="${a}"]`).getAttribute('aria-disabled') === 'true';
+    expect(off('prev')).toBe(true);
+    expect(off('next')).toBe(true);
     el.remove();
     api.listInvoices.mockResolvedValue(Array.from({ length: 100 }, (_, i) => row(i)));
     await open();
-    expect(el.querySelector('[data-act="next"]').disabled).toBe(false);
+    expect(el.querySelector('[data-act="next"]').getAttribute('aria-disabled')).toBe('false');
+  });
+  it('pressing Next onto the last page keeps keyboard focus on Next (aria-disabled, not disabled)', async () => {
+    api.listInvoices.mockResolvedValueOnce(Array.from({ length: 100 }, (_, i) => row(i)));
+    await open();
+    api.listInvoices.mockResolvedValue([row(100)]);
+    el.querySelector('[data-act="next"]').focus();
+    await click('next');
+    const next = el.querySelector('[data-act="next"]');
+    expect(next.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(next);
+    const calls = api.listInvoices.mock.calls.length;
+    await click('next');
+    expect(api.listInvoices.mock.calls.length).toBe(calls);
   });
   it('Next moves 100 forward, Previous moves back, and never below zero', async () => {
     api.listInvoices.mockResolvedValue(Array.from({ length: 100 }, (_, i) => row(i)));

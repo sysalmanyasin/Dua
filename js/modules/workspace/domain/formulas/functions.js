@@ -6,7 +6,7 @@
 // Errors are returned as values. Argument counts are checked by the evaluator before call() runs.
 import { makeCriterion } from './criteria.js';
 import { LOOKUPS } from './lookup.js';
-import { ERR, MAX_TEXT, decimal, finite, isError, roundDirected, roundHalfAway, toBool, toNumber, toText } from './values.js';
+import { ERR, MAX_TEXT, compare, decimal, finite, isError, roundDirected, roundHalfAway, toBool, toNumber, toText } from './values.js';
 
 const many = (min = 1) => ({ min, max: Infinity });
 
@@ -106,6 +106,13 @@ function toMultiple(args, h, pick, zeroIsError) {
   return finite(decimal(pick(decimal(x / s)) * s));
 }
 
+// Equal as a lookup sees it: the same kind and the same value, capitals ignored in text, an empty value counts as 0.
+function sameValue(a, b) {
+  const x = a === null || a === undefined ? 0 : a;
+  const y = b === null || b === undefined ? 0 : b;
+  return compare(x, y) === 0; // (values of different kinds never compare as equal)
+}
+
 export const FUNCTIONS = {
   ...LOOKUPS,
   SUM: {
@@ -180,8 +187,9 @@ export const FUNCTIONS = {
       return args.length === 3 ? h.scalar(args[2]) : false;
     },
   },
-  AND: { ...many(), call: (args, h) => logical(args, h, true) },
-  OR: { ...many(), call: (args, h) => logical(args, h, false) },
+  AND: { ...many(), call: (args, h) => logical(args, h, AND_OF, true) },
+  OR: { ...many(), call: (args, h) => logical(args, h, OR_OF, false) },
+  XOR: { ...many(), call: (args, h) => logical(args, h, XOR_OF, false) },
   ROUND: {
     min: 1,
     max: 2,
@@ -218,6 +226,54 @@ export const FUNCTIONS = {
       return [...out].length > MAX_TEXT ? ERR.VALUE : out;
     },
   },
+  IFERROR: {
+    min: 2,
+    max: 2,
+    call(args, h) {
+      const v = h.scalar(args[0]);
+      return isError(v) ? h.scalar(args[1]) : v;
+    },
+  },
+  IFS: {
+    min: 2,
+    max: Infinity,
+    call(args, h) {
+      if (args.length % 2 === 1) return ERR.VALUE;
+      for (let k = 0; k < args.length; k += 2) {
+        const t = toBool(h.scalar(args[k])); // (an error comes back from toBool as it is)
+        if (isError(t)) return t;
+        if (t) return h.scalar(args[k + 1]);
+      }
+      return ERR.NA;
+    },
+  },
+  SWITCH: {
+    min: 3,
+    max: Infinity,
+    call(args, h) {
+      const expression = h.scalar(args[0]);
+      if (isError(expression)) return expression;
+      let k = 1;
+      for (; k + 1 < args.length; k += 2) {
+        const option = h.scalar(args[k]);
+        if (isError(option)) return option;
+        if (sameValue(expression, option)) return h.scalar(args[k + 1]);
+      }
+      return k < args.length ? h.scalar(args[k]) : ERR.NA; // one argument left over is the default
+    },
+  },
+  NOT: {
+    min: 1,
+    max: 1,
+    call(args, h) {
+      const b = toBool(h.scalar(args[0]));
+      return isError(b) ? b : !b;
+    },
+  },
+  ISBLANK: { min: 1, max: 1, call: (args, h) => h.scalar(args[0]) === null },
+  ISNUMBER: { min: 1, max: 1, call: (args, h) => typeof h.scalar(args[0]) === 'number' },
+  ISTEXT: { min: 1, max: 1, call: (args, h) => typeof h.scalar(args[0]) === 'string' },
+  ISERROR: { min: 1, max: 1, call: (args, h) => isError(h.scalar(args[0])) },
   SUMIF: {
     min: 2,
     max: 3,
@@ -436,9 +492,9 @@ function nth(args, h, largest) {
 
 // AND and OR evaluate every argument (a later error still wins). Typed values are converted strictly; in cells and ranges
 // only booleans and numbers count, text and empty cells are ignored. At least one logical value is needed.
-function logical(args, h, isAnd) {
+function logical(args, h, combine, initial) {
   let seen = false;
-  let result = isAnd;
+  let result = initial;
   const err = walk(args, h, (v, direct) => {
     if (isError(v)) return v;
     let b;
@@ -449,9 +505,12 @@ function logical(args, h, isAnd) {
     else if (typeof v === 'number') b = v !== 0;
     else return null;
     seen = true;
-    result = isAnd ? result && b : result || b;
+    result = combine(result, b);
     return null;
   });
   if (err) return err;
   return seen ? result : ERR.VALUE;
 }
+const AND_OF = (acc, b) => acc && b;
+const OR_OF = (acc, b) => acc || b;
+const XOR_OF = (acc, b) => acc !== b; // true when an odd number of the values are true

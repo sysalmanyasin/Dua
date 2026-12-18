@@ -25,6 +25,9 @@ Use `public.has_perm('invoice_desk.manage')`; the existing helper requires an en
 ## Template decisions
 Three independent immutable template IDs: `bs-mart-v1`, `safari-book-land-v1`, `best-choice-store-v1`. Persist template id/version and printed snapshot values. Amount-in-words computed and saved for every business; printed only where original layout provides a field. Preserve Best Choice discount and the original cash/change fields where present.
 
+## Pages (redesign, 16 Dec 2026)
+New Invoice, History and Products use the Dispensary Register look: page rules live under `.idk` with the `idk-` prefix, and the slip, its theme isolation and the print rules are fenced paper (`id-` prefix, frozen by `tests/unit/invoice-desk-look.test.js`). The business is a three-way choice; one register (net payable, amount in words, Save) stays in view; the slip appears after saving. A business change with typed items asks first, inline. History finds by form (Enter works) and opens a preview in place; Products shows a word and a mark for status. `renderers.js`, `print.js`, `domain/`, `data/api.js` and the database are unchanged.
+
 ## Printing
 Dedicated 80mm CSS and print rendering path, browser print dialog only. No QZ Tray, ESC/POS bridge, or silent printing.
 
