@@ -3,6 +3,8 @@ import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { karachiDate, monthOf, longDate, monthLabel, isIsoDate } from '../domain/time.js';
 import { SHIFTS, SHIFT_IDS, shiftLabel, isShift } from '../domain/shifts.js';
+import { getWhatsAppProvider } from '../domain/whatsapp.js';
+import { scheduleMessage, shareState, SHARE_LABEL } from '../domain/scheduleMessage.js';
 import { friendlyError, newKey, statusWords } from './common.js';
 
 const shiftOptions = (current) =>
@@ -15,6 +17,8 @@ export async function mount(el, { ctx } = {}) {
     month: monthOf(today),
     companies: [],
     apps: [],
+    shares: [],
+    shareOpened: new Set(),
     companyId: '',
     date: '',
     shift: 'morning',
@@ -27,7 +31,11 @@ export async function mount(el, { ctx } = {}) {
 
   async function load() {
     try {
-      [s.companies, s.apps] = await Promise.all([api.listCompanies(), api.listAppointments({ month: s.month })]);
+      [s.companies, s.apps, s.shares] = await Promise.all([
+        api.listCompanies(),
+        api.listAppointments({ month: s.month }),
+        api.listScheduleShares(s.month),
+      ]);
       s.error = '';
     } catch (e) {
       s.error = friendlyError(e, 'Could not load the schedule.');
@@ -111,6 +119,47 @@ export async function mount(el, { ctx } = {}) {
           )}
         </section>
         ${
+          live.length
+            ? html`<section class="card">
+                <h2>Send schedule to companies</h2>
+                ${s.companies
+                  .filter((c) => live.some((a) => a.company_id === c.id))
+                  .map((c) => {
+                    const visits = live.filter((a) => a.company_id === c.id);
+                    const st = shareState(
+                      visits,
+                      s.shares.filter((x) => x.company_id === c.id),
+                    );
+                    return html`<div class="row cc-row">
+                      <div>
+                        <strong>${c.name}</strong>
+                        <div class="muted small">${c.representative_name} · ${SHARE_LABEL[st]}</div>
+                      </div>
+                      ${
+                        canManage && st !== 'sent'
+                          ? html`<div class="actions">
+                              <button class="btn btn-sm" data-act="share-open" data-company="${c.id}">Open WhatsApp</button>
+                              ${
+                                s.shareOpened.has(c.id)
+                                  ? html`<button
+                                      class="btn btn-sm btn-primary"
+                                      data-act="share-sent"
+                                      data-company="${c.id}"
+                                      ${s.busy ? 'disabled' : ''}
+                                    >
+                                      I sent it
+                                    </button>`
+                                  : ''
+                              }
+                            </div>`
+                          : ''
+                      }
+                    </div>`;
+                  })}
+              </section>`
+            : ''
+        }
+        ${
           unscheduled.length
             ? html`<section class="card">
                 <h2>Still without a date</h2>
@@ -124,6 +173,7 @@ export async function mount(el, { ctx } = {}) {
     const t = e.target;
     if (t.id === 'cc-month' && /^\d{4}-\d{2}$/.test(t.value)) {
       s.month = `${t.value}-01`;
+      s.shareOpened.clear();
       load();
     } else if (t.id === 'cc-company') s.companyId = t.value;
     else if (t.id === 'cc-date') s.date = t.value;
@@ -149,6 +199,26 @@ export async function mount(el, { ctx } = {}) {
       const to = isIsoDate(mv.date) ? mv.date : a.scheduled_date;
       await run(() => api.rescheduleAppointment(a.id, to, mv.shift, s.key), 'Could not reschedule the visit.');
       delete s.move[a.id];
+    } else if (b.dataset.act === 'share-open') {
+      const c = s.companies.find((x) => x.id === b.dataset.company);
+      const visits = s.apps.filter((a) => a.company_id === c?.id && a.status !== 'cancelled');
+      try {
+        const provider = getWhatsAppProvider();
+        await provider.deliver(
+          provider.prepare({
+            number: c.whatsapp_number,
+            message: scheduleMessage({ companyName: c.name, repName: c.representative_name, month: s.month, visits }),
+          }),
+        );
+        s.shareOpened.add(c.id);
+        s.error = '';
+      } catch (err) {
+        s.error = friendlyError(err, 'Could not open WhatsApp for this number.');
+      }
+      draw();
+    } else if (b.dataset.act === 'share-sent') {
+      await run(() => api.markScheduleShared(b.dataset.company, s.month, s.key), 'Could not save that the schedule was sent.');
+      s.shareOpened.delete(b.dataset.company);
     } else if (b.dataset.act === 'cancel') {
       if (!globalThis.confirm?.('Cancel this visit?')) return;
       await run(() => api.cancelAppointment(b.dataset.id, '', s.key), 'Could not cancel the visit.');

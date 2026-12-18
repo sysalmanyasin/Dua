@@ -70,3 +70,15 @@ export const cancelAppointment = (id, reason, key) =>
 export const recordCheckin = (id, key) => rpc('counselling_checkin_record', { p_appointment: id, p_key: key });
 export const prepareReminders = () => rpc('counselling_reminder_prepare', {});
 export const markReminderSent = (id, kind, key) => rpc('counselling_reminder_mark_sent', { p_appointment: id, p_kind: kind, p_key: key });
+export const listScheduleShares = (month) =>
+  all(() =>
+    db()
+      .from('counselling_history')
+      .select('id,company_id,detail,created_at')
+      .eq('event_type', 'schedule_shared')
+      .eq('detail->>month', month)
+      .order('created_at', { ascending: false })
+      .order('id'),
+  );
+export const markScheduleShared = (companyId, month, key) =>
+  rpc('counselling_schedule_mark_shared', { p_company: companyId, p_month: month, p_key: key });
