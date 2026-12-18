@@ -2,6 +2,15 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 17 Dec — Emergency Billing: redrawn in the Dispensary Register (branch `redesign/ebill`; web only, no database change; look and layout only)
+- **Billing screen:** one screen at 1366x768 and 1280x720, bill grid on the left (it scrolls inside itself, head and totals row stay in view), a totals column on the right that ends in a big **Net total**, Cash, Change, Still due and **Save invoice / New** (they used to sit under the bill and fall off the screen). On a phone, Net total and Save are pinned in a bar at the bottom. The "Workspace / Emergency POS" line is hidden on this screen only. The **U.Dist** column and the **Sale and Return** label were removed (owner approved; nothing else was removed: Receipt disc, VAT, Adjustment and the comment boxes feed the saved bill and slip).
+- **Statuses are words with a mark, never colour alone:** Online, Offline, Pending, Failed, Ready for offline billing, Synced, Posted, Refunded, Active, Switched off, no stock. Every History row now has a Status word (an invoice still only on this device reads "Not posted yet"). History columns now start Invoice, Date / time, Customer, Net, Status. Refunded amounts show red in brackets. Held bills show Net total next to the customer.
+- **Quiet and loud buttons:** one filled button per place. Refund and Correct are outlined; Remove PIN, Switch off and Remove logo are quiet red text; Print receipt is the filled button in an invoice.
+- **Faults fixed on the way (found by measuring the old screen):** popup tops (Product Help search and Close, invoice detail, Refund, report) sat under the app header and could not be clicked; Cash/Change were cut off at 1366x768 and Net total at 1280x720; dark mode had white boxes and an unreadable totals row; the Refund popup hid its quantity boxes on a phone; the report warning's "!" sat on its own line; History and Settings buttons were under 44 px on a phone.
+- **Unchanged (by test):** the printed slip at 58 and 80 mm, the Settings preview, CSV/Excel/PDF files (fenced and pinned by hash in `tests/unit/ebill-look.test.js`), every action and message, the PIN rules, F2/F5/Enter/Escape/Ctrl+S in normal and full screen (checked with real key presses in Chrome), `ebill/data/*`, `ebill/domain/*`, `supabase/`.
+- **Tests:** `tests/unit/ebill-look.test.js` (new, about 100 checks; each written to fail first). One older test changed on purpose: the U.Dist assertion in `ebill-page.test.js` now checks the column is gone. A fresh whole-branch review found no Critical issue; its 3 Important ones (pale backdrop behind popups in dark mode, clipped focus rings, controls under 44 px on a phone) were fixed with a failing test first.
+- **Still rough:** all screenshots are harness shots on stub data in desktop Chrome (sizes 1366x768, 1280x720, 1001, 900, 760, 390; light and dark), not a real phone or printer; no live invoice, PIN, device or setting was touched. A real browser window is shorter than the harness window, so check Save and Net total on the shop PC. The Held bills and Settings tables scroll sideways inside their own box on a phone.
+
 ## 16 Dec — Task Master: redrawn in the Dispensary Register (branch `redesign/tasks`; web only, no database, domain or permission change; look and layout only; not merged)
 - **All seven screens** share one vocabulary. A task is a ruled row in one sheet: a due column (`! Overdue by 2 days` in red with a 3 px rule; amber text when due within two days), the title, one state word taken from the domain's own tone, and one main action with a quiet Details beside it. Urgent is a plain-ink boxed word with a `!`, so it never competes with overdue. Closed work is quieter, in the same order. The database's order and grouping are untouched.
 - **My Tasks:** counts moved into the group headings (Overdue and Returned carry `!`), `To do | Done` is the shared segmented control with counts, the first open task is marked "Do this first" (tinted, instructions previewed), and a task sent back shows why in its row (read from the task's own detail, at most five; if that read fails the row shows no reason). A quiet "At a glance" rail on a wide screen.
@@ -84,7 +93,6 @@ Dates are 2026. Counts are as of the end of each step.
 - Tests: 6 new Closing test files; every older Closing test untouched. A whole-branch review found 3 Important issues, fixed with a failing test first.
 - **Still rough:** not tried on a real phone. All screenshots are harness shots on stub data in desktop Chrome, not a phone. Very long figures (12 digits in the MEDIQ Extra column) can wrap mid-number at 390 px; the Credit stored Total's double rule shows as a solid bar; some dead CSS remains; the Back / Next bar relies on `:has()` to let go while typing.
 
-
 ## 12 Dec — Workspace Sheets: print and save as PDF (branch `workspace/print`; web only, no database change)
 - **File ▾ → Print or save as PDF…**: print the whole sheet or only the selected cells, portrait or landscape (A4), made to fit the page width, with gridlines, row numbers and column letters if you want them, the frozen rows repeated on every page, and a title line with the date and time (Pakistan time). It looks like the grid: number formats, fonts, colours, borders, bold. Rows or columns you hid, and rows a filter hides, are not printed. For a PDF, choose "Save as PDF" in the print window.
 - Very big sheets (over 100,000 cells) ask you to select part of the sheet.
@@ -96,14 +104,12 @@ Dates are 2026. Counts are as of the end of each step.
 - No third-party library: a small reader of our own with hard limits (a booby-trapped file is refused). Checked against files from Python (openpyxl) and LibreOffice. Not yet checked in Microsoft Excel itself.
 - Tests: about 72 new; mutation check 85 changes, every one explained.
 
-
 ## 12 Dec — STR: the warehouse receipts card shows yesterday only (branch `str/received-yesterday`; web only, no database change)
 - **Received from warehouse** now shows yesterday's receipts by warehouse with a total, instead of the last 3 days. The awaiting-receipt line is removed.
 
 ## 12 Dec — STR: warehouse receipts for the last 3 days (branch `str/received-last-3-days`; web only, no database change)
 - The Transfers page starts with **Received from warehouse**: today and the two days before, by receive date, each split by warehouse, with STR count, retail value and a 3-day total, then what is dispatched to us and still awaiting receipt.
 - Cost columns appear only for people who may see cost (`str_line_costs` decides).
-
 
 ## 11 Dec — Inventory Sync: Dropbox "Sync now" is back (branch `fix/dropbox-sync-button`; web only, no database change)
 - While Dropbox is the source of the stock, Inventory → Sync says "Source: Dropbox" and offers **Sync now** and **Re-read the whole file**, with a short description. A file that would remove more than 20% of products still needs an explicit confirmation.
@@ -153,7 +159,6 @@ Dates are 2026. Counts are as of the end of each step.
 - **Phase 2 queue (`1503`, `1504`):** request queue, allow-list of reports, master and per-report switches, owner Gateway screen, Ask Candela. First reports: sales by date, returns by date, product ledger, all reconciled with Candela by the owner.
 - **Timeout (`1505`):** `service_role` statement timeout 30 s (was 8 s); the earlier hourly runs that hit "statement timeout" are gone (12 of 12 ok since).
 - **Gateway screen polish:** "last heard" turns red after 2 minutes (the poller checks in every minute), old disabled devices are hidden, a blank return reason shows a dash.
-
 
 ## 8 Dec — Audit in the Dispensary Register look (branch `redesign/dispensary-register`; web only, no database change; merged to main 9 Dec)
 - **All 20 Audit pages redrawn on the shared tokens:** Overview, Tools, Engagements, Engagement, Round, Counting, Review, Corrections, Final, Reports, Individual audits (monthly overview, rounds and progress, review, reports, start), Templates, Expiry, Racks, Barcode, Team access. Same pages, tabs and routes; no navigation change.
@@ -328,7 +333,6 @@ Dates are 2026. Counts are as of the end of each step.
 - New tests (nothing existing changed or weakened): database `0999` (whole-schema exposure), `0014`, `0226`, `0505`, `1002`; handler tests for `staff-login`, `admin-users`, `attendance-event`, `widget-today` and the `notify-push` secret gate; `docs-consistency`; a known-defect marker for KI-2. New `npm run test:coverage` (measured, not enforced).
 - Findings recorded, not fixed: KI-1 (five functions callable by the visitor role), KI-2 (amount in words below one rupee). No migration was applied and nothing was deployed.
 
-
 ## 27 Nov — Home: Owner-only Latest closing summary (migrations `0227` and `0704`)
 - New card on Home, above the Action Centre, for the Owner only (`ops.view` with the second factor): the latest submitted closing named like "2026-11-22 — Closing 1 — Night", with **Carried CC**, **Total Deposits**, **Book Bills**, **Manual Returns** and **MEDIQ Collected**. Book Bills, Manual Returns and MEDIQ are totals since the last Final Closing (the Final's own figures included, the same rule as the Final page; if the latest closing is a Final it shows only its own). Deposits are the latest closing's cumulative Total Cash Deposits; Carried CC is what that closing carried in. MEDIQ is the extra MEDIQ collected, as the Final page adds it up.
 - **Database:** `0227_closing_ops_summary` (Closing range, internal only, adds stored values, no money rule changed) and `0704_ops_closing_summary` (the Owner door, returns null without `ops.view`). The Ops exposure guard `0749` now whitelists `ops_closing_summary` (seven functions). Test: `supabase/tests/0227_closing_ops_summary_test.sql` (25 checks, including a match with `closing_final_breakdown`).
@@ -439,8 +443,6 @@ Dates are 2026. Counts are as of the end of each step.
 - Migration `0703_ops_task_rules` (range 0700–0749): adds the category `tasks`, the rules `task_overdue` and `task_verification_waiting` (both on, no settings) and replaces `ops_action_items()` with the 0701 body plus two task checks. Test `0703_ops_task_rules_test.sql`; `0700_ops_rules_test.sql` now expects seven rules. Apply and rollback: `docs/ops/f11-stage3b-apply-and-rollback.md`. Decision D-67.
 - Tests: 61 new unit tests (`tasks-domain`, `tasks-pages`, `tasks-manifest`, `home-tasks-sections`, three more in `home-ops-gating`). No attendance and no notifications (D-51, D-58).
 - Verified locally: lint, format, secrets and vendor checks, the full unit suite, and every non-eBill database test against a local Postgres 16 replay. 0703 was applied by hand on 25 Nov 2026 (backup `schema_migrations_backup_20261125_pretask_rules`, 115 rows; hash matches a local replay; live Owner and Junior checks pass). Not verified: the screens on a real phone.
-
-
 
 ## 24 Nov — Workspace Sheets: formula engine (Phase 6)
 - New `docs/modules/workspace.formulas.md`: the rules, written before the code (values, errors, conversions, comparison, rounding, circular references, how structure changes rewrite formulas).
@@ -656,7 +658,6 @@ Daily Check List (the owner's priority): all 19 sections and defaults carried ov
 
 ## Totals at 10 Nov
 10 migrations · 33 tables / 6 views / 25 functions · 29 permissions · 5 Edge Functions · ~5,600 lines of JavaScript · 242 front-end tests · 195 database checks.
-
 
 ## 13 Nov — Foundation close-out and current status reconciliation
 
