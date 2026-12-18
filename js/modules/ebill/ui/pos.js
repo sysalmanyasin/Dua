@@ -252,7 +252,7 @@ export async function mount(el, { ctx }) {
             </dl>
           </fieldset>
           <div class="eb-actions">
-            <span class="eb-bar-net"><span class="eb-lbl">Net total</span><output data-out="netTotal"></output></span>
+            <span class="eb-bar-net" aria-hidden="true"><span class="eb-lbl">Net total</span><output data-out="netTotal"></output></span>
             <button type="button" class="btn btn-primary eb-save" id="eb-save" data-act="save" disabled title="Add items to save">
               Save invoice
             </button>

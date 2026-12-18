@@ -28,7 +28,7 @@ const SYNC = { synced: 'Synced', pending: 'Pending', failed: 'Failed' };
 const STATUS_LOOK = { posted: 'posted', corrected: 'pending', partially_refunded: 'refunded', refunded: 'refunded' };
 const statusCell = (r) =>
   r.local && r.sync !== 'synced'
-    ? html`<span class="eb-quiet">Not posted yet</span>`
+    ? html`<span class="eb-quiet eb-m-bang">Not posted yet</span>`
     : html`<span class="eb-st eb-st-${STATUS_LOOK[r.status] || 'pending'}">${STATUS_WORDS[r.status] || r.status}</span
         >${r.refunded ? html` <span class="eb-refunded">(${m2(r.refunded)} back)</span>` : ''}`;
 
