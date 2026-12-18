@@ -174,13 +174,14 @@ describe('stock cards', () => {
   });
 });
 
+vi.mock('../../js/modules/home/data/api.js', () => ({
+  coverSummary: (...a) => globalThis.__cover(...a),
+  notificationsAttention: (...a) => globalThis.__alerts(...a),
+  inventoryCover: (...a) => globalThis.__inv(...a),
+}));
+
 describe('Cover page', () => {
   const api = { coverSummary: vi.fn(async () => full) };
-  vi.mock('../../js/modules/home/data/api.js', () => ({
-    coverSummary: (...a) => globalThis.__cover(...a),
-    notificationsAttention: (...a) => globalThis.__alerts(...a),
-    inventoryCover: (...a) => globalThis.__inv(...a),
-  }));
   beforeEach(() => {
     document.body.innerHTML = '<div id="p"></div>';
     sessionStorage.clear();
