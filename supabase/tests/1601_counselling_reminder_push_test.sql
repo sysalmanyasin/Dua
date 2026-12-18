@@ -10,9 +10,9 @@ do $t$ declare
 begin
   insert into public.counselling_companies(name, representative_name, whatsapp_number) values ('Push Test Pharma', 'Rep', '923001112233') returning id into co;
   insert into public.counselling_companies(name, representative_name, whatsapp_number) values ('Checked In Co', 'Rep', '923001112244') returning id into co2;
-  insert into public.counselling_appointments(company_id, scheduled_date, scheduled_month) values (co, d, date_trunc('month', d::timestamp)::date) returning id into a;
+  insert into public.counselling_appointments(company_id, scheduled_date, scheduled_month, shift) values (co, d, date_trunc('month', d::timestamp)::date, 'evening') returning id into a;
   insert into public.counselling_checkins(appointment_id) values (a);
-  insert into public.counselling_appointments(company_id, scheduled_date, scheduled_month) values (co2, d, date_trunc('month', d::timestamp)::date) returning id into a2;
+  insert into public.counselling_appointments(company_id, scheduled_date, scheduled_month, shift) values (co2, d, date_trunc('month', d::timestamp)::date, 'evening') returning id into a2;
   insert into public.counselling_checkins(appointment_id) values (a2);
   delete from public.notifications where kind = 'counselling.reminder_ready';
 
@@ -33,10 +33,10 @@ begin
   select count(*) into n from public.notifications where kind = 'counselling.reminder_ready';
   perform pg_temp.ok(n = 2, 'a repeated run sends no second push');
 
-  ts := (d::timestamp + interval '10 hours') at time zone tz;
+  ts := (d::timestamp + interval '9 hours') at time zone tz;
   r := public.counselling_reminder_prepare_at(ts);
   select count(*) into n from public.notifications where kind = 'counselling.reminder_ready' and payload->>'reminder' = 'day_of_10am';
-  perform pg_temp.ok(n = 2, 'a push at 10 AM on the day');
+  perform pg_temp.ok(n = 2, 'a push at 9 AM on the day');
 
   -- one company checks in before 6 PM
   update public.counselling_checkins set status = 'checked_in', checked_in_at = now() where appointment_id = a2;

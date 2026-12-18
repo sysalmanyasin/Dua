@@ -12,7 +12,9 @@ import {
 import { dueReminders, reminderWindow, reminderMessage, reminderState } from '../../js/modules/counter-counselling/domain/reminders.js';
 
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/counselling-reminder-cases.json', import.meta.url), 'utf8'));
-const sql = readFileSync(new URL('../../supabase/tests/1600_counselling_core_test.sql', import.meta.url), 'utf8');
+const sql = ['1600_counselling_core', '1601_counselling_reminder_push', '1603_counselling_shifts']
+  .map((n) => readFileSync(new URL(`../../supabase/tests/${n}_test.sql`, import.meta.url), 'utf8'))
+  .join('\n');
 
 describe('Asia/Karachi time helpers', () => {
   it('uses the Karachi calendar day, not the UTC day', () => {
@@ -41,14 +43,16 @@ describe('Asia/Karachi time helpers', () => {
 
 describe('reminder windows (4 PM day before, 10 AM day of, 6 PM unchecked)', () => {
   for (const c of fixture.cases) {
-    it(`${c.pkt} PKT, check-in ${c.checkin}`, () => {
-      const due = dueReminders({ status: 'upcoming', scheduled_date: fixture.date }, { status: c.checkin }, new Date(c.at));
+    it(`${c.shift}: ${c.pkt} PKT, check-in ${c.checkin}`, () => {
+      const due = dueReminders({ status: 'upcoming', scheduled_date: fixture.date, shift: c.shift }, { status: c.checkin }, new Date(c.at));
       expect(due).toEqual(c.expected);
     });
   }
   it('windows are half-open: [opens, closes)', () => {
-    const w = reminderWindow('checkin_6pm', fixture.date);
+    const w = reminderWindow('checkin_6pm', fixture.date, 'evening');
     expect(w.opens.toISOString()).toBe('2026-12-21T13:00:00.000Z');
+    expect(reminderWindow('checkin_6pm', fixture.date, 'morning').opens.toISOString()).toBe('2026-12-21T08:00:00.000Z');
+    expect(reminderWindow('day_of_10am', fixture.date, 'morning').opens.toISOString()).toBe('2026-12-21T04:00:00.000Z');
     expect(w.closes.toISOString()).toBe('2026-12-21T19:00:00.000Z');
   });
   it('nothing is due for cancelled or completed appointments', () => {
@@ -57,17 +61,18 @@ describe('reminder windows (4 PM day before, 10 AM day of, 6 PM unchecked)', () 
   });
   it('the 6 PM reminder is skipped as soon as the check-in is recorded', () => {
     const at = new Date('2026-12-21T14:00:00Z');
-    const a = { status: 'upcoming', scheduled_date: fixture.date };
+    const a = { status: 'upcoming', scheduled_date: fixture.date, shift: 'evening' };
     expect(dueReminders(a, { status: 'pending' }, at)).toContain('checkin_6pm');
     expect(dueReminders(a, { status: 'checked_in' }, at)).not.toContain('checkin_6pm');
   });
   it('the database test file exercises the same boundaries', () => {
     for (const lit of fixture.sqlBoundaryLiterals) expect(sql, lit).toContain(lit);
   });
-  it('the database function uses the same windows', () => {
-    const mig = readFileSync(new URL('../../supabase/migrations/1600_counselling_core.sql', import.meta.url), 'utf8');
+  it('the database function uses the same windows (latest migration, 1603)', () => {
+    const mig = readFileSync(new URL('../../supabase/migrations/1603_counselling_shifts.sql', import.meta.url), 'utf8');
     expect(mig).toContain("interval '16 hours'");
-    expect(mig).toContain("interval '10 hours'");
+    expect(mig).toContain("interval '9 hours'");
+    expect(mig).toContain("interval '13 hours'");
     expect(mig).toContain("interval '18 hours'");
     expect(mig).toContain("'Asia/Karachi'");
   });

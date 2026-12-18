@@ -45,7 +45,7 @@ begin
   -- view only: reads allowed, writes refused
   perform pg_temp.as_user(v);
   perform pg_temp.fails($q$select public.counselling_company_save('{"name":"X","representative_name":"R","whatsapp_number":"923001234567"}', gen_random_uuid())$q$, 'view-only user cannot save a company', '42501');
-  perform pg_temp.fails(format($q$select public.counselling_appointment_create(%L, current_date + 1, gen_random_uuid())$q$, gen_random_uuid()), 'view-only user cannot create an appointment', '42501');
+  perform pg_temp.fails(format($q$select public.counselling_appointment_create(%L, current_date + 1, 'evening', gen_random_uuid())$q$, gen_random_uuid()), 'view-only user cannot create an appointment', '42501');
   perform pg_temp.fails($q$select public.counselling_checkin_record(gen_random_uuid(), gen_random_uuid())$q$, 'view-only user cannot record a check-in', '42501');
   perform pg_temp.fails($q$select public.counselling_reminder_mark_sent(gen_random_uuid(), 'day_of_10am', gen_random_uuid())$q$, 'view-only user cannot log a sent reminder', '42501');
   reset role;
@@ -67,21 +67,21 @@ begin
 
   -- appointments
   k := gen_random_uuid();
-  ap := public.counselling_appointment_create(co, d + 3, k);
-  perform pg_temp.ok(public.counselling_appointment_create(co, d + 3, k) = ap, 'same key returns the same appointment');
+  ap := public.counselling_appointment_create(co, d + 3, 'evening', k);
+  perform pg_temp.ok(public.counselling_appointment_create(co, d + 3, 'evening', k) = ap, 'same key returns the same appointment');
   select count(*) into cnt from public.counselling_appointments; perform pg_temp.ok(cnt = 1, 'one appointment created');
   perform pg_temp.ok((select count(*) from public.counselling_checkins where appointment_id = ap and status = 'pending') = 1, 'a pending check-in row exists');
-  perform pg_temp.fails(format($q$select public.counselling_appointment_create(%L, %L, gen_random_uuid())$q$, co, d + 3), 'same company same day refused', '23505');
-  perform pg_temp.fails(format($q$select public.counselling_appointment_create(%L, %L, gen_random_uuid())$q$, co, d - 1), 'past date refused', '22023');
+  perform pg_temp.fails(format($q$select public.counselling_appointment_create(%L, %L, 'evening', gen_random_uuid())$q$, co, d + 3), 'same company same day refused', '23505');
+  perform pg_temp.fails(format($q$select public.counselling_appointment_create(%L, %L, 'evening', gen_random_uuid())$q$, co, d - 1), 'past date refused', '22023');
   perform pg_temp.ok((select scheduled_month from public.counselling_appointments where id = ap) = date_trunc('month', (d + 3)::timestamp)::date, 'month is derived from the date');
-  perform pg_temp.ok(public.counselling_appointment_reschedule(ap, d + 5, gen_random_uuid()) = ap, 'reschedule works');
-  perform pg_temp.fails(format($q$select public.counselling_appointment_reschedule(%L, %L, gen_random_uuid())$q$, ap, d + 5), 'reschedule to the same date refused', '22023');
+  perform pg_temp.ok(public.counselling_appointment_reschedule(ap, d + 5, 'evening', gen_random_uuid()) = ap, 'reschedule works');
+  perform pg_temp.fails(format($q$select public.counselling_appointment_reschedule(%L, %L, 'evening', gen_random_uuid())$q$, ap, d + 5), 'reschedule to the same date refused', '22023');
   perform pg_temp.ok((select scheduled_date from public.counselling_appointments where id = ap) = d + 5, 'date moved');
-  ap2 := public.counselling_appointment_create(co2, d + 4, gen_random_uuid());
+  ap2 := public.counselling_appointment_create(co2, d + 4, 'evening', gen_random_uuid());
   perform public.counselling_appointment_cancel(ap2, 'test', gen_random_uuid());
   perform pg_temp.ok((select status from public.counselling_appointments where id = ap2) = 'cancelled', 'cancel works');
   perform pg_temp.fails(format($q$select public.counselling_appointment_cancel(%L, null, gen_random_uuid())$q$, ap2), 'cancelled cannot be cancelled again', '22023');
-  perform pg_temp.fails(format($q$select public.counselling_appointment_reschedule(%L, %L, gen_random_uuid())$q$, ap2, d + 6), 'cancelled cannot be rescheduled', '22023');
+  perform pg_temp.fails(format($q$select public.counselling_appointment_reschedule(%L, %L, 'evening', gen_random_uuid())$q$, ap2, d + 6), 'cancelled cannot be rescheduled', '22023');
   perform pg_temp.fails(format($q$select public.counselling_checkin_record(%L, gen_random_uuid())$q$, ap), 'cannot check in before the appointment day', '22023');
   reset role;
 
@@ -100,10 +100,10 @@ begin
   r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 1, '16:00 the day before: prev_day_4pm prepared');
   r := public.counselling_reminder_prepare_at(ts + interval '1 hour'); perform pg_temp.ok((r->>'prepared')::int = 0, 'a repeat run prepares nothing new');
   perform pg_temp.ok((select count(*) from public.counselling_history where event_type = 'reminder_prepared') = 1, 'one prepared record only');
-  ts := ((d + 5)::timestamp + interval '9 hours 59 minutes') at time zone tz;
-  r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 0, '09:59 on the day: nothing');
-  ts := ((d + 5)::timestamp + interval '10 hours') at time zone tz;
-  r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 1, '10:00 on the day: day_of_10am prepared');
+  ts := ((d + 5)::timestamp + interval '8 hours 59 minutes') at time zone tz;
+  r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 0, '08:59 on the day: nothing');
+  ts := ((d + 5)::timestamp + interval '9 hours') at time zone tz;
+  r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 1, '09:00 on the day: day_of_10am prepared');
   ts := ((d + 5)::timestamp + interval '17 hours 59 minutes') at time zone tz;
   r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 0, '17:59 on the day: no check-in reminder yet');
   ts := ((d + 5)::timestamp + interval '18 hours') at time zone tz;
@@ -128,7 +128,7 @@ begin
 
   -- a checked-in company gets no 6 PM reminder: move ap2-like case with a fresh appointment today
   perform pg_temp.as_user(m);
-  ap2 := public.counselling_appointment_create(co2, d, gen_random_uuid());
+  ap2 := public.counselling_appointment_create(co2, d, 'evening', gen_random_uuid());
   perform pg_temp.ok(public.counselling_checkin_record(ap2, gen_random_uuid()) is not null, 'check-in recorded on the day');
   ts2 := (select checked_in_at from public.counselling_checkins where appointment_id = ap2);
   perform pg_temp.ok(public.counselling_checkin_record(ap2, gen_random_uuid()) = ts2, 'a second check-in keeps the first time');
@@ -150,7 +150,7 @@ begin
   perform pg_temp.as_user(m);
   perform public.counselling_company_save(jsonb_build_object('id', co2, 'name', 'Beta Test Co', 'representative_name', 'Rep Two', 'whatsapp_number', '923009876543', 'active', false), gen_random_uuid());
   perform pg_temp.ok((select count(*) from public.counselling_history where event_type = 'company_deactivated') = 1, 'history: deactivation logged');
-  perform pg_temp.fails(format($q$select public.counselling_appointment_create(%L, %L, gen_random_uuid())$q$, co2, d + 9), 'inactive company cannot be scheduled', '22023');
+  perform pg_temp.fails(format($q$select public.counselling_appointment_create(%L, %L, 'evening', gen_random_uuid())$q$, co2, d + 9), 'inactive company cannot be scheduled', '22023');
   -- view-only user can read everything
   reset role; perform pg_temp.as_user(v);
   select count(*) into cnt from public.counselling_history; perform pg_temp.ok(cnt > 5, 'view-only user can read history');

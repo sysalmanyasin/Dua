@@ -1,20 +1,27 @@
+// The three reminders. Codes day_of_10am and checkin_6pm are stable identifiers (history is append-only and already uses them): the real
+// times are 9 AM on the day, and 1 PM (Morning shift) or 6 PM (Evening shift) for the staff attendance alert.
 // The three reminders. The database prepares the records (counselling_reminder_prepare); these rules mirror it so the screens can
 // show what is due, and tests/fixtures/counselling-reminder-cases.json pins both sides to the same boundaries.
 import { addDays, karachiInstant, longDate } from './time.js';
+import { SHIFTS } from './shifts.js';
 
 export const REMINDERS = Object.freeze({
   prev_day_4pm: { kind: 'prev_day_4pm', label: '4 PM the day before', short: 'Day before, 4 PM', toCompany: true },
-  day_of_10am: { kind: 'day_of_10am', label: '10 AM on the day', short: 'Morning, 10 AM', toCompany: true },
+  day_of_10am: { kind: 'day_of_10am', label: '9 AM on the day', short: 'Day of, 9 AM', toCompany: true },
   // Not a message to the company: at 6 PM, while the company has not checked in, pharmacy staff get a push to mark attendance.
-  checkin_6pm: { kind: 'checkin_6pm', label: '6 PM staff alert: mark attendance', short: 'Evening, 6 PM (staff)', toCompany: false },
+  checkin_6pm: { kind: 'checkin_6pm', label: 'Staff alert: mark attendance', short: 'Staff alert', toCompany: false },
 });
 export const REMINDER_KINDS = Object.freeze(Object.keys(REMINDERS));
 
-// [opens, closes) as instants, for an appointment date.
-export function reminderWindow(kind, date) {
+// [opens, closes) as instants, for an appointment date and shift.
+export function reminderWindow(kind, date, shift = 'evening') {
   if (kind === 'prev_day_4pm') return { opens: karachiInstant(addDays(date, -1), 16), closes: karachiInstant(date, 0) };
-  if (kind === 'day_of_10am') return { opens: karachiInstant(date, 10), closes: karachiInstant(addDays(date, 1), 0) };
-  if (kind === 'checkin_6pm') return { opens: karachiInstant(date, 18), closes: karachiInstant(addDays(date, 1), 0) };
+  if (kind === 'day_of_10am') return { opens: karachiInstant(date, 9), closes: karachiInstant(addDays(date, 1), 0) };
+  if (kind === 'checkin_6pm')
+    return {
+      opens: karachiInstant(date, (SHIFTS[shift] ?? SHIFTS.evening).attendanceAlertHour),
+      closes: karachiInstant(addDays(date, 1), 0),
+    };
   throw new Error(`Unknown reminder kind: ${kind}`);
 }
 
@@ -25,7 +32,7 @@ export function dueReminders(appointment, checkin, now = new Date()) {
   const at = new Date(now).getTime();
   return REMINDER_KINDS.filter((kind) => {
     if (kind === 'checkin_6pm' && checkin?.status === 'checked_in') return false;
-    const w = reminderWindow(kind, appointment.scheduled_date);
+    const w = reminderWindow(kind, appointment.scheduled_date, appointment.shift);
     return at >= w.opens.getTime() && at < w.closes.getTime();
   });
 }

@@ -2,6 +2,18 @@
 // Attendance rate = checked-in check-ins / total appointments (cancelled ones included, as specified).
 const pct = (n, d) => (d === 0 ? null : Math.round((n / d) * 1000) / 10);
 
+// Per-shift totals and attendance for a set of appointments and their check-ins.
+export function shiftSplit(apps, cks) {
+  const out = {};
+  for (const shift of ['morning', 'evening']) {
+    const mine = apps.filter((a) => a.shift === shift);
+    const ids = new Set(mine.map((a) => a.id));
+    const checkedIn = cks.filter((c) => ids.has(c.appointment_id) && c.status === 'checked_in').length;
+    out[shift] = { total: mine.length, checkedIn, attendanceRate: pct(checkedIn, mine.length) };
+  }
+  return out;
+}
+
 export function companyReport(companyId, { appointments = [], checkins = [], history = [] } = {}) {
   const apps = appointments.filter((a) => a.company_id === companyId);
   const ids = new Set(apps.map((a) => a.id));
@@ -26,6 +38,7 @@ export function companyReport(companyId, { appointments = [], checkins = [], his
     missed,
     checkedIn,
     attendanceRate: pct(checkedIn, total),
+    byShift: shiftSplit(apps, cks),
     checkins: cks
       .map((c) => ({ ...c, scheduled_date: apps.find((a) => a.id === c.appointment_id)?.scheduled_date }))
       .sort((a, b) => (b.scheduled_date ?? '').localeCompare(a.scheduled_date ?? '')),
@@ -55,6 +68,7 @@ export function combinedReport(data) {
     checkedIn,
     attendanceRate: pct(checkedIn, total),
     remindersSent: parts.reduce((n, p) => n + p.reminders.sent, 0),
+    byShift: shiftSplit(data.appointments ?? [], data.checkins ?? []),
   };
 }
 
