@@ -14,9 +14,10 @@ Companies and their WhatsApp representative, monthly counselling dates (5–8 co
 - `counselling_history` — append-only (trigger refuses update, delete and truncate). Also the idempotency ledger (unique key) and the reminder ledger (unique per appointment, reminder kind, appointment date and event).
 - Reads: RLS for `view` or `manage`. Writes: RPCs only, each checking `counter_counselling.manage`, each taking an idempotency key.
 
-## Rules (CCS-1 to CCS-9)
+## Rules (CCS-1 to CCS-10)
 - CCS-1 Reminders (Asia/Karachi): the company gets WhatsApp reminders at 4 PM the day before and 9 AM on the day, for both shifts. Pharmacy staff get a push to mark attendance at 1 PM (Morning shift) or 6 PM (Evening shift) while the company has not checked in; the company gets no message for that. Windows are half-open: the 4 PM reminder closes at midnight, the others close at the end of the appointment day. The codes `day_of_10am` and `checkin_6pm` are stable identifiers kept from before the times changed (history is append-only); the screens show the real times.
 - CCS-9 Shifts: each visit is in the Morning or Evening shift (`counselling_appointments.shift`, required). A company has one live visit per day. Reschedule can change the date, the shift, or both. Visits that existed before shifts were added became Morning. Reports add a Morning versus Evening split; the calendar and day list group by shift; pushes name the shift.
+- CCS-10 Schedule sharing (migration 1605): on the Schedule screen, each company with live visits in the month has "Open WhatsApp" (the month's dates and shifts, manual `wa.me`) and "I sent it", which logs `schedule_shared` through `counselling_schedule_mark_shared`. The database builds the logged visit list from the appointments. A company shows "Changed since sent" when its dates or shifts no longer match the latest share, so the schedule can be sent again.
 - CCS-2 The 6 PM staff alert is raised only while the check-in is not `checked_in`. It cannot be marked as sent (`counselling_reminder_mark_sent` refuses `checkin_6pm`).
 - CCS-3 `counselling_reminder_prepare()` is idempotent; opening the Upcoming screen runs it. It also marks past, unattended appointments `missed`.
 - CCS-4 Rescheduling gives the new date a clean reminder state (reminders are keyed by appointment date).

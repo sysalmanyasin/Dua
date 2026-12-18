@@ -4,7 +4,7 @@
 
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
-**Refresh, 18 Dec 2026:** `main` is at `f902df1`. Since the 11 Dec audit: Workspace Sheets and Inventory work (to 12 Dec), the Task Master, Tools, Candela Sales and Emergency Billing redesigns, the restore-test button (16 Dec), the 6 PM staff alert (#274), Emergency Billing redesign (#276), counter-counselling shifts (#277, migration `1603`), removal of the retired `notify-ntfy` function (#278), vitest 5 with 0 audit findings (#279) and 158 foreign-key indexes (#280, migration `1604`). Counts (178 migrations, 160 database test files, 16 modules, 11 functions, 7 workflows) come from the facts block below; unit tests: 346 files, 6,884 tests. Live state, read 18 Dec 2026: migration registry matches the files through `1604`; all 11 functions are deployed and match the repository (`notify-push` is v38); Dropbox sync is running; last backup and restore test 16 Dec 2026 both OK; Emergency Billing permissions are granted to two staff. Owner decisions, 18 Dec 2026: Dropbox is the normal inventory writer and the Candela Gateway is emergency-only; leaked-password protection is not available on the free Supabase plan; SQL login is not needed; a calendar reminder exists for the next restore test (15 Mar 2027). Older sections below are history where they disagree.
+**Refresh, 18 Dec 2026:** `main` is at `f902df1`. Since the 11 Dec audit: Workspace Sheets and Inventory work (to 12 Dec), the Task Master, Tools, Candela Sales and Emergency Billing redesigns, the restore-test button (16 Dec), the 6 PM staff alert (#274), Emergency Billing redesign (#276), counter-counselling shifts (#277, migration `1603`), removal of the retired `notify-ntfy` function (#278), vitest 5 with 0 audit findings (#279) and 158 foreign-key indexes (#280, migration `1604`). Counts (179 migrations, 161 database test files, 16 modules, 11 functions, 7 workflows) come from the facts block below; unit tests: 346 files, 6,884 tests. Live state, read 18 Dec 2026: migration registry matches the files through `1605`; all 11 functions are deployed and match the repository (`notify-push` is v38); Dropbox sync is running; last backup and restore test 16 Dec 2026 both OK; Emergency Billing permissions are granted to two staff. Owner decisions, 18 Dec 2026: Dropbox is the normal inventory writer and the Candela Gateway is emergency-only; leaked-password protection is not available on the free Supabase plan; SQL login is not needed; a calendar reminder exists for the next restore test (15 Mar 2027). Older sections below are history where they disagree.
 
 ### Current facts (18 Dec 2026)
 
@@ -13,8 +13,8 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 **Owner update, 11 Dec 2026 (evening):** the owner reports that the Dropbox App Secret was changed (KI-14 closed), that phone and printer testing is done and working, that Emergency Billing is now shared with the senior team, and that being back on Dropbox is intentional. The Dropbox Sync now button is restored (KI-18). Checked live the same evening: the newest stock runs are `dropbox` and succeeding, but at 23:37 PKT one person holds `ebill.use` and **no `ebill.*` right is granted to the Senior or Junior role** (the first read, earlier that evening, found none). The test results are the owner's statement and were not re-run here.
 
 <!-- repo-facts -->
-- Migration files: 178
-- Database test files: 160
+- Migration files: 179
+- Database test files: 161
 - Registered modules: 16
 - Edge Functions: 11
 - GitHub workflows: 7
@@ -87,7 +87,7 @@ This reconciliation covers the current documents listed in the README. Per-docum
 
 ## Earlier snapshots (history; numbers superseded by the section above)
 
-**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. **Current branch now has 178 migration files.**
+**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. **Current branch now has 179 migration files.**
 
 **Update, 10 Dec 2026 (history, superseded by the live read in "Production state"):** the text that stood here said the Candela Gateway was live with the Dropbox pull off. The Gateway wrote the stock only from 9 Dec 06:08 to 10 Dec 06:17 UTC; the owner moved back to Dropbox on purpose (KI-19). The Gateway notes it referred to: `docs/modules/gateway-design.md`, RUNBOOK, KNOWN_ISSUES KI-15 to KI-19 and the in-app Gateway guide.
 

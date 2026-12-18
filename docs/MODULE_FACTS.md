@@ -255,7 +255,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 87; module-level permission: none (each page names its own).
 - 5 routes; 5 lazy-loaded files, all exist.
-- Unit test files whose name starts with `counter-counselling-`: 7 (other test files may also cover this module).
+- Unit test files whose name starts with `counter-counselling-`: 8 (other test files may also cover this module).
 - Module documents: `docs/modules/counter-counselling.md`, `docs/modules/counter-counselling.progress.md`.
 
 | Route | Title | Permission |
@@ -286,6 +286,6 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1300`–`1399` | Notifications & Reminders for staff (prefix `ntf_`) — reserved 21 Nov 2026 | 2 | 3 |
 | `1400`–`1499` | Android app: devices, push rules, home-screen widget (prefix `app_`) — reserved 25 Nov 2026 by the owner's request | 11 | 10 |
 | `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request | 9 | 5 |
-| `1600`–`1650` | Counter Counselling Scheduler (prefix `counselling_`) — reserved 16 Dec 2026 by the owner's request | 5 | 4 |
+| `1600`–`1650` | Counter Counselling Scheduler (prefix `counselling_`) — reserved 16 Dec 2026 by the owner's request | 6 | 5 |
 
-Total: 178 migration files, 160 database test files.
+Total: 179 migration files, 161 database test files.
