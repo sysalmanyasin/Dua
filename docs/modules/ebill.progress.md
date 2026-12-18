@@ -27,3 +27,7 @@ The live migration registry contains the Emergency Billing schema and feature mi
 5. Decide separately whether to add counter-side Return bills and the optional Device Settings panel.
 
 Automated CI passing does not count as owner/device/printer acceptance.
+
+## Look and layout redesign (17 Dec 2026, branch `redesign/ebill`)
+
+Billing screen, Product Help, held bills, Search receipt, PIN dialog, History, invoice detail with Refund and Correct, report window, Settings and Settings > Receipt redrawn in the Dispensary Register. Behaviour unchanged; the paper (slip, preview, exports) is fenced and pinned. Details: `docs/CHANGELOG.md` (17 Dec) and `docs/superpowers/specs/2026-12-16-ebill-redesign-design.md`. Not accepted on a real phone or printer yet: see section 8 of `docs/DEVICE_ACCEPTANCE_CHECKLIST.md` (8.6 to 8.9).

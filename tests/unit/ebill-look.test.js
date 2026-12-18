@@ -439,3 +439,61 @@ describe('Emergency Billing sync strip at mid widths', () => {
     expect(block).toMatch(/\.eb-bar\s*\{[^}]*flex-wrap:\s*wrap/);
   });
 });
+
+describe('Emergency Billing review fixes', () => {
+  const css = outsideFrozen(read('css/ebill.css'));
+  const rule = (sel) => {
+    const at = css.indexOf(`${sel} {`);
+    return at < 0 ? '' : css.slice(at, css.indexOf('}', at));
+  };
+  const phone = () => {
+    const at = css.lastIndexOf('/* phone: review fixes');
+    return at < 0 ? '' : css.slice(at);
+  };
+  it('the popup backdrop is dark in both themes (not made from the text colour)', () => {
+    expect(rule('.eb-modal')).not.toMatch(/var\(--text\)/);
+    expect(rule('.eb-modal')).toMatch(/background:\s*rgb\(\s*\d+ \d+ \d+ \/ \d+%\s*\)|background:\s*color-mix\([^)]*black/);
+  });
+  it('a focus ring on the counter screen has room inside the box that clips it', () => {
+    expect(rule('.eb.eb-desk')).toMatch(/padding:\s*var\(--space-1\)/);
+    expect(css).toMatch(/\.eb-side > \.eb-totals:first-child[^{]*\{[^}]*padding:\s*var\(--space-1\)/);
+  });
+  it('on a phone Cash, the receipt-discount select, the comment boxes and Full screen are 44px tall', () => {
+    const p = phone();
+    for (const sel of ['.eb-cash', '.eb-side select', '.eb-area textarea', '.eb-bar #eb-full']) expect(p).toContain(sel);
+    expect(p).toMatch(/min-height:\s*44px/);
+  });
+  it('on a phone a tick box or radio is hit through its whole 44px label', () => {
+    expect(phone()).toMatch(/\.eb-check\s*\{[^}]*min-height:\s*44px/);
+  });
+  it('on a phone Delete, the record buttons, the sort buttons and the Product Help filters are 44px', () => {
+    const p = phone();
+    expect(p).toMatch(/\.eb-del\s*\{[^}]*min-width:\s*44px/);
+    expect(p).toMatch(/\.eb-recnav \.btn,\s*\.eb-navs \.btn\s*\{[^}]*min-width:\s*44px/);
+    expect(p).toMatch(/\.eb-sort\s*\{[^}]*min-width:\s*44px/);
+    expect(p).toMatch(/\.eb-sort\s*\{[^}]*min-height:\s*44px/);
+    expect(p).toMatch(/\.eb-fcell[^{]*\{[^}]*min-height:\s*44px/);
+  });
+  it('the selected row also colours the Resume / Print column, and Upload now keeps its own width', () => {
+    expect(css).toMatch(/\.eb-held-dlg \.eb-table tr\.sel td:last-child/);
+    expect(css).toMatch(/\.eb-report-warn \.btn\s*\{[^}]*justify-self:\s*start/);
+  });
+  it('between 1000 and 1100 px the totals column is wide enough that no amount is cut off', () => {
+    const at = css.indexOf('@media (max-width: 1100px)');
+    const block = css.slice(at, css.indexOf('\n@media', at + 10));
+    expect(block).toMatch(/\.eb-main\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+(2\d|3\d)(\.\d+)?rem/);
+  });
+  it('the phone bar repeats the Net total for the eye only, so a screen reader hears it once', () => {
+    expect(read('js/modules/ebill/ui/pos.js')).toMatch(/<span class="eb-bar-net" aria-hidden="true">/);
+  });
+  it('an invoice that is not on the server yet carries a mark as well as its words', () => {
+    expect(read('js/modules/ebill/ui/history.js')).toMatch(/class="eb-quiet eb-m-bang">Not posted yet</);
+  });
+  it('the pinned phone bar clears a notch on the sides', () => {
+    expect(css).toMatch(/\.eb-actions\s*\{[^}]*padding-inline:[^;}]*safe-area-inset-left/);
+  });
+  it('.neg is scoped to Emergency Billing screens', () => {
+    expect(css).not.toMatch(/(^|\n)\.neg\s*[,{]/);
+    expect(css).not.toMatch(/(^|\n)\.eb-table \.neg,\n\.neg/);
+  });
+});

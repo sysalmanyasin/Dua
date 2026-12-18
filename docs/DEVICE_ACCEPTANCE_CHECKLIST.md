@@ -128,6 +128,10 @@ Routes: `/ebill`, `/ebill/history`, `/ebill/settings`. Needs `ebill.use` (no rol
 | 8.3 | Back online: sync | Invoice becomes Synced, appears in `/ebill/history` | | |
 | 8.4 | Print or export an invoice (CSV, Excel, PDF) on the shop printer | Output matches the screen | | |
 | 8.5 | Hold and resume a bill | Resumed bill is unchanged | | |
+| 8.6 | Counter PC, normal browser window: add a long bill (20+ lines), then look at the right-hand column | Net total, Cash and Save invoice stay in view without scrolling the page; the grid scrolls inside itself | | |
+| 8.7 | Phone: open `/ebill`, add items | Net total and Save invoice are pinned at the bottom; every button and box is easy to tap | | |
+| 8.8 | Dark mode on the counter PC and the phone | Popups dim the screen (not lighten it); statuses show a word and a mark | | |
+| 8.9 | Press Tab through the billing screen | A focus ring is visible on every stop, none cut off at the screen edge | | |
 
 ## 9. Audit, barcode scanning and Workspace (phone)
 

@@ -108,6 +108,10 @@ Full screen is the cashier's choice: it stays on until they press **Exit full sc
 - Exit full screen turns it off for good: no later click brings it back.
 - A removed screen never reacts to full-screen events. Tests: `describe('full screen')` in `tests/unit/ebill-page.test.js`; checked in real Firefox.
 
+## Look and layout (17 Dec 2026)
+
+Redrawn without changing behaviour: counter screen with Net total, Cash and Save always on screen, pinned Net total and Save bar on a phone, statuses as words with marks, quieter secondary buttons, popups above the app header. The U.Dist column and the "Sale and Return" label are gone. Held bills list Customer, Net total, Items, Label, Held, Where. History columns run Invoice, Date / time, Customer, Net, Status, then Staff, Items, Gross, Discounts, Payment, Sync, Device, PIN. Tests: `tests/unit/ebill-look.test.js`.
+
 ## Phase 6 (automated testing done, 21 Nov 2026)
 
 Money fuzz (database test `0650`), preview-versus-database cross-check, large-data tests, real print-engine layout check at 58 and 80 mm, and screenshots at 1366 x 768. Results, known limits and the owner's real-device/printer checklist are in `docs/modules/ebill-phase6.md`.
