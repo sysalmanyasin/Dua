@@ -91,7 +91,7 @@ The live permission catalog contained **70 keys** on 21 November 2026 (last expl
 
 ## 2. Current module availability (21 November 2026)
 
-**15 modules are registered** (11 Dec 2026): the 13 below plus **Tasks** and **Inbox**. The list below is the 21 Nov 2026 description and is partly dated; automated CI passed on `757e3c2` on 11 Dec, and real-device and owner acceptance are still separate gates (see `docs/PROJECT_STATUS.md`).
+**16 modules are registered** (18 Dec 2026): the 13 below plus **Tasks**, **Inbox** and **Counter counselling**. The list below is the 21 Nov 2026 description and is partly dated; automated CI passed on `757e3c2` on 11 Dec, and real-device and owner acceptance are still separate gates (see `docs/PROJECT_STATUS.md`).
 
 - **Home:** Home is integrated with permission-filtered business/stock summaries, a Needs attention list and device-local favourites. Owner phone acceptance remains.
 - **Sales:** dashboard, daily entry/correction, monthly history, reports, checklist, targets/fields, deposit and Gmail-send flow are integrated. Owner phone acceptance and one real Gmail send from the deployed origin remain.
