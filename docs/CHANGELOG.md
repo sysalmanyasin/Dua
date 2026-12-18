@@ -2,6 +2,17 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 18 Dec — counselling shifts, staff alert, cleanup, FK indexes, vitest 5
+- **Counter counselling shifts (#277, migration `1603`):** shift-based counselling with a 9 AM reminder; `notify-push` redeployed as v38 so alerts carry the Morning/Evening label.
+- **Staff 6 PM alert (#274)** and **Emergency Billing redesign (#276)** merged; the owner confirmed the phone checks and gave the `ebill.*` permissions to two staff.
+- **Docs count fix (#275):** migration count corrected so the docs test passes.
+- **`notify-ntfy` removed (#278):** source, its test and its CI check deleted; it was never deployed. Docs updated; KI-9 closed; KI-24 added (the `notify-drain` cron job in `0012_notifications.sql` still points at it).
+- **vitest 2.1.9 to 5.1.2 (#279):** `npm audit` now reports 0 vulnerabilities; KI-8 closed. One test mock moved to the top level of its file.
+- **Foreign-key indexes (#280, migration `1604`):** 158 missing indexes created (idempotent, with a test); verified live. KI-21 partly closed.
+- **Live checks:** all 11 Edge Functions compared with the repository (identical, KI-10 closed); migration registry versions `1602` and `1603` renamed to match their files.
+- **Owner decisions:** Dropbox normal and Gateway emergency-only (KI-19, KI-13 closed); leaked-password protection unavailable on the free plan (KI-20 closed).
+- **Docs refresh:** README, PROJECT_STATUS, KNOWN_ISSUES, ADMIN_GUIDE brought up to date.
+
 ## 17 Dec — Emergency Billing: redrawn in the Dispensary Register (branch `redesign/ebill`; web only, no database change; look and layout only)
 - **Billing screen:** one screen at 1366x768 and 1280x720, bill grid on the left (it scrolls inside itself, head and totals row stay in view), a totals column on the right that ends in a big **Net total**, Cash, Change, Still due and **Save invoice / New** (they used to sit under the bill and fall off the screen). On a phone, Net total and Save are pinned in a bar at the bottom. The "Workspace / Emergency POS" line is hidden on this screen only. The **U.Dist** column and the **Sale and Return** label were removed (owner approved; nothing else was removed: Receipt disc, VAT, Adjustment and the comment boxes feed the saved bill and slip).
 - **Statuses are words with a mark, never colour alone:** Online, Offline, Pending, Failed, Ready for offline billing, Synced, Posted, Refunded, Active, Switched off, no stock. Every History row now has a Status word (an invoice still only on this device reads "Not posted yet"). History columns now start Invoice, Date / time, Customer, Net, Status. Refunded amounts show red in brackets. Held bills show Net total next to the customer.
@@ -11,7 +22,7 @@ Dates are 2026. Counts are as of the end of each step.
 - **Tests:** `tests/unit/ebill-look.test.js` (new, about 100 checks; each written to fail first). One older test changed on purpose: the U.Dist assertion in `ebill-page.test.js` now checks the column is gone. A fresh whole-branch review found no Critical issue; its 3 Important ones (pale backdrop behind popups in dark mode, clipped focus rings, controls under 44 px on a phone) were fixed with a failing test first.
 - **Still rough:** all screenshots are harness shots on stub data in desktop Chrome (sizes 1366x768, 1280x720, 1001, 900, 760, 390; light and dark), not a real phone or printer; no live invoice, PIN, device or setting was touched. A real browser window is shorter than the harness window, so check Save and Net total on the shop PC. The Held bills and Settings tables scroll sideways inside their own box on a phone.
 
-## 16 Dec — Task Master: redrawn in the Dispensary Register (branch `redesign/tasks`; web only, no database, domain or permission change; look and layout only; not merged)
+## 16 Dec — Task Master: redrawn in the Dispensary Register (branch `redesign/tasks`; web only, no database, domain or permission change; look and layout only; merged)
 - **All seven screens** share one vocabulary. A task is a ruled row in one sheet: a due column (`! Overdue by 2 days` in red with a 3 px rule; amber text when due within two days), the title, one state word taken from the domain's own tone, and one main action with a quiet Details beside it. Urgent is a plain-ink boxed word with a `!`, so it never competes with overdue. Closed work is quieter, in the same order. The database's order and grouping are untouched.
 - **My Tasks:** counts moved into the group headings (Overdue and Returned carry `!`), `To do | Done` is the shared segmented control with counts, the first open task is marked "Do this first" (tinted, instructions previewed), and a task sent back shows why in its row (read from the task's own detail, at most five; if that read fails the row shows no reason). A quiet "At a glance" rail on a wide screen.
 - **All Tasks:** "Needs you" (overdue, waiting to be checked, sent back, change requests) sums the team overview already loaded plus the existing `pendingRequests` read; Waiting and Change requests lead to their screens, Sent back filters the list (and the status filter now shows it). New task is a real button opening an inline form. The duplicate "Owner guide" link above the list is gone (the tab stays).

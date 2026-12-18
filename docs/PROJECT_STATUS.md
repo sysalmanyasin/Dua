@@ -4,9 +4,9 @@
 
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
-**`main` moved after this audit began (11 Dec 2026):** the audit measured `757e3c2`; `main` is now `fe443fe` (PR #206 Workspace Sheets filter, an Inventory review-fix commit, the merged documentation reconciliation #207 and a unit-test-count correction #208). No migration, Edge Function, workflow or module was added by those changes (178 migration files, 11 function folders, 15 modules, 6 workflows still derived from source below); unit test files are now 295. The CI and local test results in "Evidence, 11 Dec 2026" are for `757e3c2` unless a row says otherwise.
+**Refresh, 18 Dec 2026:** `main` is at `f902df1`. Since the 11 Dec audit: Workspace Sheets and Inventory work (to 12 Dec), the Task Master, Tools, Candela Sales and Emergency Billing redesigns, the restore-test button (16 Dec), the 6 PM staff alert (#274), Emergency Billing redesign (#276), counter-counselling shifts (#277, migration `1603`), removal of the retired `notify-ntfy` function (#278), vitest 5 with 0 audit findings (#279) and 158 foreign-key indexes (#280, migration `1604`). Counts (178 migrations, 160 database test files, 16 modules, 11 functions, 7 workflows) come from the facts block below; unit tests: 346 files, 6,884 tests. Live state, read 18 Dec 2026: migration registry matches the files through `1604`; all 11 functions are deployed and match the repository (`notify-push` is v38); Dropbox sync is running; last backup and restore test 16 Dec 2026 both OK; Emergency Billing permissions are granted to two staff. Owner decisions, 18 Dec 2026: Dropbox is the normal inventory writer and the Candela Gateway is emergency-only; leaked-password protection is not available on the free Supabase plan; SQL login is not needed; a calendar reminder exists for the next restore test (15 Mar 2027). Older sections below are history where they disagree.
 
-### Current facts (11 Dec 2026)
+### Current facts (18 Dec 2026)
 
 The block below is checked by `tests/unit/docs-consistency.test.js` against the repository. Update it in the same change as any migration, database test file, module, function or workflow.
 
@@ -71,7 +71,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 
 | Application | Folder | Status |
 |---|---|---|
-| Dua web app (15 modules) | `index.html`, `js/`, `css/`, `vendor/` | on `main`, deployed by GitHub Pages |
+| Dua web app (16 modules) | `index.html`, `js/`, `css/`, `vendor/` | on `main`, deployed by GitHub Pages |
 | Dua Android shell (Capacitor): attendance, push, widget | `android-app/` | compiled in Actions on 29 Nov; no device test recorded |
 | Mail Routine (independent Android app) | `android-mailroutine/` | compiled in Actions on 29 Nov |
 | **Inventory Lookup** (Flutter, standalone: staff login, product search and detail through `inventory_search` and `inventory_product_detail`) | `inventory-lookup/` | built by `inventory-lookup-build.yml` (8 Dec); first listed in these docs on 11 Dec 2026 |
@@ -102,18 +102,18 @@ This reconciliation covers the current documents listed in the README. Per-docum
 ## What the words mean
 
 - **Verified (automated)**: the code exists on `main` and its automated tests passed in this audit. It is **not** the same as accepted.
-- **Accepted**: the owner or a real device has confirmed it. On 29 Nov 2026 the owner stated that everything built so far is tested and accepted, so all 15 modules are recorded as accepted on that basis. This is the owner's statement; no new test or device evidence was collected for it. The module gaps in sections 2 to 4 remain true and are waived by the owner, not closed. **The release path is explicitly not accepted:** the restore drill (KI-5) and the remaining live-project checks (Auth settings, function-body comparison) remain open blockers. KI-9 is closed live (the owner deleted the retired functions on 29 Nov and the function list confirms it).
+- **Accepted**: the owner or a real device has confirmed it. On 29 Nov 2026 the owner stated that everything built so far is tested and accepted, so all modules built by then are recorded as accepted on that basis. This is the owner's statement; no new test or device evidence was collected for it. The module gaps in sections 2 to 4 remain true and are waived by the owner, not closed. **The release path is explicitly not accepted:** the restore drill (KI-5) and the remaining live-project checks (Auth settings, function-body comparison) remain open blockers. KI-9 is closed live (the owner deleted the retired functions on 29 Nov and the function list confirms it).
 - **Recorded live**: an older document says it was applied to the live Supabase project. **Not re-checked by this audit** unless it appears in "Live verification" below.
 
 ## 1. Implemented and verified (automated only)
 
-Fifteen modules are registered in `js/modules/index.js` and their automated tests pass: **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 153 migrations (143 of them were applied cleanly to an empty PostgreSQL 16 in the last recorded run, see Evidence), 9 Edge Function folders that type-check and have handler tests (8 deployed), a service worker whose precache list is current, and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
+Sixteen modules are registered in `js/modules/index.js` and their automated tests pass: **counter-counselling** (shifts, 9 AM reminder, added 18 Dec 2026), **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 153 migrations (143 of them were applied cleanly to an empty PostgreSQL 16 in the last recorded run, see Evidence), 9 Edge Function folders that type-check and have handler tests (8 deployed), a service worker whose precache list is current, and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
 
 ## 2. Implemented but not fully tested
 
 - **Edge Function handlers** all have handler tests against fake Supabase, Dropbox and ntfy clients (`tests/unit/edge-*.test.js`). They prove each handler's own checks, not a real Supabase Auth round trip, real Dropbox, real ntfy or real Firebase delivery. `notify-push` delivery to Firebase itself is not covered (only its secret gate).
 - **Invoice Desk:** domain, database (`1000`-`1003`) and page tests (Create, History, Products); no physical-printer check; KI-2, KI-11 and KI-12 are closed (29 Nov).
-- **Tasks:** 7 routes, 7 unit-test files (147 tests). Redrawn in the Dispensary Register on `redesign/tasks` (16 Dec 2026, D-81, not merged); browser-checked on a stub backend only. No real-phone check yet.
+- **Tasks:** 7 routes, 7 unit-test files (147 tests). Redrawn in the Dispensary Register on `redesign/tasks` (16 Dec 2026, D-81, merged); the owner confirmed the phone checks of the redesigned screens on 18 Dec 2026.
 - **Workspace:** editor and sheets are tested in jsdom only.
 - **Closing, Audit, Inventory, Emergency Billing, STR, Manager:** automated tests pass; owner/device acceptance remains, and some migrations have no test of their own (see `docs/KNOWN_ISSUES.md`).
 - **Android app:** compiles in GitHub Actions per the Actions API (logs not read here); no device test recorded in this audit.
