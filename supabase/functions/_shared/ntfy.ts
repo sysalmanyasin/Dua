@@ -5,9 +5,8 @@
 // (see closingMessage). The audit.compiled push ("Audit Round Complete", D-64) is the second exception: it lists the round's
 // differing items and their values (see auditRoundMessage). Keep NTFY_TOPIC secret, and prefer NTFY_TOKEN / a self-hosted NTFY_SERVER.
 // The THIRD exception, also the owner's choice: attendance.checked_in names the person who arrived and the Pakistan clock time (migration 1408).
-// The comment above about a public server is out of date for delivery (alerts now go by private Firebase push, notify-push), but the retired
-// notify-ntfy function is still deployed and builds its text with this same file: it must stay unscheduled, or be deleted (KI-9), or an arrival
-// name would be posted to a public ntfy server.
+// The comment above about a public server is out of date: alerts go by private Firebase push (notify-push). The old notify-ntfy function
+// was deleted (KI-9), so no text built here is posted to a public ntfy server any more.
 
 export type PushMessage = { title: string; message: string; priority: 1 | 2 | 3 | 4 | 5; tags: string[]; markdown?: boolean };
 
