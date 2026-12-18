@@ -28,7 +28,8 @@ jobs:
         run: pip install --quiet actionlint-py && actionlint
 
   database:
-    name: database (PostgreSQL ${{ matrix.pg }})
+    # PostgreSQL 16 keeps the plain name `database`: branch protection requires that check.
+    name: ${{ matrix.pg == '16' && 'database' || format('database (PostgreSQL {0})', matrix.pg) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
