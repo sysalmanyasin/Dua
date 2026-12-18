@@ -206,7 +206,7 @@ begin
   perform pg_temp.fails($f$select public.mgmt_attendance_ios_set(600, 50, 'too big', gen_random_uuid())$f$, 'a distance above 500 m is refused');
   perform pg_temp.fails($f$select public.mgmt_attendance_ios_set(100, 50, '', gen_random_uuid())$f$, 'the setting needs a reason');
   reset role;
-  v := public.app_attendance_event(ios, pg_temp.hash(cur), gen_random_uuid(), 'in', now() - interval '40 minutes', 10.0015, 20, 20, false);
+  v := public.app_attendance_event(ios, pg_temp.hash(cur), gen_random_uuid(), 'in', now() - interval '40 seconds', 10.0015, 20, 20, false);
   perform pg_temp.ok(v ->> 'status' = 'rejected' and v ->> 'reason' = 'outside', 'with the margin set to 0, 167 m is outside');
   cur := v ->> 'next_secret';
   perform pg_temp.as_user(own, 'aal2');
@@ -217,10 +217,10 @@ begin
   perform pg_temp.as_user(u1);
   perform pg_temp.fails($f$select public.mgmt_attendance_ios_set(500, 500, 'sneaky', gen_random_uuid())$f$, 'staff cannot change the iPhone distances');
   reset role;
-  v := public.app_attendance_event(ios, pg_temp.hash(cur), gen_random_uuid(), 'in', now() - interval '30 minutes', 10.0025, 20, 20, false);
+  v := public.app_attendance_event(ios, pg_temp.hash(cur), gen_random_uuid(), 'in', now() - interval '30 seconds', 10.0025, 20, 20, false);
   perform pg_temp.ok(v ->> 'status' = 'rejected' and v ->> 'reason' = 'outside', 'an iPhone arrival 278 m away is outside radius + margin');
   cur := v ->> 'next_secret';
-  v := public.app_attendance_event(ios, pg_temp.hash(cur), gen_random_uuid(), 'in', now() - interval '20 minutes', 10.0005, 20, 250, false);
+  v := public.app_attendance_event(ios, pg_temp.hash(cur), gen_random_uuid(), 'in', now() - interval '20 seconds', 10.0005, 20, 250, false);
   perform pg_temp.ok(v ->> 'status' = 'rejected' and v ->> 'reason' = 'weak_signal', 'a weak iPhone fix is refused');
   cur := v ->> 'next_secret';
   perform pg_temp.ok(exists (select 1 from public.notifications where kind = 'attendance.ios_rejects'), 'three refused iPhone events in a day alert the owner');
