@@ -49,3 +49,9 @@ export const dayCounts = (items) => ({
   live: items.filter((a) => a.status !== 'cancelled').length,
   cancelled: items.filter((a) => a.status === 'cancelled').length,
 });
+
+// A day's visits split by shift, in the order Morning then Evening.
+export const byShift = (items) => ({
+  morning: items.filter((a) => a.shift === 'morning'),
+  evening: items.filter((a) => a.shift === 'evening'),
+});

@@ -26,7 +26,7 @@ export const listAppointments = ({ companyId = null, month = null, from = null, 
   all(() => {
     let q = db()
       .from('counselling_appointments')
-      .select('id,company_id,scheduled_date,scheduled_month,status,metadata,created_at,updated_at')
+      .select('id,company_id,scheduled_date,scheduled_month,shift,status,metadata,created_at,updated_at')
       .order('scheduled_date')
       .order('id');
     if (companyId) q = q.eq('company_id', companyId);
@@ -61,10 +61,10 @@ const rpc = async (name, args) => {
   return data;
 };
 export const saveCompany = (company, key) => rpc('counselling_company_save', { p_company: company, p_key: key });
-export const createAppointment = (companyId, date, key) =>
-  rpc('counselling_appointment_create', { p_company: companyId, p_date: date, p_key: key });
-export const rescheduleAppointment = (id, date, key) =>
-  rpc('counselling_appointment_reschedule', { p_appointment: id, p_date: date, p_key: key });
+export const createAppointment = (companyId, date, shift, key) =>
+  rpc('counselling_appointment_create', { p_company: companyId, p_date: date, p_shift: shift, p_key: key });
+export const rescheduleAppointment = (id, date, shift, key) =>
+  rpc('counselling_appointment_reschedule', { p_appointment: id, p_date: date, p_shift: shift, p_key: key });
 export const cancelAppointment = (id, reason, key) =>
   rpc('counselling_appointment_cancel', { p_appointment: id, p_reason: reason ?? '', p_key: key });
 export const recordCheckin = (id, key) => rpc('counselling_checkin_record', { p_appointment: id, p_key: key });

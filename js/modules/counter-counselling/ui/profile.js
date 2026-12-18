@@ -7,6 +7,8 @@ import { REMINDERS } from '../domain/reminders.js';
 import { friendlyError, SELECTED_COMPANY_KEY, statusWords } from './common.js';
 
 const rate = (r) => (r === null ? '—' : `${r}%`);
+const split = (r) =>
+  `Morning ${r.byShift.morning.checkedIn}/${r.byShift.morning.total} (${rate(r.byShift.morning.attendanceRate)}) · Evening ${r.byShift.evening.checkedIn}/${r.byShift.evening.total} (${rate(r.byShift.evening.attendanceRate)})`;
 
 export async function mount(el) {
   const s = { companies: [], apps: [], checkins: [], history: [], companyId: '', from: '', to: '', error: '' };
@@ -57,7 +59,7 @@ export async function mount(el) {
           <h2>All companies (${all.companies})</h2>
           ${figures(all)}
           <p class="muted small">
-            Missed: ${all.missed} · Reminders sent: ${all.remindersSent}. Attendance = checked in ÷ all scheduled visits.
+            ${split(all)}. Missed: ${all.missed} · Reminders sent: ${all.remindersSent}. Attendance = checked in ÷ all scheduled visits.
           </p>
         </section>
         <section class="card">
@@ -72,8 +74,8 @@ export async function mount(el) {
               ? html`<p class="muted small">${co.representative_name} · ${co.whatsapp_number} · ${co.active ? '✓ Active' : '✕ Inactive'}</p>
                   ${figures(rep)}
                   <p class="muted small">
-                    Missed: ${rep.missed} · WhatsApp reminders prepared ${rep.reminders.prepared}, sent ${rep.reminders.sent}, waiting
-                    ${rep.reminders.waiting} · staff alerts ${rep.reminders.staffAlerts}
+                    ${split(rep)} · Missed: ${rep.missed} · WhatsApp reminders prepared ${rep.reminders.prepared}, sent
+                    ${rep.reminders.sent}, waiting ${rep.reminders.waiting} · staff alerts ${rep.reminders.staffAlerts}
                   </p>`
               : html`<p class="muted">Add a company first.</p>`
           }

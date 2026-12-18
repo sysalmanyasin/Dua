@@ -4,6 +4,7 @@ import * as api from '../data/api.js';
 import { karachiDate, addDays, longDate, karachiStamp } from '../domain/time.js';
 import { REMINDERS, REMINDER_KINDS, dueReminders, reminderState, reminderMessage } from '../domain/reminders.js';
 import { getWhatsAppProvider } from '../domain/whatsapp.js';
+import { shiftLabel, attendanceAlertTime } from '../domain/shifts.js';
 import { friendlyError, newKey, statusWords } from './common.js';
 
 export async function mount(el, { ctx } = {}) {
@@ -42,7 +43,7 @@ export async function mount(el, { ctx } = {}) {
       const key = `${a.id}:${k}`;
       if (!REMINDERS[k].toCompany)
         return html`<div class="cc-reminder">
-          <span>${REMINDERS[k].label} · ✓ Staff alerted. Mark them checked in when they arrive.</span>
+          <span>${REMINDERS[k].label} (${attendanceAlertTime(a.shift)}) · ✓ Staff alerted. Mark them checked in when they arrive.</span>
         </div>`;
       return html`<div class="cc-reminder">
         <span>${REMINDERS[k].label} · ${st.sent ? '✓ Sent' : s.opened.has(key) ? '… Waiting for you to confirm' : '○ Ready'}</span>
@@ -76,7 +77,7 @@ export async function mount(el, { ctx } = {}) {
                 <div>
                   <strong>${co?.name ?? 'Company'}</strong>
                   <div class="muted small">
-                    ${longDate(a.scheduled_date)}${a.scheduled_date === today ? ' · Today' : ''} ·
+                    ${longDate(a.scheduled_date)}${a.scheduled_date === today ? ' · Today' : ''} · ${shiftLabel(a.shift)} ·
                     ${statusWords[ck?.status ?? 'pending']}${ck?.checked_in_at ? ` ${karachiStamp(ck.checked_in_at)}` : ''}
                   </div>
                 </div>

@@ -64,8 +64,8 @@ describe('data layer', () => {
     }));
     const api = await import('../../js/modules/counter-counselling/data/api.js');
     await api.saveCompany({ name: 'A' }, 'k1');
-    await api.createAppointment('c', '2026-12-21', 'k2');
-    await api.rescheduleAppointment('a', '2026-12-22', 'k3');
+    await api.createAppointment('c', '2026-12-21', 'morning', 'k2');
+    await api.rescheduleAppointment('a', '2026-12-22', 'evening', 'k3');
     await api.cancelAppointment('a', 'why', 'k4');
     await api.recordCheckin('a', 'k5');
     await api.prepareReminders();
@@ -79,7 +79,8 @@ describe('data layer', () => {
       'counselling_reminder_prepare',
       'counselling_reminder_mark_sent',
     ]);
-    expect(calls[2][1]).toEqual({ p_appointment: 'a', p_date: '2026-12-22', p_key: 'k3' });
+    expect(calls[1][1]).toEqual({ p_company: 'c', p_date: '2026-12-21', p_shift: 'morning', p_key: 'k2' });
+    expect(calls[2][1]).toEqual({ p_appointment: 'a', p_date: '2026-12-22', p_shift: 'evening', p_key: 'k3' });
     vi.doUnmock('../../js/core/supabase.js');
   });
   it('turns a database error into an exception', async () => {

@@ -14,6 +14,7 @@ export type PushMessage = { title: string; message: string; priority: 1 | 2 | 3 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KIND = /^[a-z][a-z0-9_.]{0,59}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const shiftOf = (p: Record<string, unknown>): string => (p?.shift === 'morning' ? ' (Morning)' : p?.shift === 'evening' ? ' (Evening)' : '');
 const dateOf = (p: Record<string, unknown>, key = 'date'): string => {
   const v = p?.[key];
   return typeof v === 'string' && DATE.test(v) ? ` (${v})` : '';
@@ -39,13 +40,13 @@ const KNOWN: Record<string, (p: Record<string, unknown>) => PushMessage> = {
     const name = cleanLabel(p?.name, false).slice(0, 60) || 'A company';
     const day = dateOf(p);
     if (p?.reminder === 'prev_day_4pm')
-      return { title: `Dua: ${name} - visit tomorrow`, message: `Send ${name} the 4 PM reminder. Their Counter Counselling visit is tomorrow${day}. Open Counselling to send it.`, priority: 3, tags: ['calendar'] };
-    return { title: `Dua: ${name} - visit today`, message: `Send ${name} the morning reminder. Their Counter Counselling visit is today${day}. Open Counselling to send it.`, priority: 3, tags: ['calendar'] };
+      return { title: `Dua: ${name} - visit tomorrow${shiftOf(p)}`, message: `Send ${name} the 4 PM reminder. Their Counter Counselling visit is tomorrow${day}. Open Counselling to send it.`, priority: 3, tags: ['calendar'] };
+    return { title: `Dua: ${name} - visit today${shiftOf(p)}`, message: `Send ${name} the morning reminder. Their Counter Counselling visit is today${day}. Open Counselling to send it.`, priority: 3, tags: ['calendar'] };
   },
   // The 6 PM prompt goes to pharmacy staff (rule: counter_counselling.manage), not to the company (migration 1602).
   'counselling.checkin_due': (p) => {
     const name = cleanLabel(p?.name, false).slice(0, 60) || 'A company';
-    return { title: `Dua: ${name} - mark attendance`, message: `${name} has not been checked in yet${dateOf(p)}. Open Counselling and mark their attendance.`, priority: 4, tags: ['warning'] };
+    return { title: `Dua: ${name} - mark attendance${shiftOf(p)}`, message: `${name} has not been checked in yet${dateOf(p)}. Open Counselling and mark their attendance.`, priority: 4, tags: ['warning'] };
   },
   'attendance.key_refused': (p) => ({ title: 'Dua: iPhone key refused', message: `An iPhone attendance key was refused${dateOf(p)}. It may have been copied. Open Attendance to check.`, priority: 4, tags: ['warning'] }),
   'attendance.ios_rejects': (p) => ({ title: 'Dua: iPhone check-ins refused', message: `An iPhone's check-ins were refused several times${dateOf(p)}. Open Attendance to see why.`, priority: 4, tags: ['warning'] }),

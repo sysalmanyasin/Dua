@@ -2,7 +2,8 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { karachiDate, monthOf, monthLabel, longDate } from '../domain/time.js';
-import { buildMonthGrid, shiftMonth, weekdayLabels, dayCounts } from '../domain/calendar.js';
+import { buildMonthGrid, shiftMonth, weekdayLabels, dayCounts, byShift } from '../domain/calendar.js';
+import { SHIFT_IDS, SHIFTS } from '../domain/shifts.js';
 import { friendlyError, statusWords } from './common.js';
 
 export async function mount(el) {
@@ -54,7 +55,7 @@ export async function mount(el) {
                 ${c.items
                   .filter((a) => a.status !== 'cancelled')
                   .slice(0, 2)
-                  .map((a) => html`<span class="cc-cal-chip">${name(a.company_id)}</span>`)}
+                  .map((a) => html`<span class="cc-cal-chip">${a.shift === 'morning' ? 'M' : 'E'} · ${name(a.company_id)}</span>`)}
               </button>`;
             })}
           </div>
@@ -62,14 +63,20 @@ export async function mount(el) {
         <section class="card">
           <h2>${longDate(s.selected)}</h2>
           ${items.length === 0 ? html`<p class="muted">No visits on this day.</p>` : ''}
-          ${items.map((a) => {
-            const ck = checkinOf(a.id);
-            return html`<div class="row cc-row">
-              <strong class="${a.status === 'cancelled' ? 'cc-cancelled' : ''}">${name(a.company_id)}</strong>
-              <span class="muted small"
-                >${statusWords[a.status]}${a.status === 'upcoming' && ck ? ` · ${statusWords[ck.status]}` : ''}</span
-              >
-            </div>`;
+          ${SHIFT_IDS.map((id) => {
+            const rows = byShift(items)[id];
+            return rows.length === 0
+              ? ''
+              : html`<h3>${SHIFTS[id].label}</h3>
+                  ${rows.map((a) => {
+                    const ck = checkinOf(a.id);
+                    return html`<div class="row cc-row">
+                      <strong class="${a.status === 'cancelled' ? 'cc-cancelled' : ''}">${name(a.company_id)}</strong>
+                      <span class="muted small"
+                        >${statusWords[a.status]}${a.status === 'upcoming' && ck ? ` · ${statusWords[ck.status]}` : ''}</span
+                      >
+                    </div>`;
+                  })}`;
           })}
           <p class="muted small">To add, move or cancel a visit, use Monthly Schedule.</p>
         </section>`,
