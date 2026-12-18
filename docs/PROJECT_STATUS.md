@@ -16,11 +16,11 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 - Migration files: 177
 - Database test files: 159
 - Registered modules: 16
-- Edge Functions: 12
+- Edge Functions: 11
 - GitHub workflows: 7
 <!-- /repo-facts -->
 
-"Edge Functions: 12" counts folders under `supabase/functions/` (not `_shared`). **11 are deployed** (10 read on 10 Dec 2026, plus `restore-drill`, deployed on 16 Dec 2026 for the one-click restore test and redeployed the same day with a fix); `notify-ntfy` is in the repository and type-checked in CI but is **not deployed** live.
+"Edge Functions: 11" counts folders under `supabase/functions/` (not `_shared`). **All 11 are deployed** and the deployed code of each was compared with the repository on 18 Dec 2026 (byte for byte, ten read plus `notify-push` redeployed as v38). The retired `notify-ntfy` source, its test and its CI line were removed on 18 Dec 2026 (KI-9 closed).
 
 ### Evidence ladder (what each claim rests on)
 

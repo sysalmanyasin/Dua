@@ -20,7 +20,7 @@ Read from the code on `main` (`757e3c2`); not tested against a live browser or r
 - **Owner and admin rights:** an admin holds every permission only at MFA level `aal2`; this is enforced inside `has_perm` in the database (migration `0001`, `coalesce(auth.jwt() ->> 'aal', '') = 'aal2'`), so `admin-users` and every `has_perm` check inherit it. Whether the owner account has a verified second factor in Supabase Auth, and the Auth password and rate-limit settings, were **not read** here.
 - **CORS (browser-called functions):** `corsHeaders` in `_shared/http.ts` allows exactly one origin, the Edge secret `ALLOWED_ORIGIN`; any other origin (including the text `null`) gets no `Access-Control-Allow-Origin`. Allowed methods `POST, OPTIONS`. Device and scheduler endpoints are not browser endpoints and rely on their own secret or token instead. Not exercised against the live origin here. The deployed `_shared/http.ts` (read 11 Dec 2026) is byte-identical to the repository copy.
 - **Shared secrets:** the scheduler and backup calls to the push sender send `x-ops-secret` and are compared in constant time (`safeEqual`) against `NOTIFY_DRAIN_SECRET` or `OPS_REPORT_SECRET`. Secret values were never read.
-- **Function surface:** 11 function folders; `supabase/config.toml` sets `verify_jwt = false` for the functions that check their own credential; `notify-ntfy` is not listed there and is not deployed.
+- **Function surface:** 11 function folders; `supabase/config.toml` sets `verify_jwt = false` for the functions that check their own credential; the retired `notify-ntfy` was deleted (source removed 18 Dec 2026).
 
 ## Identity
 | Who | Sign-in | Notes |

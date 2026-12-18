@@ -1,4 +1,4 @@
-// Owner / staff push notifications through Firebase Cloud Messaging. Replaces notify-ntfy (ntfy hit its message limits).
+// Owner / staff push notifications through Firebase Cloud Messaging. It replaced the old ntfy sender (ntfy hit its message limits).
 // Same job, same three actions, same secrets and the same public.notifications table, so no module and no workflow changes except the URL:
 //   drain          called every minute by pg_cron when alerts are due. Header x-ops-secret = NOTIFY_DRAIN_SECRET.
 //   enqueue        called by the backup workflow to raise backup.failed / restore_drill.failed. Header x-ops-secret = OPS_REPORT_SECRET.
@@ -9,7 +9,7 @@
 //
 // Secrets (Dashboard → Edge Functions → Secrets; never in Git):
 //   FCM_SERVICE_ACCOUNT  the whole JSON file from Firebase → Project settings → Service accounts → Generate new private key
-//   NOTIFY_DRAIN_SECRET, OPS_REPORT_SECRET   (the same two notify-ntfy already uses)
+//   NOTIFY_DRAIN_SECRET, OPS_REPORT_SECRET   (the same two the old ntfy sender used)
 // A missing secret or a missing device is recorded as a failed notification with a plain reason; it is never silent.
 import { serviceClient } from '../_shared/clients.ts';
 import { json, readJson } from '../_shared/http.ts';
@@ -23,7 +23,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AUDIT_KEY = /^audit\.compiled:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 // closing.submitted, closing.corrected and audit.compiled carry figures (owner's choice, D-62, D-63, D-64). If the record cannot be read for
-// any reason, fall back to the generic text so the alert is never lost. (Same logic as notify-ntfy, which this function replaces.)
+// any reason, fall back to the generic text so the alert is never lost. (Same logic as the old ntfy sender, which this function replaced.)
 async function buildMessage(db: Db, row: Row): Promise<PushMessage> {
   try {
     if (row.kind === 'closing.submitted' || row.kind === 'closing.corrected') {
