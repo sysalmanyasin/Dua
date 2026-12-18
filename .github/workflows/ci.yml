@@ -28,10 +28,15 @@ jobs:
         run: pip install --quiet actionlint-py && actionlint
 
   database:
+    name: database (PostgreSQL ${{ matrix.pg }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: ['16', '17']
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.pg }}
         env:
           POSTGRES_PASSWORD: postgres
         ports: ['5432:5432']
