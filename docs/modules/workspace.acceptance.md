@@ -129,3 +129,13 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 7. Wildcards: `=VLOOKUP("628100*",A2:C6,2,FALSE)` gives Panadol (the first that matches). Capitals do not matter: `=XLOOKUP("calpol",B2:B6,A2:A6)` gives 6281003.
 8. Change a price in C4: `=VLOOKUP("6281003",A2:C6,3,FALSE)` follows it at once.
 
+## Logic and checks (feature 6, step d; no database change)
+1. In a sheet type a price list as in "Lookups" (barcodes as text in A2:A6, names in B2:B6, prices in C2:C6).
+2. `=IFERROR(VLOOKUP("6281009",A2:C6,2,FALSE),"not found")` shows not found (not `#N/A`). With a barcode that exists it shows the name.
+3. `=IFERROR(1/0,0)` shows 0. `=IFERROR(5,0)` shows 5.
+4. With a quantity in E1: `=IFS(E1>10,"plenty",E1>0,"low",TRUE,"out")`: try 20 (plenty), 3 (low), 0 (out).
+5. `=SWITCH(2,1,"one",2,"two","other")` shows two; `=SWITCH(9,1,"one",2,"two","other")` shows other; without the last argument it shows `#N/A`.
+6. `=NOT(TRUE)` FALSE; `=XOR(TRUE,TRUE,TRUE)` TRUE.
+7. Leave G1 empty: `=ISBLANK(G1)` TRUE; type 0 in it: FALSE. `=ISNUMBER(C2)` TRUE; `=ISNUMBER(A2)` FALSE (the barcode is text); `=ISTEXT(A2)` TRUE; `=ISERROR(1/0)` TRUE.
+8. `=IF(ISBLANK(G1),"empty","filled")`.
+

@@ -158,7 +158,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 70; module-level permission: none (each page names its own).
 - 3 routes; 4 lazy-loaded files, all exist.
-- Unit test files whose name starts with `ebill-`: 16 (other test files may also cover this module).
+- Unit test files whose name starts with `ebill-`: 17 (other test files may also cover this module).
 - Module documents: `docs/modules/ebill.md`, `docs/modules/ebill.progress.md`.
 
 | Route | Title | Permission |
@@ -171,7 +171,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 50; module-level permission: none (each page names its own).
 - 20 routes; 23 lazy-loaded files, all exist.
-- Unit test files whose name starts with `audit-`: 48 (other test files may also cover this module).
+- Unit test files whose name starts with `audit-`: 49 (other test files may also cover this module).
 - Module documents: `docs/modules/audit.foundation-request-shortcuts.md`, `docs/modules/audit.md`, `docs/modules/audit.next-session.md`, `docs/modules/audit.phone-tests.md`, `docs/modules/audit.progress.md`.
 
 | Route | Title | Permission |
@@ -227,7 +227,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 25; module-level permission: none (each page names its own).
 - 7 routes; 7 lazy-loaded files, all exist.
-- Unit test files whose name starts with `tasks-`: 3 (other test files may also cover this module).
+- Unit test files whose name starts with `tasks-`: 7 (other test files may also cover this module).
 - Module documents: `docs/modules/tasks.owner-manual.md`, `docs/modules/tasks.progress.md`.
 
 | Route | Title | Permission |
@@ -274,7 +274,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `0100`–`0199` | Manager | 15 | 14 |
 | `0200`–`0299` | Closing | 28 | 21 |
 | `0300`–`0399` | Inventory (screens/reports; the feed itself is Foundation F3) | 14 | 12 |
-| `0400`–`0499` | Audit | 22 | 21 |
+| `0400`–`0499` | Audit | 23 | 22 |
 | `0500`–`0599` | STR | 7 | 7 |
 | `0600`–`0699` | Emergency Billing | 16 | 16 |
 | `0700`–`0749` | Operations Dashboard (Home read RPCs, alert rules, activity feed; prefix `ops_`) — reserved 21 Nov 2026 | 5 | 5 |

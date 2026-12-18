@@ -55,6 +55,7 @@ export const MESSAGES = {
   round_not_compilable: 'The round is not ready to compile.',
   round_not_counting: 'The round is not open for counting.',
   round_not_draft: 'The round is already locked.',
+  item_not_found: 'That item could not be found. Reload and try again.',
   round_not_found: 'That round could not be found. Reload and try again.',
   round_not_locked: 'The round must be locked first.',
   too_many_items: 'That scope has too many items for one round. Split it.',

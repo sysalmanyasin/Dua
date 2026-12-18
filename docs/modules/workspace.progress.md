@@ -196,3 +196,10 @@ The Sheets toolbar (PR #152: italic, underline, strike, wrap, fonts, freeze pane
 - **Known difference from what people might expect:** a barcode typed as a NUMBER does not find the same barcode stored as TEXT (and the other way round), as in Excel. Barcodes imported from CSV stay text, so look them up with quotes or store both alike. If this bites in daily use, a decision for the owner is whether to relax it.
 - **Not verified:** nothing in a browser; not compared with Microsoft Excel or Google Sheets on a real sheet; `IFERROR` (step d) does not exist yet, so a lookup that may fail shows `#N/A` unless `XLOOKUP`'s `if_not_found` is used.
 
+## 12 Dec 2026 — feature 6, step d: logic and checks (branch `workspace/formulas-d`; no migration)
+- Steps c and f are merged (#241, #254). Step d is next in the owner's order and the natural partner of the lookups: `IFERROR(VLOOKUP(...),"not found")`.
+- **Rules first:** `workspace.formulas.md`, new section "Logic and checks": `IFERROR`, `IFS`, `SWITCH`, `NOT`, `XOR`, `ISBLANK`, `ISNUMBER`, `ISTEXT`, `ISERROR`. Lazy evaluation is part of the rules (the second argument of `IFERROR`, the values of `IFS` and `SWITCH` that are not chosen, later conditions are never worked out). `SWITCH` compares as the lookups do (no number-text conversion, capitals ignored, an empty expression is 0, not the empty text). Then 142 hand-checked fixtures.
+- **Engine:** the nine functions in `functions.js` (the shared `logical()` of `AND`/`OR` now takes the combining rule, so `XOR` is the third user of it). No new files, no new error, no new dependency rules.
+- **Tests:** fixtures now 880; mutation check on a copy of the repo: 32 changes; 4 were not caught at first (3 were redundant checks that `toBool` and `compare` already do, removed; 1 needed a fixture for an empty cell against the empty text). All caught after.
+- **Not verified:** nothing in a browser; not compared with Microsoft Excel or Google Sheets on a real sheet. A range inside `IFERROR` or an `IS` check counts as `#VALUE!` (Excel would give an array): `=ISERROR(A1:A3)` is TRUE.
+

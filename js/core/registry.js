@@ -35,7 +35,8 @@ export function resolveModules(manifests, { permissions = [], disabled = [] } = 
 }
 
 // The side menu: one link per module (its first titled page), plus any extra links a module lists in `nav.links`
-// ({ id, title, path, icon, order? }). An extra link shows only when the person may open that page. `nav.hidden` keeps a
+// ({ id, title, path, icon, order?, soleOnly? }). An extra link shows only when the person may open that page; a `soleOnly`
+// link is never listed, it only names the module's entry when that page is the module's own link. `nav.hidden` keeps a
 // module out of the menu (Inbox lives in the bell instead). Pure.
 export function navLinks(modules) {
   const out = [];
@@ -54,12 +55,13 @@ export function navLinks(modules) {
     const main = out[out.length - 1];
     for (const l of m.nav?.links ?? []) {
       if (!m.routes.some((r) => r.path === l.path)) continue;
-      // When this person's only page in the module IS the extra link's page (a staff member who may open Attendance and nothing
+      // When this person's only page in the module IS the link's page (a staff member who may open Attendance and nothing
       // else in Manager), do not list the same page twice: the module's own link takes the page's name.
       if (l.path === main.path) {
         main.title = l.title;
         continue;
       }
+      if (l.soleOnly) continue;
       out.push({
         key: `${m.id}:${l.id}`,
         moduleId: m.id,

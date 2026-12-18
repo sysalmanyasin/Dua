@@ -2,18 +2,14 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { todayPkt } from '../../../shared/format.js';
 import { amountInWords } from '../domain/amount-in-words.js';
-import { calculateInvoice, toPaisa } from '../domain/calculations.js';
+import { calculateInvoice, lineTotalPaisa, toPaisa } from '../domain/calculations.js';
 import { validateInvoiceHeader, validateLine } from '../domain/validation.js';
 import { templateForBusiness } from '../domain/templates.js';
 import * as api from '../data/api.js';
 import { renderInvoice } from './renderers.js';
 import { printInvoice } from './print.js';
+import { NAMES, businessSegments, statusWord } from './parts.js';
 
-const BUSINESSES = [
-  ['bs-mart', 'B.S Mart'],
-  ['safari-book-land', 'Safari Book Land'],
-  ['best-choice-store', 'Best Choice Store'],
-];
 const blankLine = () => ({ description: '', quantity: '1', unitPrice: '0.00', productId: '' });
 const escErr = (e) => e?.message || 'The operation could not be completed. Check your connection and access.';
 const fmt = (p) => (p / 100).toFixed(2);
@@ -21,6 +17,7 @@ const fmt = (p) => (p / 100).toFixed(2);
 export async function mount(el) {
   const state = {
     businessId: 'bs-mart',
+    pendingBusiness: '',
     invoiceNumber: '',
     invoiceDate: todayPkt(),
     lines: [blankLine()],
@@ -49,121 +46,167 @@ export async function mount(el) {
     const lines = state.lines.map((l) => ({ description: l.description, quantity: l.quantity, unitPrice: l.unitPrice }));
     return calculateInvoice(lines, state.businessId === 'best-choice-store' ? toPaisa(state.discount || '0') : 0);
   }
-  function drawTotals(box) {
-    let result = null,
-      calcError = '';
+  const compute = () => {
     try {
-      result = totals();
+      return { result: totals(), calcError: '' };
     } catch (e) {
-      calcError = e.message;
+      return { result: null, calcError: e.message };
     }
-    render(
-      box,
-      html`<h2>Live total</h2>
-        ${
-          result
-            ? html`<div class="id-grand"><span>Subtotal</span><strong>Rs. ${fmt(result.subtotalPaisa)}</strong></div>
-                ${state.businessId === 'best-choice-store' ? html`<div class="id-grand"><span>Discount</span><strong>Rs. ${fmt(result.discountPaisa)}</strong></div>` : ''}
-                <div class="id-grand"><span>Net payable</span><strong>Rs. ${fmt(result.grandTotalPaisa)}</strong></div>
-                <p class="id-words">${amountInWords(result.grandTotalPaisa)}</p>`
-            : html`<p class="note note-error">${calcError}</p>`
-        }`,
-    );
-    // Keep Save in step with the live total: an invalid total (bad quantity, or a net payable with paisa) must not be savable from stale state.
-    const saveButton = el.querySelector('[data-act="save"]');
-    if (saveButton) saveButton.disabled = Boolean(state.busy || !result);
+  };
+  function lineFigure(l) {
+    try {
+      return `Rs. ${fmt(lineTotalPaisa(l.quantity, toPaisa(l.unitPrice)))}`;
+    } catch {
+      return 'Rs. —';
+    }
   }
-  function draw() {
-    let result = null,
-      calcError = '';
-    try {
-      result = totals();
-    } catch (e) {
-      calcError = e.message;
-    }
-    render(
-      el,
-      html`${hero({ label: 'Invoice Desk', title: 'Create Invoice', sub: 'Choose the business, enter the invoice number exactly as printed, and review before saving.' })}
-        <section class="card id-form">
-          <div class="id-fields">
-            <label class="field"
-              ><span>Business</span
-              ><select id="business">
-                ${BUSINESSES.map(([id, name]) => html`<option value="${id}" ${state.businessId === id ? 'selected' : ''}>${name}</option>`)}
-              </select></label
-            >
-            <label class="field"
-              ><span>Invoice number (keeps leading zeros)</span
-              ><input id="invoice-number" maxlength="120" value="${state.invoiceNumber}" autocomplete="off"
-            /></label>
-            <label class="field"><span>Invoice date</span><input id="invoice-date" type="date" value="${state.invoiceDate}" /></label>
-          </div>
-        </section>
-        <section class="card">
-          <div class="id-section-head">
-            <h2>Items</h2>
-            <button class="btn btn-sm" data-act="add">Add item</button>
-          </div>
-          ${state.lines.map(
-            (line, i) =>
-              html`<div class="id-line" data-line="${i}">
-                <label class="field id-desc"
-                  ><span>Description</span
-                  ><input data-field="description" value="${line.description}" list="id-products" autocomplete="off"
-                /></label>
-                <label class="field"><span>Qty</span><input data-field="quantity" inputmode="decimal" value="${line.quantity}" /></label>
-                <label class="field"
-                  ><span>Unit price</span><input data-field="unitPrice" inputmode="decimal" value="${line.unitPrice}"
-                /></label>
-                <button class="btn btn-sm" data-act="remove" data-index="${i}" ${state.lines.length === 1 ? 'disabled' : ''}>Remove</button>
-              </div>`,
-          )}
-          <datalist id="id-products">${state.products.map((p) => html`<option value="${p.name}"></option>`)}</datalist>
-        </section>
-        ${
-          state.businessId === 'best-choice-store'
-            ? html`<section class="card">
-                <label class="field"
-                  ><span>Discount (PKR)</span><input id="discount" inputmode="decimal" value="${state.discount}"
-                /></label>
-              </section>`
-            : ''
-        }
-        <section class="card">
-          <h2>Receipt fields</h2>
-          <div class="id-fields">
-            ${state.businessId !== 'best-choice-store' ? html`<label class="field"><span>Cash received</span><input id="cash" inputmode="decimal" value="${state.cash}" /></label><label class="field"><span>Change</span><input id="change" inputmode="decimal" value="${state.change}" /></label>` : html`<label class="field"><span>Customer</span><input id="customer" value="${state.customer}" /></label><label class="field"><span>Shift</span><input id="shift" value="${state.shift}" /></label>`}
-            ${state.businessId === 'safari-book-land' ? html`<label class="field"><span>Cashier</span><input id="cashier" value="${state.cashier}" /></label><label class="field"><span>Time</span><input id="time" value="${state.time}" placeholder="16:35:22 PM" /></label>` : ''}
-            ${state.businessId === 'bs-mart' ? html`<label class="field"><span>Cashier</span><input id="cashier" value="${state.cashier}" /></label><label class="field"><span>Shift</span><input id="shift" value="${state.shift}" /></label><label class="field"><span>Time</span><input id="time" value="${state.time}" placeholder="16:45:40 PM" /></label>` : ''}
-            ${state.businessId === 'best-choice-store' ? html`<label class="field"><span>Time</span><input id="time" value="${state.time}" placeholder="17:42:15 PM" /></label>` : ''}
-          </div>
-        </section>
-        <section class="card id-total-preview" id="id-total-preview">
-          <h2>Live total</h2>
-          ${
-            result
-              ? html`<div class="id-grand"><span>Subtotal</span><strong>Rs. ${fmt(result.subtotalPaisa)}</strong></div>
-                  ${state.businessId === 'best-choice-store' ? html`<div class="id-grand"><span>Discount</span><strong>Rs. ${fmt(result.discountPaisa)}</strong></div>` : ''}
-                  <div class="id-grand"><span>Net payable</span><strong>Rs. ${fmt(result.grandTotalPaisa)}</strong></div>
-                  <p class="id-words">${amountInWords(result.grandTotalPaisa)}</p>`
-              : html`<p class="note note-error">${calcError}</p>`
-          }
-        </section>
-        ${state.error ? html`<p class="note note-error" role="alert">${state.error}</p>` : ''}
-        <div class="actions-bar">
-          <button class="btn btn-primary" data-act="save" ${state.busy || !result ? 'disabled' : ''}>Save invoice</button>
-        </div>
+  // Anything typed that a change of business would throw away (the invoice number and date are kept).
+  const hasTyped = () =>
+    state.lines.some((l) => l.description.trim() || l.quantity !== '1' || l.unitPrice !== '0.00') ||
+    state.discount !== '0.00' ||
+    [state.cash, state.change, state.cashier, state.customer, state.shift, state.time].some((v) => v.trim());
+
+  // The register: the figure, its words, any reason it cannot be saved, and Save, kept together so the total is never apart from Save.
+  function registerView() {
+    const { result, calcError } = compute();
+    const best = state.businessId === 'best-choice-store';
+    // The label never changes: the redraw finds the focused button again by its text, so a changed label would drop keyboard focus.
+    const unsavable = state.busy || !result;
+    return html`<div class="idk-net-box" aria-live="polite">
+        <span class="ledger-total-label">Net payable</span>
+        <div class="ledger-total idk-net">${result ? `Rs. ${fmt(result.grandTotalPaisa)}` : 'Rs. —'}</div>
+      </div>
+      <div class="idk-act">
         ${
           state.saved
-            ? html`<section class="card id-saved-card">
-                <p class="note note-ok">Invoice saved. Internal record: ${state.saved.id}</p>
-                <div class="actions">
-                  <button class="btn" data-act="print">Print invoice</button><button class="btn" data-act="new">New invoice</button>
-                </div>
-                <div id="id-preview"></div>
-              </section>`
-            : ''
-        }`,
+            ? statusWord('ok', '✓', 'Saved')
+            : html`<button class="btn btn-primary" data-act="save" aria-disabled="${unsavable ? 'true' : 'false'}">Save invoice</button>`
+        }
+      </div>
+      <div class="idk-extra">
+        ${
+          result
+            ? html`${best ? html`<p class="idk-sub"><span>Subtotal Rs. ${fmt(result.subtotalPaisa)}</span><span>Discount Rs. ${fmt(result.discountPaisa)}</span></p>` : ''}
+                <p class="idk-words">${amountInWords(result.grandTotalPaisa)}</p>`
+            : html`<p class="note note-error">${calcError}</p>`
+        }
+        ${state.busy ? html`<p class="note idk-saving">Saving…</p>` : ''}
+        ${state.error ? html`<p class="note note-error" role="alert">${state.error}</p>` : ''}
+      </div>
+      ${
+        state.saved
+          ? html`<div class="idk-btns">
+              <button class="btn btn-primary" data-act="print">Print invoice</button><button class="btn" data-act="new">New invoice</button>
+            </div>`
+          : ''
+      }`;
+  }
+  function drawRegister() {
+    const box = el.querySelector('#id-total-preview');
+    if (box) render(box, registerView());
+    for (const [i, l] of state.lines.entries()) {
+      const out = el.querySelector(`[data-line-total="${i}"]`);
+      if (out) out.textContent = lineFigure(l);
+    }
+  }
+  function draw() {
+    const best = state.businessId === 'best-choice-store';
+    render(
+      el,
+      html`<div class="idk">
+        ${hero({ label: 'Invoice Desk', title: 'New Invoice', sub: 'Choose the business, enter the invoice number exactly as printed, and review before saving.' })}
+        <div class="idk-create">
+          <div class="idk-main">
+            <section class="card">
+              ${businessSegments(state.businessId)}
+              ${
+                state.pendingBusiness
+                  ? html`<div class="idk-confirm note-info" role="group" aria-label="Change business">
+                      <p>
+                        Switch to ${NAMES[state.pendingBusiness]}? The items and receipt fields you typed will be cleared. The invoice
+                        number and date stay.
+                      </p>
+                      <div class="actions">
+                        <button class="btn btn-primary" data-act="switch-business">Switch to ${NAMES[state.pendingBusiness]}</button
+                        ><button class="btn" data-act="keep-business">Keep ${NAMES[state.businessId]}</button>
+                      </div>
+                    </div>`
+                  : ''
+              }
+              <div class="idk-fields">
+                <label class="field"
+                  ><span>Invoice number (keeps leading zeros)</span
+                  ><input id="invoice-number" maxlength="120" value="${state.invoiceNumber}" autocomplete="off"
+                /></label>
+                <label class="field"><span>Invoice date</span><input id="invoice-date" type="date" value="${state.invoiceDate}" /></label>
+              </div>
+            </section>
+            <section class="card">
+              <div class="idk-head">
+                <h2>Items</h2>
+                <button class="btn btn-sm" data-act="add">Add item</button>
+              </div>
+              ${state.lines.map(
+                (line, i) =>
+                  html`<div class="idk-line" data-line="${i}">
+                    <label class="field idk-desc"
+                      ><span>Description</span
+                      ><input data-field="description" value="${line.description}" list="id-products" autocomplete="off"
+                    /></label>
+                    <label class="field idk-qty"
+                      ><span>Qty</span><input data-field="quantity" inputmode="decimal" value="${line.quantity}"
+                    /></label>
+                    <label class="field idk-price"
+                      ><span>Unit price</span><input data-field="unitPrice" inputmode="decimal" value="${line.unitPrice}"
+                    /></label>
+                    <div class="idk-ltot">
+                      <span class="idk-cap">Line total</span><span class="idk-fig" data-line-total="${i}">${lineFigure(line)}</span>
+                    </div>
+                    <button
+                      class="btn btn-sm idk-remove"
+                      data-act="remove"
+                      data-index="${i}"
+                      aria-disabled="${state.lines.length === 1 ? 'true' : 'false'}"
+                    >
+                      Remove
+                    </button>
+                  </div>`,
+              )}
+              <datalist id="id-products">${state.products.map((p) => html`<option value="${p.name}"></option>`)}</datalist>
+            </section>
+            ${
+              best
+                ? html`<section class="card">
+                    <label class="field"
+                      ><span>Discount (PKR)</span><input id="discount" inputmode="decimal" value="${state.discount}"
+                    /></label>
+                  </section>`
+                : ''
+            }
+            <section class="card">
+              <h2>Receipt fields</h2>
+              <div class="idk-fields">
+                ${state.businessId !== 'best-choice-store' ? html`<label class="field"><span>Cash received</span><input id="cash" inputmode="decimal" value="${state.cash}" /></label><label class="field"><span>Change</span><input id="change" inputmode="decimal" value="${state.change}" /></label>` : html`<label class="field"><span>Customer</span><input id="customer" value="${state.customer}" /></label><label class="field"><span>Shift</span><input id="shift" value="${state.shift}" /></label>`}
+                ${state.businessId === 'safari-book-land' ? html`<label class="field"><span>Cashier</span><input id="cashier" value="${state.cashier}" /></label><label class="field"><span>Time</span><input id="time" value="${state.time}" placeholder="16:35:22 PM" /></label>` : ''}
+                ${state.businessId === 'bs-mart' ? html`<label class="field"><span>Cashier</span><input id="cashier" value="${state.cashier}" /></label><label class="field"><span>Shift</span><input id="shift" value="${state.shift}" /></label><label class="field"><span>Time</span><input id="time" value="${state.time}" placeholder="16:45:40 PM" /></label>` : ''}
+                ${best ? html`<label class="field"><span>Time</span><input id="time" value="${state.time}" placeholder="17:42:15 PM" /></label>` : ''}
+              </div>
+            </section>
+          </div>
+          <div class="idk-rail">
+            <section class="idk-register" id="id-total-preview" aria-label="Invoice total">${registerView()}</section>
+            ${
+              state.saved
+                ? html`<section class="card idk-saved">
+                    <h2 id="idk-saved-h" tabindex="-1">Invoice saved</h2>
+                    <p class="muted small">Internal record: ${state.saved.id}</p>
+                    <div id="id-preview"></div>
+                  </section>`
+                : ''
+            }
+          </div>
+        </div>
+      </div>`,
     );
     if (state.saved) render(el.querySelector('#id-preview'), renderInvoice(state.saved));
   }
@@ -187,26 +230,39 @@ export async function mount(el) {
     else return;
     state.saved = null;
     state.error = '';
+    state.pendingBusiness = '';
     state.key = crypto.randomUUID();
-    el.querySelector('.id-saved-card')?.remove();
-    const totalBox = el.querySelector('#id-total-preview');
-    if (totalBox) drawTotals(totalBox);
+    el.querySelector('.idk-saved')?.remove();
+    el.querySelector('.idk-confirm')?.remove();
+    drawRegister();
   });
+  async function switchBusiness(id) {
+    state.businessId = id;
+    state.pendingBusiness = '';
+    state.lines = [blankLine()];
+    state.discount = '0.00';
+    state.cash = '';
+    state.change = '';
+    state.cashier = '';
+    state.customer = '';
+    state.shift = '';
+    state.time = '';
+    state.saved = null;
+    state.error = '';
+    state.key = crypto.randomUUID();
+    await loadProducts();
+    draw();
+  }
   el.addEventListener('change', async (e) => {
-    if (e.target.id === 'business') {
-      state.businessId = e.target.value;
-      state.lines = [blankLine()];
-      state.discount = '0.00';
-      state.cash = '';
-      state.change = '';
-      state.cashier = '';
-      state.customer = '';
-      state.shift = '';
-      state.time = '';
-      state.saved = null;
-      state.key = crypto.randomUUID();
-      await loadProducts();
-      draw();
+    if (e.target.name === 'business') {
+      const next = e.target.value;
+      if (next === state.businessId) return;
+      if (hasTyped()) {
+        // Ask first: the radio snaps back on the redraw and nothing is cleared until the person agrees.
+        state.pendingBusiness = next;
+        draw();
+        el.querySelector('[data-act="keep-business"]')?.focus();
+      } else await switchBusiness(next);
     }
     if (e.target.matches('[data-field="description"]')) {
       const line = e.target.closest('[data-line]');
@@ -222,17 +278,30 @@ export async function mount(el) {
   el.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
+    // aria-disabled keeps the button focusable, so a guard stands in for the native disabled attribute.
+    if (b.getAttribute('aria-disabled') === 'true') return;
     if (b.dataset.act === 'add') {
       state.lines.push(blankLine());
       state.saved = null;
       state.key = crypto.randomUUID();
       draw();
+      el.querySelectorAll('.idk-desc input')
+        .item(state.lines.length - 1)
+        ?.focus(); // the new line is ready to type in
     }
     if (b.dataset.act === 'remove') {
       state.lines.splice(Number(b.dataset.index), 1);
       state.saved = null;
       state.key = crypto.randomUUID();
       draw();
+      const rows = el.querySelectorAll('.idk-desc input');
+      rows.item(Math.min(Number(b.dataset.index), rows.length - 1))?.focus(); // the pressed Remove is gone; land on the line that took its place
+    }
+    if (b.dataset.act === 'switch-business') await switchBusiness(state.pendingBusiness);
+    if (b.dataset.act === 'keep-business') {
+      state.pendingBusiness = '';
+      draw();
+      el.querySelector('input[name="business"]:checked')?.focus();
     }
     if (b.dataset.act === 'new') {
       state.invoiceNumber = '';
@@ -247,6 +316,7 @@ export async function mount(el) {
       state.saved = null;
       state.key = crypto.randomUUID();
       draw();
+      el.querySelector('#invoice-number')?.focus();
     }
     if (b.dataset.act === 'print') {
       printSaved();
@@ -257,6 +327,7 @@ export async function mount(el) {
     printInvoice(state.saved);
   }
   async function save() {
+    if (state.busy) return;
     const errors = validateInvoiceHeader(header());
     for (const [i, line] of state.lines.entries())
       Object.assign(errors, Object.fromEntries(Object.entries(validateLine(line)).map(([k, v]) => [`line${i}.${k}`, v])));
@@ -307,6 +378,7 @@ export async function mount(el) {
       state.saved = saved;
       state.busy = false;
       draw();
+      el.querySelector('#idk-saved-h')?.focus();
     } catch (e) {
       state.busy = false;
       state.error = escErr(e);
