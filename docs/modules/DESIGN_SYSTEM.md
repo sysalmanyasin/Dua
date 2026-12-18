@@ -97,6 +97,10 @@ The header and the module's page tabs are both sticky, so a total that pins itse
 
 A stylesheet that also styles printed paper fences it with `/* paper:begin … */` and `/* paper:end */`; `@media print` and `@page` blocks are frozen too. A test copies those parts to `tests/fixtures/*-paper-blocks.css` and fails if they change (`sales-css-tokens` for `css/sales.css`, `checklist-look` for `css/checklist.css`). Everything outside them must use tokens only: no colour literals, gradients or all-caps labels.
 
+## Emergency Billing
+
+Emergency Billing reads the shared tokens only, in one stylesheet (`css/ebill.css`, classes `eb-` and `ebs-`). The counter screen is a flex column (`.eb.eb-desk`) whose height is `100dvh` minus `--eb-top`, measured in `pos.js`; the grid scrolls inside itself and ends in a totals ladder (Net total in the mono figure, Cash, Change, Still due, Save). On a phone `--eb-bar` is the height of the pinned Net total and Save bar. A status is a word plus a mark drawn by CSS (`.eb-m-ok` tick, `.eb-m-bang` "!", `.eb-m-x` cross, `.eb-st-*` for boxed states, `.eb-tag-bad` for no stock, disabled and locked); `.pill` is for the dark status bar only. Popups use `.eb-modal` at z-index 80 (above the app header at 60) with a dark scrim in both themes. A table that scrolls sideways keeps its action column in view (`position: sticky; right: 0`). One filled button per place; money and destructive actions are outlined or quiet. Paper (`.eb-rc*`, `@page`, `@media print`) is fenced and frozen. Rules are pinned in `tests/unit/ebill-look.test.js`.
+
 ## Theme
 
 Light, Dark or System, chosen in the menu footer. A device setting, stored in `localStorage` as `dua.theme` and kept across sign-out. `js/theme-boot.js` applies it in `<head>` before first paint; `js/shared/theme.js` changes it. System follows `prefers-color-scheme`.
