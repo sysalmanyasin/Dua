@@ -208,17 +208,24 @@ describe('Upcoming', () => {
 });
 
 describe('Calendar', () => {
+  const monthAsks = () =>
+    callsOf('listAppointments')
+      .filter((c) => c[1][0].month)
+      .map((c) => c[1][0]);
+  const day = (el, date) => q(el, `[data-act="pick"][data-date="${date}"]`);
+  const pins = (el, date) => day(el, date).querySelectorAll('.cc-pin');
+
   it('prev and next change the month asked for, including December to January', async () => {
     const el = await open('calendar', VIEW);
-    expect(srv.calls.find((c) => c[0] === 'listAppointments')[1][0]).toEqual({ month: '2026-12-01' });
+    expect(monthAsks()[0]).toEqual({ month: '2026-12-01' });
     q(el, '[data-act="next"]').click();
     await flush();
-    expect(callsOf('listAppointments').at(-1)[1][0]).toEqual({ month: '2027-01-01' });
+    expect(monthAsks().at(-1)).toEqual({ month: '2027-01-01' });
     q(el, '[data-act="prev"]').click();
     await flush();
     q(el, '[data-act="prev"]').click();
     await flush();
-    expect(callsOf('listAppointments').at(-1)[1][0]).toEqual({ month: '2026-11-01' });
+    expect(monthAsks().at(-1)).toEqual({ month: '2026-11-01' });
   });
 
   it('pick selects a day and Today returns to the current day', async () => {
@@ -233,12 +240,107 @@ describe('Calendar', () => {
     expect(el.textContent).toContain('Friday, 18 December 2026');
   });
 
+  it('is a real table: column headers with scope, one cell per day holding one button, no role=grid', async () => {
+    const el = await open('calendar', VIEW);
+    expect(q(el, '[role="grid"]')).toBeNull();
+    expect(el.querySelectorAll('table.cc-cal thead th[scope="col"]')).toHaveLength(7);
+    expect([...el.querySelectorAll('thead th')].map((t) => t.textContent.trim())).toEqual([
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Sun',
+    ]);
+    expect(el.querySelectorAll('tbody tr')).toHaveLength(5);
+    expect(el.querySelectorAll('tbody td > button.cc-day')).toHaveLength(35);
+  });
+
+  it('every day button names its date, its visits and their states for a screen reader', async () => {
+    const el = await open('calendar', VIEW);
+    expect(day(el, '2026-12-18').getAttribute('aria-label')).toBe(
+      'Friday 18 December, 2 visits: Alpha Pharma Morning, Not checked in; Beta Health Evening, Not checked in',
+    );
+    expect(day(el, '2026-12-19').getAttribute('aria-label')).toBe('Saturday 19 December, no visits');
+  });
+
+  it('today is marked by more than colour and is separate from the picked day', async () => {
+    const el = await open('calendar', VIEW);
+    expect(day(el, '2026-12-18').getAttribute('aria-current')).toBe('date');
+    expect(day(el, '2026-12-18').classList.contains('cc-today')).toBe(true);
+    expect(day(el, '2026-12-18').getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('.cc-sheet').textContent).toContain('Today');
+    q(el, '[data-act="pick"][data-date="2026-12-22"]').click();
+    expect(day(el, '2026-12-22').getAttribute('aria-pressed')).toBe('true');
+    expect(day(el, '2026-12-18').getAttribute('aria-pressed')).toBe('false');
+    expect(day(el, '2026-12-18').getAttribute('aria-current')).toBe('date');
+    expect(el.querySelector('.cc-sheet').textContent).not.toContain('Today');
+  });
+
+  it('shows a Sunday visit like any other day', async () => {
+    srv.apps.push(ap('a7', 'c1', '2026-12-20', 'evening'));
+    const el = await open('calendar', VIEW);
+    expect(pins(el, '2026-12-20')).toHaveLength(1);
+    expect(day(el, '2026-12-20').getAttribute('aria-label')).toContain('Sunday 20 December, 1 visit: Alpha Pharma Evening');
+  });
+
+  it('shows a visit from the neighbouring month on its grid day (1 January in the December grid)', async () => {
+    srv.apps.push(ap('a8', 'c1', '2027-01-01', 'morning'));
+    const el = await open('calendar', VIEW);
+    expect(pins(el, '2027-01-01')).toHaveLength(1);
+    expect(day(el, '2027-01-01').classList.contains('cc-out')).toBe(true);
+  });
+
+  it('a busy day shows two pins and the count of the rest, while the label and the sheet name all of them', async () => {
+    srv.companies.push(co('c4', 'Nutri-Gen'), co('c5', 'Nutri-Plus'));
+    srv.apps.push(
+      ap('b1', 'c1', '2026-12-21', 'morning'),
+      ap('b2', 'c4', '2026-12-21', 'morning'),
+      ap('b3', 'c5', '2026-12-21', 'evening'),
+    );
+    const el = await open('calendar', VIEW);
+    expect(pins(el, '2026-12-21')).toHaveLength(2);
+    expect(day(el, '2026-12-21').textContent).toContain('+1');
+    expect(day(el, '2026-12-21').getAttribute('aria-label')).toContain('3 visits: Alpha Pharma Morning');
+    q(el, '[data-act="pick"][data-date="2026-12-21"]').click();
+    const sheet = el.querySelector('.cc-sheet').textContent;
+    for (const n of ['Alpha Pharma', 'Nutri-Gen', 'Nutri-Plus']) expect(sheet).toContain(n);
+  });
+
+  it('shows each visit state with its word in the sheet, and a cancelled visit struck through', async () => {
+    const el = await open('calendar', VIEW);
+    q(el, '[data-act="pick"][data-date="2026-12-11"]').click();
+    expect(el.querySelector('.cc-sheet').textContent).toContain('Checked in');
+    q(el, '[data-act="pick"][data-date="2026-12-16"]').click();
+    expect(el.querySelector('.cc-sheet').textContent).toContain('Missed');
+    q(el, '[data-act="pick"][data-date="2026-12-22"]').click();
+    expect(el.querySelector('.cc-sheet').textContent).toContain('Upcoming');
+    q(el, '[data-act="pick"][data-date="2026-12-24"]').click();
+    expect(el.querySelector('.cc-sheet').textContent).toContain('Cancelled');
+    expect(el.querySelector('.cc-sheet .cc-struck').textContent).toContain('Alpha Pharma');
+    expect(pins(el, '2026-12-24')[0].classList.contains('cc-pin-cancelled')).toBe(true);
+  });
+
+  it('the month summary counts visits, shifts and visits not yet checked in', async () => {
+    const el = await open('calendar', VIEW);
+    expect(el.querySelector('.cc-sum').textContent).toBe('5 visits this month: 2 Morning, 3 Evening. 2 not checked in, 1 missed.');
+  });
+
   it('shows the visits of the picked day with their company names in full', async () => {
-    srv.companies.push(co('c4', 'Al-Rahim Wellness and International Pharmaceutical Distribution Company Limited'));
-    srv.apps.push(ap('a9', 'c4', '2026-12-21', 'morning'));
+    srv.companies.push(co('c6', 'Al-Rahim Wellness and International Pharmaceutical Distribution Company Limited'));
+    srv.apps.push(ap('a9', 'c6', '2026-12-21', 'morning'));
     const el = await open('calendar', VIEW);
     q(el, '[data-act="pick"][data-date="2026-12-21"]').click();
-    expect(el.textContent).toContain('Al-Rahim Wellness and International Pharmaceutical Distribution Company Limited');
+    expect(el.querySelector('.cc-sheet').textContent).toContain(
+      'Al-Rahim Wellness and International Pharmaceutical Distribution Company Limited',
+    );
+  });
+
+  it('reads only: no write is made and the sheet offers no manage button, even for a manager', async () => {
+    const el = await open('calendar', MANAGE);
+    expect(el.querySelector('.cc-sheet [data-act]')).toBeNull();
+    expect(names(srv.calls).filter((n) => /^(save|create|reschedule|cancel|record|prepare|mark)/.test(n))).toEqual([]);
   });
 });
 
