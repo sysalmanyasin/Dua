@@ -33,7 +33,8 @@ export const SHARE_WORD = Object.freeze({
 export const shareWord = (state) => word(SHARE_WORD[state]);
 
 // Morning is a rounded square, Evening a diamond (the same marks as the Closing module). Decorative: the shift is always written too.
-export const shiftMark = (shift) => html`<span class="cc-mark cc-mark-${shift}" aria-hidden="true"></span>`;
+const MARK = { morning: 'cc-mark-morning', evening: 'cc-mark-evening' };
+export const shiftMark = (shift) => html`<span class="cc-mark ${MARK[shift] ?? ''}" aria-hidden="true"></span>`;
 
 export const shortWeekday = (iso) => longDate(iso).slice(0, 3);
 

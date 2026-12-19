@@ -1,4 +1,5 @@
 /* Counter Counselling screens. Colours, spacing and fonts come from tokens.css. */
+/* legacy:begin Screens not yet redrawn. Delete a rule when its screen moves; the fence goes with the last screen. Guarded by tests/unit/counter-counselling-look.test.js */
 .cc-row {
   display: flex;
   flex-wrap: wrap;
@@ -108,4 +109,24 @@
 }
 .cc-cancelled {
   text-decoration: line-through;
+}
+/* legacy:end */
+
+/* Shift marks, drawn by ui/view.js: Morning a rounded square, Evening a diamond. Decorative: the shift is always written beside them. */
+.cc-mark {
+  display: inline-block;
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  background: var(--text-muted);
+}
+.cc-mark-morning {
+  width: var(--space-3);
+  height: var(--space-3);
+  background: var(--mark-morning);
+  border-radius: var(--r-1);
+}
+.cc-mark-evening {
+  background: var(--mark-evening);
+  transform: rotate(45deg);
 }
