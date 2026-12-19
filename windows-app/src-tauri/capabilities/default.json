@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Deliberately empty. The main window shows the live website, which gets no native commands at all. The tray, updater, autostart and link opening are driven from Rust only. A future window that needs commands gets its own capability file next to this one.",
+  "windows": ["main"],
+  "permissions": []
+}

@@ -1,0 +1,163 @@
+name: Windows app
+
+# Builds and releases the Dua Windows shell (windows-app/, Tauri v2). The web app is NOT built here: the app opens the live site,
+# so web changes never need a new installer. Run this only when the native part changes (tray, updater, permissions, icon, Tauri version).
+#   * push a tag win-v1.2.3          -> signed installer + updater files attached to a GitHub Release, update feed refreshed
+#   * "Run workflow" button          -> test build, files kept as a download for 30 days (nothing is published)
+#   * "Run workflow" + publish=true  -> same as a tag, from main only (creates the tag win-v<version of tauri.conf.json>)
+# The tag must equal the version in windows-app/src-tauri/tauri.conf.json (the job fails otherwise).
+# Secrets (Settings -> Secrets and variables -> Actions): TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
+# The installer itself is not code-signed (SmartScreen warns once); updates are verified by the updater key. See docs/WINDOWS_APP.md.
+on:
+  push:
+    tags: ['win-v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a release (main only). Leave off for a test build.'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # only used to create the release and attach files to it
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: windows-app/package-lock.json
+
+      - name: Decide what to build
+        id: meta
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF: ${{ github.ref }}
+          PUBLISH_INPUT: ${{ inputs.publish }}
+        run: |
+          version=$(node -p "require('./windows-app/src-tauri/tauri.conf.json').version")
+          case "$version" in
+            *[!0-9.]*|"") echo "bad version in tauri.conf.json: $version" >&2; exit 1 ;;
+          esac
+          publish=false
+          if [ "$REF_TYPE" = "tag" ]; then
+            publish=true
+          elif [ "$EVENT" = "workflow_dispatch" ] && [ "$PUBLISH_INPUT" = "true" ]; then
+            if [ "$REF" != "refs/heads/main" ]; then
+              echo "publish=true is only allowed from main (this run is on $REF)." >&2
+              exit 1
+            fi
+            publish=true
+          fi
+          {
+            echo "version=$version"
+            echo "publish=$publish"
+            echo "tag=win-v$version"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check the shell is consistent (version, tag, permissions, public key)
+        env:
+          PUBLISH: ${{ steps.meta.outputs.publish }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$PUBLISH" != "true" ]; then
+            node windows-app/scripts/check-shell.mjs
+          elif [ "$REF_TYPE" = "tag" ]; then
+            node windows-app/scripts/check-shell.mjs --release --tag "$REF_NAME"
+          else
+            node windows-app/scripts/check-shell.mjs --release
+          fi
+
+      - name: Refuse to overwrite an existing release
+        if: steps.meta.outputs.publish == 'true' && github.ref_type != 'tag'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release $TAG already exists. Raise the version in tauri.conf.json, package.json and Cargo.toml first." >&2
+            exit 1
+          fi
+
+      - name: Updater signing key is present
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "The secret TAURI_SIGNING_PRIVATE_KEY is not set (docs/WINDOWS_APP.md, step 2)." >&2
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1 (branch-style tag, pinned by commit)
+        with:
+          toolchain: 1.97.0
+
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: windows-app/src-tauri
+
+      - name: Install the shell's packages
+        working-directory: windows-app
+        run: npm ci
+
+      # nav.rs: which addresses may stay in the window, which go to the browser, which are refused.
+      - name: Run the shell's unit tests
+        working-directory: windows-app/src-tauri
+        run: cargo test --locked
+
+      - name: Build, sign the updater files and (when publishing) create the release
+        id: tauri
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: windows-app
+          args: --bundles nsis
+          tagName: ${{ steps.meta.outputs.publish == 'true' && steps.meta.outputs.tag || '' }}
+          releaseName: ${{ steps.meta.outputs.publish == 'true' && format('Dua for Windows {0}', steps.meta.outputs.tag) || '' }}
+          releaseBody: 'Installer for Windows 10 and 11. Windows may show a SmartScreen warning because the installer is not code-signed: choose More info, then Run anyway. Installed copies update themselves.'
+          releaseDraft: false
+          prerelease: false
+          updaterJsonPreferNsis: true
+          uploadUpdaterJson: ${{ steps.meta.outputs.publish == 'true' }}
+          uploadWorkflowArtifacts: ${{ steps.meta.outputs.publish != 'true' }}
+          workflowArtifactNamePattern: 'dua-windows-test-[name]'
+
+      # Installed copies read ONE fixed address (the release tagged windows-latest). Android and other releases in this repository
+      # can never hide the Windows update, which is what GitHub's own "latest release" link would allow.
+      - name: Refresh the update feed (release windows-latest)
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          mkdir feed
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir feed
+          node -e "const j=JSON.parse(require('fs').readFileSync('feed/latest.json','utf8')); if(!j.version||!j.platforms||!j.platforms['windows-x86_64']||!j.platforms['windows-x86_64'].signature||!/^https:\/\/github\.com\//.test(j.platforms['windows-x86_64'].url)) { console.error('latest.json is missing the signed Windows entry'); process.exit(1); } console.log('latest.json OK for version '+j.version);"
+          if ! gh release view windows-latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create windows-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+              --title "Windows update feed" \
+              --notes "Do not delete. Installed copies of Dua for Windows read latest.json from this release to find updates. It is refreshed by the Windows app workflow on every win-v* release."
+          fi
+          gh release upload windows-latest feed/latest.json --repo "$GITHUB_REPOSITORY" --clobber

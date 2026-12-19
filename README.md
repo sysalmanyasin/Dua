@@ -78,3 +78,7 @@ The debug APK is written to `android-mailroutine/app/build/outputs/apk/debug/`. 
 **Widgets.** Two home-screen widgets: *Next up* (the next scheduled email, when it goes out, whether it is automatic, and any problem) and *Upcoming emails* (Need you / Due now / Upcoming counters plus the next few emails).
 
 **Requirements and upgrades.** Android 8.0 (API 26) or newer. Mail Routine installs and updates independently of Dua. An update must use the same signing key and a higher version code; debug and release builds cannot replace each other. See the [upgrade notes](android-mailroutine/README.md#installing-and-upgrading).
+
+## Windows application
+
+`windows-app/` is a Tauri v2 shell for Windows (workflow `.github/workflows/windows-release.yml`, tags `win-v*`): it opens the live site, locked to our own domain, with a tray icon, one running copy, start with Windows and signed auto-updates from GitHub Releases. It is separate from the Android apps (own version, own signing key, own releases). **Status: written, not yet built on GitHub or installed on a PC.** Setup, release steps, rollback and the install and update test checklist: [docs/WINDOWS_APP.md](docs/WINDOWS_APP.md).
