@@ -23,6 +23,8 @@ export function visitState(appointment, checkin, today) {
 
 const word = ({ word: w, mark, tone }) =>
   html`<span class="status-word${tone ? ` ${tone}` : ''}"><span aria-hidden="true">${mark}</span> ${w}</span>`;
+// A thin boxed word with a mark, for any state that is not a visit state (a reminder, a share).
+export const tag = (mark, text, tone = '') => word({ word: text, mark, tone });
 export const stateWord = (state) => word(STATE[state]);
 
 export const SHARE_WORD = Object.freeze({

@@ -215,6 +215,56 @@ describe('Upcoming', () => {
   });
 });
 
+describe('Upcoming layout', () => {
+  it('opens with a one-line summary and the groups Today, Missed, Coming up in that order', async () => {
+    const el = await open('upcoming');
+    expect(q(el, '.cc-sum').textContent).toBe('4 upcoming visits: 2 today, 1 earlier and not checked in.');
+    expect([...el.querySelectorAll('h2')].map((h) => h.textContent.trim())).toEqual(['Today (2)', 'Missed (1)', 'Coming up (1)']);
+  });
+
+  it('groups what is coming by date with the weekday, and writes the weekday on a missed row', async () => {
+    const el = await open('upcoming');
+    expect([...el.querySelectorAll('.cc-weekhead')].map((h) => h.textContent.trim())).toEqual(['Tuesday, 22 December 2026']);
+    expect(q(el, '.cc-missed').textContent).toContain('Wed 16');
+  });
+
+  it('gives each visit its state word', async () => {
+    const el = await open('upcoming');
+    expect(q(el, '.cc-today-list').textContent).toContain('Not checked in');
+    expect(q(el, '.cc-missed').textContent).toContain('Missed');
+    expect(q(el, '.cc-coming').textContent).toContain('Upcoming');
+  });
+
+  it('shows a reminder only when it is due or already sent, with the real time and never the code', async () => {
+    const el = await open('upcoming');
+    expect(q(el, '.cc-today-list').textContent).toContain('9 AM on the day');
+    expect(q(el, '.cc-coming').textContent).not.toContain('AM on the day');
+    expect(el.textContent).not.toMatch(/day_of_10am|checkin_6pm|prev_day_4pm/);
+  });
+
+  it('a sent reminder says Sent and offers no button', async () => {
+    srv.history.push(hist('h5', 'a3', 'c1', 'reminder_sent', 'day_of_10am', '2026-12-18'));
+    const el = await open('upcoming');
+    expect(q(el, '.cc-today-list').textContent).toContain('Sent');
+    expect(q(el, '[data-act="open"]')).toBeNull();
+  });
+
+  it('the staff alert row shows its real time and says staff were alerted', async () => {
+    vi.setSystemTime(new Date('2026-12-18T13:30:00Z'));
+    srv.history.push(hist('h2', 'a6', 'c2', 'reminder_prepared', 'checkin_6pm', '2026-12-18'));
+    const el = await open('upcoming');
+    expect(el.textContent).toContain('6:00 PM');
+    expect(el.textContent).toContain('Staff alerted');
+  });
+
+  it('says so when nothing is upcoming', async () => {
+    srv.apps = [];
+    srv.checkins = [];
+    const el = await open('upcoming');
+    expect(el.textContent).toContain('No upcoming visits.');
+  });
+});
+
 describe('Calendar', () => {
   const monthAsks = () =>
     callsOf('listAppointments')
