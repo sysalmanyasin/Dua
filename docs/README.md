@@ -1,6 +1,6 @@
 # Dua documentation index
 
-> **Current verified snapshot: [PROJECT_STATUS.md](PROJECT_STATUS.md) (refreshed 19 Dec 2026, `main` at `f0451da`; the method of the full documentation audit of 11 Dec 2026 and what it did not check: [DOCUMENTATION_AUDIT_2026-12-11.md](DOCUMENTATION_AUDIT_2026-12-11.md)).** The 27 Nov Audit 0 baseline, the 21/22 Nov audits and all session notes are historical evidence, kept but not the source of truth for current state.
+> **Current verified snapshot: [PROJECT_STATUS.md](PROJECT_STATUS.md) (refreshed 19 Dec 2026, `main` at `0e89b96`; the method of the full documentation audit of 11 Dec 2026 and what it did not check: [DOCUMENTATION_AUDIT_2026-12-11.md](DOCUMENTATION_AUDIT_2026-12-11.md)).** The 27 Nov Audit 0 baseline, the 21/22 Nov audits and all session notes are historical evidence, kept but not the source of truth for current state.
 
 Start with these documents; dated history is not a substitute for current status.
 

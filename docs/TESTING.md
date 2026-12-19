@@ -4,14 +4,14 @@
 
 ## Current baseline (reproducible)
 
-Measured on 19 Dec 2026 at `main` `f0451da` (earlier figures are in `docs/PROJECT_STATUS.md` history). "CI" means the GitHub Actions run on the last commit of PR #284 (`64a744e`); "local" means run in a fresh clone whose environment had no PostgreSQL, Deno or Gradle.
+Measured on 19 Dec 2026 at `main` `0e89b96` (earlier figures are in `docs/PROJECT_STATUS.md` history). "CI" means the GitHub Actions push run on that commit; "local" means run in a fresh clone whose environment had no PostgreSQL, Deno or Gradle.
 
 | Check | Command | Result |
 |---|---|---|
 | Lint | `npm run lint` | pass (local, CI) |
 | Formatting | `npm run format:check` | pass (local, CI; `.md`, `.ts`, `.sql`, `android-app/` are excluded by `.prettierignore`) |
-| Unit and page tests | `npm test` | **latest local run (19 Dec 2026, `main` at `f0451da`, four shards): 347 files, 6,895 tests, all pass.** Earlier runs: 297 files, 5,331 tests (12 Dec, `4690f84`); 293 files, 5,123 tests on `main` `757e3c2` (local, in four shards; CI also green); 5,133 on the branch tip with the 10 added documentation tests. No unconditional `.skip`, `.only` or `.todo`; five look-guard tests contain a conditional `it.skip` that applies only to files listed in an `ALLOWED` array, and every `ALLOWED` is empty |
-| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16 and 17) | **CI only:** the `database` job and the `database (PostgreSQL 17)` job both passed on `64a744e` (all 180 migrations on an empty database, then the 162 `*_test.sql` files). Not run locally. Assertion counts (`pass:` lines) were last recorded at `e254a95` (3,710 `pass:` lines, 1,275 refusal checks, 143 migrations) and are history |
+| Unit and page tests | `npm test` | **latest local run (19 Dec 2026, `main` at `0e89b96`, four shards): 347 files, 6,895 tests, all pass.** Earlier runs: 297 files, 5,331 tests (12 Dec, `4690f84`); 293 files, 5,123 tests on `main` `757e3c2` (local, in four shards; CI also green); 5,133 on the branch tip with the 10 added documentation tests. No unconditional `.skip`, `.only` or `.todo`; five look-guard tests contain a conditional `it.skip` that applies only to files listed in an `ALLOWED` array, and every `ALLOWED` is empty |
+| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16 and 17) | **CI only:** the `database` job and the `database (PostgreSQL 17)` job both passed on `0e89b96` (all 180 migrations on an empty database, then the 162 `*_test.sql` files). Not run locally. Assertion counts (`pass:` lines) were last recorded at `e254a95` (3,710 `pass:` lines, 1,275 refusal checks, 143 migrations) and are history |
 | Edge Function types | `deno check --no-lock <fn>/index.ts` for each folder in the `ci.yml` list | **CI only:** the `functions` job passed (11 folders). The list equals the folder list, enforced by `tests/unit/docs-consistency.test.js` |
 | Edge Function handlers | `tests/unit/edge-*.test.js` | 11 test files covering all 11 function folders (`widget-today`, `attendance-event` and `notify-push` are covered together in `edge-device-endpoints`; `edge-shared` covers the `_shared` helpers; `edge-attendance-ios` covers the iPhone enrolment path), against fake Supabase and Dropbox clients. Not covered: real Auth, real Dropbox, Firebase delivery in `notify-push`, a real Gateway device |
 | Workflow lint | `actionlint` | pass in CI (the `app` job runs it); not run locally |
