@@ -27,10 +27,14 @@ vi.mock('../../js/modules/counter-counselling/data/api.js', () => {
   return {
     listCompanies: rec('listCompanies', () => srv.companies.map((c) => ({ ...c }))),
     listAppointments: rec('listAppointments', ({ month, from, to } = {}) =>
-      srv.apps.filter((a) => (!month || a.scheduled_month === month) && (!from || a.scheduled_date >= from) && (!to || a.scheduled_date <= to)),
+      srv.apps.filter(
+        (a) => (!month || a.scheduled_month === month) && (!from || a.scheduled_date >= from) && (!to || a.scheduled_date <= to),
+      ),
     ),
     listCheckins: rec('listCheckins', (ids) => srv.checkins.filter((c) => !ids || ids.includes(c.appointment_id))),
-    listHistory: rec('listHistory', ({ appointmentIds } = {}) => srv.history.filter((h) => !appointmentIds || appointmentIds.includes(h.appointment_id))),
+    listHistory: rec('listHistory', ({ appointmentIds } = {}) =>
+      srv.history.filter((h) => !appointmentIds || appointmentIds.includes(h.appointment_id)),
+    ),
     listScheduleShares: rec('listScheduleShares', (month) => srv.shares.filter((x) => x.detail?.month === month)),
     saveCompany: rec('saveCompany', () => true),
     createAppointment: rec('createAppointment', () => true),
@@ -46,11 +50,31 @@ vi.mock('../../js/modules/counter-counselling/data/api.js', () => {
 const VIEW = { permissions: ['counter_counselling.view'] };
 const MANAGE = { permissions: ['counter_counselling.view', 'counter_counselling.manage'] };
 
-const co = (id, name, active = true) => ({ id, name, representative_name: `Rep ${name}`, whatsapp_number: `92300${id.slice(1).repeat(7)}`.slice(0, 12), active });
-const ap = (id, company_id, date, shift, status = 'upcoming') => ({ id, company_id, scheduled_date: date, scheduled_month: `${date.slice(0, 7)}-01`, shift, status });
+const co = (id, name, active = true) => ({
+  id,
+  name,
+  representative_name: `Rep ${name}`,
+  whatsapp_number: `92300${id.slice(1).repeat(7)}`.slice(0, 12),
+  active,
+});
+const ap = (id, company_id, date, shift, status = 'upcoming') => ({
+  id,
+  company_id,
+  scheduled_date: date,
+  scheduled_month: `${date.slice(0, 7)}-01`,
+  shift,
+  status,
+});
 const ck = (appointment_id, status, checked_in_at = null) => ({ appointment_id, status, checked_in_at });
 const hist = (id, appointment_id, company_id, event_type, reminder_kind, reminder_for_date) => ({
-  id, appointment_id, company_id, event_type, reminder_kind, reminder_for_date, created_at: '2026-12-18T04:00:00Z', detail: {},
+  id,
+  appointment_id,
+  company_id,
+  event_type,
+  reminder_kind,
+  reminder_for_date,
+  created_at: '2026-12-18T04:00:00Z',
+  detail: {},
 });
 
 function seed() {
@@ -306,7 +330,13 @@ describe('Companies', () => {
     await flush();
     const c = callsOf('saveCompany');
     expect(c).toHaveLength(1);
-    expect(c[0][1][0]).toMatchObject({ id: null, name: 'Delta Labs', representative_name: 'Rep D', whatsapp_number: '923004444444', active: true });
+    expect(c[0][1][0]).toMatchObject({
+      id: null,
+      name: 'Delta Labs',
+      representative_name: 'Rep D',
+      whatsapp_number: '923004444444',
+      active: true,
+    });
   });
 
   it('Edit fills the form with that company', async () => {
