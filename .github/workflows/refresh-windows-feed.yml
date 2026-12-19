@@ -1,0 +1,45 @@
+name: Refresh Windows update feed
+
+# Re-publish the signed latest.json from an existing Windows version release.
+# This is separate from building/signing so a feed-validation fix can be applied
+# without rebuilding or overwriting the versioned release.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing Windows release tag containing latest.json'
+        required: true
+        default: 'win-v1.0.0'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-update-feed
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and validate signed Windows update manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          mkdir feed
+          gh release download "$TAG" --repo "$REPOSITORY" --pattern latest.json --dir feed
+          node -e "const j=JSON.parse(require('fs').readFileSync('feed/latest.json','utf8')); const p=j.platforms?.['windows-x86_64']; const nsis=j.platforms?.['windows-x86_64-nsis']; let u; try { u=new URL(p?.url); } catch {} const repo=process.env.REPOSITORY; const allowed=!!u && u.protocol==='https:' && ((u.hostname==='github.com' && u.pathname.startsWith('/'+repo+'/releases/')) || (u.hostname==='api.github.com' && u.pathname.startsWith('/repos/'+repo+'/releases/assets/'))); if(!j.version||!p?.signature||!nsis?.signature||!allowed) { console.error('latest.json is missing a valid signed Windows/NSIS entry or GitHub release asset URL'); process.exit(1); } console.log('latest.json OK for version '+j.version);"
+      - name: Create or refresh the fixed Windows update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          if ! gh release view windows-latest --repo "$REPOSITORY" > /dev/null 2>&1; then
+            gh release create windows-latest --repo "$REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+              --title "Windows update feed" \
+              --notes "Do not delete. Installed copies of Dua for Windows read latest.json from this release to find updates. It is refreshed from a versioned Windows release."
+          fi
+          gh release upload windows-latest feed/latest.json --repo "$REPOSITORY" --clobber
