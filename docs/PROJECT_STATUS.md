@@ -4,7 +4,7 @@
 
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
-**Refresh, 18 Dec 2026:** `main` is at `f902df1`. Since the 11 Dec audit: Workspace Sheets and Inventory work (to 12 Dec), the Task Master, Tools, Candela Sales and Emergency Billing redesigns, the restore-test button (16 Dec), the 6 PM staff alert (#274), Emergency Billing redesign (#276), counter-counselling shifts (#277, migration `1603`), removal of the retired `notify-ntfy` function (#278), vitest 5 with 0 audit findings (#279) and 158 foreign-key indexes (#280, migration `1604`). Counts (180 migrations, 162 database test files, 16 modules, 11 functions, 7 workflows) come from the facts block below; unit tests: 346 files, 6,884 tests. Live state, read 18 Dec 2026: migration registry matches the files through `1606`; all 11 functions are deployed and match the repository (`notify-push` is v38); Dropbox sync is running; last backup and restore test 16 Dec 2026 both OK; Emergency Billing permissions are granted to two staff. Owner decisions, 18 Dec 2026: Dropbox is the normal inventory writer and the Candela Gateway is emergency-only; leaked-password protection is not available on the free Supabase plan; SQL login is not needed; a calendar reminder exists for the next restore test (15 Mar 2027). Older sections below are history where they disagree.
+**Refresh, 18 Dec 2026:** `main` is at `f902df1`. Since the 11 Dec audit: Workspace Sheets and Inventory work (to 12 Dec), the Task Master, Tools, Candela Sales and Emergency Billing redesigns, the restore-test button (16 Dec), the 6 PM staff alert (#274), Emergency Billing redesign (#276), counter-counselling shifts (#277, migration `1603`), removal of the retired `notify-ntfy` function (#278), vitest 5 with 0 audit findings (#279) and 158 foreign-key indexes (#280, migration `1604`). Counts (180 migrations, 162 database test files, 16 modules, 11 functions, 9 workflows) come from the facts block below; unit tests: 346 files, 6,884 tests. Live state, read 18 Dec 2026: migration registry matches the files through `1606`; all 11 functions are deployed and match the repository (`notify-push` is v38); Dropbox sync is running; last backup and restore test 16 Dec 2026 both OK; Emergency Billing permissions are granted to two staff. Owner decisions, 18 Dec 2026: Dropbox is the normal inventory writer and the Candela Gateway is emergency-only; leaked-password protection is not available on the free Supabase plan; SQL login is not needed; a calendar reminder exists for the next restore test (15 Mar 2027). Older sections below are history where they disagree.
 
 ### Current facts (18 Dec 2026)
 
@@ -17,7 +17,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 - Database test files: 162
 - Registered modules: 16
 - Edge Functions: 11
-- GitHub workflows: 8
+- GitHub workflows: 9
 <!-- /repo-facts -->
 
 "Edge Functions: 11" counts folders under `supabase/functions/` (not `_shared`). **All 11 are deployed** and the deployed code of each was compared with the repository on 18 Dec 2026 (byte for byte, ten read plus `notify-push` redeployed as v38). The retired `notify-ntfy` source, its test and its CI line were removed on 18 Dec 2026 (KI-9 closed).

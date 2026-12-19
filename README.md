@@ -40,6 +40,8 @@ bash supabase/tests/run.sh # needs a local PostgreSQL and PGUSER/PGPASSWORD/PGHO
 
 CI (`.github/workflows/ci.yml`) runs the same app checks, the database suite on PostgreSQL 16, Deno type-checks of every Edge Function, and `actionlint`. **CI does not gate deployment:** GitHub Pages publishes from `main` on its own (see `docs/KNOWN_ISSUES.md`, KI-4). Never push without the checks passing. Never commit secrets or real staff or business data. The restore test (`.github/workflows/restore-drill.yml`, started from the Tools tab) restores the newest Drive backup into a scratch project to prove backups can be used; see `docs/RUNBOOK.md` §6.
 
+The lockfile maintenance workflow (`.github/workflows/sync-lockfile.yml`) runs on the `sync-lockfile` branch and updates `windows-app/src-tauri/Cargo.lock` after dependency changes.
+
 ## Android applications
 
 This repository contains **three independent mobile applications** (Dua and Mail Routine in the table below, plus Inventory Lookup described after it). They are separate Gradle projects with separate APKs, application IDs, signing keys, secrets and GitHub Actions pipelines. Neither is a module, library or plugin of the other; a change to one never builds or releases the other.
