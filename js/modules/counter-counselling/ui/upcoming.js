@@ -117,7 +117,7 @@ export async function mount(el, { ctx } = {}) {
               ${
                 missed.length
                   ? html`<section class="card">
-                      <h2>Missed (${missed.length})</h2>
+                      <h2>Earlier, not checked in (${missed.length})</h2>
                       <ul class="cc-visits cc-missed">
                         ${missed.map((a) => visit(a, today, { chip: true }))}
                       </ul>
@@ -173,7 +173,12 @@ export async function mount(el, { ctx } = {}) {
         s.error = friendlyError(err, 'Could not save that.');
       }
       s.busy = false;
+      const reason = s.error;
       await load();
+      if (reason) {
+        s.error = reason;
+        draw();
+      }
     }
   });
   await load();

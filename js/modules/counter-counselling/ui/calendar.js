@@ -15,10 +15,12 @@ const ordered = (items) =>
 
 export async function mount(el) {
   const today = karachiDate();
-  const s = { month: monthOf(today), selected: today, companies: [], apps: [], checkins: [], error: '' };
+  const s = { month: monthOf(today), selected: today, companies: [], apps: [], checkins: [], error: '', seq: 0 };
   render(el, html`<div class="card"><p class="muted">Loading calendar…</p></div>`);
 
+  // Only the latest request may draw: a slow answer for an earlier month is dropped.
   async function load() {
+    const seq = ++s.seq;
     try {
       // The grid also shows the days of the neighbouring months that complete its first and last week, so those are asked for too.
       const weeks = buildMonthGrid(s.month);
@@ -29,13 +31,13 @@ export async function mount(el) {
       if (first < s.month) asks.push(api.listAppointments({ from: first, to: addDays(s.month, -1) }));
       if (last >= next) asks.push(api.listAppointments({ from: next, to: last }));
       const [companies, ...lists] = await Promise.all(asks);
-      s.companies = companies;
-      const seen = new Map(lists.flat().map((a) => [a.id, a]));
-      s.apps = [...seen.values()];
-      const ids = s.apps.map((a) => a.id);
-      s.checkins = ids.length ? await api.listCheckins(ids) : [];
-      s.error = '';
+      const apps = [...new Map(lists.flat().map((a) => [a.id, a])).values()];
+      const ids = apps.map((a) => a.id);
+      const checkins = ids.length ? await api.listCheckins(ids) : [];
+      if (seq !== s.seq) return;
+      Object.assign(s, { companies, apps, checkins, error: '' });
     } catch (e) {
+      if (seq !== s.seq) return;
       s.error = friendlyError(e, 'Could not load the calendar.');
     }
     draw();

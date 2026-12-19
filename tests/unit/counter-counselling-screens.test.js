@@ -14,6 +14,7 @@ const srv = vi.hoisted(() => ({
   shares: [],
   calls: [],
   hold: {},
+  slowIf: null,
 }));
 
 vi.mock('../../js/modules/counter-counselling/data/api.js', () => {
@@ -22,6 +23,8 @@ vi.mock('../../js/modules/counter-counselling/data/api.js', () => {
     async (...args) => {
       srv.calls.push([name, args]);
       if (srv.hold[name]) await srv.hold[name];
+      const slow = srv.slowIf?.(name, args);
+      if (slow) await slow;
       return answer(...args);
     };
   return {
@@ -88,6 +91,7 @@ const hist = (id, appointment_id, company_id, event_type, reminder_kind, reminde
 function seed() {
   srv.calls = [];
   srv.hold = {};
+  srv.slowIf = null;
   srv.companies = [co('c1', 'Alpha Pharma'), co('c2', 'Beta Health'), co('c3', 'Gamma Labs')];
   srv.apps = [
     ap('a1', 'c1', '2026-12-11', 'morning', 'completed'),
@@ -219,7 +223,11 @@ describe('Upcoming layout', () => {
   it('opens with a one-line summary and the groups Today, Missed, Coming up in that order', async () => {
     const el = await open('upcoming');
     expect(q(el, '.cc-sum').textContent).toBe('4 upcoming visits: 2 today, 1 earlier and not checked in.');
-    expect([...el.querySelectorAll('h2')].map((h) => h.textContent.trim())).toEqual(['Today (2)', 'Missed (1)', 'Coming up (1)']);
+    expect([...el.querySelectorAll('h2')].map((h) => h.textContent.trim())).toEqual([
+      'Today (2)',
+      'Earlier, not checked in (1)',
+      'Coming up (1)',
+    ]);
   });
 
   it('groups what is coming by date with the weekday, and writes the weekday on a missed row', async () => {
@@ -816,5 +824,80 @@ describe('Reports layout', () => {
     const rows = q(el, 'details[data-fold="checkins"]').textContent;
     expect(rows).toContain('Checked in');
     expect(rows).toContain('Missed');
+  });
+});
+
+describe('Review fixes', () => {
+  const slowJanuary = () => {
+    let release;
+    const gate = new Promise((r) => (release = r));
+    srv.slowIf = (name, [arg]) => (name === 'listAppointments' && arg?.month === '2027-01-01' ? gate : null);
+    return release;
+  };
+  const seedMonths = () => {
+    srv.apps = [ap('j1', 'c1', '2027-01-12', 'morning'), ap('f1', 'c2', '2027-02-10', 'evening')];
+    srv.checkins = [];
+    srv.shares = [];
+  };
+
+  it('Calendar: a slow earlier month never overwrites the month you moved on to', async () => {
+    seedMonths();
+    const el = await open('calendar', VIEW);
+    const release = slowJanuary();
+    q(el, '[data-act="next"]').click();
+    await tick();
+    q(el, '[data-act="next"]').click();
+    await flush();
+    release();
+    await flush();
+    expect(q(el, '[data-date="2027-02-10"]').getAttribute('aria-label')).toContain('Beta Health');
+    expect(el.textContent).not.toContain('No visits this month');
+  });
+
+  it('Schedule: a slow earlier month never overwrites the month you moved on to', async () => {
+    seedMonths();
+    const el = await open('schedule');
+    const release = slowJanuary();
+    q(el, '#cc-month').value = '2027-01';
+    q(el, '#cc-month').dispatchEvent(new Event('change', { bubbles: true }));
+    await tick();
+    q(el, '#cc-month').value = '2027-02';
+    q(el, '#cc-month').dispatchEvent(new Event('change', { bubbles: true }));
+    await flush();
+    release();
+    await flush();
+    expect(q(el, '[data-act="edit"][data-id="f1"]')).not.toBeNull();
+    expect(q(el, '[data-act="edit"][data-id="j1"]')).toBeNull();
+    expect(q(el, '#cc-month').value).toBe('2027-02');
+  });
+
+  it('Reports: a check-in that is still pending reads Upcoming, never the raw database word', async () => {
+    sessionStorage.setItem('dua.counter-counselling.company', 'c2');
+    srv.checkins.push(ck('a4', 'pending'));
+    const el = await open('profile', VIEW);
+    const text = q(el, 'details[data-fold="checkins"]').textContent;
+    expect(text).toContain('Upcoming');
+    expect(text).not.toMatch(/pending/i);
+  });
+
+  it('Schedule: a failed "I sent it" keeps the reason on screen and keeps the button', async () => {
+    stubProvider();
+    srv.slowIf = (name) => (name === 'markScheduleShared' ? Promise.reject(Object.assign(new Error('x'), { code: '42501' })) : null);
+    const el = await open('schedule');
+    q(el, '[data-act="share-open"][data-company="c1"]').click();
+    await flush();
+    q(el, '[data-act="share-sent"][data-company="c1"]').click();
+    await flush();
+    expect(q(el, '[role="alert"]')).not.toBeNull();
+    expect(q(el, '[data-act="share-sent"][data-company="c1"]')).not.toBeNull();
+  });
+
+  it('Upcoming: a failed check-in keeps the reason on screen', async () => {
+    srv.slowIf = (name) => (name === 'recordCheckin' ? Promise.reject(Object.assign(new Error('x'), { code: '42501' })) : null);
+    const el = await open('upcoming');
+    q(el, '[data-act="checkin"][data-id="a3"]').click();
+    await flush();
+    expect(q(el, '[role="alert"]')).not.toBeNull();
+    expect(q(el, '[data-act="checkin"][data-id="a3"]')).not.toBeNull();
   });
 });

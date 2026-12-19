@@ -41,20 +41,25 @@ export async function mount(el, { ctx } = {}) {
     key: newKey(),
     error: '',
     busy: false,
+    seq: 0,
   };
   render(el, html`<div class="card"><p class="muted">Loading schedule…</p></div>`);
 
+  // Only the latest request may draw: a slow answer for an earlier month is dropped.
   async function load() {
+    const seq = ++s.seq;
     try {
-      [s.companies, s.apps, s.shares] = await Promise.all([
+      const [companies, apps, shares] = await Promise.all([
         api.listCompanies(),
         api.listAppointments({ month: s.month }),
         api.listScheduleShares(s.month),
       ]);
-      const ids = s.apps.map((a) => a.id);
-      s.checkins = ids.length ? await api.listCheckins(ids) : [];
-      s.error = '';
+      const ids = apps.map((a) => a.id);
+      const checkins = ids.length ? await api.listCheckins(ids) : [];
+      if (seq !== s.seq) return;
+      Object.assign(s, { companies, apps, shares, checkins, error: '' });
     } catch (e) {
+      if (seq !== s.seq) return;
       s.error = friendlyError(e, 'Could not load the schedule.');
     }
     draw();
@@ -64,18 +69,27 @@ export async function mount(el, { ctx } = {}) {
   const stateOf = (a) => visitState(a, checkinOf(a.id), today);
 
   // A page action: busy, run it, reload.
+  // Returns whether the action worked. A failure's reason stays on screen after the reload.
   async function run(fn, fail) {
     s.busy = true;
     s.error = '';
     draw();
+    let ok = true;
     try {
       await fn();
       s.key = newKey();
     } catch (e) {
+      ok = false;
       s.error = friendlyError(e, fail);
     }
     s.busy = false;
+    const reason = s.error;
     await load();
+    if (reason) {
+      s.error = reason;
+      draw();
+    }
+    return ok;
   }
 
   // A dialog action: the reason for a failure shows inside the dialog, which stays open.
@@ -336,8 +350,11 @@ export async function mount(el, { ctx } = {}) {
       }
       draw();
     } else if (act === 'share-sent') {
-      await run(() => api.markScheduleShared(b.dataset.company, s.month, s.key), 'Could not save that the schedule was sent.');
-      s.shareOpened.delete(b.dataset.company);
+      const ok = await run(() => api.markScheduleShared(b.dataset.company, s.month, s.key), 'Could not save that the schedule was sent.');
+      if (ok) {
+        s.shareOpened.delete(b.dataset.company);
+        draw();
+      }
     }
   });
   await load();

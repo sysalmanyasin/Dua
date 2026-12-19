@@ -6,14 +6,13 @@ import { shiftLabel } from '../domain/shifts.js';
 import { companyReport, combinedReport, filterTimeline, EVENT_LABELS } from '../domain/reporting.js';
 import { REMINDERS } from '../domain/reminders.js';
 import { friendlyError, SELECTED_COMPANY_KEY } from './common.js';
-import { shiftMark, stateWord, tag } from './view.js';
+import { shiftMark, stateWord, tag, visitState } from './view.js';
 
 const rate = (r) => (r === null ? '—' : `${r}%`);
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const shiftLine = (r, shift) => `${r.byShift[shift].checkedIn}/${r.byShift[shift].total} (${rate(r.byShift[shift].attendanceRate)})`;
 // The formula is unchanged (CCS-6): checked in divided by ALL scheduled visits, cancelled ones included.
 const made = (r) => `${r.checkedIn} checked in of ${r.total} scheduled`;
-const CHECKIN_STATE = { checked_in: 'done', missed: 'missed' };
 
 export async function mount(el) {
   const s = { companies: [], apps: [], checkins: [], history: [], companyId: '', from: '', to: '', error: '', open: {} };
@@ -128,7 +127,7 @@ export async function mount(el) {
                           html`<li>
                             <span>${c.scheduled_date ? longDate(c.scheduled_date) : ''}</span>
                             <span class="cc-when"
-                              >${CHECKIN_STATE[c.status] ? stateWord(CHECKIN_STATE[c.status]) : c.status}${c.checked_in_at ? ` ${karachiStamp(c.checked_in_at)}` : ''}</span
+                              >${stateWord(visitState(mine.find((a) => a.id === c.appointment_id) ?? { status: 'upcoming', scheduled_date: c.scheduled_date ?? today }, c, today))}${c.checked_in_at ? ` ${karachiStamp(c.checked_in_at)}` : ''}</span
                             >
                           </li>`,
                       )}
