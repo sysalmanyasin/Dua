@@ -4,16 +4,16 @@
 
 ## Current baseline (reproducible)
 
-Measured by the documentation audit on 11 Dec 2026 at `main` `757e3c2` (earlier figures are in `docs/PROJECT_STATUS.md` history). "CI" means the GitHub Actions push run 48580472862 on that commit; "local" means run by the auditor, whose environment had no PostgreSQL, Deno or Gradle.
+Measured on 19 Dec 2026 at `main` `0e89b96` (earlier figures are in `docs/PROJECT_STATUS.md` history). "CI" means the GitHub Actions push run on that commit; "local" means run in a fresh clone whose environment had no PostgreSQL, Deno or Gradle.
 
 | Check | Command | Result |
 |---|---|---|
 | Lint | `npm run lint` | pass (local, CI) |
 | Formatting | `npm run format:check` | pass (local, CI; `.md`, `.ts`, `.sql`, `android-app/` are excluded by `.prettierignore`) |
-| Unit and page tests | `npm test` | **latest local run (12 Dec 2026, `main` at `4690f84` + follow-up docs): 297 files, 5,331 tests, all pass.** Earlier run: 293 files, 5,123 tests on `main` `757e3c2` (local, in four shards; CI also green); 5,133 on the branch tip with the 10 added documentation tests. No unconditional `.skip`, `.only` or `.todo`; five look-guard tests contain a conditional `it.skip` that applies only to files listed in an `ALLOWED` array, and every `ALLOWED` is empty |
-| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16) | **CI only:** the `database` job passed on `757e3c2` (all 167 migrations on an empty database, then 151 `*_test.sql` files). Not run locally. Assertion counts (`pass:` lines) were last recorded at `e254a95` (3,710 `pass:` lines, 1,275 refusal checks, 143 migrations) and are history |
+| Unit and page tests | `npm test` | **latest local run (19 Dec 2026, `main` at `0e89b96`, four shards): 347 files, 6,895 tests, all pass.** Earlier runs: 297 files, 5,331 tests (12 Dec, `4690f84`); 293 files, 5,123 tests on `main` `757e3c2` (local, in four shards; CI also green); 5,133 on the branch tip with the 10 added documentation tests. No unconditional `.skip`, `.only` or `.todo`; five look-guard tests contain a conditional `it.skip` that applies only to files listed in an `ALLOWED` array, and every `ALLOWED` is empty |
+| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16 and 17) | **CI only:** the `database` job and the `database (PostgreSQL 17)` job both passed on `0e89b96` (all 180 migrations on an empty database, then the 162 `*_test.sql` files). Not run locally. Assertion counts (`pass:` lines) were last recorded at `e254a95` (3,710 `pass:` lines, 1,275 refusal checks, 143 migrations) and are history |
 | Edge Function types | `deno check --no-lock <fn>/index.ts` for each folder in the `ci.yml` list | **CI only:** the `functions` job passed (11 folders). The list equals the folder list, enforced by `tests/unit/docs-consistency.test.js` |
-| Edge Function handlers | `tests/unit/edge-*.test.js` | 11 test files covering all 11 function folders (`widget-today`, `attendance-event` and `notify-push` are covered together in `edge-device-endpoints`; `edge-shared` covers the `_shared` helpers; `edge-attendance-ios` covers the iPhone enrolment path), against fake Supabase, Dropbox and ntfy clients. Not covered: real Auth, real Dropbox/ntfy, Firebase delivery in `notify-push`, a real Gateway device |
+| Edge Function handlers | `tests/unit/edge-*.test.js` | 11 test files covering all 11 function folders (`widget-today`, `attendance-event` and `notify-push` are covered together in `edge-device-endpoints`; `edge-shared` covers the `_shared` helpers; `edge-attendance-ios` covers the iPhone enrolment path), against fake Supabase and Dropbox clients. Not covered: real Auth, real Dropbox, Firebase delivery in `notify-push`, a real Gateway device |
 | Workflow lint | `actionlint` | pass in CI (the `app` job runs it); not run locally |
 | Secrets and vendor | `npm run check:secrets`, `npm run check:vendor` | pass |
 | Service-worker precache | `npm run build:sw` | no drift (local, 11 Dec: 453 files, working tree unchanged) |
@@ -31,8 +31,8 @@ A passing jsdom or local PostgreSQL test proves only its own scope. It does not 
 | Front-end unit and page tests | `npm test`; `tests/unit/` | Domain calculations, parsing, permission registry, page interactions in jsdom, save/retry/conflict, view-only states, print/copy and Gmail dialogs |
 | Repository checks | `npm run lint`, `npm run format:check`, `npm run check:secrets`, `npm run check:vendor` | Style, unsafe DOM patterns, secret leakage and vendored-file hashes |
 | Combined repository verification | `npm run verify` | Runs the repository's configured app checks |
-| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16) | pass: 143 migrations applied to an empty database, 132 test files, 3,710 `pass:` lines and 1,275 refusal checks (`pass (...)`), 0 FAIL/ERROR |
-| Edge Function checks | CI Deno checks in `.github/workflows/ci.yml` (all 9 functions) and handler tests `tests/unit/edge-*.test.js` | Types; for every function the handler's real code path against fake clients (`tests/helpers/edgeHarness.js`) |
+| Database tests | `bash supabase/tests/run.sh` (PostgreSQL 16 and 17) | CI pass (19 Dec 2026): 180 migrations applied to an empty database, then 162 test files. Assertion counts last recorded locally on 29 Nov 2026 at `e254a95` (history): 143 migrations, 132 test files, 3,710 `pass:` lines and 1,275 refusal checks (`pass (...)`), 0 FAIL/ERROR |
+| Edge Function checks | CI Deno checks in `.github/workflows/ci.yml` (all 11 functions) and handler tests `tests/unit/edge-*.test.js` | Types; for every function the handler's real code path against fake clients (`tests/helpers/edgeHarness.js`) |
 | Whole-database invariants | `supabase/tests/0999_global_exposure_test.sql` | Every public table has RLS; every SECURITY DEFINER function pins `search_path`; the visitor role runs no function at all (strict since KI-1 was closed) |
 | Workflow lint | CI actionlint step | Checks GitHub Actions workflow syntax |
 

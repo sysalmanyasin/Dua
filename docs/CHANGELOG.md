@@ -2,11 +2,11 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
-## 19 Dec — Counter Counselling redrawn (branch `redesign/counter-counselling`, not merged)
-- **All five screens redrawn,** look and layout only (D-82): a readable Calendar (a real table, colour and a state mark on every visit, today and the picked day marked, Sunday kept, neighbouring-month days shown, the day's visits in a sheet); a Monthly Schedule built around its purpose (daily load, "Needs a date", visits by week, Add and Change in a dialog, share below the visits); Upcoming grouped into Today, Earlier (not checked in) and Coming up; Companies list-first; Reports with attendance and figures first and Check-ins, Reminders and Timeline as closed folds.
-- **Wording:** Checked in, Not checked in, Missed, Cancelled; shares are Sent, Not sent, Changed since sent. The old "Completed" figure on Reports is gone because it equals "Checked in"; "Pending" is now "Still to come".
-- **Not changed:** every rule (CCS-1 to CCS-10), permission, RPC, reminder, migration and the domain and data layers. Attendance stays checked in over all scheduled visits (66.7% for 4 in, 1 missed, 1 cancelled).
-- **Tests:** jsdom characterisation tests for all five screens (written first, against the old code), view-helper tests and a look guard for the stylesheet. Spec `docs/superpowers/specs/2026-12-19-counter-counselling-redesign-design.md`, plan `docs/superpowers/plans/2026-12-19-counter-counselling-redesign.md`.
+## 18–19 Dec — schedule sharing, PostgreSQL 17 in CI, RLS policy fixes, documentation sync
+- **Counter counselling: send the monthly schedule to company reps (#281, migration `1605`, CCS-10):** per-company Open WhatsApp and "I sent it" on the Schedule screen, with Not sent, Sent and Changed since sent; `counselling_schedule_mark_shared` logs `schedule_shared`; unit tests and a database test.
+- **CI runs the database tests on PostgreSQL 16 and 17 (#283):** the `database` job is now a matrix; the 16 job keeps the name `database` (branch protection requires it) and the 17 job is `database (PostgreSQL 17)`. KI-7 closed; the 17 job passed on #284.
+- **Migration `1606` (#284):** the five RLS policies that re-evaluated `auth.<function>()` per row (`staff_self_read`, `profiles_self_read`, `user_permissions_read`, `prefs_own_read`, `closings_read`) and the duplicate permissive SELECT policy on `payment_methods` are fixed with the same rules; a database test was added, and test `1406` was made independent of the time of day (it failed between 00:00 and 00:40 PKT). KI-21 closed; unused indexes deliberately left.
+- **Documentation sync (19 Dec 2026):** README, PROJECT_STATUS, KNOWN_ISSUES, ROADMAP, TEST_ACCEPTANCE_MATRIX, TESTING, ARCHITECTURE, SETUP, RUNBOOK section 2, USER_GUIDE and the docs index brought in line with `main` at `0e89b96`: counts re-measured (347 unit-test files, 6,895 tests), the Workspace scope, Emergency Billing grants, the open and closed known issues, CI on PostgreSQL 17, the `pages.yml` workflow and the 16th module.
 
 ## 18 Dec — counselling shifts, staff alert, cleanup, FK indexes, vitest 5
 - **Counter counselling shifts (#277, migration `1603`):** shift-based counselling with a 9 AM reminder; `notify-push` redeployed as v38 so alerts carry the Morning/Evening label.

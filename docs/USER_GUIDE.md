@@ -96,6 +96,15 @@ For people with the Individual Audit permission. Open **Audit → Individual aud
 - **Same product counted twice in the month:** counting the same product on another day, or someone else counting it, is not treated as a conflict between individual audits.
 - If a count needs a change after you submit, ask the owner to reopen it (they give a reason). You cannot reopen it while another of your audits is open.
 
+## 5c. Counter Counselling (where enabled)
+Used to plan and track the visits of company representatives who counsel customers at the counter. Needs the right to view (`counter_counselling.view`) or manage (`counter_counselling.manage`) it; viewing alone changes nothing. All times are Pakistan time.
+- **Upcoming:** the visits that are due, with reminders ready to send. Opening this screen prepares the reminders and marks past visits nobody attended as missed.
+- **Monthly Schedule:** add a visit for a company on a date, choose the Morning or Evening shift, reschedule or cancel it. For each company, **Open WhatsApp** opens a message with the month's dates and shifts; press Send in WhatsApp, then tap **I sent it** so the app records it. A company shows **Changed since sent** when its dates or shifts differ from what was last sent.
+- **Reminders:** the company gets a WhatsApp reminder at 4 PM the day before and at 9 AM on the day. The app cannot see whether Send was pressed, so it asks you to confirm with **I sent it**. Staff who manage counselling get a push at 1 PM (Morning) or 6 PM (Evening) to record attendance while the company has not checked in.
+- **Check-in:** record that the company came; a missed visit can still be checked in late.
+- **Calendar:** a read-only month view of every visit; changes are made in Monthly Schedule.
+- **Companies** and **Reports:** the companies and their WhatsApp numbers, and attendance figures worked out from the records.
+
 ## 6. Users & Access (owner)
 See the Admin Guide.
 
