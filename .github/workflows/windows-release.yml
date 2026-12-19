@@ -125,12 +125,27 @@ jobs:
         working-directory: windows-app/src-tauri
         run: cargo test --locked
 
+      # GitHub secrets can retain a final newline when the key file is pasted.
+      # Tauri's minisign Base64 decoder rejects that trailing LF (Invalid symbol 10).
+      # Remove only terminal CR/LF; preserve the key's internal minisign structure.
+      - name: Prepare updater signing key
+        shell: pwsh
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:KEY)) {
+            throw "TAURI_SIGNING_PRIVATE_KEY is empty."
+          }
+          $key = $env:KEY.TrimEnd([char[]]@(13, 10))
+          $keyPath = Join-Path $env:RUNNER_TEMP "tauri-updater.key"
+          [System.IO.File]::WriteAllText($keyPath, $key, [System.Text.UTF8Encoding]::new($false))
+
       - name: Build, sign the updater files and (when publishing) create the release
         id: tauri
         uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ runner.temp }}\\tauri-updater.key
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: windows-app
