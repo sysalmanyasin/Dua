@@ -1,6 +1,6 @@
 # Dua documentation index
 
-> **Current verified snapshot: [PROJECT_STATUS.md](PROJECT_STATUS.md) (documentation audit, 11 Dec 2026, `main` at `757e3c2`; how it was done and what was not checked: [DOCUMENTATION_AUDIT_2026-12-11.md](DOCUMENTATION_AUDIT_2026-12-11.md)).** The 27 Nov Audit 0 baseline, the 21/22 Nov audits and all session notes are historical evidence, kept but not the source of truth for current state.
+> **Current verified snapshot: [PROJECT_STATUS.md](PROJECT_STATUS.md) (refreshed 19 Dec 2026, `main` at `0e89b96`; the method of the full documentation audit of 11 Dec 2026 and what it did not check: [DOCUMENTATION_AUDIT_2026-12-11.md](DOCUMENTATION_AUDIT_2026-12-11.md)).** The 27 Nov Audit 0 baseline, the 21/22 Nov audits and all session notes are historical evidence, kept but not the source of truth for current state.
 
 Start with these documents; dated history is not a substitute for current status.
 
@@ -26,7 +26,7 @@ Start with these documents; dated history is not a substitute for current status
 - [Database design](DATABASE_DESIGN.md)
 - [Security model](SECURITY_MODEL.md)
 - [Module facts (generated from source)](MODULE_FACTS.md) — routes, permissions, migration ranges and test counts per module.
-- [Permissions reference](PERMISSIONS.md) — all 80 permission keys, role templates and where each is used.
+- [Permissions reference](PERMISSIONS.md) — all 82 permission keys, role templates and where each is used.
 - [Android applications](ANDROID_ARCHITECTURE.md) — Dua shell, Mail Routine and Inventory Lookup.
 - [Windows application](WINDOWS_APP.md) — the desktop shell (Tauri v2): tray, auto-update, release steps, rollback.
 - [Business rules](BUSINESS_RULES.md)
