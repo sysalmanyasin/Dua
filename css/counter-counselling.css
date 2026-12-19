@@ -428,3 +428,47 @@
 .cc-sheet .cc-visit-row:first-child {
   border-top: 0;
 }
+
+/* Companies */
+.cc-company-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cc-company {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+.cc-company:first-child {
+  border-top: 0;
+}
+.cc-company .cc-actions {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+.cc-sum-flush {
+  margin-inline: 0;
+}
+.cc-figure {
+  font-family: var(--mono);
+}
+.cc-check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--space-2);
+  cursor: pointer;
+}
+.cc-check input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+.cc-form .cc-actions {
+  margin-top: var(--space-3);
+}

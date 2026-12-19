@@ -579,6 +579,7 @@ describe('Monthly Schedule', () => {
 describe('Companies', () => {
   it('Save calls saveCompany(company, key) with the normalised number; a second tap while busy sends one call', async () => {
     const el = await open('companies');
+    q(el, '[data-act="open-form"]').click();
     set(el, '#cc-name', 'Delta Labs', 'input');
     set(el, '#cc-rep', 'Rep D', 'input');
     set(el, '#cc-phone', '03004444444', 'input');
@@ -608,6 +609,7 @@ describe('Companies', () => {
 
   it('an invalid form shows the reasons and saves nothing', async () => {
     const el = await open('companies');
+    q(el, '[data-act="open-form"]').click();
     q(el, '[data-act="save"]').click();
     await flush();
     expect(callsOf('saveCompany')).toHaveLength(0);
@@ -627,6 +629,58 @@ describe('Companies', () => {
     expect(q(el, '#cc-name')).toBeNull();
     expect(q(el, '[data-act="save"]')).toBeNull();
     expect(q(el, '[data-act="edit"]')).toBeNull();
+  });
+});
+
+describe('Companies layout', () => {
+  it('leads with the list and a one-line summary; the form is closed until asked for', async () => {
+    srv.companies[2].active = false;
+    const el = await open('companies');
+    expect(el.querySelector('h2').textContent.trim()).toBe('Companies (3)');
+    expect(q(el, '.cc-sum').textContent).toBe('3 companies: 2 active, 1 inactive.');
+    expect(q(el, '#cc-name')).toBeNull();
+    expect(q(el, '[data-act="open-form"]').textContent).toContain('Add a company');
+  });
+
+  it('Add a company opens a blank form titled Add company; Close hides it again', async () => {
+    const el = await open('companies');
+    q(el, '[data-act="open-form"]').click();
+    expect(q(el, '.cc-form h2').textContent).toBe('Add company');
+    expect(q(el, '#cc-name').value).toBe('');
+    q(el, '[data-act="clear"]').click();
+    expect(q(el, '#cc-name')).toBeNull();
+  });
+
+  it('Edit opens the form titled Edit company with that company in it', async () => {
+    const el = await open('companies');
+    q(el, '[data-act="edit"][data-id="c2"]').click();
+    expect(q(el, '.cc-form h2').textContent).toBe('Edit company');
+    expect(q(el, '#cc-name').value).toBe('Beta Health');
+  });
+
+  it('shows Active and Inactive as words with a mark', async () => {
+    srv.companies[2].active = false;
+    const el = await open('companies');
+    const rows = [...el.querySelectorAll('.cc-company')];
+    expect(rows[0].textContent).toContain('Active');
+    expect(rows[2].textContent).toContain('Inactive');
+    expect(rows[2].querySelector('.status-word')).not.toBeNull();
+  });
+
+  it('a saved company closes the form', async () => {
+    const el = await open('companies');
+    q(el, '[data-act="open-form"]').click();
+    set(el, '#cc-name', 'Delta Labs', 'input');
+    set(el, '#cc-rep', 'Rep D', 'input');
+    set(el, '#cc-phone', '03004444444', 'input');
+    q(el, '[data-act="save"]').click();
+    await flush();
+    expect(q(el, '#cc-name')).toBeNull();
+  });
+
+  it('a view-only user has no Add a company button', async () => {
+    const el = await open('companies', VIEW);
+    expect(q(el, '[data-act="open-form"]')).toBeNull();
   });
 });
 
