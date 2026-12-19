@@ -169,7 +169,7 @@ jobs:
         run: |
           mkdir feed
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir feed
-          node -e "const j=JSON.parse(require('fs').readFileSync('feed/latest.json','utf8')); if(!j.version||!j.platforms||!j.platforms['windows-x86_64']||!j.platforms['windows-x86_64'].signature||!/^https:\/\/github\.com\//.test(j.platforms['windows-x86_64'].url)) { console.error('latest.json is missing the signed Windows entry'); process.exit(1); } console.log('latest.json OK for version '+j.version);"
+          node -e "const j=JSON.parse(require('fs').readFileSync('feed/latest.json','utf8')); const p=j.platforms?.['windows-x86_64']; let u; try { u=new URL(p?.url); } catch {} const repo=process.env.GITHUB_REPOSITORY; const allowed=!!u && u.protocol==='https:' && ((u.hostname==='github.com' && u.pathname.startsWith('/'+repo+'/releases/')) || (u.hostname==='api.github.com' && u.pathname.startsWith('/repos/'+repo+'/releases/assets/'))); if(!j.version||!p?.signature||!allowed) { console.error('latest.json is missing a valid signed Windows entry or GitHub release asset URL'); process.exit(1); } console.log('latest.json OK for version '+j.version);"
           if ! gh release view windows-latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release create windows-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
               --title "Windows update feed" \
