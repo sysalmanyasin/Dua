@@ -4,9 +4,11 @@
 
 **Repository:** https://github.com/sysalmanyasin/Dua. **Live site:** https://sysalmanyasin.github.io/Dua/.
 
-**Refresh, 18 Dec 2026:** `main` is at `f902df1`. Since the 11 Dec audit: Workspace Sheets and Inventory work (to 12 Dec), the Task Master, Tools, Candela Sales and Emergency Billing redesigns, the restore-test button (16 Dec), the 6 PM staff alert (#274), Emergency Billing redesign (#276), counter-counselling shifts (#277, migration `1603`), removal of the retired `notify-ntfy` function (#278), vitest 5 with 0 audit findings (#279) and 158 foreign-key indexes (#280, migration `1604`). Counts (180 migrations, 162 database test files, 16 modules, 11 functions, 7 workflows) come from the facts block below; unit tests: 346 files, 6,884 tests. Live state, read 18 Dec 2026: migration registry matches the files through `1606`; all 11 functions are deployed and match the repository (`notify-push` is v38); Dropbox sync is running; last backup and restore test 16 Dec 2026 both OK; Emergency Billing permissions are granted to two staff. Owner decisions, 18 Dec 2026: Dropbox is the normal inventory writer and the Candela Gateway is emergency-only; leaked-password protection is not available on the free Supabase plan; SQL login is not needed; a calendar reminder exists for the next restore test (15 Mar 2027). Older sections below are history where they disagree.
+**Refresh, 19 Dec 2026 (documentation brought in line with the code):** `main` is at `f0451da` (PR #284). Since `f902df1` on 18 Dec: counselling schedule sharing (#281, migration `1605`, CCS-10); the CI `database` job now also runs on PostgreSQL 17 (#283, KI-7 closed); migration `1606` fixes five RLS policies that re-evaluated `auth.<function>()` per row and the duplicate permissive policy on `payment_methods` (#284, KI-21 closed). Checked on 19 Dec 2026 in a fresh clone of `main`: lint, format check, secret scan, vendor hashes and `build:sw` pass; unit tests pass (347 files, 6,895 tests, four shards); the repository facts were re-counted (180 migration files, 162 database test files, 16 modules, 11 Edge Function folders, 7 workflows) and equal the block below. The database suite and the Deno checks were **not** run in that environment; the CI run on #284 (`app`, `database`, `database (PostgreSQL 17)` and `functions`, all success) is the evidence for them. No live Supabase project was read for this refresh: every statement about the live project below dates from 18 Dec 2026 or earlier.
 
-### Current facts (18 Dec 2026)
+**Refresh, 18 Dec 2026 (earlier text, kept):** `main` was at `f902df1`. Since the 11 Dec audit: Workspace Sheets and Inventory work (to 12 Dec), the Task Master, Tools, Candela Sales and Emergency Billing redesigns, the restore-test button (16 Dec), the 6 PM staff alert (#274), Emergency Billing redesign (#276), counter-counselling shifts (#277, migration `1603`), removal of the retired `notify-ntfy` function (#278), vitest 5 with 0 audit findings (#279) and 158 foreign-key indexes (#280, migration `1604`). Counts (180 migrations, 162 database test files, 16 modules, 11 functions, 7 workflows) come from the facts block below; unit tests: 346 files, 6,884 tests. Live state, read 18 Dec 2026: migration registry matches the files through `1606`; all 11 functions are deployed and match the repository (`notify-push` is v38); Dropbox sync is running; last backup and restore test 16 Dec 2026 both OK; Emergency Billing permissions are granted to two staff. Owner decisions, 18 Dec 2026: Dropbox is the normal inventory writer and the Candela Gateway is emergency-only; leaked-password protection is not available on the free Supabase plan; SQL login is not needed; a calendar reminder exists for the next restore test (15 Mar 2027). Older sections below are history where they disagree.
+
+### Current facts (19 Dec 2026)
 
 The block below is checked by `tests/unit/docs-consistency.test.js` against the repository. Update it in the same change as any migration, database test file, module, function or workflow.
 
@@ -27,8 +29,8 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 | Level | Meaning | Where it is recorded below |
 |---|---|---|
 | Implemented in source | The code is on `main` | sections 1 to 3 |
-| Tested locally | Run by the auditor in this session | "Evidence, 11 Dec 2026" |
-| Tested in CI | GitHub Actions result for a named commit | "Evidence, 11 Dec 2026" |
+| Tested locally | Run by the auditor in this session | "Evidence, 19 Dec 2026" and "Evidence, 11 Dec 2026" |
+| Tested in CI | GitHub Actions result for a named commit | "Evidence, 19 Dec 2026" and "Evidence, 11 Dec 2026" |
 | Deployed / verified live | Read from the live Supabase project, with the time of the read | "Live verification, 10 Dec 2026" |
 | Accepted on a real device | Owner or device confirmation | not collected in this audit; see "Acceptance" |
 
@@ -50,6 +52,19 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 | Emergency Billing | 6 `ebill.*` permissions defined; on 10 Dec granted to no role and no user; on 12 Dec granted to no role and **1 user** (see the 12 Dec row) | live `permissions`, `role_permissions`, `user_permissions` |
 
 **Reading the Inventory and Gateway rows.** Earlier text in this file, in RUNBOOK, `docs/modules/gateway-design.md` and KNOWN_ISSUES said the Gateway was live and the Dropbox pull was off ("cut over 9 Dec"). That was true from 9 Dec until about 10 Dec 06:17 UTC. The live database now shows the rollback described in the in-app Gateway guide has been carried out (Dropbox cron active, mode `shadow`, on-demand switch off). The owner stated on 11 Dec 2026 that the move back to Dropbox is deliberate and temporary and that the Gateway will return (reason and exact time not given; the database puts it between 06:17 and 06:58 UTC on 10 Dec). Whether the Windows scheduled tasks `CandelaGateway-Cycle` and `CandelaGateway-Poller` were unregistered or only paused, and whether the old `SyncInventory` script is the thing now feeding Dropbox, cannot be seen from the database and was **not verified**.
+
+### Evidence, 19 Dec 2026 (fresh clone of `main` at `f0451da`)
+
+| Check | Result |
+|---|---|
+| `git clone`, `npm ci` | installs cleanly at `f0451da` |
+| `npm run lint`, `npm run format:check`, `npm run check:secrets`, `npm run check:vendor` | pass |
+| `npm run build:sw` | no drift (tracked files unchanged) |
+| `npm test` (vitest 5.1.2, four shards because of a 300 s tool limit) | pass: 347 files, 6,895 tests (2,377 + 1,462 + 1,499 + 1,557; 0 failed) |
+| `tests/unit/docs-consistency.test.js` (with `repo-consistency` and `migration-ranges`) | pass on `f0451da` before this update (29 tests in `docs-consistency`) and again after it (52 tests in the three files) |
+| Repository facts re-counted from the files | 180 migration files, 162 `*_test.sql` files, 16 registered modules, 11 Edge Function folders, 7 workflows; equal to the facts block |
+| GitHub Actions on PR #284 (last commit `64a744e`, read through the GitHub API) | success: `app`, `database` (PostgreSQL 16), `database (PostgreSQL 17)`, `functions`; `Supabase Preview` skipped |
+| Not run | database suite, `deno check`, Gradle, live Supabase project (no PostgreSQL, Deno, Gradle or project access in that environment) |
 
 ### Evidence, 11 Dec 2026 (run by the auditor on `757e3c2`)
 
@@ -85,6 +100,8 @@ On 29 Nov 2026 the owner stated that everything built to that date is tested and
 
 This reconciliation covers the current documents listed in the README. Per-document results and the discrepancy register are in `docs/DOCUMENTATION_AUDIT_2026-12-11.md`. Dated documents (`PROJECT_PROGRESS.md`, `docs/CHANGELOG.md`, `docs/PROJECT_AUDIT_*`, `docs/MODULE_PROGRESS_REGISTER.md`, `docs/AUDIT_0_BASELINE.md`, `docs/modules/*.progress.md`) remain historical.
 
+**19 Dec 2026 update:** the current documents were re-read against the code for the 16-module state. Corrected: the repository counts and test figures, the CI description (PostgreSQL 16 and 17, `pages.yml`), the Workspace scope, the Emergency Billing grants, the lists of open and closed known issues, the roadmap, the acceptance matrix, and the setup and deployment text. See `docs/CHANGELOG.md`, entry "18–19 Dec".
+
 ## Earlier snapshots (history; numbers superseded by the section above)
 
 **Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. **Current branch now has 180 migration files.**
@@ -102,32 +119,34 @@ This reconciliation covers the current documents listed in the README. Per-docum
 ## What the words mean
 
 - **Verified (automated)**: the code exists on `main` and its automated tests passed in this audit. It is **not** the same as accepted.
-- **Accepted**: the owner or a real device has confirmed it. On 29 Nov 2026 the owner stated that everything built so far is tested and accepted, so all modules built by then are recorded as accepted on that basis. This is the owner's statement; no new test or device evidence was collected for it. The module gaps in sections 2 to 4 remain true and are waived by the owner, not closed. **The release path is explicitly not accepted:** the restore drill (KI-5) and the remaining live-project checks (Auth settings, function-body comparison) remain open blockers. KI-9 is closed live (the owner deleted the retired functions on 29 Nov and the function list confirms it).
+- **Accepted**: the owner or a real device has confirmed it. On 29 Nov 2026 the owner stated that everything built so far is tested and accepted, so all modules built by then are recorded as accepted on that basis. This is the owner's statement; no new test or device evidence was collected for it. The module gaps in sections 2 to 4 remain true and are waived by the owner, not closed. **The release path was excluded from that statement.** Since then the restore drill (KI-5, 15 Dec; the one-tap restore test, KI-23, 16 Dec), the function-body comparison (KI-10, 18 Dec) and the Auth finding (KI-20, 18 Dec; not available on the free plan, accepted by the owner) are closed. Still open on the release path: deployment gating (KI-4) and KI-15 (a merge that touches `supabase/` deploys).
 - **Recorded live**: an older document says it was applied to the live Supabase project. **Not re-checked by this audit** unless it appears in "Live verification" below.
 
 ## 1. Implemented and verified (automated only)
 
-Sixteen modules are registered in `js/modules/index.js` and their automated tests pass: **counter-counselling** (shifts, 9 AM reminder, added 18 Dec 2026), **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 153 migrations (143 of them were applied cleanly to an empty PostgreSQL 16 in the last recorded run, see Evidence), 9 Edge Function folders that type-check and have handler tests (8 deployed), a service worker whose precache list is current, and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
+Sixteen modules are registered in `js/modules/index.js` and their automated tests pass: **counter-counselling** (companies, monthly schedule with Morning and Evening shifts, check-in, reminders, schedule sharing by WhatsApp; first built 16 Dec 2026, shifts and schedule sharing 18 Dec 2026), **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 180 migration files (all applied cleanly to an empty PostgreSQL 16 and to PostgreSQL 17 in the CI run on #284, see Evidence), 11 Edge Function folders that type-check and have handler tests (all 11 deployed and compared with the repository on 18 Dec 2026), a service worker whose precache list is current (`npm run build:sw` shows no drift), and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
 
 ## 2. Implemented but not fully tested
 
-- **Edge Function handlers** all have handler tests against fake Supabase, Dropbox and ntfy clients (`tests/unit/edge-*.test.js`). They prove each handler's own checks, not a real Supabase Auth round trip, real Dropbox, real ntfy or real Firebase delivery. `notify-push` delivery to Firebase itself is not covered (only its secret gate).
+- **Edge Function handlers** all have handler tests against fake Supabase and Dropbox clients (`tests/unit/edge-*.test.js`). They prove each handler's own checks, not a real Supabase Auth round trip, real Dropbox or real Firebase delivery. `notify-push` delivery to Firebase itself is not covered (only its secret gate).
 - **Invoice Desk:** domain, database (`1000`-`1003`) and page tests (Create, History, Products); no physical-printer check; KI-2, KI-11 and KI-12 are closed (29 Nov).
 - **Tasks:** 7 routes, 7 unit-test files (147 tests). Redrawn in the Dispensary Register on `redesign/tasks` (16 Dec 2026, D-81, merged); the owner confirmed the phone checks of the redesigned screens on 18 Dec 2026.
-- **Workspace:** editor and sheets are tested in jsdom only.
+- **Workspace:** editor and sheets (57 unit-test files, plus database tests `1100` to `1115`) are tested in jsdom and against the database; real-browser CSP, a real print window or saved PDF, and Microsoft Excel or Google Sheets opening an exported file are not checked (`docs/modules/workspace.design.md`).
+- **Counter Counselling:** 8 unit-test files and database tests `1600`, `1601`, `1603` and `1605` pass in CI; the owner confirmed the shifts on a phone on 18 Dec 2026 (owner statement). The rest of the module has no recorded real-phone try-out, CCS-6 (whether cancelled visits leave the attendance denominator) is an open owner question, and the Cloud API WhatsApp provider is not built (`docs/modules/counter-counselling.md`).
 - **Closing, Audit, Inventory, Emergency Billing, STR, Manager:** automated tests pass; owner/device acceptance remains, and some migrations have no test of their own (see `docs/KNOWN_ISSUES.md`).
 - **Android app:** compiles in GitHub Actions per the Actions API (logs not read here); no device test recorded in this audit.
 - **Gmail send and Drive backup upload:** need real Google accounts; not exercised here.
 
 ## 3. Incomplete features
 
-- **Workspace sheets:** built: workbooks, virtual grid, cell editing with conflict handling, a formula engine, sheet management (add, rename, reorder, delete). Not built, per `docs/modules/workspace.design.md`: cell formats beyond display, row and column structure changes, CSV, offline editing and synchronisation, attachments.
-- **Emergency Billing:** the `ebill.*` permissions (6 are defined) are granted to no role and no user on the live project (checked 29 Nov 2026).
+- **Workspace sheets:** built (`docs/modules/workspace.design.md`): workbooks, virtual grid, cell editing with conflict handling, a formula engine, sheet management (add, rename, reorder, delete, duplicate), cell formats and frozen panes (`1113`), row and column insert and delete, copy, cut and paste, undo and redo including rows, columns and sheets (`1114`), fill and AutoSum, sort, hide and show (`1115`), a screen-only filter, CSV and Excel (`.xlsx`) import and export, and print or save as PDF. Not built: offline editing and synchronisation (IndexedDB outbox, sign-out hook, conflict screens, Realtime), attachments, move rows and columns, cross-sheet references, deleting a workbook forever, importing Excel formulas or formatting.
+- **Emergency Billing:** the `ebill.*` permissions (6 are defined) are granted to two staff (owner decision; live read, 18 Dec 2026). Earlier reads found none (29 Nov) and, on 11 and 12 Dec, one person and no role.
 - **Error monitoring:** not present.
+- **Candela Gateway:** deployed in shadow mode and kept for emergencies only (owner decision, 18 Dec 2026); the Dropbox pull is the normal stock writer.
 
 ## 4. Known defects
 
-See `docs/KNOWN_ISSUES.md`. Closed on 29 Nov 2026: KI-2 (invoice amounts are whole rupees only, migration `1005`), KI-11 (Invoice Desk live total) and KI-12 (owner: editing an inactive product reactivates it, intended); KI-1 was closed on 28 Nov. KI-9 is closed live: the owner deleted `notify-ntfy`, `claim-account` and `request-access` in the Supabase dashboard and the function list shows eight deployed functions; the `notify-ntfy` source, test and CI line remain in the repository for a later, separate change. Open: the release-path risks KI-4 to KI-8 and KI-10.
+See `docs/KNOWN_ISSUES.md`. **Open:** KI-4 (the deploy is gated by CI only after Pages is switched to the workflow), KI-6 (the backup guard names the repository), KI-15 (a merge that touches `supabase/` deploys), KI-17 (newer Gateway reports not fully proven), KI-22 (old ops secret copy), KI-23 (standing risk of the restore-test token) and KI-24 (the `notify-drain` cron path in migration `0012`). **Closed:** KI-1, KI-2, KI-11 and KI-12 (28 and 29 Nov), KI-14, KI-16 and KI-18 (10 and 11 Dec), KI-5 (15 Dec), and KI-7, KI-8, KI-9, KI-10, KI-13, KI-19, KI-20 and KI-21 (18 and 19 Dec).
 
 ## 5. Future roadmap
 

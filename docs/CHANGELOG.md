@@ -2,6 +2,12 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 18–19 Dec — schedule sharing, PostgreSQL 17 in CI, RLS policy fixes, documentation sync
+- **Counter counselling: send the monthly schedule to company reps (#281, migration `1605`, CCS-10):** per-company Open WhatsApp and "I sent it" on the Schedule screen, with Not sent, Sent and Changed since sent; `counselling_schedule_mark_shared` logs `schedule_shared`; unit tests and a database test.
+- **CI runs the database tests on PostgreSQL 16 and 17 (#283):** the `database` job is now a matrix; the 16 job keeps the name `database` (branch protection requires it) and the 17 job is `database (PostgreSQL 17)`. KI-7 closed; the 17 job passed on #284.
+- **Migration `1606` (#284):** the five RLS policies that re-evaluated `auth.<function>()` per row (`staff_self_read`, `profiles_self_read`, `user_permissions_read`, `prefs_own_read`, `closings_read`) and the duplicate permissive SELECT policy on `payment_methods` are fixed with the same rules; a database test was added, and test `1406` was made independent of the time of day (it failed between 00:00 and 00:40 PKT). KI-21 closed; unused indexes deliberately left.
+- **Documentation sync (19 Dec 2026):** README, PROJECT_STATUS, KNOWN_ISSUES, ROADMAP, TEST_ACCEPTANCE_MATRIX, TESTING, ARCHITECTURE, SETUP, RUNBOOK section 2, USER_GUIDE and the docs index brought in line with `main` at `f0451da`: counts re-measured (347 unit-test files, 6,895 tests), the Workspace scope, Emergency Billing grants, the open and closed known issues, CI on PostgreSQL 17, the `pages.yml` workflow and the 16th module.
+
 ## 18 Dec — counselling shifts, staff alert, cleanup, FK indexes, vitest 5
 - **Counter counselling shifts (#277, migration `1603`):** shift-based counselling with a 9 AM reminder; `notify-push` redeployed as v38 so alerts carry the Morning/Evening label.
 - **Staff 6 PM alert (#274)** and **Emergency Billing redesign (#276)** merged; the owner confirmed the phone checks and gave the `ebill.*` permissions to two staff.
