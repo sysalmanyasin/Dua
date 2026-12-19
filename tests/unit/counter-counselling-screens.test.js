@@ -1,0 +1,379 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setWhatsAppProvider } from '../../js/modules/counter-counselling/domain/whatsapp.js';
+
+// Characterisation of the five Counter Counselling screens: what they ask the data layer to do, for whom, and how often.
+// They use the data-act / id hooks and the recorded api calls only, so they must stay green through the redesign (look and layout only).
+// Invented data; the WhatsApp provider is a stub, so nothing real is ever opened or sent.
+
+const srv = vi.hoisted(() => ({
+  companies: [],
+  apps: [],
+  checkins: [],
+  history: [],
+  shares: [],
+  calls: [],
+  hold: {},
+}));
+
+vi.mock('../../js/modules/counter-counselling/data/api.js', () => {
+  const rec =
+    (name, answer) =>
+    async (...args) => {
+      srv.calls.push([name, args]);
+      if (srv.hold[name]) await srv.hold[name];
+      return answer(...args);
+    };
+  return {
+    listCompanies: rec('listCompanies', () => srv.companies.map((c) => ({ ...c }))),
+    listAppointments: rec('listAppointments', ({ month, from, to } = {}) =>
+      srv.apps.filter((a) => (!month || a.scheduled_month === month) && (!from || a.scheduled_date >= from) && (!to || a.scheduled_date <= to)),
+    ),
+    listCheckins: rec('listCheckins', (ids) => srv.checkins.filter((c) => !ids || ids.includes(c.appointment_id))),
+    listHistory: rec('listHistory', ({ appointmentIds } = {}) => srv.history.filter((h) => !appointmentIds || appointmentIds.includes(h.appointment_id))),
+    listScheduleShares: rec('listScheduleShares', (month) => srv.shares.filter((x) => x.detail?.month === month)),
+    saveCompany: rec('saveCompany', () => true),
+    createAppointment: rec('createAppointment', () => true),
+    rescheduleAppointment: rec('rescheduleAppointment', () => true),
+    cancelAppointment: rec('cancelAppointment', () => true),
+    recordCheckin: rec('recordCheckin', () => true),
+    prepareReminders: rec('prepareReminders', () => true),
+    markReminderSent: rec('markReminderSent', () => true),
+    markScheduleShared: rec('markScheduleShared', () => true),
+  };
+});
+
+const VIEW = { permissions: ['counter_counselling.view'] };
+const MANAGE = { permissions: ['counter_counselling.view', 'counter_counselling.manage'] };
+
+const co = (id, name, active = true) => ({ id, name, representative_name: `Rep ${name}`, whatsapp_number: `92300${id.slice(1).repeat(7)}`.slice(0, 12), active });
+const ap = (id, company_id, date, shift, status = 'upcoming') => ({ id, company_id, scheduled_date: date, scheduled_month: `${date.slice(0, 7)}-01`, shift, status });
+const ck = (appointment_id, status, checked_in_at = null) => ({ appointment_id, status, checked_in_at });
+const hist = (id, appointment_id, company_id, event_type, reminder_kind, reminder_for_date) => ({
+  id, appointment_id, company_id, event_type, reminder_kind, reminder_for_date, created_at: '2026-12-18T04:00:00Z', detail: {},
+});
+
+function seed() {
+  srv.calls = [];
+  srv.hold = {};
+  srv.companies = [co('c1', 'Alpha Pharma'), co('c2', 'Beta Health'), co('c3', 'Gamma Labs')];
+  srv.apps = [
+    ap('a1', 'c1', '2026-12-11', 'morning', 'completed'),
+    ap('a2', 'c2', '2026-12-16', 'evening'), // past, never checked in: marked missed by migration 1602
+    ap('a3', 'c1', '2026-12-18', 'morning'), // today
+    ap('a4', 'c2', '2026-12-22', 'evening'),
+    ap('a5', 'c1', '2026-12-24', 'morning', 'cancelled'),
+    ap('a6', 'c2', '2026-12-18', 'evening'), // today, evening
+  ];
+  srv.checkins = [
+    ck('a1', 'checked_in', '2026-12-11T08:10:00Z'),
+    ck('a2', 'missed'),
+    ck('a3', 'pending'),
+    ck('a4', 'pending'),
+    ck('a6', 'pending'),
+  ];
+  srv.history = [hist('h1', 'a3', 'c1', 'reminder_prepared', 'day_of_10am', '2026-12-18')];
+  srv.shares = [];
+}
+
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const flush = async () => {
+  for (let i = 0; i < 6; i++) await tick();
+};
+const names = (calls) => calls.map((c) => c[0]);
+const callsOf = (n) => srv.calls.filter((c) => c[0] === n);
+
+async function open(screen, ctx = MANAGE) {
+  const { mount } = await import(`../../js/modules/counter-counselling/ui/${screen}.js`);
+  const el = document.createElement('div');
+  document.body.append(el);
+  await mount(el, { ctx });
+  await flush();
+  return el;
+}
+const q = (el, sel) => el.querySelector(sel);
+const set = (el, sel, value, type = 'change') => {
+  const n = q(el, sel);
+  n.value = value;
+  n.dispatchEvent(new Event(type, { bubbles: true }));
+};
+const stubProvider = () => {
+  const delivered = [];
+  setWhatsAppProvider({
+    id: 'stub',
+    mode: 'manual',
+    prepare: ({ number, message }) => ({ number, message }),
+    deliver: async (p) => {
+      delivered.push(p);
+      return { status: 'opened' };
+    },
+  });
+  return delivered;
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-18T07:50:00Z')); // Friday 18 Dec, 12:50 in Karachi
+  document.body.innerHTML = '';
+  seed();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  setWhatsAppProvider(null);
+});
+
+describe('Upcoming', () => {
+  it('a manager triggers prepareReminders once on open; a view-only user does not', async () => {
+    await open('upcoming', MANAGE);
+    expect(callsOf('prepareReminders')).toHaveLength(1);
+    seed();
+    await open('upcoming', VIEW);
+    expect(names(srv.calls)).not.toContain('prepareReminders');
+  });
+
+  it('check in calls recordCheckin(id, key) and a second tap while busy sends one call', async () => {
+    let release;
+    const el = await open('upcoming');
+    srv.hold.recordCheckin = new Promise((r) => (release = r));
+    q(el, '[data-act="checkin"][data-id="a3"]').click();
+    await tick();
+    el.querySelectorAll('[data-act="checkin"]').forEach((b) => b.click());
+    release();
+    await flush();
+    const calls = callsOf('recordCheckin');
+    expect(calls).toHaveLength(1);
+    expect(calls[0][1][0]).toBe('a3');
+    expect(typeof calls[0][1][1]).toBe('string');
+  });
+
+  it('a missed visit can still be checked in late (CCS-5)', async () => {
+    const el = await open('upcoming');
+    q(el, '[data-act="checkin"][data-id="a2"]').click();
+    await flush();
+    expect(callsOf('recordCheckin')[0][1][0]).toBe('a2');
+  });
+
+  it('a view-only user sees the visits but no manage buttons', async () => {
+    const el = await open('upcoming', VIEW);
+    expect(el.textContent).toContain('Alpha Pharma');
+    expect(el.querySelectorAll('[data-act]')).toHaveLength(0);
+  });
+
+  it('"I sent it" appears only after Open WhatsApp and calls markReminderSent(id, kind, key)', async () => {
+    const delivered = stubProvider();
+    const el = await open('upcoming');
+    expect(q(el, '[data-act="sent"]')).toBeNull();
+    q(el, '[data-act="open"][data-id="a3"][data-kind="day_of_10am"]').click();
+    await flush();
+    expect(delivered).toHaveLength(1);
+    q(el, '[data-act="sent"][data-id="a3"][data-kind="day_of_10am"]').click();
+    await flush();
+    const c = callsOf('markReminderSent');
+    expect(c).toHaveLength(1);
+    expect(c[0][1].slice(0, 2)).toEqual(['a3', 'day_of_10am']);
+  });
+
+  it('the staff alert never offers a sent button', async () => {
+    vi.setSystemTime(new Date('2026-12-18T13:30:00Z')); // 18:30 in Karachi, after the Evening alert time
+    srv.history.push(hist('h2', 'a6', 'c2', 'reminder_prepared', 'checkin_6pm', '2026-12-18'));
+    const el = await open('upcoming');
+    expect(el.textContent).toContain('Staff alert');
+    expect(q(el, '[data-kind="checkin_6pm"]')).toBeNull();
+  });
+});
+
+describe('Calendar', () => {
+  it('prev and next change the month asked for, including December to January', async () => {
+    const el = await open('calendar', VIEW);
+    expect(srv.calls.find((c) => c[0] === 'listAppointments')[1][0]).toEqual({ month: '2026-12-01' });
+    q(el, '[data-act="next"]').click();
+    await flush();
+    expect(callsOf('listAppointments').at(-1)[1][0]).toEqual({ month: '2027-01-01' });
+    q(el, '[data-act="prev"]').click();
+    await flush();
+    q(el, '[data-act="prev"]').click();
+    await flush();
+    expect(callsOf('listAppointments').at(-1)[1][0]).toEqual({ month: '2026-11-01' });
+  });
+
+  it('pick selects a day and Today returns to the current day', async () => {
+    const el = await open('calendar', VIEW);
+    q(el, '[data-act="pick"][data-date="2026-12-22"]').click();
+    expect(el.textContent).toContain('Tuesday, 22 December 2026');
+    expect(el.textContent).toContain('Beta Health');
+    q(el, '[data-act="next"]').click();
+    await flush();
+    q(el, '[data-act="today"]').click();
+    await flush();
+    expect(el.textContent).toContain('Friday, 18 December 2026');
+  });
+
+  it('shows the visits of the picked day with their company names in full', async () => {
+    srv.companies.push(co('c4', 'Al-Rahim Wellness and International Pharmaceutical Distribution Company Limited'));
+    srv.apps.push(ap('a9', 'c4', '2026-12-21', 'morning'));
+    const el = await open('calendar', VIEW);
+    q(el, '[data-act="pick"][data-date="2026-12-21"]').click();
+    expect(el.textContent).toContain('Al-Rahim Wellness and International Pharmaceutical Distribution Company Limited');
+  });
+});
+
+describe('Monthly Schedule', () => {
+  it('add calls createAppointment(company, date, shift, key) and refuses an incomplete form', async () => {
+    const el = await open('schedule');
+    q(el, '[data-act="add"]').click();
+    await flush();
+    expect(callsOf('createAppointment')).toHaveLength(0);
+    expect(q(el, '[role="alert"]').textContent).toContain('Choose a company, a date and a shift.');
+    set(el, '#cc-company', 'c3');
+    set(el, '#cc-date', '2026-12-29');
+    set(el, '#cc-shift', 'evening');
+    q(el, '[data-act="add"]').click();
+    await flush();
+    const c = callsOf('createAppointment');
+    expect(c).toHaveLength(1);
+    expect(c[0][1].slice(0, 3)).toEqual(['c3', '2026-12-29', 'evening']);
+  });
+
+  it('reschedule calls rescheduleAppointment(id, date, shift, key); an empty date keeps the date', async () => {
+    const el = await open('schedule');
+    set(el, '[data-move-date="a4"]', '2026-12-23');
+    set(el, '[data-move-shift="a4"]', 'morning');
+    q(el, '[data-act="move"][data-id="a4"]').click();
+    await flush();
+    expect(callsOf('rescheduleAppointment')[0][1].slice(0, 3)).toEqual(['a4', '2026-12-23', 'morning']);
+    set(el, '[data-move-shift="a4"]', 'evening');
+    q(el, '[data-act="move"][data-id="a4"]').click();
+    await flush();
+    expect(callsOf('rescheduleAppointment')[1][1].slice(0, 3)).toEqual(['a4', '2026-12-22', 'evening']);
+  });
+
+  it('cancel asks first and does nothing when declined; confirmed it calls cancelAppointment(id, "", key)', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    const el = await open('schedule');
+    q(el, '[data-act="cancel"][data-id="a4"]').click();
+    await flush();
+    expect(confirm).toHaveBeenCalled();
+    expect(callsOf('cancelAppointment')).toHaveLength(0);
+    confirm.mockReturnValue(true);
+    q(el, '[data-act="cancel"][data-id="a4"]').click();
+    await flush();
+    expect(callsOf('cancelAppointment')[0][1].slice(0, 2)).toEqual(['a4', '']);
+  });
+
+  it('the month picker asks for that month', async () => {
+    const el = await open('schedule');
+    set(el, '#cc-month', '2027-01');
+    await flush();
+    expect(callsOf('listAppointments').at(-1)[1][0]).toEqual({ month: '2027-01-01' });
+  });
+
+  it('share: Open WhatsApp delivers the month text, then I sent it calls markScheduleShared(company, month, key)', async () => {
+    const delivered = stubProvider();
+    const el = await open('schedule');
+    expect(q(el, '[data-act="share-sent"]')).toBeNull();
+    q(el, '[data-act="share-open"][data-company="c1"]').click();
+    await flush();
+    expect(delivered).toHaveLength(1);
+    expect(delivered[0].message).toContain('Alpha Pharma');
+    expect(delivered[0].message).toContain('December 2026');
+    q(el, '[data-act="share-sent"][data-company="c1"]').click();
+    await flush();
+    expect(callsOf('markScheduleShared')[0][1].slice(0, 2)).toEqual(['c1', '2026-12-01']);
+  });
+
+  it('a view-only user has no add, reschedule, cancel or share button', async () => {
+    const el = await open('schedule', VIEW);
+    expect(el.textContent).toContain('Beta Health');
+    expect(el.querySelectorAll('[data-act]')).toHaveLength(0);
+    expect(q(el, '#cc-company')).toBeNull();
+  });
+});
+
+describe('Companies', () => {
+  it('Save calls saveCompany(company, key) with the normalised number; a second tap while busy sends one call', async () => {
+    const el = await open('companies');
+    set(el, '#cc-name', 'Delta Labs', 'input');
+    set(el, '#cc-rep', 'Rep D', 'input');
+    set(el, '#cc-phone', '03004444444', 'input');
+    let release;
+    srv.hold.saveCompany = new Promise((r) => (release = r));
+    q(el, '[data-act="save"]').click();
+    await tick();
+    q(el, '[data-act="save"]').click();
+    release();
+    await flush();
+    const c = callsOf('saveCompany');
+    expect(c).toHaveLength(1);
+    expect(c[0][1][0]).toMatchObject({ id: null, name: 'Delta Labs', representative_name: 'Rep D', whatsapp_number: '923004444444', active: true });
+  });
+
+  it('Edit fills the form with that company', async () => {
+    const el = await open('companies');
+    q(el, '[data-act="edit"][data-id="c1"]').click();
+    expect(q(el, '#cc-name').value).toBe('Alpha Pharma');
+  });
+
+  it('an invalid form shows the reasons and saves nothing', async () => {
+    const el = await open('companies');
+    q(el, '[data-act="save"]').click();
+    await flush();
+    expect(callsOf('saveCompany')).toHaveLength(0);
+    expect(q(el, '[role="alert"]').textContent).toContain('Enter the company name.');
+  });
+
+  it('Report remembers the company and goes to the Reports page', async () => {
+    const el = await open('companies', VIEW);
+    q(el, '[data-act="profile"][data-id="c2"]').click();
+    expect(sessionStorage.getItem('dua.counter-counselling.company')).toBe('c2');
+    expect(location.hash).toBe('#/counter-counselling/profile');
+  });
+
+  it('a view-only user has no form, save or edit', async () => {
+    const el = await open('companies', VIEW);
+    expect(el.textContent).toContain('Alpha Pharma');
+    expect(q(el, '#cc-name')).toBeNull();
+    expect(q(el, '[data-act="save"]')).toBeNull();
+    expect(q(el, '[data-act="edit"]')).toBeNull();
+  });
+});
+
+describe('Reports', () => {
+  it('attendance is checked in over ALL scheduled visits: 4 checked in, 1 missed, 1 cancelled reads 66.7% (CCS-6)', async () => {
+    srv.apps = [
+      ap('r1', 'c1', '2026-11-02', 'morning', 'completed'),
+      ap('r2', 'c1', '2026-11-04', 'morning', 'completed'),
+      ap('r3', 'c1', '2026-11-06', 'morning', 'completed'),
+      ap('r4', 'c1', '2026-11-09', 'morning', 'completed'),
+      ap('r5', 'c1', '2026-11-11', 'morning'),
+      ap('r6', 'c1', '2026-11-13', 'morning', 'cancelled'),
+    ];
+    srv.checkins = [
+      ck('r1', 'checked_in', '2026-11-02T08:00:00Z'),
+      ck('r2', 'checked_in', '2026-11-04T08:00:00Z'),
+      ck('r3', 'checked_in', '2026-11-06T08:00:00Z'),
+      ck('r4', 'checked_in', '2026-11-09T08:00:00Z'),
+      ck('r5', 'missed'),
+    ];
+    srv.history = [];
+    sessionStorage.setItem('dua.counter-counselling.company', 'c1');
+    const el = await open('profile', VIEW);
+    expect(el.textContent).toContain('66.7%');
+    expect(el.textContent).not.toContain('80%');
+  });
+
+  it('reads the timeline filter dates from cc-from and cc-to', async () => {
+    srv.history = [hist('h9', 'a3', 'c1', 'appointment_created', null, null)];
+    sessionStorage.setItem('dua.counter-counselling.company', 'c1');
+    const el = await open('profile', VIEW);
+    expect(el.textContent).toContain('1 event');
+    set(el, '#cc-from', '2027-01-01');
+    expect(el.textContent).toContain('0 events');
+  });
+
+  it('works for a view-only user and writes nothing', async () => {
+    await open('profile', VIEW);
+    expect(names(srv.calls).filter((n) => /^(save|create|reschedule|cancel|record|prepare|mark)/.test(n))).toEqual([]);
+  });
+});
