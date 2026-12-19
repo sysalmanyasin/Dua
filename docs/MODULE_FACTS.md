@@ -255,7 +255,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 87; module-level permission: none (each page names its own).
 - 5 routes; 5 lazy-loaded files, all exist.
-- Unit test files whose name starts with `counter-counselling-`: 8 (other test files may also cover this module).
+- Unit test files whose name starts with `counter-counselling-`: 11 (other test files may also cover this module).
 - Module documents: `docs/modules/counter-counselling.md`, `docs/modules/counter-counselling.progress.md`.
 
 | Route | Title | Permission |

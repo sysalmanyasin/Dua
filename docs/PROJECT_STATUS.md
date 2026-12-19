@@ -113,6 +113,7 @@ Sixteen modules are registered in `js/modules/index.js` and their automated test
 
 - **Edge Function handlers** all have handler tests against fake Supabase, Dropbox and ntfy clients (`tests/unit/edge-*.test.js`). They prove each handler's own checks, not a real Supabase Auth round trip, real Dropbox, real ntfy or real Firebase delivery. `notify-push` delivery to Firebase itself is not covered (only its secret gate).
 - **Invoice Desk:** domain, database (`1000`-`1003`) and page tests (Create, History, Products); no physical-printer check; KI-2, KI-11 and KI-12 are closed (29 Nov).
+- **Counter Counselling:** 5 routes. Redrawn in the Dispensary Register on `redesign/counter-counselling` (19 Dec 2026, D-82, not merged); checked in a browser only, no real-phone check yet.
 - **Tasks:** 7 routes, 7 unit-test files (147 tests). Redrawn in the Dispensary Register on `redesign/tasks` (16 Dec 2026, D-81, merged); the owner confirmed the phone checks of the redesigned screens on 18 Dec 2026.
 - **Workspace:** editor and sheets are tested in jsdom only.
 - **Closing, Audit, Inventory, Emergency Billing, STR, Manager:** automated tests pass; owner/device acceptance remains, and some migrations have no test of their own (see `docs/KNOWN_ISSUES.md`).

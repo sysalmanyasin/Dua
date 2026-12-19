@@ -2,6 +2,12 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 19 Dec — Counter Counselling redrawn (branch `redesign/counter-counselling`, not merged)
+- **All five screens redrawn,** look and layout only (D-82): a readable Calendar (a real table, colour and a state mark on every visit, today and the picked day marked, Sunday kept, neighbouring-month days shown, the day's visits in a sheet); a Monthly Schedule built around its purpose (daily load, "Needs a date", visits by week, Add and Change in a dialog, share below the visits); Upcoming grouped into Today, Missed and Coming up; Companies list-first; Reports with attendance and figures first and Check-ins, Reminders and Timeline as closed folds.
+- **Wording:** Checked in, Not checked in, Missed, Cancelled; shares are Sent, Not sent, Changed since sent. The old "Completed" figure on Reports is gone because it equals "Checked in"; "Pending" is now "Still to come".
+- **Not changed:** every rule (CCS-1 to CCS-10), permission, RPC, reminder, migration and the domain and data layers. Attendance stays checked in over all scheduled visits (66.7% for 4 in, 1 missed, 1 cancelled).
+- **Tests:** jsdom characterisation tests for all five screens (written first, against the old code), view-helper tests and a look guard for the stylesheet. Spec `docs/superpowers/specs/2026-12-19-counter-counselling-redesign-design.md`, plan `docs/superpowers/plans/2026-12-19-counter-counselling-redesign.md`.
+
 ## 18 Dec — counselling shifts, staff alert, cleanup, FK indexes, vitest 5
 - **Counter counselling shifts (#277, migration `1603`):** shift-based counselling with a 9 AM reminder; `notify-push` redeployed as v38 so alerts carry the Morning/Evening label.
 - **Staff 6 PM alert (#274)** and **Emergency Billing redesign (#276)** merged; the owner confirmed the phone checks and gave the `ebill.*` permissions to two staff.
