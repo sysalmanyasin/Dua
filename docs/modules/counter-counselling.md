@@ -5,7 +5,8 @@ Route prefix `/counter-counselling` · tables `counselling_*` · permissions `co
 ## Scope
 Companies and their WhatsApp representative, monthly counselling dates (5–8 companies a month), reschedule and cancel, check-in, three WhatsApp reminders, and a reporting dashboard computed from the records. It does not touch Tasks, Notifications or Foundation code and uses no paid service.
 
-- **Calendar** (`/counter-counselling/calendar`): a read-only month grid (Monday start) of every visit with day counts, company chips and a day detail list. Built by `domain/calendar.js`; changes are still made in Monthly Schedule.
+- **Calendar** (`/counter-counselling/calendar`): a read-only month grid (Monday start, Sunday kept) of every visit. Each day is a button; a visit is a pin with a shift mark and a state mark, and the picked day's visits sit in a sheet under the grid (on a wide screen, beside it). Neighbouring-month days show too. Built by `domain/calendar.js`; changes are still made in Monthly Schedule.
+- **Screens (redrawn 19 Dec 2026, D-82):** Upcoming (Today, Earlier not checked in, Coming up), Calendar, Monthly Schedule (daily load strip, "Needs a date", visits by week, Add and Change in a dialog, schedule sharing below the visits), Companies (list first, form on demand) and Reports (attendance and figures first; Check-ins, Reminders and Timeline are closed folds). Look and layout only: no rule, permission, RPC or migration changed. One vocabulary for a visit: Checked in, Upcoming, Not checked in, Missed, Cancelled; a share is Sent, Not sent or Changed since sent. Shared view helpers are in `ui/view.js`; styles are in `css/counter-counselling.css` (all `cc-` classes).
 
 ## Structure
 - `counselling_companies` — name, representative, WhatsApp number (digits with country code), active.
@@ -42,4 +43,4 @@ Companies and their WhatsApp representative, monthly counselling dates (5–8 co
 2. **Push wording and route.** Done on the owner's instruction: the `counselling.reminder_ready` wording in `supabase/functions/_shared/ntfy.ts`, its tap route in `_shared/fcm.ts`, and its label in `js/shared/alerts.js`.
 
 ## Handoff
-Open items: real-phone try-out; owner answer on CCS-6; the 6 PM reminder wording is ours (only 4 PM and 10 AM wording was specified). `npm run verify` and `npm run test:db` passed on the commit that introduced this file.
+Open items: real-phone try-out of the 19 Dec 2026 redraw (it was checked in a browser at 360 to 1280 px in light and dark, not on a phone); owner answer on CCS-6; the 6 PM reminder wording is ours (only 4 PM and 10 AM wording was specified). `npm run verify` and `npm run test:db` passed on the commit that introduced this file.

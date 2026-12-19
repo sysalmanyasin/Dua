@@ -11,12 +11,3 @@ export function friendlyError(e, fallback = 'Something went wrong. Please try ag
   if (e?.code === '22023' && e.message) return e.message.charAt(0).toUpperCase() + e.message.slice(1) + '.';
   return fallback;
 }
-
-export const statusWords = {
-  upcoming: '○ Upcoming',
-  completed: '✓ Completed',
-  cancelled: '✕ Cancelled',
-  pending: '○ Pending',
-  checked_in: '✓ Checked in',
-  missed: '▲ Missed',
-};
