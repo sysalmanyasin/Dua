@@ -57,7 +57,7 @@ else need(typeof up.pubkey === 'string' && up.pubkey.length > 40, 'updater.pubke
 const cargoVersion = /^version = "([^"]+)"/m.exec(cargo)?.[1];
 need(conf.version === pkg.version && conf.version === cargoVersion, `versions disagree: tauri.conf.json ${conf.version}, package.json ${pkg.version}, Cargo.toml ${cargoVersion}`);
 need(/^\d+\.\d+\.\d+$/.test(conf.version ?? ''), `version must look like 1.2.3 (got ${conf.version})`);
-const lockVersion = /name = "dua-windows"\nversion = "([^"]+)"/.exec(read('src-tauri/Cargo.lock'))?.[1];
+const lockVersion = /name = "dua-windows"\r?\nversion = "([^"]+)"/.exec(read('src-tauri/Cargo.lock'))?.[1];
 need(lockVersion === conf.version, `Cargo.lock says ${lockVersion} but the app is ${conf.version}: run node scripts/bump-version.mjs ${conf.version}`);
 const npmLock = JSON.parse(read('package-lock.json'));
 need(npmLock.version === conf.version && npmLock.packages?.['']?.version === conf.version, 'package-lock.json version disagrees: run node scripts/bump-version.mjs ' + conf.version);
