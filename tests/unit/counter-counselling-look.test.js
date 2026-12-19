@@ -1,25 +1,21 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// css/counter-counselling.css is being redrawn screen by screen. Rules between legacy:begin and legacy:end still serve screens that have not
-// moved yet; a rule is deleted from there when its screen moves, and the fence disappears with the last screen. Everything after
-// legacy:end is the redesign: shared tokens only, the cc- prefix, no fades, no clipped names.
+// css/counter-counselling.css is entirely the redesign: shared tokens only, the cc- prefix, no fades, no clipped names.
 const read = (f) => readFileSync(f, 'utf8');
 const walk = (d) =>
   readdirSync(d, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(`${d}/${e.name}`) : e.name.endsWith('.js') ? [`${d}/${e.name}`] : [],
   );
 const CSS = read('css/counter-counselling.css');
-const END = '/* legacy:end */';
-const hasFence = CSS.includes(END);
-const fresh = hasFence ? CSS.slice(CSS.indexOf(END) + END.length) : CSS;
-const legacy = hasFence ? CSS.slice(CSS.indexOf('/* legacy:begin'), CSS.indexOf(END)) : '';
+const fresh = CSS;
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
 const source = walk('js').map(read).join('\n');
 const classesIn = (css) => [...new Set([...strip(css).matchAll(/\.(cc-[a-z0-9_-]+)/g)].map((m) => m[1]))];
 const used = (c) => new RegExp(`(?<![\\w-])${c}(?![\\w-])`).test(source);
 
-describe('Counter Counselling CSS (redesign region) uses tokens only', () => {
+describe('Counter Counselling CSS uses tokens only', () => {
+  it('has no legacy fence left', () => expect(CSS).not.toMatch(/legacy:/));
   it('has no print rule', () => expect(fresh).not.toMatch(/@media print|@page/));
   it('has no all-caps labels', () => expect(fresh).not.toMatch(/text-transform:/));
   it('has no gradients', () => expect(fresh).not.toMatch(/linear-gradient|radial-gradient/));
@@ -39,7 +35,7 @@ describe('Counter Counselling CSS stays inside its own prefix', () => {
       .flatMap((s) => s.split(',').map((x) => x.trim()));
     expect(selectors.filter((s) => !/^\.cc(-|\b)/.test(s))).toEqual([]);
   });
-  it('has no dead cc- class (legacy or redesign): each one appears in the markup', () => {
+  it('has no dead cc- class: each one appears in the markup', () => {
     expect(classesIn(CSS).filter((c) => !used(c))).toEqual([]);
   });
 });
@@ -60,10 +56,4 @@ describe('Counter Counselling UI markup', () => {
       expect(src).not.toMatch(/innerHTML/);
     });
   }
-});
-
-describe('Legacy fence', () => {
-  it('holds only classes some screen still uses', () => {
-    expect(classesIn(legacy).filter((c) => !used(c))).toEqual([]);
-  });
 });

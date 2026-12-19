@@ -2,16 +2,21 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { karachiDate, longDate, shortDate, karachiStamp } from '../domain/time.js';
+import { shiftLabel } from '../domain/shifts.js';
 import { companyReport, combinedReport, filterTimeline, EVENT_LABELS } from '../domain/reporting.js';
 import { REMINDERS } from '../domain/reminders.js';
-import { friendlyError, SELECTED_COMPANY_KEY, statusWords } from './common.js';
+import { friendlyError, SELECTED_COMPANY_KEY } from './common.js';
+import { shiftMark, stateWord, tag } from './view.js';
 
 const rate = (r) => (r === null ? '—' : `${r}%`);
-const split = (r) =>
-  `Morning ${r.byShift.morning.checkedIn}/${r.byShift.morning.total} (${rate(r.byShift.morning.attendanceRate)}) · Evening ${r.byShift.evening.checkedIn}/${r.byShift.evening.total} (${rate(r.byShift.evening.attendanceRate)})`;
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const shiftLine = (r, shift) => `${r.byShift[shift].checkedIn}/${r.byShift[shift].total} (${rate(r.byShift[shift].attendanceRate)})`;
+// The formula is unchanged (CCS-6): checked in divided by ALL scheduled visits, cancelled ones included.
+const made = (r) => `${r.checkedIn} checked in of ${r.total} scheduled`;
+const CHECKIN_STATE = { checked_in: 'done', missed: 'missed' };
 
 export async function mount(el) {
-  const s = { companies: [], apps: [], checkins: [], history: [], companyId: '', from: '', to: '', error: '' };
+  const s = { companies: [], apps: [], checkins: [], history: [], companyId: '', from: '', to: '', error: '', open: {} };
   try {
     s.companyId = sessionStorage.getItem(SELECTED_COMPANY_KEY) ?? '';
   } catch {
@@ -30,38 +35,75 @@ export async function mount(el) {
     }
     draw();
   }
+
+  const fold = (key, title, count, body) =>
+    html`<details class="cc-fold" data-fold="${key}" ${s.open[key] ? 'open' : ''}>
+      <summary><span>${title}</span><span class="cc-count">${count}</span></summary>
+      <div class="cc-fold-body">${body}</div>
+    </details>`;
+
   function draw() {
     const data = { appointments: s.apps, checkins: s.checkins, history: s.history };
     const all = combinedReport(data);
     const co = s.companies.find((c) => c.id === s.companyId);
     const rep = co ? companyReport(co.id, data) : null;
+    const today = karachiDate();
+    const mine = rep ? s.apps.filter((a) => a.company_id === co.id) : [];
     const timeline = rep
       ? filterTimeline(
           s.history.filter((h) => h.company_id === co.id),
           { from: s.from, to: s.to, dateOf: (e) => karachiDate(e.created_at) },
         )
       : [];
-    const apps = rep ? s.apps.filter((a) => a.company_id === co.id).sort((a, b) => b.scheduled_date.localeCompare(a.scheduled_date)) : [];
+    const missedIds = new Set(s.checkins.filter((c) => c.status === 'missed').map((c) => c.appointment_id));
+    const next = mine
+      .filter((a) => a.status === 'upcoming' && a.scheduled_date >= today && !missedIds.has(a.id))
+      .sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date))[0];
+    const last = rep?.checkins.find((c) => c.status === 'checked_in' && c.scheduled_date);
+
     const figures = (r) =>
-      html`<div class="cc-figures">
-        <div><strong>${r.total}</strong><span>Scheduled</span></div>
-        <div><strong>${r.completed}</strong><span>Completed</span></div>
-        <div><strong>${r.cancelled}</strong><span>Cancelled</span></div>
-        <div><strong>${r.pending}</strong><span>Pending</span></div>
-        <div><strong>${r.checkedIn}</strong><span>Checked in</span></div>
-        <div><strong>${rate(r.attendanceRate)}</strong><span>Attendance</span></div>
-      </div>`;
+      html`<dl class="cc-figs">
+        <div>
+          <dt>Scheduled</dt>
+          <dd>${r.total}</dd>
+        </div>
+        <div>
+          <dt>Checked in</dt>
+          <dd>${r.checkedIn}</dd>
+        </div>
+        <div>
+          <dt>Missed</dt>
+          <dd>${r.missed}</dd>
+        </div>
+        <div>
+          <dt>Cancelled</dt>
+          <dd>${r.cancelled}</dd>
+        </div>
+        <div>
+          <dt>Still to come</dt>
+          <dd>${r.pending}</dd>
+        </div>
+      </dl>`;
+
+    const companyCard = co
+      ? html`<div class="cc-attendance">
+            <span class="cc-attendance-fig">${rate(rep.attendanceRate)}</span>
+            <span class="cc-attendance-text"><strong>Attendance</strong><br />${made(rep)}. A cancelled visit counts as not attended.</span>
+          </div>
+          ${figures(rep)}
+          <ul class="cc-shifts">
+            ${['morning', 'evening'].map((sh) => html`<li>${shiftMark(sh)} <span>${shiftLabel(sh)}</span> <span class="cc-figure">${shiftLine(rep, sh)}</span></li>`)}
+          </ul>
+          <p class="cc-visits-line">
+            ${next ? `Next visit: ${longDate(next.scheduled_date)}, ${shiftLabel(next.shift)}.` : 'No visit coming up.'}
+            ${last ? `Last check-in: ${longDate(last.scheduled_date)}.` : 'No check-in yet.'}
+          </p>`
+      : html`<p class="muted">Add a company first.</p>`;
+
     render(
       el,
       html`${hero({ label: 'Counter Counselling', title: 'Company Reports', sub: 'Figures are worked out from the records each time you open this page.' })}
         ${s.error ? html`<p class="note note-error" role="alert">${s.error}</p>` : ''}
-        <section class="card">
-          <h2>All companies (${all.companies})</h2>
-          ${figures(all)}
-          <p class="muted small">
-            ${split(all)}. Missed: ${all.missed} · Reminders sent: ${all.remindersSent}. Attendance = checked in ÷ all scheduled visits.
-          </p>
-        </section>
         <section class="card">
           <label class="field"
             ><span>Company</span
@@ -69,68 +111,86 @@ export async function mount(el) {
               ${s.companies.map((c) => html`<option value="${c.id}" ${c.id === s.companyId ? 'selected' : ''}>${c.name}</option>`)}
             </select></label
           >
-          ${
-            co
-              ? html`<p class="muted small">${co.representative_name} · ${co.whatsapp_number} · ${co.active ? '✓ Active' : '✕ Inactive'}</p>
-                  ${figures(rep)}
-                  <p class="muted small">
-                    ${split(rep)} · Missed: ${rep.missed} · WhatsApp reminders prepared ${rep.reminders.prepared}, sent
-                    ${rep.reminders.sent}, waiting ${rep.reminders.waiting} · staff alerts ${rep.reminders.staffAlerts}
-                  </p>`
-              : html`<p class="muted">Add a company first.</p>`
-          }
+          ${co ? html`<p class="cc-sum cc-sum-flush">${co.representative_name} · <span class="cc-figure">${co.whatsapp_number}</span> ${co.active ? tag('✓', 'Active', 'is-ok') : tag('✕', 'Inactive')}</p>` : ''}
+          ${companyCard}
         </section>
         ${
           co
-            ? html`<section class="card">
-                  <h2>Check-in history</h2>
-                  ${rep.checkins.length === 0 ? html`<p class="muted">No visits yet.</p>` : ''}
-                  ${rep.checkins.map(
-                    (c) =>
-                      html`<div class="row cc-row">
-                        <span>${c.scheduled_date ? longDate(c.scheduled_date) : ''}</span
-                        ><span class="muted small"
-                          >${statusWords[c.status]}${c.checked_in_at ? ` · ${karachiStamp(c.checked_in_at)}` : ''}</span
-                        >
-                      </div>`,
-                  )}
-                </section>
-                <section class="card">
-                  <h2>Reminders</h2>
-                  ${rep.reminderHistory.length === 0 ? html`<p class="muted">No reminders yet.</p>` : ''}
-                  ${rep.reminderHistory.map(
-                    (r) =>
-                      html`<div class="row cc-row">
-                        <span>${REMINDERS[r.reminder_kind]?.label} · ${shortDate(r.reminder_for_date)}</span
-                        ><span class="muted small"
-                          >${r.reminder_kind === 'checkin_6pm' ? '✓ Staff alerted' : r.event_type === 'reminder_sent' ? '✓ Sent' : '○ Prepared'}
-                          · ${karachiStamp(r.created_at)}</span
-                        >
-                      </div>`,
-                  )}
-                </section>
-                <section class="card">
-                  <h2>Timeline</h2>
-                  <div class="cc-filter">
-                    <label class="field"><span>From</span><input id="cc-from" type="date" value="${s.from}" /></label>
-                    <label class="field"><span>To</span><input id="cc-to" type="date" value="${s.to}" /></label>
-                  </div>
-                  <p class="muted small">
-                    ${apps.length} appointment${apps.length === 1 ? '' : 's'} · ${timeline.length} event${timeline.length === 1 ? '' : 's'}
-                    in range
-                  </p>
-                  ${timeline.map(
-                    (e) =>
-                      html`<div class="row cc-row">
-                        <span>${EVENT_LABELS[e.event_type] ?? e.event_type}</span
-                        ><span class="muted small">${karachiStamp(e.created_at)}</span>
-                      </div>`,
-                  )}
-                </section>`
+            ? html`<section class="cc-folds">
+                ${fold(
+                  'checkins',
+                  'Check-ins',
+                  rep.checkins.length,
+                  html`${rep.checkins.length === 0 ? html`<p class="muted">No visits yet.</p>` : ''}
+                    <ul class="cc-ledger">
+                      ${rep.checkins.map(
+                        (c) =>
+                          html`<li>
+                            <span>${c.scheduled_date ? longDate(c.scheduled_date) : ''}</span>
+                            <span class="cc-when"
+                              >${CHECKIN_STATE[c.status] ? stateWord(CHECKIN_STATE[c.status]) : c.status}${c.checked_in_at ? ` ${karachiStamp(c.checked_in_at)}` : ''}</span
+                            >
+                          </li>`,
+                      )}
+                    </ul>`,
+                )}
+                ${fold(
+                  'reminders',
+                  'Reminders',
+                  rep.reminderHistory.length,
+                  html`${rep.reminderHistory.length === 0 ? html`<p class="muted">No reminders yet.</p>` : ''}
+                    <ul class="cc-ledger">
+                      ${rep.reminderHistory.map(
+                        (r) =>
+                          html`<li>
+                            <span>${REMINDERS[r.reminder_kind]?.label} · ${shortDate(r.reminder_for_date)}</span>
+                            <span class="cc-when"
+                              >${r.reminder_kind === 'checkin_6pm' ? tag('✓', 'Staff alerted', 'is-ok') : r.event_type === 'reminder_sent' ? tag('✓', 'Sent', 'is-ok') : tag('○', 'Prepared')}
+                              ${karachiStamp(r.created_at)}</span
+                            >
+                          </li>`,
+                      )}
+                    </ul>
+                    <p class="cc-sum cc-sum-flush">
+                      WhatsApp reminders prepared ${rep.reminders.prepared}, sent ${rep.reminders.sent}, waiting ${rep.reminders.waiting}.
+                      Staff alerts ${rep.reminders.staffAlerts}.
+                    </p>`,
+                )}
+                ${fold(
+                  'timeline',
+                  'Timeline',
+                  plural(s.history.filter((h) => h.company_id === co.id).length, 'event', 'events'),
+                  html`<div class="cc-filter-row">
+                      <label class="field"><span>From</span><input id="cc-from" type="date" value="${s.from}" /></label>
+                      <label class="field"><span>To</span><input id="cc-to" type="date" value="${s.to}" /></label>
+                    </div>
+                    <p class="cc-sum cc-sum-flush">
+                      ${plural(mine.length, 'appointment', 'appointments')} · ${plural(timeline.length, 'event', 'events')} in range
+                    </p>
+                    <ul class="cc-ledger">
+                      ${timeline.map((e) => html`<li><span>${EVENT_LABELS[e.event_type] ?? e.event_type}</span><span class="cc-when">${karachiStamp(e.created_at)}</span></li>`)}
+                    </ul>`,
+                )}
+              </section>`
             : ''
-        }`,
+        }
+        <section class="card">
+          <p class="cc-all">
+            <strong>All companies (${all.companies}).</strong> Attendance ${rate(all.attendanceRate)}, ${made(all)}. Morning
+            ${shiftLine(all, 'morning')}, Evening ${shiftLine(all, 'evening')}. Missed ${all.missed}, reminders sent ${all.remindersSent}.
+          </p>
+        </section>`,
     );
   }
+  // toggle does not bubble, so it is caught on the way down. A fold you opened stays open when the page redraws.
+  el.addEventListener(
+    'toggle',
+    (e) => {
+      const key = e.target?.dataset?.fold;
+      if (key) s.open[key] = e.target.open;
+    },
+    true,
+  );
   el.addEventListener('change', (e) => {
     if (e.target.id === 'cc-company') {
       s.companyId = e.target.value;

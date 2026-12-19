@@ -722,3 +722,99 @@ describe('Reports', () => {
     expect(names(srv.calls).filter((n) => /^(save|create|reschedule|cancel|record|prepare|mark)/.test(n))).toEqual([]);
   });
 });
+
+describe('Reports layout', () => {
+  const seed = () => {
+    srv.apps = [
+      ap('r1', 'c1', '2026-11-02', 'morning', 'completed'),
+      ap('r2', 'c1', '2026-11-04', 'evening', 'completed'),
+      ap('r3', 'c1', '2026-11-06', 'morning', 'completed'),
+      ap('r4', 'c1', '2026-11-09', 'morning', 'completed'),
+      ap('r5', 'c1', '2026-11-11', 'morning'),
+      ap('r6', 'c1', '2026-11-13', 'morning', 'cancelled'),
+      ap('r7', 'c1', '2026-12-21', 'evening'),
+    ];
+    srv.checkins = [
+      ck('r1', 'checked_in', '2026-11-02T08:00:00Z'),
+      ck('r2', 'checked_in', '2026-11-04T14:00:00Z'),
+      ck('r3', 'checked_in', '2026-11-06T08:00:00Z'),
+      ck('r4', 'checked_in', '2026-11-09T08:00:00Z'),
+      ck('r5', 'missed'),
+    ];
+    srv.history = [hist('h1', 'r1', 'c1', 'appointment_created', null, null)];
+    sessionStorage.setItem('dua.counter-counselling.company', 'c1');
+  };
+
+  it('leads with the attendance figure and what it is made of', async () => {
+    seed();
+    const el = await open('profile', VIEW);
+    const head = q(el, '.cc-attendance');
+    expect(head.textContent).toContain('57.1%');
+    expect(head.textContent).toContain('4 checked in of 7 scheduled');
+  });
+
+  it('shows Scheduled, Checked in, Missed, Cancelled and Still to come, and no Completed figure', async () => {
+    seed();
+    const el = await open('profile', VIEW);
+    const figs = Object.fromEntries(
+      [...el.querySelectorAll('.cc-figs > div')].map((d) => [d.querySelector('dt').textContent, d.querySelector('dd').textContent]),
+    );
+    expect(figs['Scheduled']).toBe('7');
+    expect(figs['Checked in']).toBe('4');
+    expect(figs['Missed']).toBe('1');
+    expect(figs['Cancelled']).toBe('1');
+    expect(figs['Still to come']).toBe('1');
+    expect(figs['Completed']).toBeUndefined();
+  });
+
+  it('shows the Morning and Evening split, the next visit and the last check-in', async () => {
+    seed();
+    const el = await open('profile', VIEW);
+    expect(q(el, '.cc-shifts').textContent).toContain('Morning');
+    expect(q(el, '.cc-shifts').textContent).toContain('3/5');
+    expect(q(el, '.cc-shifts').textContent).toContain('Evening');
+    expect(q(el, '.cc-shifts').textContent).toContain('1/2');
+    expect(q(el, '.cc-visits-line').textContent).toContain('Next visit: Monday, 21 December 2026');
+    expect(q(el, '.cc-visits-line').textContent).toContain('Last check-in: Monday, 9 November 2026');
+  });
+
+  it('keeps Check-ins, Reminders and Timeline as folds, closed until opened', async () => {
+    seed();
+    const el = await open('profile', VIEW);
+    const folds = [...el.querySelectorAll('details.cc-fold')];
+    expect(folds.map((f) => f.querySelector('summary > span').textContent)).toEqual(['Check-ins', 'Reminders', 'Timeline']);
+    expect(folds.every((f) => !f.open)).toBe(true);
+  });
+
+  it('keeps the date filter only inside the Timeline fold', async () => {
+    seed();
+    const el = await open('profile', VIEW);
+    expect(el.querySelectorAll('#cc-from')).toHaveLength(1);
+    expect(q(el, '#cc-from').closest('details').dataset.fold).toBe('timeline');
+  });
+
+  it('a fold you opened stays open when the filter redraws the page', async () => {
+    seed();
+    const el = await open('profile', VIEW);
+    const fold = q(el, 'details[data-fold="timeline"]');
+    fold.open = true;
+    fold.dispatchEvent(new Event('toggle'));
+    set(el, '#cc-from', '2026-01-01');
+    expect(q(el, 'details[data-fold="timeline"]').open).toBe(true);
+  });
+
+  it('gives the all-companies line in one sentence', async () => {
+    seed();
+    const el = await open('profile', VIEW);
+    expect(q(el, '.cc-all').textContent).toContain('All companies');
+    expect(q(el, '.cc-all').textContent).toContain('57.1%');
+  });
+
+  it('lists check-ins with the shared state words', async () => {
+    seed();
+    const el = await open('profile', VIEW);
+    const rows = q(el, 'details[data-fold="checkins"]').textContent;
+    expect(rows).toContain('Checked in');
+    expect(rows).toContain('Missed');
+  });
+});
