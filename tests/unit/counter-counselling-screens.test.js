@@ -47,6 +47,14 @@ vi.mock('../../js/modules/counter-counselling/data/api.js', () => {
   };
 });
 
+HTMLDialogElement.prototype.showModal ??= function () {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close ??= function () {
+  this.removeAttribute('open');
+  this.dispatchEvent(new Event('close'));
+};
+
 const VIEW = { permissions: ['counter_counselling.view'] };
 const MANAGE = { permissions: ['counter_counselling.view', 'counter_counselling.manage'] };
 
@@ -345,54 +353,156 @@ describe('Calendar', () => {
 });
 
 describe('Monthly Schedule', () => {
-  it('add calls createAppointment(company, date, shift, key) and refuses an incomplete form', async () => {
+  const dlg = () => document.querySelector('dialog');
+  const dq = (sel) => dlg().querySelector(sel);
+  const dset = (sel, value, type = 'change') => {
+    const n = dq(sel);
+    n.value = value;
+    n.dispatchEvent(new Event(type, { bubbles: true }));
+  };
+  const pickShift = (shift) => dq(`input[type="radio"][value="${shift}"]`).click();
+
+  it('the summary counts visits, shifts and companies that still need a date', async () => {
     const el = await open('schedule');
-    q(el, '[data-act="add"]').click();
+    expect(q(el, '.cc-sum').textContent).toBe('5 visits in December 2026: 2 Morning, 3 Evening. 1 active company needs a date.');
+  });
+
+  it('Needs a date lists active companies with no live visit; Add date opens the dialog with that company chosen', async () => {
+    const el = await open('schedule');
+    const need = q(el, '.cc-need');
+    expect(need.textContent).toContain('Gamma Labs');
+    expect(need.textContent).not.toContain('Alpha Pharma');
+    q(el, '[data-act="open-add"][data-company="c3"]').click();
+    expect(dq('#cc-company').value).toBe('c3');
+  });
+
+  it('groups the visits by Monday week and writes the weekday on every row', async () => {
+    const el = await open('schedule');
+    const heads = [...el.querySelectorAll('.cc-weekhead')].map((h) => h.textContent.trim());
+    expect(heads).toEqual(['Mon 7 Dec to Sun 13 Dec', 'Mon 14 Dec to Sun 20 Dec', 'Mon 21 Dec to Sun 27 Dec']);
+    expect(el.querySelector('.cc-plan').textContent).toContain('Fri 11');
+    expect(el.querySelector('.cc-plan').textContent).toContain('Checked in');
+    expect(el.querySelector('.cc-plan').textContent).toContain('Cancelled');
+  });
+
+  it('only an upcoming visit can be changed, and only by a manager', async () => {
+    const el = await open('schedule');
+    expect(q(el, '[data-act="edit"][data-id="a4"]')).not.toBeNull();
+    expect(q(el, '[data-act="edit"][data-id="a1"]')).toBeNull();
+    expect(q(el, '[data-act="edit"][data-id="a5"]')).toBeNull();
+  });
+
+  it('Add a visit: an incomplete form is refused inside the dialog; a full one calls createAppointment(company, date, shift, key)', async () => {
+    const el = await open('schedule');
+    q(el, '[data-act="open-add"]').click();
+    dq('[data-act="add"]').click();
     await flush();
     expect(callsOf('createAppointment')).toHaveLength(0);
-    expect(q(el, '[role="alert"]').textContent).toContain('Choose a company, a date and a shift.');
-    set(el, '#cc-company', 'c3');
-    set(el, '#cc-date', '2026-12-29');
-    set(el, '#cc-shift', 'evening');
-    q(el, '[data-act="add"]').click();
+    expect(dq('[role="alert"]').textContent).toContain('Choose a company, a date and a shift.');
+    dset('#cc-company', 'c3');
+    dset('#cc-date', '2026-12-29');
+    expect(dq('[data-weekday]').textContent).toContain('Tuesday, 29 December 2026');
+    pickShift('evening');
+    dq('[data-act="add"]').click();
     await flush();
     const c = callsOf('createAppointment');
     expect(c).toHaveLength(1);
     expect(c[0][1].slice(0, 3)).toEqual(['c3', '2026-12-29', 'evening']);
+    expect(dlg()).toBeNull();
   });
 
-  it('reschedule calls rescheduleAppointment(id, date, shift, key); an empty date keeps the date', async () => {
+  it('Change visit: Save changes calls rescheduleAppointment(id, date, shift, key); an empty date keeps the date', async () => {
     const el = await open('schedule');
-    set(el, '[data-move-date="a4"]', '2026-12-23');
-    set(el, '[data-move-shift="a4"]', 'morning');
-    q(el, '[data-act="move"][data-id="a4"]').click();
+    q(el, '[data-act="edit"][data-id="a4"]').click();
+    expect(dlg().textContent).toContain('Beta Health');
+    dset('[data-move-date="a4"]', '2026-12-23');
+    pickShift('morning');
+    dq('[data-act="move"]').click();
     await flush();
     expect(callsOf('rescheduleAppointment')[0][1].slice(0, 3)).toEqual(['a4', '2026-12-23', 'morning']);
-    set(el, '[data-move-shift="a4"]', 'evening');
-    q(el, '[data-act="move"][data-id="a4"]').click();
+    expect(dlg()).toBeNull();
+    q(el, '[data-act="edit"][data-id="a4"]').click();
+    pickShift('evening');
+    dq('[data-act="move"]').click();
     await flush();
     expect(callsOf('rescheduleAppointment')[1][1].slice(0, 3)).toEqual(['a4', '2026-12-22', 'evening']);
   });
 
-  it('cancel asks first and does nothing when declined; confirmed it calls cancelAppointment(id, "", key)', async () => {
+  it('a second tap on Save changes while busy sends one call', async () => {
+    const el = await open('schedule');
+    q(el, '[data-act="edit"][data-id="a4"]').click();
+    let release;
+    srv.hold.rescheduleAppointment = new Promise((r) => (release = r));
+    dq('[data-act="move"]').click();
+    await tick();
+    dq('[data-act="move"]').click();
+    release();
+    await flush();
+    expect(callsOf('rescheduleAppointment')).toHaveLength(1);
+  });
+
+  it('Cancel visit asks first and does nothing when declined; confirmed it calls cancelAppointment(id, "", key)', async () => {
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
     const el = await open('schedule');
-    q(el, '[data-act="cancel"][data-id="a4"]').click();
+    q(el, '[data-act="edit"][data-id="a4"]').click();
+    dq('[data-act="cancel"]').click();
     await flush();
     expect(confirm).toHaveBeenCalled();
     expect(callsOf('cancelAppointment')).toHaveLength(0);
     confirm.mockReturnValue(true);
-    q(el, '[data-act="cancel"][data-id="a4"]').click();
+    dq('[data-act="cancel"]').click();
     await flush();
     expect(callsOf('cancelAppointment')[0][1].slice(0, 2)).toEqual(['a4', '']);
   });
 
-  it('the month picker asks for that month', async () => {
+  it('a failed save shows the reason inside the dialog and keeps it open', async () => {
     const el = await open('schedule');
+    q(el, '[data-act="edit"][data-id="a4"]').click();
+    srv.hold.rescheduleAppointment = Promise.reject(Object.assign(new Error('x'), { code: '23505' }));
+    srv.hold.rescheduleAppointment.catch(() => {});
+    dq('[data-act="move"]').click();
+    await flush();
+    expect(dq('[role="alert"]').textContent).toContain('That already exists');
+    expect(dlg()).not.toBeNull();
+  });
+
+  it('the month picker, Previous and Next ask for that month', async () => {
+    const el = await open('schedule');
+    const last = () => callsOf('listAppointments').at(-1)[1][0];
     set(el, '#cc-month', '2027-01');
     await flush();
-    expect(callsOf('listAppointments').at(-1)[1][0]).toEqual({ month: '2027-01-01' });
+    expect(last()).toEqual({ month: '2027-01-01' });
+    q(el, '[data-act="prev"]').click();
+    await flush();
+    expect(last()).toEqual({ month: '2026-12-01' });
+    q(el, '[data-act="next"]').click();
+    await flush();
+    expect(last()).toEqual({ month: '2027-01-01' });
+  });
+
+  it('share: the card comes after the visits and says Not sent, Sent or Changed since sent', async () => {
+    srv.shares = [
+      {
+        company_id: 'c2',
+        detail: {
+          month: '2026-12-01',
+          visits: [
+            { date: '2026-12-16', shift: 'evening' },
+            { date: '2026-12-18', shift: 'evening' },
+            { date: '2026-12-22', shift: 'evening' },
+          ],
+        },
+      },
+      { company_id: 'c1', detail: { month: '2026-12-01', visits: [{ date: '2026-12-03', shift: 'morning' }] } },
+    ];
+    const el = await open('schedule');
+    const card = q(el, '.cc-share-card');
+    expect(q(el, '.cc-plan').compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const rows = [...el.querySelectorAll('.cc-share-row')];
+    expect(rows.find((r) => r.textContent.includes('Beta Health')).textContent).toContain('Sent');
+    expect(rows.find((r) => r.textContent.includes('Alpha Pharma')).textContent).toContain('Changed since sent');
+    expect(card.querySelector('h2').textContent).toContain('1 of 2 sent');
   });
 
   it('share: Open WhatsApp delivers the month text, then I sent it calls markScheduleShared(company, month, key)', async () => {
@@ -409,11 +519,10 @@ describe('Monthly Schedule', () => {
     expect(callsOf('markScheduleShared')[0][1].slice(0, 2)).toEqual(['c1', '2026-12-01']);
   });
 
-  it('a view-only user has no add, reschedule, cancel or share button', async () => {
+  it('a view-only user sees the plan but has no add, change, cancel or share button', async () => {
     const el = await open('schedule', VIEW);
     expect(el.textContent).toContain('Beta Health');
-    expect(el.querySelectorAll('[data-act]')).toHaveLength(0);
-    expect(q(el, '#cc-company')).toBeNull();
+    expect(el.querySelectorAll('[data-act]:not([data-act="prev"]):not([data-act="next"])')).toHaveLength(0);
   });
 });
 
