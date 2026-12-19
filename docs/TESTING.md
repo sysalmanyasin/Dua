@@ -18,6 +18,7 @@ Measured by the documentation audit on 11 Dec 2026 at `main` `757e3c2` (earlier 
 | Secrets and vendor | `npm run check:secrets`, `npm run check:vendor` | pass |
 | Service-worker precache | `npm run build:sw` | no drift (local, 11 Dec: 453 files, working tree unchanged) |
 | Coverage | `npm run test:coverage` | **not re-measured on 11 Dec;** 29 Nov figures: 89.5% statements, 86.8% branches, 88.3% functions, 89.5% lines over `js/**` and `supabase/functions/**/*.ts` (v8; not a quality gate) (measured, not enforced) |
+| Windows | `node windows-app/scripts/check-shell.mjs` (runs in CI) and `cargo test` for `nav.rs` (runs only in the Windows workflow) | **Not built or installed yet** (19 Dec 2026). The navigation rules passed as unit tests in an isolated crate; the app itself has never been compiled for Windows. First install and first update: `docs/WINDOWS_APP.md` section 6 |
 | Android | `node android-app/scripts/check-shell.mjs` | pass (local, 11 Dec: 11 plugin methods, 8 permissions). Gradle unit tests and APK builds run only in GitHub Actions: `android-build.yml` last ran on `main` on 29 Nov 2026 (`d86da26`), so Android changes after that (`a15605c`) have not been built by CI; `mailroutine-build.yml` and `inventory-lookup-build.yml` last succeeded on `main` on 29 Nov and 8 Dec |
 
 A passing jsdom or local PostgreSQL test proves only its own scope. It does not prove real-device behaviour, Google integration, a production restore, the live database's state, or any owner workflow.

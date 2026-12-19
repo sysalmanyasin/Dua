@@ -24,6 +24,8 @@ jobs:
       - run: npm test
       - run: npm run check:secrets
       - run: npm run check:vendor
+      - name: Windows shell consistency check
+        run: node windows-app/scripts/check-shell.mjs
       - name: Lint workflow files
         run: pip install --quiet actionlint-py && actionlint
 

@@ -1,0 +1,30 @@
+[package]
+name = "dua-windows"
+version = "1.0.0"
+description = "Windows desktop shell for Dua: opens the live web app, adds a tray icon, single instance, start with Windows and signed auto-updates."
+authors = ["Fazal Din's Pharma Plus"]
+edition = "2021"
+publish = false
+
+[lib]
+name = "dua_windows_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-opener = "2"
+url = "2"
+tokio = { version = "1", features = ["time"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

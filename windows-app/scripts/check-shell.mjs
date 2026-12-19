@@ -1,0 +1,90 @@
+// Consistency check for the Windows shell. It needs no Rust, no Windows and no network, so it runs in the normal CI and anywhere.
+// It catches the mistakes that would otherwise only show up on a user's PC: a changed site address, a widened permission,
+// versions that disagree, a private key committed by accident, an updater feed that points at the wrong place.
+//   node scripts/check-shell.mjs            normal check (a placeholder public key is allowed while the project is being set up)
+//   node scripts/check-shell.mjs --release  also demands a real public key (the release workflow runs this)
+//   node scripts/check-shell.mjs --tag win-v1.0.1   also demands the tag equals the app version
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const shell = resolve(here, '..');
+const repo = resolve(shell, '..');
+const read = (p) => readFileSync(join(shell, p), 'utf8');
+const problems = [];
+const need = (cond, msg) => cond || problems.push(msg);
+
+const args = process.argv.slice(2);
+const release = args.includes('--release');
+const tagIdx = args.indexOf('--tag');
+const tag = tagIdx >= 0 ? args[tagIdx + 1] : null;
+
+const conf = JSON.parse(read('src-tauri/tauri.conf.json'));
+const pkg = JSON.parse(read('package.json'));
+const cargo = read('src-tauri/Cargo.toml');
+const config = read('src-tauri/src/config.rs');
+const lib = read('src-tauri/src/lib.rs');
+const cname = readFileSync(join(repo, 'CNAME'), 'utf8').trim();
+
+// 1. the live site, and nothing else, is what the app opens
+const rs = (name) => new RegExp(`pub const ${name}: &str = "([^"]*)";`).exec(config)?.[1];
+need(rs('SITE_URL') === `https://${cname}/`, `SITE_URL must be https://${cname}/ (the CNAME file); it is ${rs('SITE_URL')}`);
+need(rs('SITE_HOST') === cname, `SITE_HOST must be ${cname} (the CNAME file); it is ${rs('SITE_HOST')}`);
+need(Array.isArray(conf.app?.windows) && conf.app.windows.length === 0, 'tauri.conf.json must declare no windows: the main window is created in Rust with the navigation lock');
+need(!conf.app?.withGlobalTauri, 'withGlobalTauri must stay off: the website must not see native functions');
+need(!/dangerous/i.test(JSON.stringify(conf)), 'no "dangerous*" setting may appear in tauri.conf.json');
+
+// 2. permissions: the website gets no native commands; the capability list stays empty unless a new window needs more
+const capDir = join(shell, 'src-tauri/capabilities');
+for (const f of readdirSync(capDir).filter((n) => n.endsWith('.json'))) {
+  const cap = JSON.parse(readFileSync(join(capDir, f), 'utf8'));
+  need(!cap.remote, `capabilities/${f}: "remote" would give the website native commands`);
+  need(!cap.windows?.includes('*'), `capabilities/${f}: windows must be listed by label, never "*"`);
+  if (f === 'default.json') need((cap.permissions ?? []).length === 0, 'capabilities/default.json must stay empty (the main window shows the website)');
+}
+
+// 3. updater: signed, from our own release feed, over https
+const up = conf.plugins?.updater ?? {};
+const wantEndpoint = 'https://github.com/sysalmanyasin/Dua/releases/download/windows-latest/latest.json';
+need(JSON.stringify(up.endpoints) === JSON.stringify([wantEndpoint]), `updater endpoints must be exactly [${wantEndpoint}]`);
+need(conf.bundle?.createUpdaterArtifacts === true, 'bundle.createUpdaterArtifacts must be true (the signed installer and its .sig)');
+const PLACEHOLDER = 'REPLACE_WITH_UPDATER_PUBLIC_KEY';
+if (up.pubkey === PLACEHOLDER) need(!release, 'the updater public key is still the placeholder: run `tauri signer generate` and paste the public key (docs/WINDOWS_APP.md, step 1)');
+else need(typeof up.pubkey === 'string' && up.pubkey.length > 40, 'updater.pubkey must be the public key from `tauri signer generate`');
+
+// 4. one version everywhere, and the tag says the same
+const cargoVersion = /^version = "([^"]+)"/m.exec(cargo)?.[1];
+need(conf.version === pkg.version && conf.version === cargoVersion, `versions disagree: tauri.conf.json ${conf.version}, package.json ${pkg.version}, Cargo.toml ${cargoVersion}`);
+need(/^\d+\.\d+\.\d+$/.test(conf.version ?? ''), `version must look like 1.2.3 (got ${conf.version})`);
+const lockVersion = /name = "dua-windows"\nversion = "([^"]+)"/.exec(read('src-tauri/Cargo.lock'))?.[1];
+need(lockVersion === conf.version, `Cargo.lock says ${lockVersion} but the app is ${conf.version}: run node scripts/bump-version.mjs ${conf.version}`);
+const npmLock = JSON.parse(read('package-lock.json'));
+need(npmLock.version === conf.version && npmLock.packages?.['']?.version === conf.version, 'package-lock.json version disagrees: run node scripts/bump-version.mjs ' + conf.version);
+if (tag) need(tag === `win-v${conf.version}`, `tag ${tag} does not match the app version: expected win-v${conf.version}`);
+
+// 5. structure the features rely on
+need(/single_instance/.test(lib) && lib.indexOf('single_instance') < lib.indexOf('tauri_plugin_opener'), 'the single-instance plugin must be registered first');
+need(/on_navigation/.test(read('src-tauri/src/windows/main_window.rs')), 'the main window must keep its navigation lock');
+need(conf.bundle?.windows?.nsis?.installMode === 'currentUser', 'NSIS installMode must be currentUser (no administrator prompt, so updates install quietly)');
+
+// 6. nothing secret in this folder
+const SKIP = new Set(['node_modules', 'target', 'gen']);
+(function walk(dir) {
+  for (const name of readdirSync(dir)) {
+    if (SKIP.has(name)) continue;
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) walk(full);
+    else {
+      need(!/\.(key|pfx|p12|exe|msi|sig)$/i.test(name), `${full.slice(shell.length + 1)}: key, certificate or installer files must not be committed`);
+      if (/\.(json|toml|rs|mjs|md|html)$/.test(name) && /untrusted comment: (?:rsign )?encrypted secret key/i.test(readFileSync(full, 'utf8')))
+        problems.push(`${full.slice(shell.length + 1)}: looks like an updater PRIVATE key`);
+    }
+  }
+})(shell);
+
+if (problems.length) {
+  console.error('Windows shell check FAILED:\n' + problems.map((p) => ' - ' + p).join('\n'));
+  process.exit(1);
+}
+console.log(`Windows shell check passed (version ${conf.version}${up.pubkey === PLACEHOLDER ? ', public key still a placeholder' : ''}).`);
