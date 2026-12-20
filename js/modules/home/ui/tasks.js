@@ -39,7 +39,13 @@ const rateCell = (row) => {
   return html`<span class="home-rate-pct">${r.pct}</span><span class="home-rate-detail">${r.detail}</span>`;
 };
 const stat = (label, n, tone = '') =>
-  html`<div class="tk-count ${n && tone ? `tk-${tone}` : ''}"><strong>${n}</strong><span>${label}</span></div>`;
+  html`<div class="home-wk-count ${n && tone ? `is-${tone}` : ''}"><strong>${n}</strong><span>${label}</span></div>`;
+// The domain gives each state a tone; the shared .status-word draws it.
+const TONE = { ok: 'is-ok', bad: 'is-bad', warn: 'is-attention', info: 'is-open' };
+const stateWord = (status) => {
+  const tone = TONE[STATUS[status].tone];
+  return html`<span class="${tone ? `status-word ${tone}` : 'status-word'}">${STATUS[status].label}</span>`;
+};
 
 export function startTaskSections({ workHost, teamHost, perms }) {
   const wantsMine = Boolean(workHost) && perms.includes('tasks.view_own');
@@ -97,27 +103,25 @@ export function startTaskSections({ workHost, teamHost, perms }) {
         ${(!d && state.status === 'error') || (d && !d.snap.ok && !d.list.ok) ? html`<p class="note note-error" role="status">Your tasks could not be loaded.</p>` : ''}
         ${
           snap
-            ? html`<div class="tk-counts" role="group" aria-label="Your task numbers">
+            ? html`<div class="home-wk-counts" role="group" aria-label="Your task numbers">
                 ${stat('Overdue', snap.overdue, 'bad')}${stat('Due soon', snap.upcoming, 'warn')}${stat('To do', snap.pending)}${stat('Returned', snap.returned, 'bad')}${stat('Being checked', snap.awaiting_verification)}${stat(`Done (${snap.days} days)`, snap.completed, 'ok')}
               </div>`
             : ''
         }
         ${wantsVerify && waiting ? html`<p class="note"><a href="#/tasks/verify">${waiting} task${waiting === 1 ? ' is' : 's are'} waiting for you to check</a></p>` : ''}
-        <h3 class="tk-h2">My tasks</h3>
+        <h3 class="home-sub">My tasks</h3>
         ${
           ordered.length
-            ? html`<ul class="tk-cards tk-compact">
+            ? html`<ul class="home-tasks">
                   ${ordered.slice(0, SHOWN).map(
                     (t) =>
-                      html`<li class="tk-card ${t.overdue ? 'tk-overdue' : ''}">
-                        <div class="tk-row">
-                          <div class="tk-main">
-                            <strong class="tk-title"
-                              >${t.priority === 'urgent' ? html`<span class="tk-urgent">Urgent</span> ` : ''}${t.title}</strong
-                            ><span class="tk-sub">${dueText(t, today)}</span>
-                          </div>
-                          <span class="tk-chip tk-${STATUS[t.status].tone}">${STATUS[t.status].label}</span>
+                      html`<li class="home-task ${t.overdue ? 'is-overdue' : ''}">
+                        <div class="home-task-main">
+                          <strong class="home-task-title"
+                            >${t.priority === 'urgent' ? html`<span class="status-word">Urgent</span> ` : ''}${t.title}</strong
+                          ><span class="home-task-due">${dueText(t, today)}</span>
                         </div>
+                        ${stateWord(t.status)}
                       </li>`,
                   )}
                 </ul>
@@ -149,9 +153,9 @@ export function startTaskSections({ workHost, teamHost, perms }) {
         ${reqs ? html`<p class="note"><a href="#/tasks/requests">${reqs} change request${reqs === 1 ? ' is' : 's are'} waiting for your decision</a></p>` : ''}
         ${
           team?.staff.length
-            ? html`<div class="tk-table-wrap">
-                  <table class="tk-table">
-                    <caption class="tk-caption">
+            ? html`<div class="home-team-wrap">
+                  <table class="home-team-table">
+                    <caption class="home-team-caption">
                       Tasks and completion rate, last ${team.days} days
                     </caption>
                     <thead>
@@ -169,7 +173,7 @@ export function startTaskSections({ workHost, teamHost, perms }) {
                           html`<tr>
                             <th scope="row">${s.name}</th>
                             <td>${s.open}</td>
-                            <td class="${s.overdue ? 'tk-bad' : ''}">${s.overdue}</td>
+                            <td class="${s.overdue ? 'is-bad' : ''}">${s.overdue}</td>
                             <td>${s.verification}</td>
                             <td>${rateCell(s)}</td>
                           </tr>`,
