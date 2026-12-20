@@ -50,8 +50,8 @@ describe('staff sections', () => {
   it('shows the snapshot and My Tasks in the agreed order (overdue, urgent, other)', async () => {
     await start(['tasks.view_own']);
     expect(work.textContent).toContain('My work snapshot');
-    expect(work.querySelector('.tk-counts').textContent).toContain('Overdue');
-    const titles = [...work.querySelectorAll('.tk-title')].map((n) => n.textContent.trim());
+    expect(work.querySelector('.home-wk-counts').textContent).toContain('Overdue');
+    const titles = [...work.querySelectorAll('.home-task-title')].map((n) => n.textContent.trim());
     expect(titles).toEqual(['Task 2', 'Urgent Task 3', 'Task 1']);
     expect(api.taskTeamOverview).not.toHaveBeenCalled();
     expect(api.taskVerificationQueue).not.toHaveBeenCalled();
@@ -59,7 +59,7 @@ describe('staff sections', () => {
   it('shows at most five and points to the rest', async () => {
     api.myTaskList.mockResolvedValue(Array.from({ length: 8 }, (_, i) => card(i + 1)));
     await start(['tasks.view_own']);
-    expect(work.querySelectorAll('.tk-card')).toHaveLength(5);
+    expect(work.querySelectorAll('.home-task')).toHaveLength(5);
     expect(work.textContent).toContain('3 more');
   });
   it('names the verify queue for a named verifier only', async () => {
@@ -79,7 +79,7 @@ describe('staff sections', () => {
     api.myTaskList.mockRejectedValue(new Error('offline'));
     work.querySelector('[data-task-refresh]').click();
     await flush(vi);
-    expect(work.querySelectorAll('.tk-card')).toHaveLength(3);
+    expect(work.querySelectorAll('.home-task')).toHaveLength(3);
     expect(work.textContent).toContain('may be out of date');
   });
   it('says plainly that nothing loaded when every request fails', async () => {
@@ -95,7 +95,7 @@ describe('Owner section', () => {
     await start(['tasks.manage']);
     const t = team.textContent.replace(/\s+/g, ' ');
     expect(team.querySelector('h2').textContent).toBe('Staff and team');
-    expect(team.querySelector('.tk-table-wrap .tk-table')).not.toBeNull();
+    expect(team.querySelector('.home-team-wrap .home-team-table')).not.toBeNull();
     expect(t).toContain('Ayesha Khan');
     const cell = team.querySelector('tbody tr td:last-child');
     expect(cell.querySelector('.home-rate-pct').textContent).toBe('75%');
