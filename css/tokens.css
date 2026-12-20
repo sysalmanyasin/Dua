@@ -1,6 +1,7 @@
 /* Dua design tokens: "Dispensary Register". Warm-neutral paper and ink, one teal, three status colours that each mean one thing.
    Every text/surface pair was checked at 4.5:1 and every control border at 3:1 (values adjusted where they failed). See docs/modules/DESIGN_SYSTEM.md.
-   Older names (--blue-*, --navy-*, --teal-*, --surface-2, --radius-lg ...) stay as aliases so modules not yet migrated keep working. */
+   Only these older names are kept. --radius is read by shared components and Workspace. --blue-50, --radius-lg and --amber are read by
+   Workspace, which is redrawn last. --amber and --hero-from are also read by the printed paper of STR and the Daily Check List, which never changes. */
 :root {
   color-scheme: light;
   /* Brand scale. 950 is the register ink; 700 is Dua teal, adjusted from the first pick so it reads at 4.5:1 on the page colour. */
@@ -13,18 +14,9 @@
   --teal-400: #55c6c1;
   --teal-100: #d3eeeb;
   --teal-50: #e6f4f2;
-  /* Legacy names are retained as aliases so existing modules inherit the new brand safely. */
-  --navy-950: var(--teal-950);
-  --navy-900: var(--teal-900);
-  --navy-800: var(--teal-800);
-  --blue-700: var(--teal-700);
-  --blue-600: var(--teal-600);
-  --blue-500: var(--teal-500);
-  --blue-400: var(--teal-400);
-  --blue-100: var(--teal-100);
+  /* Older names still read by Workspace (redrawn last) and by frozen printed paper. Remove with Workspace. */
   --blue-50: var(--teal-50);
   --amber: #e8a317;
-  --slate: #475569;
   /* Surfaces: Shelf (page), Counter (cards), inset (fields). */
   --bg: #edf1f0;
   --surface: #ffffff;
@@ -74,7 +66,6 @@
   --fs-6: 1.75rem;
   --fs-7: 2.25rem;
   --hero-from: var(--teal-950);
-  --hero-to: var(--teal-700);
   --chart-sales: var(--teal-600);
   --chart-volume: var(--teal-500);
   --chart-operations: var(--teal-800);

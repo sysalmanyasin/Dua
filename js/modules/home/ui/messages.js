@@ -47,17 +47,19 @@ export function startMessages({ host, perms }) {
         ${!d && state.status === 'error' ? html`<p class="note note-error" role="status">Messages could not be loaded.</p>` : ''}
         ${
           d
-            ? html`<p class="tk-sub" role="status" aria-live="polite">${unreadText(unread)}</p>
+            ? html`<p class="home-msg-count" role="status" aria-live="polite">${unreadText(unread)}</p>
                 ${
                   fresh.length
-                    ? html`<ul class="tk-cards tk-compact">
+                    ? html`<ul class="home-msg-list">
                           ${fresh.map(
                             (m) =>
-                              html`<li class="tk-card ib-unread">
-                                <div class="tk-main">
-                                  <strong class="tk-title">${m.title}</strong>${m.body ? html`<span class="ib-body">${m.body}</span>` : ''}
+                              html`<li class="home-msg">
+                                <span class="home-msg-dot" aria-hidden="true"></span>
+                                <div class="home-msg-main">
+                                  <strong class="home-msg-title">${m.title}</strong
+                                  >${m.body ? html`<span class="home-msg-body">${m.body}</span>` : ''}
                                 </div>
-                                <span class="tk-sub ib-when">${ago(m.at)}</span>
+                                <span class="home-msg-when">${ago(m.at)}</span>
                               </li>`,
                           )}
                         </ul>

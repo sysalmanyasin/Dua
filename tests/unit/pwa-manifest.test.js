@@ -107,10 +107,9 @@ describe('index.html and the service worker', () => {
 describe('global teal theme', () => {
   const tokens = read('css/tokens.css');
 
-  it('defines a centralized teal palette and keeps legacy blue tokens as aliases', () => {
+  it('defines a centralized teal palette and has no old blue or navy aliases', () => {
     expect(tokens).toContain('--primary: var(--teal-700)');
-    expect(tokens).toContain('--blue-700: var(--teal-700)');
-    expect(tokens).toContain('--navy-950: var(--teal-950)');
+    expect(tokens).not.toMatch(/--(blue-(?!50)|navy-)\d+:/); // the old blue and navy names are gone (only --blue-50 stays, for Workspace)
     expect(tokens).toContain('--primary-soft: var(--teal-50)');
   });
 

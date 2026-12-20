@@ -34,55 +34,45 @@ export async function mount(el) {
       return null;
     },
     view({ messages }, ui) {
-      if (messages === null) return html`<p class="home-empty">An inbox is not set up for your login.</p>`;
+      if (messages === null) return html`<div class="ib-app"><p class="ib-empty">An inbox is not set up for your login.</p></div>`;
       const unread = unreadOf(messages);
       const shown = ui.filter === 'unread' ? unread : messages;
-      return html`<div class="tk-row">
-          <p class="muted" role="status" aria-live="polite">${unreadText(unread.length)}</p>
+      return html`<div class="ib-app">
+        <div class="ib-bar">
+          <p class="ib-count" role="status" aria-live="polite">${unreadText(unread.length)}</p>
           <button class="btn" type="button" data-act="read-all" ${unread.length ? '' : 'disabled'}>Mark all as read</button>
         </div>
-        <div class="tk-tabs" role="group" aria-label="Which messages">
-          <button
-            class="btn ${ui.filter === 'all' ? 'btn-primary' : ''}"
-            type="button"
-            data-act="filter"
-            data-filter="all"
-            aria-pressed="${ui.filter === 'all'}"
-          >
-            All
+        <div class="tabs-seg ib-tabs" role="group" aria-label="Which messages">
+          <button class="tab" type="button" data-act="filter" data-filter="all" aria-pressed="${ui.filter === 'all'}">
+            All<span class="ib-fig">${messages.length}</span>
           </button>
-          <button
-            class="btn ${ui.filter === 'unread' ? 'btn-primary' : ''}"
-            type="button"
-            data-act="filter"
-            data-filter="unread"
-            aria-pressed="${ui.filter === 'unread'}"
-          >
-            New
+          <button class="tab" type="button" data-act="filter" data-filter="unread" aria-pressed="${ui.filter === 'unread'}">
+            New<span class="ib-fig">${unread.length}</span>
           </button>
         </div>
         ${
           shown.length
-            ? html`<ul class="tk-cards">
+            ? html`<ul class="ib-sheet">
                 ${shown.map(
                   (m) =>
-                    html`<li class="tk-card ${m.read ? '' : 'ib-unread'}">
-                      <div class="tk-row">
-                        <div class="tk-main">
-                          <strong class="tk-title">${m.read ? '' : html`<span class="ib-new">New</span> `}${m.title}</strong>
-                          ${m.body ? html`<span class="ib-body">${m.body}</span>` : ''}
-                          <span class="tk-sub">${ago(m.at)}</span>
+                    html`<li class="ib-row ${m.read ? '' : 'is-new'}">
+                      <div class="ib-main">
+                        <div class="ib-head">
+                          <strong class="ib-title">${m.title}</strong>${m.read ? '' : html`<span class="status-word is-open">New</span>`}
                         </div>
+                        ${m.body ? html`<p class="ib-body">${m.body}</p>` : ''}
                       </div>
-                      <div class="tk-buttons">
-                        ${m.href ? html`<button class="btn btn-primary" type="button" data-act="open" data-id="${m.id}" data-href="${m.href}">Open</button>` : ''}
+                      <span class="ib-when">${ago(m.at)}</span>
+                      <div class="ib-actions">
+                        ${m.href ? html`<button class="btn ${m.read ? '' : 'btn-primary'}" type="button" data-act="open" data-id="${m.id}" data-href="${m.href}">Open</button>` : ''}
                         ${m.read ? '' : html`<button class="btn" type="button" data-act="read" data-id="${m.id}">Mark as read</button>`}
                       </div>
                     </li>`,
                 )}
               </ul>`
-            : html`<p class="home-empty">${ui.filter === 'unread' ? 'Nothing new. You are up to date.' : 'No messages yet.'}</p>`
-        }`;
+            : html`<p class="ib-empty">${ui.filter === 'unread' ? 'Nothing new. You are up to date.' : 'No messages yet.'}</p>`
+        }
+      </div>`;
     },
   });
 }

@@ -1,30 +1,20 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// css/tasks.css holds two things. The OLD rules are fenced by legacy:begin and legacy:end: Home and the Inbox still draw with them, so a
-// test freezes them against tests/fixtures/tasks-legacy-blocks.css. Everything after legacy:end is the Task Master redesign: shared tokens
-// only, and every rule scoped under a Task page root so the Inbox, which uses the same mountScreen, cannot be reached.
+// css/tasks.css is entirely the Task Master redesign (the old rules for Home and the Inbox were retired when both were redrawn on their
+// own classes): shared tokens only, and every rule scoped under a Task page root so no other page is reached.
 const read = (f) => readFileSync(f, 'utf8');
 const CSS = read('css/tasks.css');
-const BEGIN = /\/\* legacy:begin[^*]*\*\//;
-const END = '/* legacy:end */';
+const fresh = CSS;
 
-const legacyStart = CSS.search(BEGIN);
-const legacy = legacyStart < 0 ? null : CSS.slice(CSS.indexOf('*/', legacyStart) + 2, CSS.indexOf(END));
-const fresh = CSS.includes(END) ? CSS.slice(CSS.indexOf(END) + END.length) : '';
-
-describe('Tasks CSS keeps the old rules for Home and the Inbox untouched', () => {
-  it('has the legacy fences', () => {
-    expect(legacyStart).toBeGreaterThanOrEqual(0);
-    expect(CSS).toContain(END);
-  });
-  it('the fenced rules equal the frozen copy', () => {
-    expect(existsSync('tests/fixtures/tasks-legacy-blocks.css')).toBe(true);
-    expect(legacy?.trim()).toBe(read('tests/fixtures/tasks-legacy-blocks.css').trim());
-  });
+describe('Tasks CSS has no legacy region left', () => {
+  it('has no legacy fence', () => expect(CSS).not.toMatch(/legacy:/));
+  it('the frozen copy of the old rules is gone', () => expect(existsSync('tests/fixtures/tasks-legacy-blocks.css')).toBe(false));
+  it('still draws the page frame (the status line, message and page stacked) that the old rules gave every Task page', () =>
+    expect(CSS).toMatch(/\.tk-page:has\(\.tk-app\)\s*\{\s*display:\s*grid/));
 });
 
-describe('Tasks CSS (redesign region) uses tokens only', () => {
+describe('Tasks CSS uses tokens only', () => {
   it('has no print rule or paper region', () => expect(fresh).not.toMatch(/@media print|@page|paper:begin/));
   it('has no all-caps labels', () => expect(fresh).not.toMatch(/text-transform:/));
   it('has no gradients', () => expect(fresh).not.toMatch(/linear-gradient|radial-gradient/));
@@ -35,7 +25,7 @@ describe('Tasks CSS (redesign region) uses tokens only', () => {
   it('fades nothing with opacity (it lowers contrast)', () => expect(fresh).not.toMatch(/opacity:/));
 });
 
-describe('Tasks CSS (redesign region) cannot reach the Inbox or Home', () => {
+describe('Tasks CSS cannot reach the Inbox or Home', () => {
   const ROOTS = ['.tk-app', '.tk-mine', '.tk-manage', '.tk-guide', '.tk-page:has(.tk-app)'];
   it('every selector starts at a Task page root', () => {
     const bare = fresh.replace(/\/\*[\s\S]*?\*\//g, '');

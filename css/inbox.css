@@ -1,0 +1,115 @@
+/* Inbox (Dispensary Register). One ruled sheet of messages in the order the database sends them. A new message is the word "New" plus a
+   rule on its start edge, never colour alone. Shared tokens only; every rule starts at .ib-app so no other page is reached. */
+
+.tk-page:has(.ib-app) {
+  display: grid;
+  gap: var(--space-3);
+}
+.ib-app {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+  max-width: 64rem;
+}
+.ib-app > * {
+  min-width: 0;
+}
+.ib-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.ib-count {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-2);
+}
+.ib-bar .btn,
+.ib-actions .btn {
+  min-height: 44px;
+}
+.ib-tabs {
+  margin-bottom: 0;
+}
+.ib-tabs .tab {
+  min-height: 44px;
+}
+.ib-fig {
+  margin-left: var(--space-2);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.ib-sheet {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--control-border);
+  background: var(--surface);
+}
+.ib-row {
+  display: grid;
+  grid-template-areas:
+    'main'
+    'when'
+    'actions';
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  border-inline-start: 3px solid transparent;
+}
+.ib-row.is-new {
+  border-inline-start-color: var(--primary);
+}
+.ib-main {
+  grid-area: main;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ib-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.ib-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ib-body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ib-when {
+  grid-area: when;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+}
+.ib-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ib-actions:empty {
+  display: none;
+}
+.ib-empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+@media (min-width: 900px) {
+  .ib-row {
+    grid-template-areas: 'when main actions';
+    grid-template-columns: 9rem minmax(0, 1fr) auto;
+    align-items: start;
+  }
+}

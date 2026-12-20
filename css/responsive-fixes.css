@@ -1,4 +1,4 @@
-/* Mobile-first full-width dashboard, inspired by the compact BT Sales layout. */
+/* Page-width and sub-menu rules shared by every module (Foundation), and the Emergency Billing title bar on a narrow phone. */
 html,
 body,
 #app {
@@ -71,25 +71,6 @@ body {
   }
   .workspace-crumb {
     padding: 13px 14px 0;
-  }
-}
-@media (max-width: 600px) {
-  .home-welcome {
-    width: 100%;
-    min-height: 142px;
-    margin-bottom: 19px;
-    padding: 19px 16px;
-    border-radius: 15px;
-  }
-  .home-welcome h1 {
-    font-size: 1.35rem;
-  }
-  .home-welcome-mark {
-    width: 44px;
-    height: 44px;
-  }
-  .home-section {
-    margin: 19px 0 22px;
   }
 }
 @media (max-width: 360px) {

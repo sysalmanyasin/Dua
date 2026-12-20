@@ -90,7 +90,9 @@ describe('Inbox page', () => {
   it('shows unread first-class: a New label, the count, and a link button only where there is a link', async () => {
     await open();
     expect(el.textContent).toContain('2 new messages');
-    expect(el.querySelectorAll('.ib-unread')).toHaveLength(2);
+    expect(el.querySelector('.ib-app')).not.toBeNull();
+    expect(el.querySelectorAll('.ib-row.is-new')).toHaveLength(2);
+    expect([...el.querySelectorAll('.ib-row.is-new .status-word')].map((n) => n.textContent)).toEqual(['New', 'New']); // never colour alone
     expect(el.querySelectorAll('[data-act="open"]')).toHaveLength(2); // message 3 has no link
     expect(el.querySelectorAll('[data-act="read"]')).toHaveLength(2); // message 2 is already read
   });
@@ -115,7 +117,7 @@ describe('Inbox page', () => {
     await open();
     el.querySelector('[data-filter="unread"]').click();
     await flush(vi);
-    expect(el.querySelectorAll('.tk-card')).toHaveLength(2);
+    expect(el.querySelectorAll('.ib-row')).toHaveLength(2);
     api.listMine.mockResolvedValue([M(2, { read: true })]);
     el.querySelector('[data-tk-refresh]').click();
     await flush(vi);
@@ -136,14 +138,27 @@ describe('Inbox page', () => {
     el.querySelector('[data-act="read-all"]').click();
     await flush(vi);
     expect(el.querySelector('.tk-message .note-error').textContent).toContain('did not work');
-    expect(el.querySelectorAll('.tk-card')).toHaveLength(3);
+    expect(el.querySelectorAll('.ib-row')).toHaveLength(3);
   });
   it('keeps the old list and warns when a refresh fails', async () => {
     await open();
     api.listMine.mockRejectedValue(new Error('offline'));
     el.querySelector('[data-tk-refresh]').click();
     await flush(vi);
-    expect(el.querySelectorAll('.tk-card')).toHaveLength(3);
+    expect(el.querySelectorAll('.ib-row')).toHaveLength(3);
+  });
+  it('keeps the database order in one sheet and shows the time of each message', async () => {
+    await open();
+    expect([...el.querySelectorAll('.ib-title')].map((n) => n.textContent)).toEqual(['Message 1', 'Message 2', 'Message 3']);
+    expect(el.querySelectorAll('.ib-when')).toHaveLength(3);
+  });
+  it('the filter buttons say which is chosen and carry the counts', async () => {
+    await open();
+    const [all, fresh] = el.querySelectorAll('.ib-tabs .tab');
+    expect(all.getAttribute('aria-pressed')).toBe('true');
+    expect(fresh.getAttribute('aria-pressed')).toBe('false');
+    expect(all.textContent.replace(/\s+/g, '')).toBe('All3');
+    expect(fresh.textContent.replace(/\s+/g, '')).toBe('New2');
   });
   it('every action is a real button with text', async () => {
     await open();
