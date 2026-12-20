@@ -698,108 +698,146 @@
   color: var(--ok);
 }
 
-/* Messages, My work and Staff and team reuse Task Master's and the Inbox's classes, so they are styled here only by Home's own ids. */
+/* Messages, My work and Staff and team. Home's own classes (home-msg-, home-count, home-task, home-team-), tokens only. */
 /* Messages: an unread dot, the title and text, the time on the right. */
-#home-messages .tk-cards {
-  gap: 0;
+.home-msg-count {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--fs-2);
 }
-#home-messages .tk-card {
+.home-msg-list,
+.home-tasks {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-msg {
+  display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--space-3);
   padding: var(--space-3) 0;
-  border: 0;
   border-top: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
 }
-#home-messages .tk-card:first-child {
+.home-msg:first-child {
   border-top: 0;
 }
-#home-messages .ib-unread::before {
-  content: '';
+.home-msg-dot {
   width: 8px;
   height: 8px;
   margin-top: 0.45em;
   border-radius: 50%;
   background: var(--primary);
 }
-#home-messages .ib-when {
+.home-msg-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.home-msg-title,
+.home-msg-body {
+  overflow-wrap: anywhere;
+}
+.home-msg-when {
+  color: var(--text-muted);
   font-size: var(--fs-1);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 /* My work snapshot: one ruled strip of numbers; the Overdue figure is red only when there is something overdue. */
-#home-staff-work .tk-counts {
+.home-wk-counts {
+  display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
+  margin: 0 0 var(--space-3);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
-#home-staff-work .tk-count {
+.home-wk-count {
+  display: grid;
+  gap: 2px;
   padding: var(--space-3) var(--space-3) var(--space-3) 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
 }
-#home-staff-work .tk-count:not(:nth-child(3n + 1)) {
+.home-wk-count:not(:nth-child(3n + 1)) {
   padding-left: var(--space-3);
 }
-#home-staff-work .tk-count strong {
+.home-wk-count strong {
   font-family: var(--mono);
   font-size: var(--fs-5);
   font-variant-numeric: tabular-nums;
+  line-height: 1.1;
 }
-#home-staff-work .tk-count.tk-bad strong {
+.home-wk-count span {
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.home-wk-count.is-bad strong {
   color: var(--danger);
 }
+.home-wk-count.is-ok strong {
+  color: var(--ok);
+}
 @media (min-width: 640px) {
-  #home-staff-work .tk-counts {
+  .home-wk-counts {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  #home-staff-work .tk-count {
+  .home-wk-count {
     border-left: 1px solid var(--border);
   }
-  #home-staff-work .tk-count:first-child {
+  .home-wk-count:first-child {
     padding-left: 0;
     border-left: 0;
   }
-  #home-staff-work .tk-count:nth-child(3n + 1):not(:first-child) {
+  .home-wk-count:nth-child(3n + 1):not(:first-child) {
     padding-left: var(--space-3);
   }
 }
+.home-sub {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--fs-3);
+}
 /* My tasks: ledger rows. A task that is overdue says so in its due line. */
-#home-staff-work .tk-cards {
-  gap: 0;
-}
-#home-staff-work .tk-card {
+.home-task {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
   padding: var(--space-3) 0;
-  border: 0;
   border-top: 1px solid var(--border);
-  border-radius: 0;
-  background: transparent;
 }
-#home-staff-work .tk-card:first-child {
+.home-task:first-child {
   border-top: 0;
 }
-#home-staff-work .tk-card.tk-overdue .tk-sub {
+.home-task-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.home-task-title {
+  overflow-wrap: anywhere;
+}
+.home-task-due {
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}
+.home-task.is-overdue .home-task-due {
   color: var(--danger);
 }
 
 /* Staff and team: a right-aligned grid of figures that fits a 390 px phone; the rate is a percentage over what stands behind it. */
-#home-team .tk-table-wrap {
+.home-team-wrap {
   overflow: hidden;
   border-top: 1px solid var(--border);
 }
-#home-team .tk-table {
+.home-team-table {
   width: 100%;
   margin: 0;
   border-collapse: collapse;
   table-layout: auto;
   background: transparent;
 }
-#home-team .tk-table thead th {
+.home-team-table thead th {
   background: transparent;
   padding: var(--space-2) var(--space-2) var(--space-2) 0;
   border-bottom: 1px solid var(--control-border);
@@ -809,17 +847,17 @@
   text-align: right;
   vertical-align: bottom;
 }
-#home-team .tk-table thead th:first-child {
+.home-team-table thead th:first-child {
   text-align: left;
 }
-#home-team .tk-table tbody th {
+.home-team-table tbody th {
   padding: var(--space-3) var(--space-2) var(--space-3) 0;
   border-bottom: 1px solid var(--border);
   font-weight: 700;
   text-align: left;
   vertical-align: top;
 }
-#home-team .tk-table td {
+.home-team-table td {
   padding: var(--space-3) var(--space-2) var(--space-3) 0;
   border-bottom: 1px solid var(--border);
   font-family: var(--mono);
@@ -827,20 +865,20 @@
   text-align: right;
   vertical-align: top;
 }
-#home-team .tk-table td.tk-bad {
+.home-team-table td.is-bad {
   color: var(--danger);
   font-weight: 700;
 }
-#home-team .home-rate-pct,
-#home-team .home-rate-detail {
+.home-rate-pct,
+.home-rate-detail {
   display: block;
 }
-#home-team .home-rate-detail {
+.home-rate-detail {
   color: var(--text-muted);
   font-family: var(--font);
   font-size: var(--fs-0);
 }
-#home-team .tk-caption {
+.home-team-caption {
   padding: 0 0 var(--space-2);
   color: var(--text-muted);
   font-size: var(--fs-1);
