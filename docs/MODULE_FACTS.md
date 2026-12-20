@@ -244,7 +244,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 26; module-level permission: `ntf.view_own`.
 - 1 routes; 2 lazy-loaded files, all exist.
-- Unit test files whose name starts with `inbox-`: 0 (other test files may also cover this module).
+- Unit test files whose name starts with `inbox-`: 1 (other test files may also cover this module).
 - Module documents: `docs/modules/inbox.progress.md`.
 
 | Route | Title | Permission |
