@@ -1,6 +1,6 @@
 # Dua for Windows (desktop shell)
 
-> **Update 21 Dec 2026 (Phase 2):** the desktop widget (version 1.1.0) is written but, like Phase 1, **not compiled for Windows, not installed, and the database part and Edge Function are not applied or deployed**. See sections 3b, 6b, 9 and 10.
+> **Update 21 Dec 2026 (Phase 2):** the desktop widget (version 1.1.0) is written but, like Phase 1, **not compiled for Windows and not installed**. The database part (`1701`) and the Edge Function `widget-summary` were applied and deployed on the live project on 21 Dec 2026 (the live endpoint has not been called yet). See sections 3b, 6b, 9 and 10.
 >
 > Phase 1, written 19 Dec 2026. **Status: built and reviewed, not yet built on GitHub or installed on a PC.** The Rust code was checked against the Tauri 2.13 sources and the navigation rules are unit-tested, but nothing has been compiled for Windows yet. The first tag (below) is the first real build. Do not treat any "works" statement here as tested until the checklist in section 6 is ticked.
 
@@ -60,8 +60,8 @@ You can also run the workflow by hand (Actions → Windows app → Run workflow)
 
 ### 3b. Widget owner steps (only after the PR is merged)
 
-1. Apply migration `1701_win_widget.sql` to the live Supabase project by hand (see `docs/RUNBOOK.md` section 4; never use `apply_migration`; register it under version `1701`).
-2. Deploy the Edge Function `widget-summary` with **Verify JWT off**.
+1. Done 21 Dec 2026: migration `1701_win_widget.sql` applied by hand and registered under version `1701`.
+2. Done 21 Dec 2026: Edge Function `widget-summary` deployed with **Verify JWT off**.
 3. Push the tag `win-v1.1.0`. PCs that have Dua installed update themselves.
 4. In Dua, Tools tab, Windows desktop widget: make a code; type it in the widget on the PC.
 
