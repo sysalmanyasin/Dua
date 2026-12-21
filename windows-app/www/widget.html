@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dua widget</title>
+    <link rel="stylesheet" href="widget.css" />
+  </head>
+  <body>
+    <header class="bar" data-tauri-drag-region>
+      <span class="name" data-tauri-drag-region>Dua</span>
+      <span class="actions">
+        <button type="button" id="refresh" title="Refresh now" aria-label="Refresh now">&#8635;</button>
+        <button type="button" id="unpair" title="Unpair this PC" aria-label="Unpair this PC" hidden>&times;</button>
+      </span>
+    </header>
+
+    <main id="pair" hidden>
+      <p>Pair this PC with Dua. The owner makes a code on the Tools tab (Windows desktop widget).</p>
+      <form id="pair-form" autocomplete="off">
+        <input id="code" name="code" placeholder="AB12-CD34-EF56" maxlength="20" spellcheck="false" aria-label="Pairing code" />
+        <button type="submit" id="pair-go">Pair</button>
+      </form>
+    </main>
+
+    <main id="figures" hidden>
+      <section>
+        <h2 id="closing-title">Last closed day</h2>
+        <p class="big" id="closing-total">&ndash;</p>
+        <p class="small" id="closing-detail"></p>
+      </section>
+      <section>
+        <h2>Lifetime sales</h2>
+        <p class="big" id="lifetime-total">&ndash;</p>
+      </section>
+      <section>
+        <h2 id="month-title">This month</h2>
+        <p class="mid" id="month-total">&ndash;</p>
+        <div class="meter" id="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><div class="fill" id="fill"></div></div>
+        <p class="small" id="month-detail"></p>
+      </section>
+    </main>
+
+    <footer class="foot" id="foot" role="status"></footer>
+    <script src="widget.js"></script>
+  </body>
+</html>

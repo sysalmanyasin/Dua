@@ -77,7 +77,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 95; module-level permission: `tools.view`.
 - 1 routes; 1 lazy-loaded files, all exist.
-- Unit test files whose name starts with `tools-`: 6 (other test files may also cover this module).
+- Unit test files whose name starts with `tools-`: 7 (other test files may also cover this module).
 - Module documents: `docs/modules/tools.md`, `docs/modules/tools.progress.md`.
 
 | Route | Title | Permission |
@@ -287,5 +287,6 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1400`–`1499` | Android app: devices, push rules, home-screen widget (prefix `app_`) — reserved 25 Nov 2026 by the owner's request | 11 | 10 |
 | `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request | 9 | 5 |
 | `1600`–`1650` | Counter Counselling Scheduler (prefix `counselling_`) — reserved 16 Dec 2026 by the owner's request | 7 | 6 |
+| `1700`–`1749` | Windows desktop app: widget pairing and summary (prefix `win_`) — reserved 20 Dec 2026 for the owner's request for the desktop widget (please confirm) | 1 | 1 |
 
-Total: 180 migration files, 162 database test files.
+Total: 181 migration files, 163 database test files.

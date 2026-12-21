@@ -8,6 +8,7 @@ import { shortDate } from '../../../shared/format.js';
 import { announce, scrollBehavior } from '../../../shared/a11y.js';
 import { ackNotification, changePassword, startRestoreDrill, toolsOverview } from '../data/api.js';
 import { mountMenuLayout } from './menuLayout.js';
+import { mountWindowsWidget } from './windowsWidget.js';
 import { drillItem, feedItem, overview } from './overview.js';
 import { ageText, alertDetail, alertText, canAck, drillWatch, notificationState, splitAlerts } from '../domain/tools.js';
 
@@ -61,6 +62,16 @@ export async function mount(el, { ctx, modules } = {}) {
         },
       })
     : () => {};
+
+  // The Windows widget pairing keeps its own state and is mounted once, like the menu layout.
+  const widgetHost = document.createElement('div');
+  widgetHost.className = 'tl-win-host';
+  let stopWidget = () => {};
+  const widgetFold = () => {
+    if (!canArrange) return;
+    stopWidget();
+    stopWidget = mountWindowsWidget(widgetHost);
+  };
 
   const banner = () => hero({ title: 'Tools', sub: 'Operational health, backups and system alerts.' });
   const isOpen = (key) => (state.open.has(key) ? 'open' : '');
@@ -330,9 +341,21 @@ export async function mount(el, { ctx, modules } = {}) {
               </details>`
             : ''
         }
+        ${
+          canArrange
+            ? html`<details class="tc-fold" data-fold="widget" ${isOpen('widget')}>
+                <summary><span>Windows desktop widget</span></summary>
+                <div data-slot="windows-widget"></div>
+              </details>`
+            : ''
+        }
         ${accountView}`,
     );
     el.querySelector('[data-slot="menu-layout"]')?.replaceWith(layoutHost);
+    if (canArrange) {
+      el.querySelector('[data-slot="windows-widget"]')?.replaceWith(widgetHost);
+      widgetFold();
+    }
     unsavedMark();
     state.framed = true;
   }
@@ -420,7 +443,7 @@ export async function mount(el, { ctx, modules } = {}) {
   };
   el.onclick = (e) => {
     const btn = e.target.closest('[data-act]');
-    if (!btn || layoutHost.contains(btn)) return;
+    if (!btn || layoutHost.contains(btn) || widgetHost.contains(btn)) return;
     const { act, id, to } = btn.dataset;
     if (act === 'ack') acknowledge(id);
     if (act === 'retry') load();
@@ -445,5 +468,6 @@ export async function mount(el, { ctx, modules } = {}) {
     stopWatch();
     el.removeEventListener('toggle', onToggle, true);
     stopLayout();
+    stopWidget();
   };
 }

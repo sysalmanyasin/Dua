@@ -23,3 +23,19 @@ export async function ackNotification(id) {
 // The shared menu layout (settings key nav_layout). Saving needs settings.manage and a reason; the store checks the value first.
 export const loadMenuLayout = () => loadLayout(db());
 export const saveMenuLayout = (layout, reason) => saveLayout(db(), layout, reason);
+
+// The Windows desktop widget (migration 1701). The owner pairs a PC with a one-time code and can revoke it. The code is shown ONCE.
+export async function listWindowsWidgets() {
+  const { data, error } = await db().rpc('win_widget_list');
+  if (error) throw error;
+  return data ?? [];
+}
+export async function createWindowsWidgetCode(label) {
+  const { data, error } = await db().rpc('win_widget_pair_create', { p_label: label });
+  if (error) throw error;
+  return data;
+}
+export async function revokeWindowsWidget(id, reason) {
+  const { error } = await db().rpc('win_widget_revoke', { p_id: id, p_reason: reason });
+  if (error) throw error;
+}

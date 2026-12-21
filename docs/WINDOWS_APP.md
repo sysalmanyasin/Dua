@@ -1,5 +1,7 @@
 # Dua for Windows (desktop shell)
 
+> **Update 21 Dec 2026 (Phase 2):** the desktop widget (version 1.1.0) is written but, like Phase 1, **not compiled for Windows and not installed**. The database part (`1701`) and the Edge Function `widget-summary` were applied and deployed on the live project on 21 Dec 2026 (the live endpoint has not been called yet). See sections 3b, 6b, 9 and 10.
+>
 > Phase 1, written 19 Dec 2026. **Status: built and reviewed, not yet built on GitHub or installed on a PC.** The Rust code was checked against the Tauri 2.13 sources and the navigation rules are unit-tested, but nothing has been compiled for Windows yet. The first tag (below) is the first real build. Do not treat any "works" statement here as tested until the checklist in section 6 is ticked.
 
 ## 1. What it is
@@ -56,6 +58,13 @@ You need a Windows PC (or any computer with Node 22) for step 1, and the GitHub 
 
 You can also run the workflow by hand (Actions → Windows app → Run workflow) **without** `publish` for a test build: nothing is released and the installer is kept as a download for 30 days.
 
+### 3b. Widget owner steps (only after the PR is merged)
+
+1. Done 21 Dec 2026: migration `1701_win_widget.sql` applied by hand and registered under version `1701`.
+2. Done 21 Dec 2026: Edge Function `widget-summary` deployed with **Verify JWT off**.
+3. Push the tag `win-v1.1.0`. PCs that have Dua installed update themselves.
+4. In Dua, Tools tab, Windows desktop widget: make a code; type it in the widget on the PC.
+
 ## 4. How updates work
 
 ```
@@ -105,6 +114,17 @@ The workflow stops with a clear message when the tag and the app version differ,
 - [ ] Start with Windows is still ticked if it was before.
 - [ ] Negative test (optional, once): a build signed with a different key is refused. The update entry says "Update check failed" and the app keeps working.
 
+### 6b. Widget checklist (v1.1.0)
+
+- [ ] After the update the tray menu has **Show desktop widget**; ticking it shows a small window top-right, behind other windows.
+- [ ] Before pairing it asks for a code. A wrong, used or expired code shows an error and nothing else.
+- [ ] A fresh code works once; the same code a second time fails.
+- [ ] Closing summary, lifetime sales and month target match the Cover page and Sales dashboard.
+- [ ] Switching the PC off in Dua makes the widget show "switched off" within a few minutes.
+- [ ] With the internet off, the widget keeps its last figures and says they are old.
+- [ ] The widget can be dragged; the tray tick is remembered after restart.
+- [ ] No token or code appears in any file in the app folder.
+
 ## 7. Rollback
 
 - **A web problem** (most problems): revert the web change on `main`; the live site is the app, so every PC is fixed at once. No installer is involved.
@@ -122,26 +142,31 @@ A "Windows protected your PC" screen appears when someone runs a **downloaded** 
 - The website cannot call anything native. If a future window needs a native command, it gets its own capability file listing exactly that command (see section 10).
 - Content Security Policy and sign-in are those of the website itself (`index.html`); the shell changes neither. The shell's own local page is a plain "needs an internet connection" notice.
 - Web content cannot reach the updater: the update flow starts from Rust only.
+- Widget: the token is held only in Windows Credential Manager and Supabase keeps only its SHA-256. The pairing code has 48 bits, lasts 15 minutes and works once. `capabilities/widget.json` lists exactly dragging plus three commands, and `check-shell.mjs` fails CI if that changes. The widget page uses the Tauri call hook without a build step (`withGlobalTauri` stays off).
 
-## 10. Built so Phase 2 and 3 can be added without a rewrite
+## 10. Structure, and the desktop widget (Phase 2, built)
 
 Structure of `windows-app/src-tauri/src/`:
 
 ```
 lib.rs         start-up wiring only
-config.rs      fixed facts (address, window label)
+config.rs      fixed facts (address, window labels, widget endpoint)
 nav.rs         the navigation lock (pure, unit-tested)
-windows/       one file per window; mod.rs holds the shared show/hide helpers
-tray.rs        tray icon and menu
+windows/       one file per window; widget_window.rs is the widget
+tray.rs        tray icon and menu (includes "Show desktop widget")
 updater.rs     signed updates
+widget/        mod.rs (3 commands), view.rs (figures), store.rs (Credential Manager),
+               client.rs (calls the Edge Function), prefs.rs (remembers shown/hidden)
 ```
 
-**Phase 2 (always-on-top widget: closing summary, lifetime sales, month target).** Add `windows/widget_window.rs` and `capabilities/widget.json` (window label `widget` only, and only the one command it needs); call its `create` from `lib.rs`. The widget is a **local** page (`windows-app/www/widget.html`) with a strict CSP. Data comes from a new Edge Function **`widget-summary`**, modelled on `widget-today` and the device-token pattern of the Gateway and Android widget:
-- read-only: it returns three figures and nothing else;
-- the app holds a random per-device token, the server keeps only its SHA-256 (revocable by deleting that device row; revoked, disabled and unknown tokens all answer 401);
-- the token lives in the Windows Credential Manager, is read by Rust, and is never given to web content; Rust makes the request and hands the figures to the widget;
-- the service-role key never leaves Supabase. The shell only ever knows the project URL and the device token.
-- The database function behind it re-checks the person's current permissions on every call, as `app_widget_today` does. Its migration number goes in the `16xx`/`17xx` range with the `app_` prefix and a database test.
+**Phase 2: the desktop widget (version 1.1.0).** A small borderless window pinned to the desktop (behind other windows, not in the taskbar, top-right corner). It shows three figures: **closing summary** (the last closed day: total, difference, customers), **lifetime sales**, and **this month against its target**. It is a **local** page (`windows-app/www/widget.html`) with its own capability `capabilities/widget.json` (window `widget` only; dragging plus three commands: `widget_refresh`, `widget_pair`, `widget_unpair`). The main (website) window still gets nothing.
+
+How it is paired (once per PC):
+1. In Dua, Tools tab, **Windows desktop widget**, press make a code. A one-time code like `ABCD-1234-EF56` appears (valid 15 minutes, works once).
+2. Type it in the widget on the PC. The widget swaps it for a long token that is kept in Windows Credential Manager. Web content and the widget page never see the token; Rust makes the request.
+3. The owner can switch any PC off from the same Tools list. The widget then shows "switched off".
+
+Server side: migration `1701_win_widget.sql` (table with no direct access, six functions, only a hash of code and token stored) and the read-only Edge Function **`widget-summary`** (Verify JWT off; it checks the token itself; every failure answers 401). The database re-checks the owner's current right to see sales history on every read, so removing that right stops the widget. At most 10 PCs. The service-role key is never in the app; the shell knows only the project URL and its own token.
 
 **Phase 3.** Each is a new Rust file plus, at most, one capability: receipt printing (a Rust command writing ESC/POS bytes to a named printer, or the web page's own print for A4), barcode scanner (keyboard-style scanners already type into the page; serial/USB ones need one command), desktop notifications (`tauri-plugin-notification` from Rust, fed by the same device-token style poll), offline cache (a local store in Rust; the web app's service worker and `js/shared/outbox.js` already cover part of it). Each addition is listed in this document and in `docs/KNOWN_ISSUES.md` if it has gaps.
 
@@ -151,13 +176,17 @@ updater.rs     signed updates
 windows-app/
   package.json, package-lock.json   the shell's tools (only the Tauri command line); separate from the web app's
   www/index.html                    stub required by Tauri; never used online
+  www/widget.html, widget.css, widget.js   the desktop widget page (local)
   scripts/check-shell.mjs           consistency check (site address, empty permissions, versions, key, tag); runs in normal CI
   scripts/bump-version.mjs          sets the version in all places at once
   src-tauri/
     tauri.conf.json                 name, version, installer type, updater address and public key
     capabilities/default.json       deliberately empty
+    capabilities/widget.json        widget window only: dragging + 3 commands
     Cargo.toml, Cargo.lock          Rust dependencies (locked)
     icons/                          made from assets/icon-512.png
     src/                            see section 10
 .github/workflows/windows-release.yml   tags win-v* and manual runs
+supabase/migrations/1701_win_widget.sql, supabase/functions/widget-summary/   widget server side
+js/modules/tools/ui/windowsWidget.js    the owner's pairing screen in Dua
 ```

@@ -1,0 +1,25 @@
+:root { color-scheme: dark; --bg: #0f1f1e; --panel: #162a28; --text: #eaf2f1; --muted: #93aeab; --accent: #4cc3b4; --warn: #f0b429; --bad: #ff7b72; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.35 "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+body { display: flex; flex-direction: column; border: 1px solid #25423f; }
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 4px 12px; cursor: move; }
+.name { font-weight: 600; letter-spacing: 0.04em; color: var(--accent); }
+.actions button { background: none; border: 0; color: var(--muted); font-size: 16px; line-height: 1; padding: 2px 6px; cursor: pointer; }
+.actions button:hover { color: var(--text); }
+main { flex: 1; padding: 2px 12px 0; display: grid; align-content: start; gap: 8px; }
+section { background: var(--panel); border-radius: 8px; padding: 6px 10px; }
+h2 { margin: 0; font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+p { margin: 2px 0 0; }
+.big { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mid { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.small { font-size: 11px; color: var(--muted); }
+.meter { height: 6px; margin-top: 4px; background: #0b1716; border-radius: 3px; overflow: hidden; }
+.fill { height: 100%; width: 0; background: var(--accent); }
+.fill.over { background: #7bd88f; }
+#pair p { color: var(--muted); }
+#pair-form { display: flex; gap: 6px; margin-top: 8px; }
+#code { flex: 1; min-width: 0; padding: 6px 8px; background: var(--panel); border: 1px solid #25423f; border-radius: 6px; color: var(--text); font: inherit; letter-spacing: 0.06em; user-select: text; }
+#pair-go { padding: 6px 12px; border: 0; border-radius: 6px; background: var(--accent); color: #062321; font-weight: 600; cursor: pointer; }
+.foot { padding: 4px 12px 8px; min-height: 24px; font-size: 11px; color: var(--muted); }
+.foot.warn { color: var(--warn); }
+.foot.bad { color: var(--bad); }

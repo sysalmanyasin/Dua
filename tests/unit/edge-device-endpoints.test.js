@@ -59,6 +59,79 @@ describe('widget-today handler', () => {
   });
 });
 
+describe('widget-summary handler (Windows desktop widget)', () => {
+  const TOKEN = 'cd'.repeat(32);
+  const setup = async (impl = async () => ({ data: { month: { total: 1 } }, error: null })) => {
+    const { rpc, client } = rpcClient(impl);
+    return { rpc, handler: await loadHandler('widget-summary', { env: ENV, clients: { serviceClient: client } }) };
+  };
+  it('refuses GET and malformed bodies without touching the database', async () => {
+    const { handler, rpc } = await setup();
+    expect((await handler(new Request('https://x/fn', { method: 'GET' }))).status).toBe(405);
+    for (const bad of [
+      {},
+      { action: 'other' },
+      { action: 'pair' },
+      { action: 'pair', code: 'short' },
+      { action: 'pair', code: 'ZZZZ-ZZZZ-ZZZZ' },
+      { action: 'pair', code: 7 },
+      { action: 'summary', device_id: 'nope', token: TOKEN },
+      { action: 'summary', device_id: DEVICE, token: 'short' },
+      { action: 'summary', device_id: DEVICE },
+      { device_id: DEVICE, token: TOKEN },
+    ]) {
+      expect((await handler(post(bad))).status).toBe(400);
+    }
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it('pair: sends only the SHA-256 of the cleaned-up code, never the code', async () => {
+    const { handler, rpc } = await setup(async () => ({ data: { device_id: DEVICE, token: TOKEN, label: 'Counter PC' }, error: null }));
+    const res = await handler(post({ action: 'pair', code: ' ab12-cd34-ef56 ' }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ device_id: DEVICE, token: TOKEN, label: 'Counter PC' });
+    expect(rpc).toHaveBeenCalledWith('win_widget_redeem', { p_code_hash: sha('AB12CD34EF56') });
+    expect(JSON.stringify(rpc.mock.calls)).not.toMatch(/AB12|ab12/);
+  });
+  it('pair: a wrong, used or expired code is a plain 401', async () => {
+    const { handler } = await setup(async () => ({ data: null, error: null }));
+    const res = await handler(post({ action: 'pair', code: 'AB12-CD34-EF56' }));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'code not valid' });
+  });
+  it('summary: sends only the SHA-256 of the token and the device id', async () => {
+    const { handler, rpc } = await setup();
+    const res = await handler(post({ action: 'summary', device_id: DEVICE.toUpperCase(), token: TOKEN }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ month: { total: 1 } });
+    expect(rpc).toHaveBeenCalledWith('win_widget_summary', { p_device_id: DEVICE, p_token_hash: sha(TOKEN) });
+    expect(JSON.stringify(rpc.mock.calls)).not.toContain(TOKEN);
+  });
+  it('summary: a wrong token, a revoked PC and a removed right all look the same: 401', async () => {
+    const { handler } = await setup(async () => ({ data: null, error: null }));
+    const res = await handler(post({ action: 'summary', device_id: DEVICE, token: TOKEN }));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'pair again' });
+  });
+  it('a database error or a thrown error is a plain 500 that leaks nothing', async () => {
+    for (const impl of [
+      async () => ({ data: null, error: { message: 'relation x secret detail' } }),
+      async () => {
+        throw new Error('boom');
+      },
+    ]) {
+      const { handler } = await setup(impl);
+      for (const body of [
+        { action: 'pair', code: 'AB12-CD34-EF56' },
+        { action: 'summary', device_id: DEVICE, token: TOKEN },
+      ]) {
+        const res = await handler(post(body));
+        expect(res.status).toBe(500);
+        expect(JSON.stringify(await res.json())).not.toMatch(/relation|secret detail|boom/);
+      }
+    }
+  });
+});
+
 describe('attendance-event handler', () => {
   const body = {
     device_id: DEVICE,
