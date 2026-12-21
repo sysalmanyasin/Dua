@@ -1,4 +1,4 @@
-//! The tray icon and its menu: Open, version, update, Start with Windows, Quit.
+//! The tray icon and its menu: Open, version, update, Start with Windows, Show desktop widget, Quit.
 
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem},
@@ -7,17 +7,19 @@ use tauri::{
 };
 use tauri_plugin_autostart::ManagerExt;
 
-use crate::{updater, windows};
+use crate::{updater, widget, windows};
 
 const ID_OPEN: &str = "open";
 const ID_UPDATE: &str = "update";
 const ID_AUTOSTART: &str = "autostart";
+const ID_WIDGET: &str = "widget";
 const ID_QUIT: &str = "quit";
 
-/// The two entries whose text or tick changes while the app runs.
+/// The entries whose text or tick changes while the app runs.
 pub struct TrayItems {
     update: MenuItem<Wry>,
     autostart: CheckMenuItem<Wry>,
+    widget: CheckMenuItem<Wry>,
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
@@ -28,13 +30,14 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let about = MenuItem::with_id(app, "version", format!("Dua for Windows v{version}"), false, None::<&str>)?;
     let update = MenuItem::with_id(app, ID_UPDATE, "Check for updates", true, None::<&str>)?;
     let autostart = CheckMenuItem::with_id(app, ID_AUTOSTART, "Start with Windows", true, launch_enabled, None::<&str>)?;
+    let widget = CheckMenuItem::with_id(app, ID_WIDGET, "Show desktop widget", true, widget::prefs::is_shown(app), None::<&str>)?;
     let quit = MenuItem::with_id(app, ID_QUIT, "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
-        &[&open, &PredefinedMenuItem::separator(app)?, &about, &update, &autostart, &PredefinedMenuItem::separator(app)?, &quit],
+        &[&open, &PredefinedMenuItem::separator(app)?, &about, &update, &autostart, &widget, &PredefinedMenuItem::separator(app)?, &quit],
     )?;
 
-    app.manage(TrayItems { update, autostart });
+    app.manage(TrayItems { update, autostart, widget });
 
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip(format!("Dua v{version}"))
@@ -59,6 +62,7 @@ fn on_menu_event(app: &AppHandle, event: MenuEvent) {
         ID_OPEN => windows::show_main(app),
         ID_UPDATE => updater::on_update_clicked(app),
         ID_AUTOSTART => toggle_autostart(app),
+        ID_WIDGET => toggle_widget(app),
         ID_QUIT => app.exit(0),
         _ => {}
     }
@@ -73,6 +77,16 @@ fn toggle_autostart(app: &AppHandle) {
     // Show what Windows really has now, not what the click assumed.
     if let Some(items) = app.try_state::<TrayItems>() {
         let _ = items.autostart.set_checked(launch.is_enabled().unwrap_or(false));
+    }
+}
+
+fn toggle_widget(app: &AppHandle) {
+    // The tick shows what is true now: the widget is shown exactly when the marker says so.
+    let show = !widget::prefs::is_shown(app);
+    widget::prefs::set_shown(app, show);
+    windows::widget_window::set_visible(app, show);
+    if let Some(items) = app.try_state::<TrayItems>() {
+        let _ = items.widget.set_checked(show);
     }
 }
 

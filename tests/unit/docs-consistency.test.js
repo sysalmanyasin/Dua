@@ -120,7 +120,12 @@ describe('more repo-facts, all derived from source', () => {
     const tests = readdirSync(path.join(root, 'tests/unit'))
       .filter((f) => f.startsWith('edge-'))
       .join(' ');
-    const covered = { 'widget-today': 'device-endpoints', 'attendance-event': 'device-endpoints', 'notify-push': 'device-endpoints' };
+    const covered = {
+      'widget-today': 'device-endpoints',
+      'widget-summary': 'device-endpoints',
+      'attendance-event': 'device-endpoints',
+      'notify-push': 'device-endpoints',
+    };
     for (const name of edgeDirs()) {
       expect(readdirSync(path.join(root, 'supabase/functions', name)), name).toContain('index.ts');
       expect(tests, name).toContain(covered[name] ?? name.replace('sync-inventory-from-dropbox', 'sync-inventory'));

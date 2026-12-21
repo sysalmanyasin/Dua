@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "widget",
+  "description": "The desktop widget window (a local page, never a website). It may be dragged and it may call the three widget commands, nothing else: no files, shell, network, windows or plugins.",
+  "windows": ["widget"],
+  "permissions": ["core:window:allow-start-dragging", "allow-widget-refresh", "allow-widget-pair", "allow-widget-unpair"]
+}
