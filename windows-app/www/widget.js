@@ -19,7 +19,6 @@
   function draw(view) {
     $('pair').hidden = view.paired;
     $('figures').hidden = !view.paired;
-    $('unpair').hidden = !view.paired;
     if (!view.paired) {
       foot(view.error, view.error ? 'bad' : '');
       return;
@@ -104,9 +103,6 @@
   }
 
   $('refresh').addEventListener('click', () => run('widget_refresh'));
-  $('unpair').addEventListener('click', () => {
-    if (window.confirm('Unpair this PC from Dua? The widget will stop showing figures.')) run('widget_unpair');
-  });
   $('pair-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const code = $('code').value;
