@@ -13,6 +13,7 @@
 
 mod config;
 mod nav;
+mod receipt;
 mod tray;
 mod updater;
 mod widget;
@@ -35,7 +36,13 @@ pub fn run() {
         .manage(updater::Pending::default())
         .manage(widget::Cache::default())
         // The only native commands in the app. Which window may call them is decided by the files in capabilities/.
-        .invoke_handler(tauri::generate_handler![widget::widget_refresh, widget::widget_pair, widget::widget_unpair])
+        .invoke_handler(tauri::generate_handler![
+            widget::widget_refresh,
+            widget::widget_pair,
+            widget::widget_unpair,
+            receipt::receipt_printer_ready,
+            receipt::print_receipt
+        ])
         // The close button (or Alt+F4) hides a window to the tray; "Quit" in the tray menu really exits.
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {

@@ -1,6 +1,6 @@
 {
   "name": "dua-windows",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Windows desktop shell for Dua (Tauri v2). It opens the live web app (https://dua.duapharma.com) and adds only what a web page cannot do: a tray icon, a single instance, start with Windows and signed auto-updates. See docs/WINDOWS_APP.md.",
   "scripts": {

@@ -20,7 +20,7 @@ What the shell adds to the website:
 | Version visible | Tray menu line "Dua for Windows v1.0.0" and the tray tooltip. |
 | Almost no permissions | The website gets **no** native commands at all (`capabilities/default.json` is empty and a CI check keeps it empty). The tray, updater, autostart and link opening are driven from Rust only. No file, shell or network access is granted to web content. |
 
-Not in Phase 1: Gmail sending (Google's sign-in window would open in the browser and cannot hand its result back, so **Send via Gmail does not work in the Windows app yet**; the Android app hides it with the `DuaAndroid/` marker, a Windows marker is a small follow-up), offline start (with no internet the window shows the browser's error page), printing, scanner, notifications.
+Not in Phase 1: Gmail sending (Google's sign-in window would open in the browser and cannot hand its result back, so **Send via Gmail does not work in the Windows app yet**; the Android app hides it with the `DuaAndroid/` marker, a Windows marker is a small follow-up), offline start (with no internet the window shows the browser's error page), scanner, notifications. (Receipt printing came in version 1.4.0, see section 10b.)
 
 Windows 10 and 11, 64-bit. The installer fetches Microsoft's WebView2 if a PC lacks it (Windows 11 and updated Windows 10 already have it).
 
@@ -68,6 +68,14 @@ You can also run the workflow by hand (Actions → Windows app → Run workflow)
 ### 3c. Widget 1.2.0 and 1.3.0 (look) (closing figures and forecast)
 
 Written 22 Dec 2026. Migration `1702_win_widget_ops.sql` was applied by hand and registered as `1702` on 23 Dec 2026 (an old widget keeps working, the answer only gains fields). Still to do: merge the pull request and push the tag `win-v1.3.0`. The widget then shows: the latest closing (Carried CC, Total Deposits, Book Bills, Manual Returns, same figures as the Home card; only for a person who also holds the Closing right), the month so far with forecast, target, "+x% of target" and what each remaining day must sell, and lifetime sales. Version 1.3.0 changes only the look (light, flat design; the cross/unpair button was removed, so a PC is switched off by the owner in Dua, Tools tab). 1.1.1 was never released: it only fixed the pairing box and figures showing together (the `hidden` attribute lost to the `main` display rule) and a window too short to show the month.
+
+### 3d. Receipt printing 1.4.0 (owner steps, after merge)
+
+1. Merge the pull request and publish the release `win-v1.4.0` (the tag must match the app version).
+2. On the billing PC, after the app updates: right-click the Dua tray icon, **Receipt printer**, tick **EPSON TM-T88V Receipt (1)**. (Printers show with the name Windows gives them. If a printer is missing, plug it in and press **Refresh list**.)
+3. Make an Emergency bill and press Print. The slip comes out with no print box, then the paper is cut. The A4 printer stays the Windows default for everything else.
+
+Nothing to apply on Supabase. Everything else (the Android app, a normal browser, a PC with **Ask each time** ticked) keeps using the normal print box.
 
 ## 4. How updates work
 
@@ -118,6 +126,17 @@ The workflow stops with a clear message when the tag and the app version differ,
 - [ ] Start with Windows is still ticked if it was before.
 - [ ] Negative test (optional, once): a build signed with a different key is refused. The update entry says "Update check failed" and the app keeps working.
 
+### 6c. Receipt printing checklist (v1.4.0)
+
+- [ ] Tray, **Receipt printer** lists the printers, with **Ask each time (print box)** first; the choice survives a restart.
+- [ ] With the Epson ticked: an Emergency bill prints at once, no print box, and the paper is cut.
+- [ ] Copies 2 and 3 print as separate slips; later copies say Duplicate.
+- [ ] Settings > Receipt "Test print" and History > Reprint also go to the Epson.
+- [ ] Logo (if any), shop name, licence lines, items and totals look like the Settings preview. Note any line that wraps.
+- [ ] Switch the Epson off or pull the USB cable: Dua shows a red message and the print box opens instead; a normal A4 print still works.
+- [ ] With **Ask each time** ticked, printing opens the normal print box again.
+- [ ] Candela printing to the same Epson still works.
+
 ### 6b. Widget checklist (v1.1.0)
 
 - [ ] After the update the tray menu has **Show desktop widget**; ticking it shows a small window top-right, behind other windows.
@@ -146,6 +165,7 @@ A "Windows protected your PC" screen appears when someone runs a **downloaded** 
 - The website cannot call anything native. If a future window needs a native command, it gets its own capability file listing exactly that command (see section 10).
 - Content Security Policy and sign-in are those of the website itself (`index.html`); the shell changes neither. The shell's own local page is a plain "needs an internet connection" notice.
 - Web content cannot reach the updater: the update flow starts from Rust only.
+- Receipt printing: the website (and only the Dua address, only the main window) may call exactly two commands, `receipt_printer_ready` and `print_receipt` (`capabilities/receipt.json`). It cannot name a printer (the printer is ticked in the tray menu, and `check-shell.mjs` fails CI if `print_receipt` ever takes a printer argument), cannot read anything back, and a picture is refused unless its size is valid (at most 576 dots wide, 3000 tall). The worst a bad page could do is print a picture on the receipt printer. Tauri's call from a website may be blocked by the site's content-security rules; it then uses the window message route, which is unaffected.
 - Widget: the token is held only in Windows Credential Manager and Supabase keeps only its SHA-256. The pairing code has 48 bits, lasts 15 minutes and works once. `capabilities/widget.json` lists exactly dragging plus three commands, and `check-shell.mjs` fails CI if that changes. The widget page uses the Tauri call hook without a build step (`withGlobalTauri` stays off).
 
 ## 10. Structure, and the desktop widget (Phase 2, built)
@@ -172,7 +192,13 @@ How it is paired (once per PC):
 
 Server side: migration `1701_win_widget.sql` (table with no direct access, six functions, only a hash of code and token stored) and the read-only Edge Function **`widget-summary`** (Verify JWT off; it checks the token itself; every failure answers 401). The database re-checks the owner's current right to see sales history on every read, so removing that right stops the widget. At most 10 PCs. The service-role key is never in the app; the shell knows only the project URL and its own token.
 
-**Phase 3.** Each is a new Rust file plus, at most, one capability: receipt printing (a Rust command writing ESC/POS bytes to a named printer, or the web page's own print for A4), barcode scanner (keyboard-style scanners already type into the page; serial/USB ones need one command), desktop notifications (`tauri-plugin-notification` from Rust, fed by the same device-token style poll), offline cache (a local store in Rust; the web app's service worker and `js/shared/outbox.js` already cover part of it). Each addition is listed in this document and in `docs/KNOWN_ISSUES.md` if it has gaps.
+### 10b. Receipt printing (Phase 3, version 1.4.0)
+
+How it works: when Emergency billing prints, the page (`js/modules/ebill/ui/thermalPrint.js`) draws the same receipt as the preview into a black-and-white picture (512 dots wide for 80 mm, 360 for 58 mm, Epson TM-T88V at 180 dpi) and asks the app to print it. Rust (`src/receipt/`) turns the picture into ESC/POS bytes (`escpos.rs`, unit-tested: reset, picture in bands, feed, partial cut) and writes them to the printer ticked in the tray (`spooler.rs`, Windows print queue, raw data, small and the only unsafe code). If no printer is ticked, the app is not the Windows app, or the printer fails, the page falls back to the normal print box (`receiptPrint.js`), so a bill can always be printed. Not yet built: opening the cash drawer (the command already has the switch, the page sends `false`), 58 mm paper tuning, printing A4 reports through the app.
+
+Because the receipt is a picture, text is not sharp like a printer's own font, and long lines wrap the same way as in the print preview.
+
+**Phase 3, still to do.** Each is a new Rust file plus, at most, one capability: barcode scanner (receipt printing is built, see 10b) (keyboard-style scanners already type into the page; serial/USB ones need one command), desktop notifications (`tauri-plugin-notification` from Rust, fed by the same device-token style poll), offline cache (a local store in Rust; the web app's service worker and `js/shared/outbox.js` already cover part of it). Each addition is listed in this document and in `docs/KNOWN_ISSUES.md` if it has gaps.
 
 ## 11. Files
 
@@ -187,10 +213,13 @@ windows-app/
     tauri.conf.json                 name, version, installer type, updater address and public key
     capabilities/default.json       deliberately empty
     capabilities/widget.json        widget window only: dragging + 3 commands
+    capabilities/receipt.json       main window on the Dua address only: 2 receipt commands
+    src/receipt/                    escpos.rs (bytes), spooler.rs (print queue), prefs.rs (chosen printer), mod.rs (2 commands)
     Cargo.toml, Cargo.lock          Rust dependencies (locked)
     icons/                          made from assets/icon-512.png
     src/                            see section 10
 .github/workflows/windows-release.yml   tags win-v* and manual runs
 supabase/migrations/1701_win_widget.sql, supabase/functions/widget-summary/   widget server side
 js/modules/tools/ui/windowsWidget.js    the owner's pairing screen in Dua
+js/modules/ebill/ui/thermalPrint.js     draws the receipt as a picture for the app's printer
 ```

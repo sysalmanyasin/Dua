@@ -3,7 +3,7 @@
 import { html, render } from '../../../shared/html.js';
 import { money } from '../../../shared/format.js';
 import { receiptFromLocal, receiptFromServer, receiptTime } from '../domain/receipt.js';
-import { printCopies } from './receiptPrint.js';
+import { printCopies } from './receiptOut.js';
 
 const m2 = (v) => money(v, { decimals: true });
 const MAX = 20;

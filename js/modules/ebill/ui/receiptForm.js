@@ -3,7 +3,8 @@
 // Saving is one database call that checks the right again and keeps the reason and the old values.
 import { html, render } from '../../../shared/html.js';
 import { buildReceipt, DEFAULT_RECEIPT, normalizeReceiptSettings, RECEIPT_TYPES } from '../domain/receipt.js';
-import { printReceipts, receiptHtml } from './receiptPrint.js';
+import { receiptHtml } from './receiptPrint.js';
+import { printReceipts } from './receiptOut.js';
 
 const SAMPLE = {
   no: 'EB-261119-00001',

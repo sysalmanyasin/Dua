@@ -35,32 +35,48 @@ need(Array.isArray(conf.app?.windows) && conf.app.windows.length === 0, 'tauri.c
 need(!conf.app?.withGlobalTauri, 'withGlobalTauri must stay off: the website must not see native functions');
 need(!/dangerous/i.test(JSON.stringify(conf)), 'no "dangerous*" setting may appear in tauri.conf.json');
 
-// 2. permissions: the website gets no native commands. Only the local widget window may call the three widget commands, and be dragged.
+// 2. permissions. The website gets exactly two native commands (receipt printing, capabilities/receipt.json), scoped to the Dua address
+//    and the main window. Only the local widget window may call the three widget commands, and be dragged. Nothing else gets anything.
 const capDir = join(shell, 'src-tauri/capabilities');
 const WIDGET_PERMISSIONS = ['core:window:allow-start-dragging', 'allow-widget-refresh', 'allow-widget-pair', 'allow-widget-unpair'];
+const RECEIPT_PERMISSIONS = ['allow-receipt-printer-ready', 'allow-print-receipt'];
+const sameSet = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+const siteHost = /SITE_HOST: &str = "([^"]+)"/.exec(read('src-tauri/src/config.rs'))?.[1];
 for (const f of readdirSync(capDir).filter((n) => n.endsWith('.json'))) {
   const cap = JSON.parse(readFileSync(join(capDir, f), 'utf8'));
-  need(!cap.remote, `capabilities/${f}: "remote" would give the website native commands`);
   need(!cap.windows?.includes('*'), `capabilities/${f}: windows must be listed by label, never "*"`);
+  if (f === 'receipt.json') {
+    need(JSON.stringify(cap.windows) === '["main"]', 'capabilities/receipt.json must be for the window "main" only');
+    need(
+      JSON.stringify(cap.remote) === JSON.stringify({ urls: [`https://${siteHost}/*`] }),
+      `capabilities/receipt.json: remote must be exactly the Dua address https://${siteHost}/*`,
+    );
+    need(sameSet(cap.permissions ?? [], RECEIPT_PERMISSIONS), `capabilities/receipt.json permissions must be exactly: ${RECEIPT_PERMISSIONS.join(', ')}`);
+    continue;
+  }
+  need(!cap.remote, `capabilities/${f}: "remote" would give the website native commands`);
   if (f === 'default.json') {
     need(JSON.stringify(cap.windows) === '["main"]', 'capabilities/default.json must be for the window "main" only');
     need((cap.permissions ?? []).length === 0, 'capabilities/default.json must stay empty (the main window shows the website)');
   } else if (f === 'widget.json') {
     need(JSON.stringify(cap.windows) === '["widget"]', 'capabilities/widget.json must be for the window "widget" only');
-    need(
-      JSON.stringify([...(cap.permissions ?? [])].sort()) === JSON.stringify([...WIDGET_PERMISSIONS].sort()),
-      `capabilities/widget.json permissions must be exactly: ${WIDGET_PERMISSIONS.join(', ')}`,
-    );
+    need(sameSet(cap.permissions ?? [], WIDGET_PERMISSIONS), `capabilities/widget.json permissions must be exactly: ${WIDGET_PERMISSIONS.join(', ')}`);
   } else need(false, `capabilities/${f}: unknown capability file; add it to check-shell.mjs on purpose, with its reason`);
 }
-// the commands declared in build.rs are the ones the widget permission names, and each one refuses any window but the widget
+// the commands declared in build.rs are exactly the ones the two permission files name, and each one refuses any other window
 const declared = /commands\(&\[([^\]]*)\]\)/.exec(read('src-tauri/build.rs'))?.[1].match(/"([a-z_]+)"/g)?.map((c) => c.replaceAll('"', '')) ?? [];
 need(
-  JSON.stringify(declared.map((c) => 'allow-' + c.replaceAll('_', '-')).sort()) === JSON.stringify(WIDGET_PERMISSIONS.filter((p) => p.startsWith('allow-')).sort()),
-  `build.rs commands (${declared.join(', ')}) do not match the widget permissions`,
+  sameSet(
+    declared.map((c) => 'allow-' + c.replaceAll('_', '-')),
+    [...WIDGET_PERMISSIONS.filter((p) => p.startsWith('allow-')), ...RECEIPT_PERMISSIONS],
+  ),
+  `build.rs commands (${declared.join(', ')}) do not match the permissions in widget.json and receipt.json`,
 );
-need((read('src-tauri/src/widget/mod.rs').match(/only_widget\(&window\)\?;/g) ?? []).length === declared.length, 'every widget command must start with only_widget(&window)?');
+need((read('src-tauri/src/widget/mod.rs').match(/only_widget\(&window\)\?;/g) ?? []).length === 3, 'every widget command must start with only_widget(&window)?');
+need((read('src-tauri/src/receipt/mod.rs').match(/only_main\(&window\)\?;/g) ?? []).length === 2, 'every receipt command must start with only_main(&window)?');
 need(/generate_handler!\[([^\]]*)\]/.exec(read('src-tauri/src/lib.rs'))?.[1].split(',').filter((c) => c.trim()).length === declared.length, 'lib.rs registers a different number of commands than build.rs declares');
+// receipt printing never lets the website name a printer: no printer argument on the commands
+need(!/fn print_receipt\([^)]*printer/.test(read('src-tauri/src/receipt/mod.rs')), 'print_receipt must not take a printer name from the website');
 // the widget talks to our own Edge Function only, and its page loads nothing from the internet
 const projectUrl = /url:\s*'(https:\/\/[a-z0-9]+\.supabase\.co)'/.exec(readFileSync(join(repo, 'js/core/config.js'), 'utf8'))?.[1];
 need(rs('WIDGET_ENDPOINT') === `${projectUrl}/functions/v1/widget-summary`, `WIDGET_ENDPOINT must be ${projectUrl}/functions/v1/widget-summary; it is ${rs('WIDGET_ENDPOINT')}`);
