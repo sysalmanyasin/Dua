@@ -220,3 +220,9 @@ The Sheets toolbar (PR #152: italic, underline, strike, wrap, fonts, freeze pane
 - **Not built:** an automatic Date format on a date result (`=TODAY()` shows a number until the cell has a Date format); turning a typed date into a date number; `TIME`, `HOUR`, `MINUTE`, `DATEVALUE`.
 - **Not verified:** a real phone; the live database (nothing here writes to it); comparison with Excel or Google Sheets.
 - **Re-checked after rebasing onto `fbb840c` (#298):** `npm ci`, lint, format, secret, vendor and precache checks passed; all tests passed (run in three shards: 354 files, 7,614 tests); the browser check above passed again.
+
+## 23 Dec 2026 — typed dates, PR 1 (branch `workspace/typed-dates`; no migration)
+- **Owner confirmed** the five rules in `docs/superpowers/plans/2026-12-23-workspace-typed-dates.md`.
+- **Built:** `readDateText` in `serial.js` (shared with the date functions); typing and pasting a whole date stores the date number with a date format (`cellInput.js`, `clipboard.js`); the editor shows `dd/mm/yyyy`; one date-formatted date now fills as consecutive days.
+- **Known:** an old text date opens with an apostrophe in the editor. `set_styles` overwrites a style id (migration 1115), so two people adding different formats to one sheet at the same moment can change each other's format; this existed for toolbar formatting, and typing a date is one more way to reach it.
+- **Not verified:** a real browser or phone; the live database.

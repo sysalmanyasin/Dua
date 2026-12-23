@@ -282,7 +282,7 @@ handle), `workspace-fill-ui.test.js` (the screen). No database change: a fill is
 - Numbers continue the straight-line trend through them (1, 2 gives 3, 4; any straight line works). One number is copied, not counted (as Excel does).
 - Text that ends in a number counts: `Item 1` gives `Item 2`; one such cell counts by 1; two set the step; leading zeros stay (`A007` gives `A008`).
 - Day and month names, short or long, in the capitals the first has, go round and round (`Nov, Dec` gives `Jan, Feb`).
-- Dates written `yyyy-mm-dd` continue by the same number of days (one date steps by 1 day). Dates held as numbers with a date format are just numbers and continue like numbers. (How dates are read from CSV is still open; see the note in `domain/grid.js`.)
+- Dates written `yyyy-mm-dd` continue by the same number of days (one date steps by 1 day). A single whole date number in a date-formatted cell also steps by 1 day; two or more continue like numbers (so month starts do not step by month). (How dates are read from CSV is still open; see the note in `domain/grid.js`.)
 - Anything else, or a mix, repeats in turn. A column that has formulas in it never makes a series.
 - Filling up or left goes backwards (one `Item 5` gives `Item 4`, `Item 3`).
 - Each new cell takes the format of the cell it repeats. A blank in the pattern clears the cell it lands on.

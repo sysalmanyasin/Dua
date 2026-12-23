@@ -262,11 +262,15 @@ A date function gives a plain NUMBER: give the cell a Date format to see it as a
 
 - a number from 367 up to, not including, 109575; the time part is dropped;
 - or text that is such a number, or a real date written `yyyy-mm-dd`, or `d/m/yyyy`, `d-m-yyyy`, `d.m.yyyy` (**day first**, as dates are written in
-  Pakistan; one separator, four-digit year, spaces around ignored, no time of day). Typing a date into a cell stores TEXT, which is why this is needed;
+  Pakistan; one separator, four-digit year, spaces around ignored, no time of day). Cells typed before 23 Dec 2026 can hold TEXT dates, which is why this is needed;
 - anything else is `#VALUE!`: other text, a boolean, an empty cell (Excel reads it as January 1900), a range. An error is the result.
 
-Arithmetic and comparisons do NOT read text dates: `=A1-TODAY()` on a typed date is `#VALUE!`, and `=A1<TODAY()` is FALSE (text sorts after numbers).
-`=EDATE(A1,0)` turns a typed date into a date number.
+Arithmetic and comparisons do NOT read text dates: `=A1-TODAY()` on a text date is `#VALUE!`, and `=A1<TODAY()` is FALSE (text sorts after numbers).
+`=EDATE(A1,0)` turns a text date into a date number.
+
+**Typing and pasting** a whole date in one of these forms stores the date NUMBER and gives the cell a `dd/mm/yyyy` format (an existing date
+format is kept, other number formats are replaced, other styling stays). Editing shows `dd/mm/yyyy`. Start with an apostrophe to keep text.
+Anything else (short or missing year, time of day, impossible date) stays text. Old text dates are not converted.
 
 **Counts** (months, a weekday type, the parts of `DATE`) are read as numbers and cut toward zero.
 
