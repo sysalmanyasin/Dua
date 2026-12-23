@@ -2,6 +2,11 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 21 Dec — Workspace Sheets formulas: text (branch `workspace/formulas-e`; web only, no database change)
+- **16 new functions:** `LEFT`, `RIGHT`, `MID`, `LEN`, `TRIM`, `UPPER`, `LOWER`, `PROPER` (`=PROPER("panadol extra")` gives Panadol Extra), `TEXT` (`=TEXT(1200.5,"#,##0.00")` gives 1,200.50; `=TEXT(A1,"dd/mm/yyyy")` shows a date number as a date), `VALUE` (`"1,234.50"` or `"12%"` as a number), `SUBSTITUTE`, `FIND`, `SEARCH` (ignores capitals, understands `*` and `?`), `CONCATENATE`, `TEXTJOIN` (`=TEXTJOIN(", ",TRUE,A1:A9)` joins a column and skips the empty cells), `REPT`.
+- Urdu and emoji count as one character each. `TEXT` understands one format at a time (numbers, percent, thousands commas, quoted words, and date codes like `dd mmm yyyy`); anything else gives `#VALUE!`.
+- Tests: about 380 new; mutation check 85 changes, every one explained. Not yet tried in a browser.
+
 ## 18–19 Dec — schedule sharing, PostgreSQL 17 in CI, RLS policy fixes, documentation sync
 - **Counter counselling: send the monthly schedule to company reps (#281, migration `1605`, CCS-10):** per-company Open WhatsApp and "I sent it" on the Schedule screen, with Not sent, Sent and Changed since sent; `counselling_schedule_mark_shared` logs `schedule_shared`; unit tests and a database test.
 - **CI runs the database tests on PostgreSQL 16 and 17 (#283):** the `database` job is now a matrix; the 16 job keeps the name `database` (branch protection requires it) and the 17 job is `database (PostgreSQL 17)`. KI-7 closed; the 17 job passed on #284.

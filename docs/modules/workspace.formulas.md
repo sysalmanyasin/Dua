@@ -231,7 +231,7 @@ leaves one space where there were several inside. **`UPPER`**, **`LOWER`**: all 
 **`SUBSTITUTE(text, old, new, [instance])`**: every `old` replaced by `new`, capitals matter; with `instance` only that occurrence (1 is the first; below 1 is `#VALUE!`; one that
 does not exist changes nothing). An empty `old` changes nothing. **`FIND(find, within, [start])`**: the position of `find` in `within`, capitals matter, no wildcards, searching
 from position `start` (default 1); not found, or `start` below 1 or past the end of `within` (one past the end is allowed for an empty `find`), is `#VALUE!`; an empty `find` gives `start`.
-**`SEARCH(find, within, [start])`**: the same, capitals ignored, and `*`, `?`, `~` work as in `COUNTIF` (`SEARCH("p*l","a Panadol")` is 3).
+**`SEARCH(find, within, [start])`**: the same, capitals ignored, and `*`, `?`, `~` work as in `COUNTIF` (`SEARCH("p*l","a Panadol")` is 3); a `find` that uses wildcards and is longer than 255 characters is `#VALUE!`.
 
 **`CONCATENATE(a, b, ...)`**: joins the values; each argument must be one value (a range is `#VALUE!`; use `CONCAT` or `TEXTJOIN` for ranges). **`TEXTJOIN(delimiter, ignore_empty, a, ...)`**:
 joins with `delimiter` between; `ignore_empty` TRUE leaves out empty cells and empty texts, FALSE keeps them (as empty pieces); the pieces may be values, cells and ranges (read row by row).
@@ -239,10 +239,10 @@ joins with `delimiter` between; `ignore_empty` TRUE leaves out empty cells and e
 **`VALUE(text)`**: text as a number. A number gives itself. Accepted: the forms a number is typed in (`12`, `-3.5`, `.5`, `1e3`), with spaces around, with thousands commas in the right
 places (`1,234.50`), and a `%` at the end (`12%` is 0.12). Anything else, the empty text and booleans are `#VALUE!`; an empty CELL gives 0. (It does not read dates.)
 
-**`TEXT(value, format)`**: the value as text in a format code. A value that is text but not a number (`"abc"`) is returned as it is; a boolean gives `TRUE` or `FALSE`; an empty cell is 0.
+**`TEXT(value, format)`**: the value as text in a format code. A value that is text but not a finite number (`"abc"`, `"1e999"`) is returned as it is; a boolean gives `TRUE` or `FALSE`; an empty cell is 0.
 Rounding is half away from zero on the decimal reading (as `ROUND`). A negative number gets a `-` in front of everything, except when the number rounds to zero (no `-0.00`). The format code is ONE section (no `;`); an empty format code gives the empty text:
 
-- **Numbers:** `0` is a digit that is always shown, `#` a digit shown only if needed, `,` between two of them groups thousands (a comma first or last is an error), `.` starts the decimals (a `#` after the point is a decimal that may be left out; when all
+- **Numbers:** `0` is a digit that is always shown, `#` a digit shown only if needed, `,` between two of them groups thousands (a comma first or last is an error), `.` starts the decimals (at most 15 decimals; a `#` after the point is a decimal that may be left out; when all
   of them are left out the point goes too, which Excel does not do), a single `%` (two are an error) multiplies by 100 and is shown. Text in double quotes, and the characters space `-` `+` `(` `)` `/` `:` `$`, are copied as they are, before or after the digits.
   Examples: `0` rounds to a whole number, `0.00`, `#,##0`, `#,##0.00`, `00000` (`TEXT(42,"00000")` is `00042`), `0.0%`, `"PKR "#,##0.00`, `#,##0 "tablets"`.
 - **Dates:** a format made only of `yyyy` `yy` `mmmm` `mmm` `mm` `m` `dddd` `ddd` `dd` `d` (any case; a run of 4 or more `m` or `d` is the full name, 3 or more `y` the four-digit year, `yy` or `y` two digits) and the separators space `-` `/` `.` `,` `:` and quoted text: the number is a date number (days since 30 December 1899; the whole part only; 1901 to 2199 only,
