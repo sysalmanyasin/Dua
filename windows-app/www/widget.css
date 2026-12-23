@@ -1,21 +1,21 @@
-:root { color-scheme: dark; --bg: #0f1f1e; --panel: #162a28; --text: #eaf2f1; --muted: #93aeab; --accent: #4cc3b4; --warn: #f0b429; --bad: #ff7b72; }
+:root { color-scheme: dark; --bg: #0e1c1b; --panel: #152826; --text: #eaf2f1; --muted: #93aeab; --accent: #4cc3b4; --warn: #f0b429; --bad: #ff7b72; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.35 "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
 body { display: flex; flex-direction: column; border: 1px solid #25423f; }
 .bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 4px 12px; cursor: move; }
 .name { font-weight: 600; letter-spacing: 0.04em; color: var(--accent); }
 .actions button { background: none; border: 0; color: var(--muted); font-size: 16px; line-height: 1; padding: 2px 6px; cursor: pointer; }
 .actions button:hover { color: var(--text); }
-main { flex: 1; padding: 2px 12px 0; display: grid; align-content: start; gap: 8px; }
-section { background: var(--panel); border-radius: 8px; padding: 6px 10px; }
-h2 { margin: 0; font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+main { flex: 1; padding: 2px 12px 0; display: grid; align-content: start; gap: 10px; }
+section { background: var(--panel); border-radius: 10px; padding: 10px 12px; }
+h2 { margin: 0; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
 p { margin: 2px 0 0; }
 .big { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mid { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .small { font-size: 11px; color: var(--muted); }
-.meter { height: 6px; margin-top: 4px; background: #0b1716; border-radius: 3px; overflow: hidden; }
-.fill { height: 100%; width: 0; background: var(--accent); }
+.meter { position: relative; height: 8px; margin: 8px 0 10px; background: #0a1514; border-radius: 4px; }
+.fill { height: 100%; width: 0; background: var(--accent); border-radius: 4px; }
 .fill.over { background: #7bd88f; }
 #pair p { color: var(--muted); }
 #pair-form { display: flex; gap: 6px; margin-top: 8px; }
@@ -24,6 +24,20 @@ p { margin: 2px 0 0; }
 .foot { padding: 4px 12px 8px; min-height: 24px; font-size: 11px; color: var(--muted); }
 .foot.warn { color: var(--warn); }
 .foot.bad { color: var(--bad); }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 4px; }
-.k { display: block; font-size: 10px; color: var(--muted); }
-.v { display: block; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 8px; }
+.k { display: block; font-size: 11px; color: var(--muted); }
+.v { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chip { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #20403d; color: var(--muted); }
+.chip.good { background: #1d4a35; color: #7bd88f; }
+.chip.warn { background: #4a3d12; color: var(--warn); }
+.chip.bad { background: #52211e; color: var(--bad); }
+.hero { border: 1px solid #2a4f4b; }
+.hero-num { margin: 4px 0 0; font-size: 26px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.tick { position: absolute; top: -3px; width: 3px; height: 14px; margin-left: -2px; background: var(--warn); border-radius: 2px; }
+.need { margin: 8px 0 0; padding: 6px 8px; border-radius: 6px; background: #0e1f1e; font-size: 12px; font-weight: 600; color: var(--accent); }
+.need:empty { display: none; }
+.slim { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.slim p { margin: 0; }
+.life { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }

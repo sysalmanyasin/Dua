@@ -28,45 +28,58 @@
     if (s) {
       const c = s.closing_ops;
       const KINDS = { night: 'Night', morning: 'Morning', evening: 'Evening' };
+      const chip = (el, text, tone) => {
+        el.hidden = !text;
+        el.textContent = text || '';
+        el.className = 'chip' + (tone ? ' ' + tone : '');
+      };
+      $('closing-grid').hidden = !c;
       if (c) {
         const slot = c.kind === 'handover' ? 'Handover ' + Math.max(1, Math.round((Number(c.seq) - 20) / 10)) : KINDS[c.kind] || '';
-        $('closing-title').textContent = 'Closing · ' + day(c.date) + (c.day_no ? ' · Closing ' + c.day_no : '') + (slot ? ' · ' + slot : '');
+        $('closing-title').textContent = (c.day_no ? 'Closing ' + c.day_no : 'Closing') + (slot ? ' · ' + slot : '');
+        $('closing-date').textContent = day(c.date);
+        chip($('closing-chip'), c.mode === 'final' ? 'Final' : 'Shift', c.mode === 'final' ? 'good' : '');
         $('c-cc').textContent = money(c.carried_cc);
         $('c-dep').textContent = money(c.deposits);
         $('c-book').textContent = money(c.book_bills);
         $('c-ret').textContent = money(c.manual_returns);
-        $('closing-note').textContent = c.mode === 'final' ? 'Final closing' : 'Totals since the last Final closing';
       } else {
-        $('closing-title').textContent = 'Closing summary';
+        $('closing-title').textContent = 'Closing';
+        $('closing-date').textContent = 'No closing to show yet';
+        chip($('closing-chip'), '');
         for (const id of ['c-cc', 'c-dep', 'c-book', 'c-ret']) $(id).textContent = '–';
-        $('closing-note').textContent = 'No closing to show yet';
       }
       $('lifetime-total').textContent = money(s.lifetime.total);
       const m = s.month;
-      $('month-title').textContent = monthName(m.month) + ' ' + m.month.slice(0, 4) + ' so far';
+      $('month-title').textContent = monthName(m.month) + ' ' + m.month.slice(0, 4);
       $('month-total').textContent = money(m.total);
-      $('month-days').textContent = m.elapsed && m.days_in_month ? m.elapsed + ' of ' + m.days_in_month + ' days' : '';
+      $('month-days').textContent = m.elapsed && m.days_in_month ? 'so far · ' + m.elapsed + ' of ' + m.days_in_month + ' days' : 'so far';
       const t = m.target;
       $('meter').hidden = !t;
       $('m-forecast').textContent = money(m.forecast);
       $('m-target').textContent = t ? money(t) : 'not set';
       if (t) {
         const pct = Math.round((m.total / t) * 100);
-        $('fill').style.width = Math.max(0, Math.min(100, pct)) + '%';
-        $('fill').classList.toggle('over', pct >= 100);
+        const fill = $('fill');
+        fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+        fill.classList.toggle('over', pct >= 100);
         $('meter').setAttribute('aria-valuenow', String(Math.min(100, pct)));
+        // The target is the right-hand end of the bar; the tick is where the forecast lands (capped at the end).
+        const f = Number.isFinite(m.forecast) ? Math.min(1, m.forecast / t) : null;
+        $('tick').hidden = f === null;
+        if (f !== null) $('tick').style.left = f * 100 + '%';
         const vs = Number.isFinite(m.forecast) ? (m.forecast / t - 1) * 100 : null;
-        $('month-vs').textContent =
-          vs === null ? pct + '% of target so far' : (vs >= 0 ? '+' : '−') + Math.abs(vs).toFixed(1) + '% of target · ' + (vs >= 0 ? 'on track' : 'behind');
+        if (vs === null) chip($('month-chip'), pct + '% of target');
+        else chip($('month-chip'), (vs >= 0 ? '+' : '−') + Math.abs(vs).toFixed(1) + '% ' + (vs >= 0 ? 'on track' : 'behind'), vs >= 0 ? 'good' : vs > -10 ? 'warn' : 'bad');
         if (m.left_days > 0 && Number.isFinite(m.need_per_day)) {
           $('month-need').textContent =
-            m.need_per_day > 0 ? 'Needs ' + money(m.need_per_day) + ' a day for the next ' + m.left_days + ' days' : 'Target reached';
+            m.need_per_day > 0 ? money(m.need_per_day) + ' a day for the next ' + m.left_days + ' days' : 'Target reached';
         } else {
           $('month-need').textContent = m.left_days === 0 ? 'The month is over' : '';
         }
       } else {
-        $('month-vs').textContent = 'No target set for this month';
-        $('month-need').textContent = '';
+        chip($('month-chip'), '');
+        $('month-need').textContent = 'No target set for this month';
       }
     }
     if (view.error) foot(view.error, 'warn');
