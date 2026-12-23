@@ -1,6 +1,6 @@
 [package]
 name = "dua-windows"
-version = "1.2.0"
+version = "1.3.0"
 description = "Windows desktop shell for Dua: opens the live web app, adds a tray icon, single instance, start with Windows and signed auto-updates."
 authors = ["Fazal Din's Pharma Plus"]
 edition = "2021"
