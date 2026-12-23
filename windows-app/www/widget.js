@@ -70,7 +70,12 @@
         if (f !== null) $('tick').style.left = f * 100 + '%';
         const vs = Number.isFinite(m.forecast) ? (m.forecast / t - 1) * 100 : null;
         if (vs === null) chip($('month-chip'), pct + '% of target');
-        else chip($('month-chip'), (vs >= 0 ? '+' : '−') + Math.abs(vs).toFixed(1) + '% ' + (vs >= 0 ? 'on track' : 'behind'), vs >= 0 ? 'good' : vs > -10 ? 'warn' : 'bad');
+        else
+          chip(
+            $('month-chip'),
+            (vs >= 0 ? '+' : '−') + Math.abs(vs).toFixed(1) + '% ' + (vs >= 0 ? 'on track' : 'behind'),
+            vs >= 0 ? 'good' : vs > -10 ? 'warn' : 'bad',
+          );
         if (m.left_days > 0 && Number.isFinite(m.need_per_day)) {
           $('month-need').textContent =
             m.need_per_day > 0 ? money(m.need_per_day) + ' a day for the next ' + m.left_days + ' days' : 'Target reached';

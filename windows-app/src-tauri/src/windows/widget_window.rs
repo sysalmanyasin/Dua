@@ -6,7 +6,7 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 use crate::config::WIDGET_WINDOW;
 
 const WIDTH: f64 = 340.0;
-const HEIGHT: f64 = 472.0;
+const HEIGHT: f64 = 484.0;
 const MARGIN: f64 = 24.0;
 
 /// Top-right corner of the usable area of the main screen (above the taskbar), in the logical units the window builder expects.
