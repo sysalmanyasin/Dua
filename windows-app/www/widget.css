@@ -1,29 +1,236 @@
-:root { color-scheme: dark; --bg: #0f1f1e; --panel: #162a28; --text: #eaf2f1; --muted: #93aeab; --accent: #4cc3b4; --warn: #f0b429; --bad: #ff7b72; }
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.35 "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
-body { display: flex; flex-direction: column; border: 1px solid #25423f; }
-.bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 4px 12px; cursor: move; }
-.name { font-weight: 600; letter-spacing: 0.04em; color: var(--accent); }
-.actions button { background: none; border: 0; color: var(--muted); font-size: 16px; line-height: 1; padding: 2px 6px; cursor: pointer; }
-.actions button:hover { color: var(--text); }
-main { flex: 1; padding: 2px 12px 0; display: grid; align-content: start; gap: 8px; }
-section { background: var(--panel); border-radius: 8px; padding: 6px 10px; }
-h2 { margin: 0; font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-p { margin: 2px 0 0; }
-.big { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.mid { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.small { font-size: 11px; color: var(--muted); }
-.meter { height: 6px; margin-top: 4px; background: #0b1716; border-radius: 3px; overflow: hidden; }
-.fill { height: 100%; width: 0; background: var(--accent); }
-.fill.over { background: #7bd88f; }
-#pair p { color: var(--muted); }
-#pair-form { display: flex; gap: 6px; margin-top: 8px; }
-#code { flex: 1; min-width: 0; padding: 6px 8px; background: var(--panel); border: 1px solid #25423f; border-radius: 6px; color: var(--text); font: inherit; letter-spacing: 0.06em; user-select: text; }
-#pair-go { padding: 6px 12px; border: 0; border-radius: 6px; background: var(--accent); color: #062321; font-weight: 600; cursor: pointer; }
-.foot { padding: 4px 12px 8px; min-height: 24px; font-size: 11px; color: var(--muted); }
-.foot.warn { color: var(--warn); }
-.foot.bad { color: var(--bad); }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 4px; }
-.k { display: block; font-size: 10px; color: var(--muted); }
-.v { display: block; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Light, flat look to match the Dua app. Layout classes are shared with widget.js; only the look lives here. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --text: #14262a;
+  --muted: #62777b;
+  --line: #e3eaec;
+  --accent: #0b7a75;
+  --soft: #f1f6f6;
+  --good: #1c7c4a;
+  --good-bg: #e3f3ea;
+  --warn: #9a6400;
+  --warn-bg: #fdf0d2;
+  --bad: #b3362b;
+  --bad-bg: #fbe4e1;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    13px/1.4 'Segoe UI',
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #cfdadc;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 4px 14px;
+  cursor: move;
+}
+.name {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.actions button {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.actions button:hover {
+  color: var(--text);
+}
+main {
+  flex: 1;
+  padding: 0 14px;
+  display: grid;
+  align-content: start;
+}
+section {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+section:first-child {
+  border-top: 0;
+}
+h2 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+p {
+  margin: 2px 0 0;
+}
+.small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  margin-top: 10px;
+}
+.k {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.v {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chip {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--muted);
+}
+.chip.good {
+  background: var(--good-bg);
+  color: var(--good);
+}
+.chip.warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.chip.bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.hero-num {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.meter {
+  position: relative;
+  height: 8px;
+  margin: 10px 0 2px;
+  background: var(--soft);
+  border-radius: 4px;
+}
+.fill {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  border-radius: 4px;
+}
+.fill.over {
+  background: var(--good);
+}
+.tick {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 14px;
+  margin-left: -2px;
+  background: #d99a00;
+  border-radius: 2px;
+}
+.need {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.need:empty {
+  display: none;
+}
+.slim {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.slim p {
+  margin: 0;
+}
+.life {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#pair p {
+  color: var(--muted);
+}
+#pair-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+#code {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  background: #fff;
+  border: 1px solid #cfdadc;
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  letter-spacing: 0.06em;
+  user-select: text;
+}
+#pair-go {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.foot {
+  padding: 6px 14px 10px;
+  min-height: 28px;
+  font-size: 11px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.foot.warn {
+  color: var(--warn);
+}
+.foot.bad {
+  color: var(--bad);
+}
