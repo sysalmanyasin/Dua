@@ -219,3 +219,4 @@ The Sheets toolbar (PR #152: italic, underline, strike, wrap, fonts, freeze pane
 - **Browser:** Chromium at 390 px with the app's CSP, the stub server, a controlled clock and a New York time zone: dates followed Pakistan midnight, a typed formula worked, no errors, no sideways scroll.
 - **Not built:** an automatic Date format on a date result (`=TODAY()` shows a number until the cell has a Date format); turning a typed date into a date number; `TIME`, `HOUR`, `MINUTE`, `DATEVALUE`.
 - **Not verified:** a real phone; the live database (nothing here writes to it); comparison with Excel or Google Sheets.
+- **Re-checked after rebasing onto `fbb840c` (#298):** `npm ci`, lint, format, secret, vendor and precache checks passed; all tests passed (run in three shards: 354 files, 7,614 tests); the browser check above passed again.
