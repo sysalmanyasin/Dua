@@ -2,6 +2,11 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 23 Dec — Workspace Sheets formulas: dates (branch `workspace/formulas-g`; web only, no database change)
+- **10 new functions:** `TODAY`, `NOW`, `DATE`, `YEAR`, `MONTH`, `DAY`, `EDATE`, `EOMONTH`, `DATEDIF`, `WEEKDAY`, in Pakistan time. `TEXT` now shows times (`hh:mm`, `h:mm AM/PM`).
+- Date functions also read a typed date such as `31/12/2026`. A date result needs the cell's Date format to show as a date.
+- A sheet using `TODAY` or `NOW` updates by itself when the minute changes, never while something typed is unsaved.
+
 ## 21 Dec — Workspace Sheets formulas: text (branch `workspace/formulas-e`; web only, no database change)
 - **16 new functions:** `LEFT`, `RIGHT`, `MID`, `LEN`, `TRIM`, `UPPER`, `LOWER`, `PROPER` (`=PROPER("panadol extra")` gives Panadol Extra), `TEXT` (`=TEXT(1200.5,"#,##0.00")` gives 1,200.50; `=TEXT(A1,"dd/mm/yyyy")` shows a date number as a date), `VALUE` (`"1,234.50"` or `"12%"` as a number), `SUBSTITUTE`, `FIND`, `SEARCH` (ignores capitals, understands `*` and `?`), `CONCATENATE`, `TEXTJOIN` (`=TEXTJOIN(", ",TRUE,A1:A9)` joins a column and skips the empty cells), `REPT`.
 - Urdu and emoji count as one character each. `TEXT` understands one format at a time (numbers, percent, thousands commas, quoted words, and date codes like `dd mmm yyyy`); anything else gives `#VALUE!`.

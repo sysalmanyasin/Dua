@@ -3,6 +3,7 @@
 //   ctx.value(row, col)                   the value of one cell (null when empty), already calculated
 //   ctx.eachInRange(r1, c1, r2, c2, fn)   calls fn(value) for each NON-EMPTY cell of the rectangle in row order; fn returns
 //                                         true to stop
+//   ctx.now                               the Pakistan date and time number TODAY and NOW give (without it they are #VALUE!)
 import { FUNCTIONS } from './functions.js';
 import { parseFormula } from './parser.js';
 import { ERR, MAX_TEXT, compare, errorFromText, finite, isError, toNumber, toText } from './values.js';
@@ -17,6 +18,7 @@ export function evaluate(ast, ctx) {
   const inSheet = (row, col) => row >= 0 && col >= 0 && row < ctx.rows && col < ctx.cols;
 
   const h = {
+    now: ctx.now,
     scalar,
     each(node, fn) {
       if (node.t === 'range') {

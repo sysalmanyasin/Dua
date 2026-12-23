@@ -27958,12 +27958,6 @@
       }
     },
     {
-      "f": "=TEXT(5,\"hh\")",
-      "expect": {
-        "error": "#VALUE!"
-      }
-    },
-    {
       "f": "=TEXT(1E21,\"0\")",
       "expect": {
         "error": "#VALUE!"
@@ -28091,12 +28085,6 @@
     },
     {
       "f": "=TEXT(-5,\"dd/mm/yyyy\")",
-      "expect": {
-        "error": "#VALUE!"
-      }
-    },
-    {
-      "f": "=TEXT(46086,\"dd/mm/yyyy hh:mm\")",
       "expect": {
         "error": "#VALUE!"
       }
@@ -28326,6 +28314,952 @@
       "expect": {
         "error": "#VALUE!"
       }
+    },
+    {
+      "f": "=DATE(2026,3,5)",
+      "expect": 46086
+    },
+    {
+      "f": "=DATE(2026,1,1)",
+      "expect": 46023
+    },
+    {
+      "f": "=DATE(2026,13,1)",
+      "expect": 46388
+    },
+    {
+      "f": "=DATE(2026,1,0)",
+      "expect": 46022
+    },
+    {
+      "f": "=DATE(2026,3,-1)",
+      "expect": 46080
+    },
+    {
+      "f": "=DATE(2026,0,1)",
+      "expect": 45992
+    },
+    {
+      "f": "=DATE(2026,2,29)",
+      "expect": 46082
+    },
+    {
+      "f": "=DATE(2024,2,29)",
+      "expect": 45351
+    },
+    {
+      "f": "=DATE(2026.9,3.9,5.9)",
+      "expect": 46086
+    },
+    {
+      "f": "=DATE(1901,1,1)",
+      "expect": 367
+    },
+    {
+      "f": "=DATE(2199,12,31)",
+      "expect": 109574
+    },
+    {
+      "f": "=DATE(1900,13,1)",
+      "expect": 367
+    },
+    {
+      "f": "=DATE(\"2026\",\"3\",\"5\")",
+      "expect": 46086
+    },
+    {
+      "f": "=DATE(2200,1,0)",
+      "expect": 109574
+    },
+    {
+      "f": "=DATE(1900,12,31)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATE(2199,12,32)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATE(2201,1,1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATE(26,3,5)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATE(2026,1,1E12)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATE(2026,1E12,1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATE(\"x\",1,1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATE(1899,13,1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATE(2026,3)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATE(2026,3,5,1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATE(1/0,1,1)",
+      "expect": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "f": "=YEAR(46086)",
+      "expect": 2026
+    },
+    {
+      "f": "=MONTH(46086)",
+      "expect": 3
+    },
+    {
+      "f": "=DAY(46086)",
+      "expect": 5
+    },
+    {
+      "f": "=DAY(46086.999)",
+      "expect": 5
+    },
+    {
+      "f": "=YEAR(367)",
+      "expect": 1901
+    },
+    {
+      "f": "=DAY(109574.5)",
+      "expect": 31
+    },
+    {
+      "f": "=YEAR(46022)",
+      "expect": 2025
+    },
+    {
+      "f": "=YEAR(\"2026-03-05\")",
+      "expect": 2026
+    },
+    {
+      "f": "=MONTH(\"05/03/2026\")",
+      "expect": 3
+    },
+    {
+      "f": "=DAY(\"05/03/2026\")",
+      "expect": 5
+    },
+    {
+      "f": "=DAY(\"5.3.2026\")",
+      "expect": 5
+    },
+    {
+      "f": "=MONTH(\"5-3-2026\")",
+      "expect": 3
+    },
+    {
+      "f": "=DAY(\" 2026-3-5 \")",
+      "expect": 5
+    },
+    {
+      "f": "=YEAR(\"46086\")",
+      "expect": 2026
+    },
+    {
+      "f": "=MONTH(\"3/25/2026\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DAY(\"31/02/2026\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DAY(\"05/03-2026\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DAY(\"05/03/26\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DAY(\"2026-03-05 14:00\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=YEAR(\"1900-12-31\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=YEAR(\"\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=YEAR(\"soon\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=YEAR(TRUE)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=YEAR(366)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=YEAR(109575)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=YEAR(Y1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=YEAR(A1:A2)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=YEAR(1/0)",
+      "expect": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "f": "=YEAR()",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DAY(A1)",
+      "expect": 5,
+      "cells": {
+        "A1": "05/03/2026"
+      }
+    },
+    {
+      "f": "=A1-DATE(2026,1,1)",
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "cells": {
+        "A1": "05/03/2026"
+      }
+    },
+    {
+      "f": "=A1<DATE(2030,1,1)",
+      "expect": false,
+      "cells": {
+        "A1": "05/03/2026"
+      }
+    },
+    {
+      "f": "=EDATE(A1,0)",
+      "expect": 46086,
+      "cells": {
+        "A1": "05/03/2026"
+      }
+    },
+    {
+      "f": "=WEEKDAY(46086)",
+      "expect": 5
+    },
+    {
+      "f": "=WEEKDAY(46086,1)",
+      "expect": 5
+    },
+    {
+      "f": "=WEEKDAY(46086,2)",
+      "expect": 4
+    },
+    {
+      "f": "=WEEKDAY(46086,3)",
+      "expect": 3
+    },
+    {
+      "f": "=WEEKDAY(46086,11)",
+      "expect": 4
+    },
+    {
+      "f": "=WEEKDAY(46086,12)",
+      "expect": 3
+    },
+    {
+      "f": "=WEEKDAY(46086,13)",
+      "expect": 2
+    },
+    {
+      "f": "=WEEKDAY(46086,14)",
+      "expect": 1
+    },
+    {
+      "f": "=WEEKDAY(46086,15)",
+      "expect": 7
+    },
+    {
+      "f": "=WEEKDAY(46086,16)",
+      "expect": 6
+    },
+    {
+      "f": "=WEEKDAY(46086,17)",
+      "expect": 5
+    },
+    {
+      "f": "=WEEKDAY(46086,2.9)",
+      "expect": 4
+    },
+    {
+      "f": "=WEEKDAY(46089,1)",
+      "expect": 1
+    },
+    {
+      "f": "=WEEKDAY(46089,2)",
+      "expect": 7
+    },
+    {
+      "f": "=WEEKDAY(46089,3)",
+      "expect": 6
+    },
+    {
+      "f": "=WEEKDAY(46089,11)",
+      "expect": 7
+    },
+    {
+      "f": "=WEEKDAY(46089,17)",
+      "expect": 1
+    },
+    {
+      "f": "=WEEKDAY(46086,0)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=WEEKDAY(46086,4)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=WEEKDAY(46086,10)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=WEEKDAY(46086,18)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=WEEKDAY(46086,-1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=WEEKDAY(\"2026-03-05\")",
+      "expect": 5
+    },
+    {
+      "f": "=WEEKDAY(46086,\"x\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=WEEKDAY(\"x\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=EDATE(46053,1)",
+      "expect": 46081
+    },
+    {
+      "f": "=EDATE(46086,-3)",
+      "expect": 45996
+    },
+    {
+      "f": "=EDATE(45351,12)",
+      "expect": 45716
+    },
+    {
+      "f": "=EDATE(46086.75,0)",
+      "expect": 46086
+    },
+    {
+      "f": "=EDATE(46086,1.9)",
+      "expect": 46117
+    },
+    {
+      "f": "=EDATE(46086,-1.9)",
+      "expect": 46058
+    },
+    {
+      "f": "=EDATE(\"2026-01-31\",1)",
+      "expect": 46081
+    },
+    {
+      "f": "=EDATE(109574,1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=EDATE(367,-1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=EDATE(46086,1E12)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=EDATE(46086,\"x\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=EDATE(\"x\",1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=EDATE(46086)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=EOMONTH(46086,0)",
+      "expect": 46112
+    },
+    {
+      "f": "=EOMONTH(46086,-1)",
+      "expect": 46081
+    },
+    {
+      "f": "=EOMONTH(46086,1)",
+      "expect": 46142
+    },
+    {
+      "f": "=EOMONTH(\"2024-02-10\",0)",
+      "expect": 45351
+    },
+    {
+      "f": "=EOMONTH(46086,-3)",
+      "expect": 46022
+    },
+    {
+      "f": "=EOMONTH(109574,0)",
+      "expect": 109574
+    },
+    {
+      "f": "=EOMONTH(367,-1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=EOMONTH(109574,1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=EOMONTH(46086)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATEDIF(\"2000-05-10\",\"2026-03-05\",\"Y\")",
+      "expect": 25
+    },
+    {
+      "f": "=DATEDIF(\"2000-05-10\",\"2026-03-05\",\"M\")",
+      "expect": 309
+    },
+    {
+      "f": "=DATEDIF(\"2000-05-10\",\"2026-03-05\",\"D\")",
+      "expect": 9430
+    },
+    {
+      "f": "=DATEDIF(\"2000-05-10\",\"2026-03-05\",\"YM\")",
+      "expect": 9
+    },
+    {
+      "f": "=DATEDIF(\"2000-05-10\",\"2026-03-05\",\"MD\")",
+      "expect": 23
+    },
+    {
+      "f": "=DATEDIF(\"2000-05-10\",\"2026-03-05\",\"YD\")",
+      "expect": 299
+    },
+    {
+      "f": "=DATEDIF(\"2000-05-10\",\"2026-03-05\",\"y\")",
+      "expect": 25
+    },
+    {
+      "f": "=DATEDIF(\"2000-05-10\",\"2026-03-05\",\"md\")",
+      "expect": 23
+    },
+    {
+      "f": "=DATEDIF(\"2026-01-31\",\"2026-02-28\",\"M\")",
+      "expect": 0
+    },
+    {
+      "f": "=DATEDIF(\"2026-01-31\",\"2026-02-28\",\"MD\")",
+      "expect": 28
+    },
+    {
+      "f": "=DATEDIF(\"2026-01-31\",\"2026-03-01\",\"M\")",
+      "expect": 1
+    },
+    {
+      "f": "=DATEDIF(\"2026-01-31\",\"2026-03-01\",\"MD\")",
+      "expect": 1
+    },
+    {
+      "f": "=DATEDIF(\"2026-01-30\",\"2026-03-01\",\"MD\")",
+      "expect": 1
+    },
+    {
+      "f": "=DATEDIF(\"2024-02-29\",\"2025-02-28\",\"Y\")",
+      "expect": 0
+    },
+    {
+      "f": "=DATEDIF(\"2024-02-29\",\"2025-02-28\",\"M\")",
+      "expect": 11
+    },
+    {
+      "f": "=DATEDIF(\"2024-02-29\",\"2025-02-28\",\"YD\")",
+      "expect": 365
+    },
+    {
+      "f": "=DATEDIF(\"2024-02-29\",\"2025-03-01\",\"Y\")",
+      "expect": 1
+    },
+    {
+      "f": "=DATEDIF(\"2024-02-29\",\"2025-03-01\",\"YM\")",
+      "expect": 0
+    },
+    {
+      "f": "=DATEDIF(\"2024-02-29\",\"2025-03-01\",\"MD\")",
+      "expect": 1
+    },
+    {
+      "f": "=DATEDIF(\"2024-02-29\",\"2025-03-01\",\"YD\")",
+      "expect": 1
+    },
+    {
+      "f": "=DATEDIF(\"2026-03-05\",\"2026-03-05\",\"D\")",
+      "expect": 0
+    },
+    {
+      "f": "=DATEDIF(\"2026-03-05\",\"2026-04-05\",\"M\")",
+      "expect": 1
+    },
+    {
+      "f": "=DATEDIF(\"2026-03-05\",\"2026-04-04\",\"M\")",
+      "expect": 0
+    },
+    {
+      "f": "=DATEDIF(\"2025-03-05\",\"2026-03-05\",\"Y\")",
+      "expect": 1
+    },
+    {
+      "f": "=DATEDIF(\"2026-03-06\",\"2026-03-05\",\"D\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATEDIF(\"2026-03-05\",\"2026-04-05\",\"W\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATEDIF(\"x\",\"2026-04-05\",\"D\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATEDIF(\"2026-03-05\",\"x\",\"D\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATEDIF(46086.9,46087.1,\"D\")",
+      "expect": 1
+    },
+    {
+      "f": "=DATEDIF(46086,46087,1)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATEDIF(46086,46087)",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=DATEDIF(46086,46087,1/0)",
+      "expect": {
+        "error": "#DIV/0!"
+      }
+    },
+    {
+      "f": "=TODAY()",
+      "expect": 46086,
+      "now": "2026-03-04T19:00:00Z"
+    },
+    {
+      "f": "=TODAY()",
+      "expect": 46085,
+      "now": "2026-03-04T18:59:59Z"
+    },
+    {
+      "f": "=TODAY()",
+      "expect": 46023,
+      "now": "2025-12-31T19:00:00Z"
+    },
+    {
+      "f": "=TODAY()",
+      "expect": 46379,
+      "now": "2026-12-23T03:00:00Z"
+    },
+    {
+      "f": "=NOW()",
+      "expect": 46086.5,
+      "now": "2026-03-05T07:00:00Z"
+    },
+    {
+      "f": "=NOW()",
+      "expect": 46086.75,
+      "now": "2026-03-05T13:00:00Z"
+    },
+    {
+      "f": "=NOW()",
+      "expect": 46086,
+      "now": "2026-03-04T19:00:00Z"
+    },
+    {
+      "f": "=NOW()",
+      "expect": {
+        "approx": 46086.586909722224
+      },
+      "now": "2026-03-05T09:05:09.900Z"
+    },
+    {
+      "f": "=NOW()-TODAY()",
+      "expect": 0.5,
+      "now": "2026-03-05T07:00:00Z"
+    },
+    {
+      "f": "=TEXT(NOW(),\"dd/mm/yyyy h:mm AM/PM\")",
+      "expect": "05/03/2026 2:05 PM",
+      "now": "2026-03-05T09:05:09Z"
+    },
+    {
+      "f": "=TODAY()+30",
+      "expect": 46116,
+      "now": "2026-03-04T19:00:00Z"
+    },
+    {
+      "f": "=DATEDIF(TODAY(),A1,\"D\")",
+      "expect": 8,
+      "now": "2026-12-23T03:00:00Z",
+      "cells": {
+        "A1": "31/12/2026"
+      }
+    },
+    {
+      "f": "=TODAY()",
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "now": "2200-01-01T00:00:00Z"
+    },
+    {
+      "f": "=TODAY()",
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "now": "1900-06-01T00:00:00Z"
+    },
+    {
+      "f": "=NOW()",
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "now": "2200-01-01T00:00:00Z"
+    },
+    {
+      "f": "=TODAY(1)",
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "now": "2026-03-05T07:00:00Z"
+    },
+    {
+      "f": "=NOW(1)",
+      "expect": {
+        "error": "#VALUE!"
+      },
+      "now": "2026-03-05T07:00:00Z"
+    },
+    {
+      "f": "=TODAY",
+      "expect": {
+        "error": "#NAME?"
+      }
+    },
+    {
+      "f": "=TEXT(0.5,\"hh:mm\")",
+      "expect": "12:00"
+    },
+    {
+      "f": "=TEXT(50709/86400,\"hh:mm:ss\")",
+      "expect": "14:05:09"
+    },
+    {
+      "f": "=TEXT(50709/86400,\"h:mm AM/PM\")",
+      "expect": "2:05 PM"
+    },
+    {
+      "f": "=TEXT(50709/86400,\"hh:mm am/pm\")",
+      "expect": "02:05 PM"
+    },
+    {
+      "f": "=TEXT(0,\"h:mm AM/PM\")",
+      "expect": "12:00 AM"
+    },
+    {
+      "f": "=TEXT(0.5,\"h AM/PM\")",
+      "expect": "12 PM"
+    },
+    {
+      "f": "=TEXT(0.25,\"h\")",
+      "expect": "6"
+    },
+    {
+      "f": "=TEXT(5,\"hh\")",
+      "expect": "00"
+    },
+    {
+      "f": "=TEXT(50709/86400,\"mm:ss\")",
+      "expect": "05:09"
+    },
+    {
+      "f": "=TEXT(50709/86400,\"m:s\")",
+      "expect": "5:9"
+    },
+    {
+      "f": "=TEXT(50709/86400,\"h:m\")",
+      "expect": "14:5"
+    },
+    {
+      "f": "=TEXT(50709/86400,\"H:MM\")",
+      "expect": "14:05"
+    },
+    {
+      "f": "=TEXT(50759/86400,\"hh:mm\")",
+      "expect": "14:05"
+    },
+    {
+      "f": "=TEXT(0.999999999,\"hh:mm\")",
+      "expect": "00:00"
+    },
+    {
+      "f": "=TEXT(46086.999999999,\"dd hh:mm\")",
+      "expect": "06 00:00"
+    },
+    {
+      "f": "=TEXT(50709/86400+3,\"hh:mm\")",
+      "expect": "14:05"
+    },
+    {
+      "f": "=TEXT(46086.75,\"dd/mm/yyyy hh:mm\")",
+      "expect": "05/03/2026 18:00"
+    },
+    {
+      "f": "=TEXT(46086.75,\"yyyy-mm-dd h:mm\")",
+      "expect": "2026-03-05 18:00"
+    },
+    {
+      "f": "=TEXT(46086.75,\"mmm d, h:mm\")",
+      "expect": "Mar 5, 18:00"
+    },
+    {
+      "f": "=TEXT(46086.75,\"hh mmm\")",
+      "expect": "18 Mar"
+    },
+    {
+      "f": "=TEXT(46086.75,\"hh:mmm\")",
+      "expect": "18:Mar"
+    },
+    {
+      "f": "=TEXT(46086,\"mm/dd\")",
+      "expect": "03/05"
+    },
+    {
+      "f": "=TEXT(46086.75,\"dd mmm \"\"at\"\" hh:mm\")",
+      "expect": "05 Mar at 18:00"
+    },
+    {
+      "f": "=TEXT(0.5,\"hhh\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=TEXT(0.5,\"sss\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=TEXT(0.5,\"h:mm A/P\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=TEXT(0.5,\"[h]:mm\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=TEXT(0.5,\"ss.000\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=TEXT(-0.5,\"hh:mm\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=TEXT(109575,\"hh:mm\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=TEXT(0.5,\"dd hh:mm\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=TEXT(109574.999999999,\"dd hh:mm\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=TEXT(46086,\"dd/mm/yyyy hh:mm\")",
+      "expect": "05/03/2026 00:00"
+    },
+    {
+      "f": "=NOW()",
+      "expect": 109574.5,
+      "now": "2199-12-31T07:00:00Z"
+    },
+    {
+      "f": "=TODAY()",
+      "expect": 109574,
+      "now": "2199-12-31T07:00:00Z"
+    },
+    {
+      "f": "=TEXT(5,\"mm\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=TEXT(5,\"mmm\")",
+      "expect": {
+        "error": "#VALUE!"
+      }
+    },
+    {
+      "f": "=TEXT(50709/86400,\"ss\")",
+      "expect": "09"
+    },
+    {
+      "f": "=TEXT(50709/86400,\"s\")",
+      "expect": "9"
     }
   ]
 }

@@ -1,17 +1,15 @@
 // Format codes for TEXT(). Pure. The rules are in docs/modules/workspace.formulas.md, "Text". A deliberate subset of Excel's codes:
-// one section, number codes (0 # , . %) and date codes (yyyy mmmm dddd ...), literals in quotes or from a short list.
+// one section, number codes (0 # , . %), date and time codes (yyyy mmmm dddd hh mm ss AM/PM), literals in quotes or from a short list.
 // formatText(x, code) -> the text, or null when the code is not one we support (the caller makes that #VALUE!).
+import { inDateRange, partsOf, LAST_DAY } from './serial.js';
 import { roundHalfAway } from './values.js';
 
 const NUMBER_LITERALS = new Set([' ', '-', '+', '(', ')', '/', ':', '$']);
 const DATE_LITERALS = new Set([' ', '-', '/', '.', ',', ':']);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const FIRST_DAY = 367; // 1 January 1901
-const LAST_DAY = 109574; // 31 December 2199
-const SERIAL_OF_1970 = 25569;
 
-// The code as pieces: { lit } | { ph } ('0' or '#') | { comma } | { point } | { pct } | { part, n } (y, m or d and how many in a row); null when it has anything else.
+// The code as pieces: { lit } | { ph } ('0' or '#') | { comma } | { point } | { pct } | { part, n } (y, m, d, h or s and how many in a row) | { ampm }; null when it has anything else.
 function pieces(code, dateMode) {
   const out = [];
   const chars = [...code];
@@ -22,7 +20,16 @@ function pieces(code, dateMode) {
       if (end < 0) return null;
       out.push({ lit: chars.slice(i + 1, end).join('') });
       i = end;
-    } else if (dateMode && /[ymd]/i.test(c)) {
+    } else if (
+      dateMode &&
+      chars
+        .slice(i, i + 5)
+        .join('')
+        .toLowerCase() === 'am/pm'
+    ) {
+      out.push({ ampm: true });
+      i += 4;
+    } else if (dateMode && /[ymdhs]/i.test(c)) {
       let n = 1;
       while (i + 1 < chars.length && chars[i + 1].toLowerCase() === c.toLowerCase()) {
         n += 1;
@@ -40,21 +47,39 @@ function pieces(code, dateMode) {
   return out;
 }
 
+// `m` and `mm` are minutes right after an hour or right before a second (literal text in between does not matter).
+function markMinutes(list) {
+  const parts = list.filter((p) => p.part);
+  parts.forEach((p, i) => {
+    if (p.part === 'm' && p.n <= 2 && (parts[i - 1]?.part === 'h' || parts[i + 1]?.part === 's')) p.part = 'min';
+  });
+}
+
 function formatDate(x, list) {
-  const day = Math.floor(x);
-  if (!(day >= FIRST_DAY && day <= LAST_DAY)) return null;
-  const d = new Date((day - SERIAL_OF_1970) * 86400000);
-  const y = d.getUTCFullYear();
-  const m = d.getUTCMonth();
-  const dd = d.getUTCDate();
-  const w = d.getUTCDay();
+  markMinutes(list);
+  if (list.some((p) => (p.part === 'h' || p.part === 's') && p.n > 2)) return null;
+  const dated = list.some((p) => p.part === 'y' || p.part === 'm' || p.part === 'd');
+  const timed = list.some((p) => p.ampm || p.part === 'h' || p.part === 'min' || p.part === 's');
+  // a time is rounded to the nearest second first (14:05 is stored a hair under itself), then cut
+  const total = timed ? Math.round(x * 86400) : Math.floor(x) * 86400;
+  const day = Math.floor(total / 86400);
+  if (dated ? !inDateRange(day) : !(x >= 0 && x < LAST_DAY + 1)) return null;
+  const seconds = total - day * 86400;
+  const hour = Math.floor(seconds / 3600);
+  const twelve = list.some((p) => p.ampm);
+  const { y, m, d, weekday } = partsOf(day);
   const pad = (n) => String(n).padStart(2, '0');
+  const number = (value, n) => (n === 1 ? String(value) : pad(value));
   return list
     .map((p) => {
       if (p.lit !== undefined) return p.lit;
+      if (p.ampm) return hour < 12 ? 'AM' : 'PM';
+      if (p.part === 'h') return number(twelve ? hour % 12 || 12 : hour, p.n);
+      if (p.part === 'min') return number(Math.floor(seconds / 60) % 60, p.n);
+      if (p.part === 's') return number(seconds % 60, p.n);
       if (p.part === 'y') return p.n <= 2 ? pad(y % 100) : String(y);
-      if (p.part === 'm') return p.n === 1 ? String(m + 1) : p.n === 2 ? pad(m + 1) : p.n === 3 ? MONTHS[m].slice(0, 3) : MONTHS[m];
-      return p.n === 1 ? String(dd) : p.n === 2 ? pad(dd) : p.n === 3 ? DAYS[w].slice(0, 3) : DAYS[w];
+      if (p.part === 'm') return p.n <= 2 ? number(m, p.n) : p.n === 3 ? MONTHS[m - 1].slice(0, 3) : MONTHS[m - 1];
+      return p.n <= 2 ? number(d, p.n) : p.n === 3 ? DAYS[weekday].slice(0, 3) : DAYS[weekday];
     })
     .join('');
 }
@@ -99,7 +124,7 @@ function formatNumber(x, list) {
 }
 
 export function formatText(x, code) {
-  const dateMode = /[ymd]/i.test(code.replace(/"[^"]*"/g, ''));
+  const dateMode = /[ymdhs]/i.test(code.replace(/"[^"]*"/g, ''));
   const list = pieces(code, dateMode);
   if (!list) return null;
   if (dateMode) return formatDate(x, list);

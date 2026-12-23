@@ -214,3 +214,31 @@ describe('showing results in the grid', () => {
     expect(describeCell(sheet, 2, 1).text).toBe('=A1'); // no calculator: the formula text
   });
 });
+
+describe('the clock', () => {
+  const sheetOf = (formula) => ({ row_order: [1], col_order: [1], cells: new Map([['1:1', { r: 1, c: 1, value: null, formula }]]) });
+  const noon = Date.parse('2026-03-05T07:00:00Z'); // 12:00 in Pakistan
+
+  it('uses the moment it is given and remembers its minute', () => {
+    const calc = createSheetCalc(sheetOf('=NOW()'), { now: noon });
+    expect(calc.get(1, 1)).toBe(46086.5);
+    expect(calc.minute).toBe(Math.floor(noon / 60000));
+  });
+
+  it.each([
+    '=TODAY()',
+    '=NOW()',
+    '=IF(TRUE,TODAY())',
+    '=IF(FALSE,NOW(),1)',
+    '=1+TODAY()',
+    '=TODAY()+1',
+    '=-NOW()',
+    '=SUM(1,YEAR(TODAY()))',
+  ])('says that %s uses the clock', (formula) => {
+    expect(createSheetCalc(sheetOf(formula), { now: noon }).usesClock).toBe(true);
+  });
+
+  it.each(['=1+1', '="TODAY()"', '=DATE(2026,3,5)', '=TODAY', '=-A1'])('says that %s does not', (formula) => {
+    expect(createSheetCalc(sheetOf(formula), { now: noon }).usesClock).toBe(false);
+  });
+});

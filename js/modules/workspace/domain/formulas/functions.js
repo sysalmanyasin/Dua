@@ -3,8 +3,10 @@
 //   h.array(node, opts)       a cell or range as a table { rows, cols, get(i, j) }, or an error value (see the evaluator)
 //   h.each(node, fn)          walks an argument: a range or a cell gives its non-empty cells one by one with direct = false;
 //                             any other expression gives its one value with direct = true. fn returns true to stop.
+//   h.now                     the Pakistan date and time number this calculation uses (TODAY, NOW)
 // Errors are returned as values. Argument counts are checked by the evaluator before call() runs.
 import { makeCriterion } from './criteria.js';
+import { DATE_FUNCTIONS } from './dates.js';
 import { LOOKUPS } from './lookup.js';
 import { TEXT_FUNCTIONS } from './text.js';
 import { ERR, MAX_TEXT, compare, decimal, finite, isError, roundDirected, roundHalfAway, toBool, toNumber, toText } from './values.js';
@@ -117,6 +119,7 @@ function sameValue(a, b) {
 export const FUNCTIONS = {
   ...LOOKUPS,
   ...TEXT_FUNCTIONS,
+  ...DATE_FUNCTIONS,
   SUM: {
     ...many(),
     call(args, h) {

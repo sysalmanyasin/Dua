@@ -150,3 +150,12 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 8. Put names in A5:A9 (leave A7 empty): `=TEXTJOIN(", ",TRUE,A5:A9)` joins them and skips the empty one. `=REPT("-",10)` gives ----------.
 9. Urdu text: `=LEN("دوا")` gives 3; `=LEFT("دوا خانہ",3)` gives دوا.
 
+## Date functions (feature 6, step g; no database change)
+1. In A1 type `=TODAY()`. It shows a number. Give the cell a Date format: it shows today's date in Pakistan.
+2. `=TEXT(NOW(),"dd/mm/yyyy h:mm AM/PM")` shows the date and time now. Wait two minutes without typing: the time moves on by itself.
+3. Type `31/12/2026` in B1. `=DATEDIF(TODAY(),B1,"D")` shows the days left. A date already past gives `#VALUE!`.
+4. `=DATE(2026,3,5)` with a Date format shows 05/03/2026. `=DAY(B1)` 31, `=MONTH(B1)` 12, `=YEAR(B1)` 2026.
+5. `=EDATE("31/01/2026",1)` and `=EOMONTH(TODAY(),0)`, with a Date format: 28/02/2026 and the last day of this month.
+6. `=TEXT(TODAY(),"dddd")` shows today's weekday name.
+7. Print or download as Excel: the values match the screen.
+

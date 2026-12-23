@@ -32,6 +32,8 @@ import { clearContents, formatPatch } from '../domain/toolbarOps.js';
 import { toolbarState } from '../domain/toolbarState.js';
 
 const STALE_MS = 60000; // coming back to the page after this long refreshes it quietly
+const CLOCK_CHECK_MS = 15000; // how often a sheet with TODAY or NOW looks whether the minute has changed
+const clockMinute = () => Math.floor(Date.now() / 60000);
 
 function message(el, title, text) {
   render(
@@ -134,11 +136,12 @@ export async function mount(el, { measure = null } = {}) {
   };
 
   // Calculated results for the sheet on screen. Rebuilt whenever the sheet may have changed (its version moves on every
-  // change, ours or anyone's) or another sheet is shown.
+  // change, ours or anyone's), another sheet is shown, or (TODAY, NOW) the clock has moved to another minute.
   let calcCache = { sheet: null, seq: -1, calc: null };
+  const clockMoved = () => calcCache.calc?.usesClock === true && calcCache.calc.minute !== clockMinute();
   function calcFor(sheet) {
     if (!sheet) return null;
-    if (calcCache.sheet !== sheet || calcCache.seq !== s.wb.head_seq)
+    if (calcCache.sheet !== sheet || calcCache.seq !== s.wb.head_seq || clockMoved())
       calcCache = { sheet, seq: s.wb.head_seq, calc: createSheetCalc(sheet) };
     return calcCache.calc;
   }
@@ -678,16 +681,28 @@ export async function mount(el, { measure = null } = {}) {
     }
   });
 
+  // TODAY and NOW move on by themselves (workspace.formulas.md, "When TODAY and NOW are worked out"). Never under unsaved typing.
+  const followClock = () => {
+    if (document.visibilityState !== 'visible' || editor.hasUnsaved() || !clockMoved()) return;
+    const sheet = activeSheet();
+    const calc = calcFor(sheet);
+    grid.setSheet(sheet, calc, filterControl.evaluate(sheet, calc));
+    applyMark();
+  };
+  const clockTimer = setInterval(followClock, CLOCK_CHECK_MS);
+
   const guard = (e) => {
     if (editor.hasUnsaved()) e.preventDefault(); // closing the tab or reloading asks first
   };
   const onVisible = () => {
+    followClock();
     if (document.visibilityState === 'visible' && Date.now() - s.syncedAt > STALE_MS) sync({ silent: true });
   };
   const onHash = () => {
     removeEventListener('hashchange', onHash);
     document.removeEventListener('visibilitychange', onVisible);
     removeEventListener('beforeunload', guard);
+    clearInterval(clockTimer);
     tabs.destroy();
     grid.destroy();
   };
