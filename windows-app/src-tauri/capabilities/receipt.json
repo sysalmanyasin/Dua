@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "receipt",
+  "description": "Receipt printing. The main window may call two commands, and only while it shows the Dua website: ask whether a receipt printer is chosen, and print a receipt picture to it. The printer is chosen in the tray menu, never by the website. No files, shell, network, windows or plugins.",
+  "windows": ["main"],
+  "remote": { "urls": ["https://dua.duapharma.com/*"] },
+  "permissions": ["allow-receipt-printer-ready", "allow-print-receipt"]
+}

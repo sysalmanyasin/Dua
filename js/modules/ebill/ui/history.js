@@ -8,7 +8,7 @@ import { ask } from './dialog.js';
 import { allRemaining, previewRefund, STATUS_WORDS } from '../domain/refund.js';
 import { normalizeReceiptSettings, receiptFromLocal, receiptFromServer, RECEIPT_TYPES } from '../domain/receipt.js';
 import { loadReceiptSettings } from '../data/receiptSettings.js';
-import { printCopies } from './receiptPrint.js';
+import { printCopies } from './receiptOut.js';
 import { openReport } from './reportDialog.js';
 import * as api from '../data/api.js';
 import { openLocalDb } from '../data/localDb.js';
