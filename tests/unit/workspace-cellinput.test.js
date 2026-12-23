@@ -88,7 +88,7 @@ describe('what typing becomes', () => {
   });
 
   it('keeps ordinary text exactly as typed, including spaces, other languages and markup characters', () => {
-    for (const t of ['Panadol 500mg', '  padded ', 'دوا', 'a=b', '<b>x</b>', 'line1\nline2', '12/03/2026', '٣٤']) {
+    for (const t of ['Panadol 500mg', '  padded ', 'دوا', 'a=b', '<b>x</b>', 'line1\nline2', '12/03/26', '٣٤']) {
       expect(parseCellInput(t), t).toEqual(value(t));
     }
   });
