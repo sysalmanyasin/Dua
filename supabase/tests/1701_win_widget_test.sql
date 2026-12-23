@@ -103,7 +103,7 @@ begin
   perform pg_temp.ok((s -> 'lifetime' ->> 'total')::numeric = 6500, 'lifetime: monthly-only history counts from April 2020 (5000) plus the entered days (1500), not the 2019 month');
   perform pg_temp.ok(s ? 'as_of' and not (s ? 'token') and not (s::text like '%' || token || '%'), 'the answer names a time and never echoes the token');
   perform pg_temp.ok((select last_seen_at from public.win_widget_devices where id = dev) >= now() - interval '1 minute', 'a read records last-seen');
-  perform pg_temp.ok(public.win_widget_summary(dev, pg_temp.hash('f' || substr(token, 2))) is null, 'a wrong token gives nothing');
+  perform pg_temp.ok(public.win_widget_summary(dev, pg_temp.hash(case when left(token, 1) = 'f' then '0' else 'f' end || substr(token, 2))) is null, 'a wrong token gives nothing');
   perform pg_temp.ok(public.win_widget_summary(gen_random_uuid(), pg_temp.hash(token)) is null, 'a wrong device id gives nothing');
   perform pg_temp.ok(public.win_widget_summary(dev, 'nope') is null, 'a malformed hash gives nothing');
 
