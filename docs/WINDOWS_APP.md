@@ -65,6 +65,10 @@ You can also run the workflow by hand (Actions → Windows app → Run workflow)
 3. Push the tag `win-v1.1.0`. PCs that have Dua installed update themselves.
 4. In Dua, Tools tab, Windows desktop widget: make a code; type it in the widget on the PC.
 
+### 3c. Widget 1.2.0 (closing figures and forecast)
+
+Written 22 Dec 2026. Migration `1702_win_widget_ops.sql` was applied by hand and registered as `1702` on 23 Dec 2026 (an old widget keeps working, the answer only gains fields). Still to do: merge the pull request and push the tag `win-v1.2.0`. The widget then shows: the latest closing (Carried CC, Total Deposits, Book Bills, Manual Returns, same figures as the Home card; only for a person who also holds the Closing right), the month so far with forecast, target, "+x% of target" and what each remaining day must sell, and lifetime sales. 1.1.1 was never released: it only fixed the pairing box and figures showing together (the `hidden` attribute lost to the `main` display rule) and a window too short to show the month.
+
 ## 4. How updates work
 
 ```

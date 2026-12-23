@@ -25,19 +25,30 @@
 
     <main id="figures" hidden>
       <section>
-        <h2 id="closing-title">Last closed day</h2>
-        <p class="big" id="closing-total">&ndash;</p>
-        <p class="small" id="closing-detail"></p>
+        <h2 id="closing-title">Closing summary</h2>
+        <div class="grid" id="closing-grid">
+          <div><span class="k">Carried CC</span><span class="v" id="c-cc">&ndash;</span></div>
+          <div><span class="k">Total Deposits</span><span class="v" id="c-dep">&ndash;</span></div>
+          <div><span class="k">Book Bills</span><span class="v" id="c-book">&ndash;</span></div>
+          <div><span class="k">Manual Returns</span><span class="v" id="c-ret">&ndash;</span></div>
+        </div>
+        <p class="small" id="closing-note"></p>
+      </section>
+      <section>
+        <h2 id="month-title">This month so far</h2>
+        <p class="mid" id="month-total">&ndash;</p>
+        <p class="small" id="month-days"></p>
+        <div class="meter" id="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><div class="fill" id="fill"></div></div>
+        <div class="grid" id="month-grid">
+          <div><span class="k">Forecast</span><span class="v" id="m-forecast">&ndash;</span></div>
+          <div><span class="k">Target</span><span class="v" id="m-target">&ndash;</span></div>
+        </div>
+        <p class="small" id="month-vs"></p>
+        <p class="small" id="month-need"></p>
       </section>
       <section>
         <h2>Lifetime sales</h2>
         <p class="big" id="lifetime-total">&ndash;</p>
-      </section>
-      <section>
-        <h2 id="month-title">This month</h2>
-        <p class="mid" id="month-total">&ndash;</p>
-        <div class="meter" id="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><div class="fill" id="fill"></div></div>
-        <p class="small" id="month-detail"></p>
       </section>
     </main>
 

@@ -13,6 +13,22 @@ pub struct Closing {
     pub customers: Option<i64>,
 }
 
+/// The Owner's latest submitted closing (migration 1702): the four figures of the Home card "Latest closing summary".
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ClosingOps {
+    pub date: String,
+    pub day_no: Option<i64>,
+    /// `night`, `morning`, `evening` or `handover`.
+    pub kind: Option<String>,
+    pub seq: Option<i64>,
+    /// `final` or `shift`.
+    pub mode: Option<String>,
+    pub carried_cc: f64,
+    pub deposits: f64,
+    pub book_bills: f64,
+    pub manual_returns: f64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Lifetime {
     pub total: f64,
@@ -27,12 +43,29 @@ pub struct Month {
     pub days: i64,
     /// `None` when no target is set for the month.
     pub target: Option<f64>,
+    /// Added by migration 1702; absent from an older server answer.
+    #[serde(default)]
+    pub days_in_month: Option<i64>,
+    /// The last day of the month with sales (the Sales dashboard's "20 of 31 days").
+    #[serde(default)]
+    pub elapsed: Option<i64>,
+    /// Daily average x days in the month; `None` before the first sale of the month.
+    #[serde(default)]
+    pub forecast: Option<f64>,
+    #[serde(default)]
+    pub left_days: Option<i64>,
+    /// What each remaining day must sell to reach the target; `None` with no target or no days left.
+    #[serde(default)]
+    pub need_per_day: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Summary {
     pub as_of: String,
     pub closing: Option<Closing>,
+    /// `None` when there is no submitted closing, or the person does not hold the Closing right.
+    #[serde(default)]
+    pub closing_ops: Option<ClosingOps>,
     pub lifetime: Lifetime,
     pub month: Month,
 }
@@ -93,6 +126,23 @@ mod tests {
         assert_eq!(s.lifetime.months, 3);
         assert_eq!(s.month.target, Some(20000.0));
         assert_eq!(s.month.total, 1500.5);
+    }
+
+    #[test]
+    fn reads_the_closing_figures_and_the_forecast_and_still_reads_an_older_answer() {
+        let new: Summary = serde_json::from_str(
+            r#"{"as_of":"x","closing":null,
+            "closing_ops":{"date":"2026-12-21","day_no":2,"kind":"morning","seq":20,"mode":"final","carried_cc":9659,"deposits":30000,"book_bills":32366,"manual_returns":12123},
+            "lifetime":{"total":1,"months":1},
+            "month":{"month":"2026-12-01","total":11813678,"days":20,"target":16700000,"days_in_month":31,"elapsed":20,"forecast":18311201.5,"left_days":11,"need_per_day":444211.1}}"#,
+        )
+        .unwrap();
+        let c = new.closing_ops.unwrap();
+        assert_eq!((c.carried_cc, c.deposits, c.book_bills, c.manual_returns), (9659.0, 30000.0, 32366.0, 12123.0));
+        assert_eq!((new.month.elapsed, new.month.left_days), (Some(20), Some(11)));
+        assert_eq!(new.month.need_per_day, Some(444211.1));
+        let old: Summary = serde_json::from_str(ANSWER).unwrap();
+        assert!(old.closing_ops.is_none() && old.month.forecast.is_none() && old.month.need_per_day.is_none());
     }
 
     #[test]

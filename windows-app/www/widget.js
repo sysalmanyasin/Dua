@@ -26,26 +26,47 @@
     }
     const s = view.summary;
     if (s) {
-      const c = s.closing;
-      $('closing-title').textContent = c ? 'Closing · ' + day(c.date) : 'Last closed day';
-      $('closing-total').textContent = c ? money(c.total) : '–';
-      const bits = [];
-      if (c && c.diff !== null && c.diff !== undefined) bits.push('difference ' + signed(c.diff));
-      if (c && c.customers !== null && c.customers !== undefined) bits.push(c.customers + ' customers');
-      $('closing-detail').textContent = c ? bits.join(' · ') : 'No closed day yet';
+      const c = s.closing_ops;
+      const KINDS = { night: 'Night', morning: 'Morning', evening: 'Evening' };
+      if (c) {
+        const slot = c.kind === 'handover' ? 'Handover ' + Math.max(1, Math.round((Number(c.seq) - 20) / 10)) : KINDS[c.kind] || '';
+        $('closing-title').textContent = 'Closing · ' + day(c.date) + (c.day_no ? ' · Closing ' + c.day_no : '') + (slot ? ' · ' + slot : '');
+        $('c-cc').textContent = money(c.carried_cc);
+        $('c-dep').textContent = money(c.deposits);
+        $('c-book').textContent = money(c.book_bills);
+        $('c-ret').textContent = money(c.manual_returns);
+        $('closing-note').textContent = c.mode === 'final' ? 'Final closing' : 'Totals since the last Final closing';
+      } else {
+        $('closing-title').textContent = 'Closing summary';
+        for (const id of ['c-cc', 'c-dep', 'c-book', 'c-ret']) $(id).textContent = '–';
+        $('closing-note').textContent = 'No closing to show yet';
+      }
       $('lifetime-total').textContent = money(s.lifetime.total);
-      $('month-title').textContent = monthName(s.month.month) + ' so far';
-      $('month-total').textContent = money(s.month.total);
-      const t = s.month.target;
+      const m = s.month;
+      $('month-title').textContent = monthName(m.month) + ' ' + m.month.slice(0, 4) + ' so far';
+      $('month-total').textContent = money(m.total);
+      $('month-days').textContent = m.elapsed && m.days_in_month ? m.elapsed + ' of ' + m.days_in_month + ' days' : '';
+      const t = m.target;
       $('meter').hidden = !t;
+      $('m-forecast').textContent = money(m.forecast);
+      $('m-target').textContent = t ? money(t) : 'not set';
       if (t) {
-        const pct = Math.round((s.month.total / t) * 100);
+        const pct = Math.round((m.total / t) * 100);
         $('fill').style.width = Math.max(0, Math.min(100, pct)) + '%';
         $('fill').classList.toggle('over', pct >= 100);
         $('meter').setAttribute('aria-valuenow', String(Math.min(100, pct)));
-        $('month-detail').textContent = pct + '% of ' + money(t);
+        const vs = Number.isFinite(m.forecast) ? (m.forecast / t - 1) * 100 : null;
+        $('month-vs').textContent =
+          vs === null ? pct + '% of target so far' : (vs >= 0 ? '+' : '−') + Math.abs(vs).toFixed(1) + '% of target · ' + (vs >= 0 ? 'on track' : 'behind');
+        if (m.left_days > 0 && Number.isFinite(m.need_per_day)) {
+          $('month-need').textContent =
+            m.need_per_day > 0 ? 'Needs ' + money(m.need_per_day) + ' a day for the next ' + m.left_days + ' days' : 'Target reached';
+        } else {
+          $('month-need').textContent = m.left_days === 0 ? 'The month is over' : '';
+        }
       } else {
-        $('month-detail').textContent = 'No target set for this month';
+        $('month-vs').textContent = 'No target set for this month';
+        $('month-need').textContent = '';
       }
     }
     if (view.error) foot(view.error, 'warn');
