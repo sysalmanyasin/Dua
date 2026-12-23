@@ -78,6 +78,13 @@ export function editState(cell, style = {}) {
   return { text: back.kind === 'value' && back.value === v ? v : `'${v}`, editable: true };
 }
 
+// The style id a cell needs to hold a typed or pasted date: its own when it already has a date format, otherwise its style with
+// dd/mm/yyyy added (from `table`, the sheet's styleIds). -> { id } | { error: true }
+export function dateStyleId(table, sheet, cell) {
+  const style = styleOf(sheet, cell);
+  return style.numfmt?.type === 'date' ? { id: cell.style_id } : table.idFor({ ...style, numfmt: DATE_NUMFMT });
+}
+
 // The operation for one edited cell: set_cells, or [set_styles, set_cells] when a typed date needs a format the sheet does not have
 // yet. A cell write replaces the cell's whole state, so the cell keeps its existing style (leaving style_id out would strip its
 // formatting). baseSeq is the seq the person's copy is current to: if someone else changed the cell after it, the database answers
@@ -90,14 +97,11 @@ export function buildCellEdit(sheet, rowId, colId, parsed, baseSeq) {
   if (parsed.kind === 'formula') cell.formula = parsed.formula;
   let added = [];
   if (parsed.date) {
-    const style = styleOf(sheet, existing);
-    if (style.numfmt?.type !== 'date') {
-      const table = styleIds(sheet);
-      const got = table.idFor({ ...style, numfmt: DATE_NUMFMT });
-      if (got.error) throw new Error('A sheet can hold at most 500 different formats. Clear some formatting first.');
-      cell.style_id = got.id;
-      added = table.added();
-    }
+    const table = styleIds(sheet);
+    const got = dateStyleId(table, sheet, existing);
+    if (got.error) throw new Error('A sheet can hold at most 500 different formats. Clear some formatting first.');
+    cell.style_id = got.id;
+    added = table.added();
   }
   const write = buildOp('set_cells', { sheet_id: sheet.id, base_seq: baseSeq, cells: [cell] });
   return added.length === 0 ? write : [...styleOps(sheet, added), write];
