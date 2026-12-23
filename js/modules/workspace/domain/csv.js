@@ -3,14 +3,12 @@
 import { buildOp, LIMITS, liveSheets } from './spreadsheet.js';
 import { addSheetOp, checkSheetName, MAX_NAME } from './sheetManage.js';
 import { displayCell } from './grid.js';
+import { dateSerial } from './formulas/serial.js';
 
 export const MAX_CSV_BYTES = 5 * 1024 * 1024;
 export const CELLS_PER_OPERATION = 2000; // the screen's own size (the database allows 5,000)
 export const DATE_PATTERN = 'dd/mm/yyyy';
 export const DATE_CHOICES = Object.freeze(['dmy', 'mdy', 'text']);
-const FIRST_DATE_YEAR = 1901;
-const LAST_DATE_YEAR = 2199;
-const SERIAL_OF_1970 = 25569; // days from 30 Dec 1899 to 1 Jan 1970
 const CANDIDATES = [',', ';', '\t', '|'];
 
 const fmt = (n) => n.toLocaleString('en-US');
@@ -140,15 +138,7 @@ const GROUPED = /^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$/;
 const ISO = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
 const SLASHED = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{4})$/;
 
-// Days since 30 Dec 1899 for a real calendar date between 1901 and 2199, otherwise null.
-export function dateSerial(y, m, d) {
-  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return null;
-  if (y < FIRST_DATE_YEAR || y > LAST_DATE_YEAR) return null;
-  const t = Date.UTC(y, m - 1, d);
-  const back = new Date(t); // a day or month that does not exist rolls over into the next one, and so does not come back the same
-  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== m - 1 || back.getUTCDate() !== d) return null;
-  return t / 86400000 + SERIAL_OF_1970;
-}
+export { dateSerial };
 
 // One field -> { value, kind }. kind: 'empty' | 'text' | 'number' | 'date' | 'keptZero' | 'keptLong' (numbers-looking text kept as text).
 export function readField(raw, { dates = 'dmy' } = {}) {

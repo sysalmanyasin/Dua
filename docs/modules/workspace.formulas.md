@@ -35,7 +35,7 @@ A formula never ends as empty: an empty result is shown as 0 (`=A1` where A1 is 
 - Names are case-insensitive. A word followed by `(` is a function; a word shaped like a reference (`LOG10` without a
   bracket) is a reference; any other word is `#NAME?`. At most 64 levels of nesting.
 
-## Functions (12, then 19 in "Conditional sums and more maths", 5 in "Lookups", 9 in "Logic and checks" and 16 in "Text", below)
+## Functions (12, then 19 in "Conditional sums and more maths", 5 in "Lookups", 9 in "Logic and checks", 16 in "Text" and 10 in "Dates and times", below)
 
 | Function | Arguments | Result |
 |---|---|---|
@@ -246,8 +246,59 @@ Rounding is half away from zero on the decimal reading (as `ROUND`). A negative 
   of them are left out the point goes too, which Excel does not do), a single `%` (two are an error) multiplies by 100 and is shown. Text in double quotes, and the characters space `-` `+` `(` `)` `/` `:` `$`, are copied as they are, before or after the digits.
   Examples: `0` rounds to a whole number, `0.00`, `#,##0`, `#,##0.00`, `00000` (`TEXT(42,"00000")` is `00042`), `0.0%`, `"PKR "#,##0.00`, `#,##0 "tablets"`.
 - **Dates:** a format made only of `yyyy` `yy` `mmmm` `mmm` `mm` `m` `dddd` `ddd` `dd` `d` (any case; a run of 4 or more `m` or `d` is the full name, 3 or more `y` the four-digit year, `yy` or `y` two digits) and the separators space `-` `/` `.` `,` `:` and quoted text: the number is a date number (days since 30 December 1899; the whole part only; 1901 to 2199 only,
-  otherwise `#VALUE!`). `mmmm` and `dddd` give the English month and weekday names, `mmm` and `ddd` their first three letters. (A time of day, `hh:mm`, is not supported yet.)
+  otherwise `#VALUE!`). `mmmm` and `dddd` give the English month and weekday names, `mmm` and `ddd` their first three letters.
+- **Times:** see "Time codes in TEXT" under "Dates and times".
 - Any other format code (a second section, a letter that is not a date code, `E+`, `@`, colours, conditions) is `#VALUE!`.
+
+## Dates and times (23 Dec 2026, "step g")
+
+Ten functions: `TODAY` `NOW` `DATE` `YEAR` `MONTH` `DAY` `EDATE` `EOMONTH` `DATEDIF` `WEEKDAY`.
+
+**The date system** (`workspace.design.md`, "CSV import and export"): a date is the whole number of days since 30 December 1899; a time
+of day is the fraction of a day. Dates run from 1 January 1901 (367) to 31 December 2199 (109574). Anything outside is `#VALUE!`.
+A date function gives a plain NUMBER: give the cell a Date format to see it as a date (the engine never changes a format).
+
+**A date argument** (written D below) is:
+
+- a number from 367 up to, not including, 109575; the time part is dropped;
+- or text that is such a number, or a real date written `yyyy-mm-dd`, or `d/m/yyyy`, `d-m-yyyy`, `d.m.yyyy` (**day first**, as dates are written in
+  Pakistan; one separator, four-digit year, spaces around ignored, no time of day). Typing a date into a cell stores TEXT, which is why this is needed;
+- anything else is `#VALUE!`: other text, a boolean, an empty cell (Excel reads it as January 1900), a range. An error is the result.
+
+Arithmetic and comparisons do NOT read text dates: `=A1-TODAY()` on a typed date is `#VALUE!`, and `=A1<TODAY()` is FALSE (text sorts after numbers).
+`=EDATE(A1,0)` turns a typed date into a date number.
+
+**Counts** (months, a weekday type, the parts of `DATE`) are read as numbers and cut toward zero.
+
+- **`TODAY()`**: today's date number in Pakistan (Asia/Karachi). **`NOW()`**: the same plus the time of day, to the second. No arguments.
+- **`DATE(year, month, day)`**: the date number. Month and day roll over (`DATE(2026,13,1)` is 1 January 2027, `DATE(2026,1,0)` is 31 December 2025).
+  The year is taken as written: a year below 1900 is `#VALUE!` (Excel adds 1900 to it). The result must be in range.
+- **`YEAR(D)`** **`MONTH(D)`** **`DAY(D)`**: the parts.
+- **`EDATE(D, months)`**: the same day that many months later (or earlier, if negative); a day the month does not have becomes its last day
+  (31 January plus 1 month is 28 or 29 February). **`EOMONTH(D, months)`**: the last day of that month.
+- **`WEEKDAY(D, [type])`**: type 1 (default) Sunday 1 to Saturday 7; 2: Monday 1 to Sunday 7; 3: Monday 0 to Sunday 6; 11 to 17: 1 to 7 starting on
+  Monday (11), Tuesday, ... Sunday (17). Any other type is `#VALUE!`.
+- **`DATEDIF(start, end, unit)`**: both are D; `start` after `end` is `#VALUE!`. The unit (any case): `"D"` days; `"M"` whole months (a month is whole
+  only when the end day reaches the start day: 31 January to 28 February is 0); `"Y"` whole years (months / 12); `"YM"` months left after the years;
+  `"MD"` days left after the whole months; `"YD"` days left after the whole years. For `MD` and `YD` the start is first moved forward as `EDATE` does,
+  so they are never negative. **Excel can differ for `MD` and `YD`** around month ends and 29 February (its `MD` can be negative). Other units are `#VALUE!`.
+
+### Time codes in TEXT
+
+`h` `hh` (hour), `m` `mm` (minute), `s` `ss` (second), `AM/PM` (any case; makes the hour 1 to 12). One letter shows no leading zero.
+
+- `m` or `mm` means **minutes** when the date or time code before it is an hour, or the one after it is a second; otherwise it is the month. `mmm` is always the month.
+- Three or more `h` or `s`, `A/P`, elapsed time `[h]` and fractions of a second are `#VALUE!`.
+- The number is first rounded to the nearest second, then cut: 14:05:59 shown as `hh:mm` is `14:05`.
+- A code with only time parts takes any number from 0 up to (not including) 109575 and shows its time of day; a code with any date part needs a date in range.
+
+### When TODAY and NOW are worked out
+
+- The clock is read **once each time a sheet is calculated**, so every `TODAY` and `NOW` in it agrees.
+- A sheet is calculated when it is opened or shown, after any change (yours, or one pulled from someone else), and at the moment of print, export, copy, sort or filter.
+- On screen, a sheet that uses `TODAY` or `NOW` is also recalculated **when the minute changes** (checked every 15 seconds, and on coming back to the app),
+  but not while a cell has an unsaved edit: it follows after Save or Cancel. A sheet without them is not touched.
+- Nothing is stored or sent. Each person sees the value from their own device's clock, converted to Pakistan time; a wrong device clock gives a wrong date.
 
 ## Circular references
 
@@ -327,5 +378,5 @@ and checks that nothing throws and nothing is executed. ESLint already bans `eva
 
 ## Not in this phase
 
-Other sheets, whole-column references (`A:A`), `%`, named ranges, array formulas, dates and times, text functions beyond
-`CONCAT`, localised separators. Each would be a new decision.
+Other sheets, whole-column references (`A:A`), `%`, named ranges, array formulas, `TIME` `HOUR` `MINUTE` `SECOND` `DATEVALUE`,
+localised separators. Each would be a new decision.

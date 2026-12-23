@@ -6,17 +6,27 @@
 //   engine.get(row, col)         the value to show (null when empty); formulas give their calculated value
 //   engine.update(changes)       changes: [{ row, col, value, formula }] (value and formula null = the cell is now empty);
 //                                returns [{ row, col }] for every cell whose shown value changed
+//   engine.usesClock()           true when a formula calls TODAY or NOW
 //   engine.recalculateAll()      from scratch (same answers as update; used by tests as the oracle)
 import { colOfKey, keyOf, rowOfKey } from './a1.js';
 import { collectDeps, components } from './dependencies.js';
+import { CLOCK_FUNCTIONS } from './dates.js';
 import { evaluate } from './evaluator.js';
 import { parseFormula } from './parser.js';
+import { pakistanSerial } from './serial.js';
 import { ERR, isError } from './values.js';
 
 const same = (a, b) => (isError(a) && isError(b) ? a.error === b.error : a === b);
 const PARSE_CACHE_LIMIT = 5000;
 
-export function createEngine({ rows, cols, cells = [] }) {
+// Does a parsed formula call TODAY or NOW anywhere (taken branch or not)?
+const readsClock = (node) =>
+  (node.t === 'call' && (CLOCK_FUNCTIONS.has(node.name) || node.args.some(readsClock))) ||
+  (node.t === 'bin' && (readsClock(node.l) || readsClock(node.r))) ||
+  (node.t === 'un' && readsClock(node.x));
+
+// `now` (milliseconds since 1970) is read once: one engine is one moment, so every TODAY and NOW in it agrees.
+export function createEngine({ rows, cols, cells = [], now = Date.now() }) {
   const store = new Map(); // key -> { value, formula }: every non-empty cell
   const formulas = new Map(); // key -> { ast | null, cells: [key], ranges: [{ r1, c1, r2, c2 }] }
   const rev = new Map(); // key -> Set(formula keys that read that single cell)
@@ -89,6 +99,7 @@ export function createEngine({ rows, cols, cells = [] }) {
   const ctx = {
     rows,
     cols,
+    now: pakistanSerial(now),
     value: (row, col) => shown(keyOf(row, col)),
     eachInRange(r1, c1, r2, c2, fn) {
       const area = (r2 - r1 + 1) * (c2 - c1 + 1);
@@ -199,6 +210,7 @@ export function createEngine({ rows, cols, cells = [] }) {
     get: (row, col) => (inSheet(row, col) ? shown(keyOf(row, col)) : null),
     isFormula: (row, col) => formulas.has(keyOf(row, col)),
     formulaText: (row, col) => store.get(keyOf(row, col))?.formula ?? null,
+    usesClock: () => [...formulas.values()].some((f) => f.ast !== null && readsClock(f.ast)),
     update(changes) {
       const before = new Map(); // what each cell showed before this call (captured once, before anything changes)
       const remember = (k) => {

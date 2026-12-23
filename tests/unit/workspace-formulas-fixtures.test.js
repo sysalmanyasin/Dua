@@ -43,6 +43,7 @@ describe('formula fixtures', () => {
     it(`#${i} ${label}`, () => {
       if (c.f) {
         const engine = createEngine({
+          now: c.now ? Date.parse(c.now) : undefined,
           rows: ROWS,
           cols: COLS,
           cells: [...cellsOf(c.cells), { ...at(SCRATCH), value: null, formula: c.f }],
@@ -50,7 +51,7 @@ describe('formula fixtures', () => {
         const p = at(SCRATCH);
         check(engine.get(p.row, p.col), c.expect);
       } else {
-        const engine = createEngine({ rows: ROWS, cols: COLS, cells: cellsOf(c.cells) });
+        const engine = createEngine({ now: c.now ? Date.parse(c.now) : undefined, rows: ROWS, cols: COLS, cells: cellsOf(c.cells) });
         for (const [a1, e] of Object.entries(c.expect)) {
           const p = at(a1);
           check(engine.get(p.row, p.col), e);

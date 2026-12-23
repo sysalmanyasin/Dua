@@ -3,10 +3,11 @@
 //   const calc = createSheetCalc(sheet);
 //   calc.get(rowId, colId)        the value to show (null when empty); a formula gives its calculated value
 //   calc.isFormula(rowId, colId)
+//   calc.usesClock, calc.minute   for the screen: a sheet with TODAY or NOW is calculated again when the minute changes
 import { MAX_COLS, MAX_ROWS } from './a1.js';
 import { createEngine } from './engine.js';
 
-export function createSheetCalc(sheet) {
+export function createSheetCalc(sheet, { now = Date.now() } = {}) {
   const rowIds = (sheet.row_order ?? []).slice(0, MAX_ROWS);
   const colIds = (sheet.col_order ?? []).slice(0, MAX_COLS);
   const rowPos = new Map(rowIds.map((id, i) => [id, i]));
@@ -20,7 +21,7 @@ export function createSheetCalc(sheet) {
     if (!hasFormula && (c.value === null || c.value === undefined)) continue; // style only: empty for calculation
     cells.push({ row, col, value: hasFormula ? null : c.value, formula: hasFormula ? c.formula : null });
   }
-  const engine = createEngine({ rows: rowIds.length, cols: colIds.length, cells });
+  const engine = createEngine({ rows: rowIds.length, cols: colIds.length, cells, now });
   const at = (rowId, colId) => {
     const row = rowPos.get(rowId);
     const col = colPos.get(colId);
@@ -28,6 +29,8 @@ export function createSheetCalc(sheet) {
   };
   return {
     engine,
+    usesClock: engine.usesClock(),
+    minute: Math.floor(now / 60000), // the clock minute this was calculated in
     get(rowId, colId) {
       const p = at(rowId, colId);
       return p ? engine.get(p.row, p.col) : null;
