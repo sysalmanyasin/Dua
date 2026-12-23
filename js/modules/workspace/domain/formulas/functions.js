@@ -6,6 +6,7 @@
 // Errors are returned as values. Argument counts are checked by the evaluator before call() runs.
 import { makeCriterion } from './criteria.js';
 import { LOOKUPS } from './lookup.js';
+import { TEXT_FUNCTIONS } from './text.js';
 import { ERR, MAX_TEXT, compare, decimal, finite, isError, roundDirected, roundHalfAway, toBool, toNumber, toText } from './values.js';
 
 const many = (min = 1) => ({ min, max: Infinity });
@@ -115,6 +116,7 @@ function sameValue(a, b) {
 
 export const FUNCTIONS = {
   ...LOOKUPS,
+  ...TEXT_FUNCTIONS,
   SUM: {
     ...many(),
     call(args, h) {

@@ -139,3 +139,14 @@ Follow on a phone and on a desktop. Tick each line. Updated as features land (la
 7. Leave G1 empty: `=ISBLANK(G1)` TRUE; type 0 in it: FALSE. `=ISNUMBER(C2)` TRUE; `=ISNUMBER(A2)` FALSE (the barcode is text); `=ISTEXT(A2)` TRUE; `=ISERROR(1/0)` TRUE.
 8. `=IF(ISBLANK(G1),"empty","filled")`.
 
+## Text functions (feature 6, step e; no database change)
+1. Type `Panadol Extra 500mg` in A1. In B1 `=LEFT(A1,7)` gives Panadol; `=MID(A1,9,5)` gives Extra; `=RIGHT(A1,5)` gives 500mg; `=LEN(A1)` gives 19.
+2. `=UPPER(A1)`, `=LOWER(A1)`, `=PROPER("PANADOL EXTRA")` change the capitals.
+3. `=FIND(" ",A1)` gives 8 (the first space); `=LEFT(A1,FIND(" ",A1)-1)` gives Panadol. `=SEARCH("extra",A1)` gives 9 (capitals do not matter); `=FIND("extra",A1)` gives `#VALUE!` (they do for FIND).
+4. `=SUBSTITUTE(A1," ","-")` gives Panadol-Extra-500mg. `=TRIM("  a   b  ")` gives a b.
+5. `=TEXT(1200.5,"#,##0.00")` gives 1,200.50; `=TEXT(0.256,"0.0%")` gives 25.6%; `=TEXT(42,"00000")` gives 00042; `=TEXT(1200,"""PKR ""#,##0")` gives PKR 1,200.
+6. Put a date number (for example 46086, after an import) in D1: `=TEXT(D1,"dd/mm/yyyy")` gives 05/03/2026, `=TEXT(D1,"dddd d mmmm yyyy")` gives Thursday 5 March 2026.
+7. `=VALUE("1,234.50")` gives 1234.5; `=VALUE("abc")` gives `#VALUE!`; `=IFERROR(VALUE(B9),0)` gives 0.
+8. Put names in A5:A9 (leave A7 empty): `=TEXTJOIN(", ",TRUE,A5:A9)` joins them and skips the empty one. `=REPT("-",10)` gives ----------.
+9. Urdu text: `=LEN("دوا")` gives 3; `=LEFT("دوا خانہ",3)` gives دوا.
+
