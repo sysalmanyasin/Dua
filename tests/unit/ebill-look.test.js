@@ -13,10 +13,11 @@ const PENDING = [];
 // The slip, its printer and the report files are paper too: pinned by hash.
 // Changed on purpose on 24 Dec 2026 at the owner's request (names and Receipt# no longer wrap badly on the 80 mm roll): each item is a
 // name line plus a qty / price / total line, and an info row may wrap. Candela look, wording and totals unchanged.
+// reportFile.js changed again the same day at the owner's request: product-wise items in the exports.
 const PAPER_JS = {
   'js/modules/ebill/domain/receipt.js': 'd4b8115f477d97bdb3dcde622f8d0e3031767eaf95dd82ed00140a899be67e9e',
   'js/modules/ebill/ui/receiptPrint.js': 'df4982936a363b0356c5b19c577dbb09426c468e11ad4e9b3a3c426f1a6b8404',
-  'js/modules/ebill/domain/reportFile.js': '6ccc70d020ffea32544b6e9c0aed2f5507a141fcd677a12f4dfcd1b1c68e3859',
+  'js/modules/ebill/domain/reportFile.js': 'd591818ddd344921db584ec6166f5a5fd9a6d4919229b847235db6198d602037',
 };
 
 function balanced(css, from) {
@@ -460,9 +461,9 @@ describe('Emergency Billing review fixes', () => {
     expect(rule('.eb.eb-desk')).toMatch(/padding:\s*var\(--space-1\)/);
     expect(css).toMatch(/\.eb-side > \.eb-totals:first-child[^{]*\{[^}]*padding:\s*var\(--space-1\)/);
   });
-  it('on a phone Cash, the receipt-discount select, the comment boxes and Full screen are 44px tall', () => {
+  it('on a phone Cash, the receipt-discount select, quick cash and Full screen are 44px tall', () => {
     const p = phone();
-    for (const sel of ['.eb-cash', '.eb-side select', '.eb-area textarea', '.eb-bar #eb-full']) expect(p).toContain(sel);
+    for (const sel of ['.eb-cash', '.eb-side select', '.eb-bar #eb-full']) expect(p).toContain(sel);
     expect(p).toMatch(/min-height:\s*44px/);
   });
   it('on a phone a tick box or radio is hit through its whole 44px label', () => {

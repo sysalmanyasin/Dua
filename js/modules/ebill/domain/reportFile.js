@@ -67,6 +67,39 @@ export function invoiceTable(report) {
   return [head, ...rows];
 }
 
+/** One row per item sold. Totals here are before the bill-level discounts, tax and adjustment on the invoice. */
+export function itemTable(report) {
+  const head = [
+    'Invoice',
+    'Date',
+    'Code',
+    'Product',
+    'Generic',
+    'Unit',
+    'Qty',
+    'Rate',
+    'Gross',
+    'Item discount',
+    'Total before bill discounts',
+    'Refunded qty',
+  ];
+  const rows = (report.lines || []).map((l) => [
+    l.invoice_no,
+    l.business_date,
+    l.code,
+    l.name,
+    l.generic || '',
+    l.unit === 'pack' ? `Pack of ${Number(l.pack)}` : 'Loose',
+    Number(l.qty),
+    n(l.rate),
+    n(Number(l.line_total) + Number(l.discount_amount)),
+    n(l.discount_amount),
+    n(l.line_total),
+    Number(l.refunded_qty) || 0,
+  ]);
+  return [head, ...rows];
+}
+
 export const csvOf = (table) => new Blob([toCsv(table)], { type: 'text/csv;charset=utf-8' });
 export const xlsxOf = (report, notes = []) =>
   new Blob(
@@ -74,6 +107,7 @@ export const xlsxOf = (report, notes = []) =>
       toXlsx([
         { name: 'Daily totals', table: dailyTable(report), widths: [12, 9, 12, 12, 12, 12, 16, 12, 12, 12] },
         { name: 'Invoices', table: invoiceTable(report), widths: [18, 12, 10, 16, 18, 9, 7, 12, 12, 12, 12, 14, 16, 14] },
+        ...(report.lines ? [{ name: 'Items', table: itemTable(report), widths: [18, 12, 12, 36, 24, 12, 8, 10, 12, 13, 25, 13] }] : []),
         ...(notes.length ? [{ name: 'Read me', table: [['Please note'], ...notes.map((x) => [x])], widths: [110] }] : []),
       ]),
     ],
@@ -88,7 +122,9 @@ export function pdfOf(report, meta) {
   const M = 10;
   let page;
   let y;
+  let section = '';
   const head = (title) => {
+    section = title.replace(/ \(continued\)$/, '');
     page = pdf.addPage(W, H);
     page.text(title, M, 14, { font: 'helvB', size: 13 });
     page.text(`${meta.from} to ${meta.to}${meta.filters ? `   ·   ${meta.filters}` : ''}`, M, 20, { size: 8.5, color: '#444444' });
@@ -105,7 +141,7 @@ export function pdfOf(report, meta) {
     header();
     rows.forEach((r, i) => {
       if (y > H - 14) {
-        head('Emergency Billing report (continued)');
+        head(`${section} (continued)`);
         header();
       }
       const strong = boldLast && i === rows.length - 1;
@@ -171,6 +207,27 @@ export function pdfOf(report, meta) {
         { label: 'Status', x: 268, w: 20 },
       ],
       inv.map((r) => [r[0], r[1], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11]]),
+    );
+  }
+  if (report.lines?.length) {
+    const title = 'Items (totals are before bill discounts, tax and adjustment)';
+    head(title);
+    table(
+      [
+        { label: 'Invoice', x: M, w: 34 },
+        { label: 'Date', x: 46, w: 21 },
+        { label: 'Code', x: 69, w: 22 },
+        { label: 'Product', x: 93, w: 66 },
+        { label: 'Unit', x: 161, w: 20 },
+        { label: 'Qty', x: 182, w: 14, right: true },
+        { label: 'Rate', x: 198, w: 20, right: true },
+        { label: 'Discount', x: 220, w: 20, right: true },
+        { label: 'Total', x: 242, w: 24, right: true },
+        { label: 'Refunded', x: 268, w: 19, right: true },
+      ],
+      itemTable(report)
+        .slice(1)
+        .map((r) => [r[0], r[1], r[2], r[3], r[5], r[6], money(r[7]), money(r[9]), money(r[10]), r[11] || '']),
     );
   }
   return pdf.toBlob();

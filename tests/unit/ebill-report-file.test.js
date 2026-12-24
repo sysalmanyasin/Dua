@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { csvOf, dailyTable, invoiceTable, pdfOf, reportFileName, xlsxOf } from '../../js/modules/ebill/domain/reportFile.js';
+import { csvOf, dailyTable, invoiceTable, itemTable, pdfOf, reportFileName, xlsxOf } from '../../js/modules/ebill/domain/reportFile.js';
 
 const report = {
   days: [
@@ -124,5 +124,37 @@ describe('files', () => {
     expect(reportFileName('report-INCOMPLETE', '2026-11-01', '2026-11-19', 'xlsx')).toBe(
       'ebill-report-INCOMPLETE-2026-11-01_to_2026-11-19.xlsx',
     );
+  });
+});
+
+describe('product-wise items', () => {
+  const withItems = {
+    ...report,
+    lines: [
+      {
+        invoice_no: 'EB-1',
+        business_date: '2026-11-18',
+        code: 'P001',
+        name: 'Panadol',
+        generic: 'Paracetamol',
+        unit: 'pack',
+        pack: '10',
+        qty: '2',
+        rate: '50',
+        discount_amount: '5',
+        line_total: '95',
+        refunded_qty: 1,
+      },
+    ],
+  };
+  it('lists each item with quantity, rate, discount and total', () => {
+    expect(itemTable(withItems)[1]).toEqual(['EB-1', '2026-11-18', 'P001', 'Panadol', 'Paracetamol', 'Pack of 10', 2, 50, 100, 5, 95, 1]);
+    expect(itemTable(report)).toHaveLength(1);
+  });
+  it('puts the items in the Excel file and the PDF', async () => {
+    const x = new TextDecoder('latin1').decode(new Uint8Array(await xlsxOf(withItems).arrayBuffer()));
+    expect(x).toContain('Panadol');
+    const p = new TextDecoder('latin1').decode(new Uint8Array(await pdfOf(withItems, { from: 'a', to: 'b' }).arrayBuffer()));
+    expect(p).toContain('Panadol');
   });
 });

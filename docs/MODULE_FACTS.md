@@ -276,7 +276,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `0300`–`0399` | Inventory (screens/reports; the feed itself is Foundation F3) | 14 | 12 |
 | `0400`–`0499` | Audit | 23 | 22 |
 | `0500`–`0599` | STR | 7 | 7 |
-| `0600`–`0699` | Emergency Billing | 17 | 17 |
+| `0600`–`0699` | Emergency Billing | 18 | 18 |
 | `0700`–`0749` | Operations Dashboard (Home read RPCs, alert rules, activity feed; prefix `ops_`) — reserved 21 Nov 2026 | 5 | 5 |
 | `0800`–`0899` | Sales and Daily Check List additions (prefix `checklist_`; Sales' own range outside the Foundation range `0001`–`0099`) — reserved 12 Dec 2026 by the owner's request | 1 | 1 |
 | `0900`–`0999` | Candela Sales (assigned by the owner, 14 Nov 2026) | 2 | 3 |
@@ -289,4 +289,4 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1600`–`1650` | Counter Counselling Scheduler (prefix `counselling_`) — reserved 16 Dec 2026 by the owner's request | 7 | 6 |
 | `1700`–`1749` | Windows desktop app: widget pairing and summary (prefix `win_`) — reserved 20 Dec 2026 for the owner's request for the desktop widget; confirmed by the owner on 23 Dec 2026 | 2 | 2 |
 
-Total: 183 migration files, 165 database test files.
+Total: 184 migration files, 166 database test files.
