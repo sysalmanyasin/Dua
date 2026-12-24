@@ -11,9 +11,11 @@ const FILES = ['css/ebill.css'];
 const PENDING = [];
 
 // The slip, its printer and the report files are paper too: pinned by hash.
+// Changed on purpose on 24 Dec 2026 at the owner's request (names and Receipt# no longer wrap badly on the 80 mm roll): each item is a
+// name line plus a qty / price / total line, and an info row may wrap. Candela look, wording and totals unchanged.
 const PAPER_JS = {
   'js/modules/ebill/domain/receipt.js': 'd4b8115f477d97bdb3dcde622f8d0e3031767eaf95dd82ed00140a899be67e9e',
-  'js/modules/ebill/ui/receiptPrint.js': '875162695e0be644338b67407d21c5c7bbb7ed4a05f6b5d6627c64204548654f',
+  'js/modules/ebill/ui/receiptPrint.js': 'df4982936a363b0356c5b19c577dbb09426c468e11ad4e9b3a3c426f1a6b8404',
   'js/modules/ebill/domain/reportFile.js': '6ccc70d020ffea32544b6e9c0aed2f5507a141fcd677a12f4dfcd1b1c68e3859',
 };
 
