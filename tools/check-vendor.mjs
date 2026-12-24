@@ -3,6 +3,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const EXPECTED = {
+  'vendor/univer/univer-sheets-1.6.3.mjs': 'c59aa8fbaf44a7ed31d9f49ad5b39933df4e31d07eb90b28f700ed99b7bc8693',
+  'vendor/univer/univer-sheets-1.6.3.css': 'f8fdd317cd32c447039518d4d2ef3798e6c9017d57dac676c8fe1d12305a42ea',
+  'vendor/univer/LICENSES.txt': '488e14d951994d20eb9f376f766a8529da73287f2f009ee625097fc321d6f1f1',
   'vendor/supabase-js-2.45.4.umd.js': '8596965fe918e656600a1b568d3a168f5c0d3d22a600886bb6f44a6555db01e7',
   'vendor/fonts/ibm-plex-mono-latin-400-normal.woff2': '08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7',
   'vendor/fonts/ibm-plex-mono-latin-500-normal.woff2': '01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22',

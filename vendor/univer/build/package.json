@@ -1,0 +1,18 @@
+{
+  "name": "dua-univer-build",
+  "private": true,
+  "dependencies": {
+    "@univerjs/preset-sheets-conditional-formatting": "^1.6.3",
+    "@univerjs/preset-sheets-core": "^1.6.3",
+    "@univerjs/preset-sheets-data-validation": "^1.6.3",
+    "@univerjs/preset-sheets-filter": "^1.6.3",
+    "@univerjs/preset-sheets-find-replace": "^1.6.3",
+    "@univerjs/preset-sheets-note": "^1.6.3",
+    "@univerjs/preset-sheets-sort": "^1.6.3",
+    "@univerjs/presets": "^1.6.3",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rxjs": "^7.8.2"
+  }
+}
