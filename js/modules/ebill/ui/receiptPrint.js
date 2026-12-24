@@ -34,18 +34,21 @@ export function receiptHtml(model) {
             <tbody>
               ${m.rows.map(
                 (r) =>
-                  html`<tr>
-                    <td class="eb-rc-name">
-                      ${r.name} <span class="eb-rc-u">${r.unit}</span>${r.generic ? html`<div class="eb-rc-gen">${r.generic}</div>` : ''}
-                    </td>
-                    <td class="eb-rc-n">${r.qty}</td>
-                    ${
-                      m.showPrices
-                        ? html`<td class="eb-rc-n">${r.rate}</td>
-                            <td class="eb-rc-n">${r.total}</td>`
-                        : ''
-                    }
-                  </tr>`,
+                  html`<tr class="eb-rc-i1">
+                      <td class="eb-rc-name" colspan="${m.showPrices ? 4 : 2}">
+                        ${r.name} <span class="eb-rc-u">${r.unit}</span>${r.generic ? html`<div class="eb-rc-gen">${r.generic}</div>` : ''}
+                      </td>
+                    </tr>
+                    <tr class="eb-rc-i2">
+                      <td></td>
+                      <td class="eb-rc-n">${r.qty}</td>
+                      ${
+                        m.showPrices
+                          ? html`<td class="eb-rc-n">${r.rate}</td>
+                              <td class="eb-rc-n">${r.total}</td>`
+                          : ''
+                      }
+                    </tr>`,
               )}
             </tbody>
           </table>`

@@ -60,11 +60,13 @@
 }
 .eb-rc-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 3mm;
+  gap: 0 3mm;
   margin-bottom: 1.5mm;
 }
 .eb-rc-r {
+  margin-left: auto;
   text-align: right;
 }
 .eb-rc-items {
@@ -83,6 +85,13 @@
 .eb-rc-items td {
   padding: 1mm 0;
   vertical-align: top;
+}
+.eb-rc-i1 td {
+  padding-bottom: 0;
+}
+.eb-rc-i2 td {
+  padding-top: 0.4mm;
+  padding-bottom: 1.6mm;
 }
 .eb-rc-items .eb-rc-n {
   text-align: right;
