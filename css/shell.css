@@ -539,3 +539,38 @@
 .app-sidebar {
   border-right: 1px solid rgb(255 255 255 / 6%);
 }
+
+/* A route marked fullScreen (a Workspace sheet) gets the whole screen. The page itself carries the way back. The attendance warning stays. */
+.app-shell.full-page .app-header,
+.app-shell.full-page .app-sidebar,
+.app-shell.full-page .workspace-crumb,
+.app-shell.full-page .tabs.sub,
+.app-shell.full-page .nl-bar,
+.app-shell.full-page .nav-scrim {
+  display: none;
+}
+.app-shell.full-page .app-workspace {
+  height: 100dvh;
+  min-height: 0;
+}
+.app-shell.full-page .workspace-main {
+  min-height: 0;
+  padding: 0;
+}
+.app-shell.full-page .workspace-main .content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+}
+.app-shell.full-page .workspace-main .content .page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+}

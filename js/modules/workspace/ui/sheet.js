@@ -24,6 +24,7 @@ import { createFilterControl } from './filterControl.js';
 import { askFilter } from './filterDialog.js';
 import { createHistory } from './undoHistory.js';
 import { showAxis } from '../domain/toolbarOps.js';
+import { selectionStats } from '../domain/selectionStats.js';
 import { createToolbar } from './toolbar.js';
 import { createCsvControl } from './csvControl.js';
 import { askImport } from './csvDialog.js';
@@ -136,26 +137,34 @@ export async function mount(el, { measure = null } = {}) {
   render(
     el,
     html`<div class="ws-sheet">
-      <div class="ws-note-head">
+      <div class="ws-sheet-bar">
         <a class="btn btn-ghost btn-sm" href="#/workspace">‹ Workspace</a>
         <h2 class="ws-sheet-title ws-grow" id="ws-sheet-title"></h2>
-        <span class="pill ws-role" id="ws-role"></span>
-        <button class="btn btn-sm" type="button" data-act="rename-workbook" aria-label="Rename this workbook" hidden>Rename</button>
-        <button class="btn btn-sm" type="button" data-act="refresh">Refresh</button>
+        <span class="status-word ws-role" id="ws-role"></span>
+        <span class="status-word" id="ws-save" role="status"></span>
+        <button class="btn btn-sm" type="button" data-act="screen" aria-pressed="false" hidden>Full screen</button>
+        <details class="ws-more">
+          <summary class="btn btn-sm">More</summary>
+          <div class="ws-more-list">
+            <button class="ws-menu-item" type="button" data-act="rename-workbook" aria-label="Rename this workbook" hidden>Rename</button>
+            <button class="ws-menu-item" type="button" data-act="refresh">Refresh</button>
+            <div id="ws-owner-actions" hidden>
+              <button class="ws-menu-item ws-danger-text" type="button" data-act="delete-workbook">Delete this workbook</button>
+            </div>
+            <p class="muted ws-sheet-foot" id="ws-foot"></p>
+          </div>
+        </details>
       </div>
-      <div id="ws-banner" role="status" aria-live="polite"></div>
       <div class="ws-toolbar-host" id="ws-toolbar"></div>
       <div class="ws-formula" id="ws-formula"></div>
+      <div id="ws-banner" role="status" aria-live="polite"></div>
       <div class="ws-filter-bar" id="ws-filter-bar" role="status" hidden></div>
       <div class="ws-grid-host" id="ws-grid"></div>
       <div class="ws-tabs-row">
         <div class="ws-sheet-tabs ws-grow" id="ws-tabs" role="tablist" aria-label="Sheets"></div>
         <button class="btn btn-sm" type="button" data-act="add-sheet-quick" aria-label="Add a sheet" id="ws-add-sheet">+</button>
         <button class="btn btn-sm" type="button" data-act="manage-sheets">Sheets</button>
-      </div>
-      <p class="muted ws-sheet-foot" id="ws-foot"></p>
-      <div class="ws-owner-actions" id="ws-owner-actions" hidden>
-        <button class="btn btn-sm btn-ghost ws-danger-text" type="button" data-act="delete-workbook">Delete this workbook</button>
+        <p class="ws-totals" id="ws-totals" aria-live="polite"></p>
       </div>
     </div>`,
   );
@@ -457,7 +466,40 @@ export async function mount(el, { measure = null } = {}) {
       drawBanner();
     },
   });
+  // Sum, Average and Count of a selection of two or more cells.
+  const figure = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  function drawTotals(range) {
+    const sheet = activeSheet();
+    const st = sheet && range && range.count > 1 ? selectionStats(sheet, range, calcFor(sheet), filterControl.hiddenRows()) : null;
+    const parts =
+      !st || !st.count
+        ? []
+        : st.numbers
+          ? [
+              ['Sum', st.sum],
+              ['Average', st.average],
+              ['Count', st.count],
+            ]
+          : [['Count', st.count]];
+    render($('#ws-totals'), html`${parts.map(([k, v]) => html`<span>${k} <b>${figure(v)}</b></span>`)}`);
+  }
+
+  // Whether what is on screen has reached the database.
+  function drawSave() {
+    const [word, tone] = s.pendingSheet
+      ? ['Not sent', 'is-attention']
+      : s.busy
+        ? ['Working…', 'is-open']
+        : editor.hasUnsaved()
+          ? ['Unsaved', 'is-attention']
+          : ['Saved', 'is-ok'];
+    const box = $('#ws-save');
+    box.textContent = word;
+    box.className = `status-word ${tone}`;
+  }
+
   function refreshToolbar(range = grid.getRange()) {
+    drawTotals(range);
     toolbar?.update({ editable: canEdit(), range, style: styleAtActive(activeSheet(), range) });
   }
   clipboard.attach($('#ws-grid')); // Ctrl or Cmd + C, X, V on the grid
@@ -488,6 +530,7 @@ export async function mount(el, { measure = null } = {}) {
   });
 
   function drawHead() {
+    drawSave();
     $('#ws-sheet-title').textContent = s.info.title;
     $('#ws-role').textContent = roleLabel(s.info.role);
     $('[data-act="rename-workbook"]').hidden = !can(s.info.role, 'rename', { archived: !!s.info.archived });
@@ -681,7 +724,36 @@ export async function mount(el, { measure = null } = {}) {
     },
   });
 
+  // The browser's own full screen (it hides the address bar). The page layout is already full screen without it.
+  const screenButton = $('[data-act="screen"]');
+  screenButton.hidden = !document.documentElement.requestFullscreen;
+  const showScreenState = () => {
+    const on = !!document.fullscreenElement;
+    screenButton.textContent = on ? 'Exit full screen' : 'Full screen';
+    screenButton.setAttribute('aria-pressed', String(on));
+  };
+  const toggleScreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      s.notice = 'This browser did not allow full screen. The sheet still fills the page.';
+      drawBanner();
+    }
+  };
+  document.addEventListener('fullscreenchange', showScreenState);
+  // A phone keyboard covers the page without resizing it, so the sheet is shortened to what is still visible.
+  const viewport = window.visualViewport;
+  const fitKeyboard = () => {
+    const covered = window.innerHeight - viewport.height > 120;
+    $('.ws-sheet').style.maxHeight = covered ? `${Math.round(viewport.height)}px` : '';
+  };
+  viewport?.addEventListener('resize', fitKeyboard);
+  // "Unsaved" follows typing, which redraws nothing else.
+  for (const type of ['input', 'keyup', 'click']) el.addEventListener(type, () => queueMicrotask(drawSave));
+
   el.addEventListener('click', async (e) => {
+    if (!e.target.closest('summary')) $('.ws-more').open = false;
     const link = e.target.closest('a[href="#/workspace"]');
     if (link && editor.hasUnsaved()) {
       e.preventDefault();
@@ -696,7 +768,8 @@ export async function mount(el, { measure = null } = {}) {
     }
     const b = e.target.closest('button');
     if (!b || !el.contains(b)) return;
-    if (b.dataset.act === 'refresh') sync();
+    if (b.dataset.act === 'screen') toggleScreen();
+    else if (b.dataset.act === 'refresh') sync();
     else if (b.dataset.act === 'delete-workbook') deleteWorkbook();
     else if (b.dataset.act === 'rename-workbook') renameWorkbook();
     else if (b.dataset.act === 'add-sheet') addFirstSheet();
@@ -739,6 +812,9 @@ export async function mount(el, { measure = null } = {}) {
     document.removeEventListener('visibilitychange', onVisible);
     removeEventListener('beforeunload', guard);
     clearInterval(clockTimer);
+    document.removeEventListener('fullscreenchange', showScreenState);
+    viewport?.removeEventListener('resize', fitKeyboard);
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     tabs.destroy();
     grid.destroy();
   };

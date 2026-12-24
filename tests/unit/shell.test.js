@@ -34,7 +34,10 @@ const manifests = [
     icon: 'shield',
     nav: { order: 70 },
     permission: null,
-    routes: [{ path: '/ebill', title: 'Emergency POS', load: page('ebill') }],
+    routes: [
+      { path: '/ebill', title: 'Emergency POS', load: page('ebill') },
+      { path: '/ebill/wide', fullScreen: true, load: page('ebill') },
+    ],
   },
   {
     id: 'access',
@@ -391,5 +394,22 @@ describe('page cleanup contract: mount() may return a function', () => {
     await go('#/odd');
     await go('#/bb');
     expect(events).toEqual(['mount:bb']); // the object with a stop() is not called
+  });
+
+  it('gives a fullScreen route the whole page and puts the menus back after it', async () => {
+    stop = startShell(root, admin, manifests);
+    await tick();
+    const app = root.querySelector('.app-shell');
+    location.hash = '#/ebill/wide';
+    await tick();
+    expect(app.classList.contains('full-page')).toBe(true);
+    location.hash = '#/closing';
+    await tick();
+    expect(app.classList.contains('full-page')).toBe(false);
+    location.hash = '#/ebill/wide';
+    await tick();
+    location.hash = '#/nothing-here';
+    await tick();
+    expect(app.classList.contains('full-page')).toBe(false);
   });
 });

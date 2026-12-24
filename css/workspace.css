@@ -1326,3 +1326,125 @@ textarea.ws-incell[hidden] {
     color: #333;
   }
 }
+
+/* ───────── Sheet, full screen: the grid takes what the bars leave ───────── */
+.ws-sheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface);
+}
+.ws-sheet-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.ws-sheet-bar .ws-sheet-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-4);
+}
+.ws-sheet-bar .btn {
+  min-height: 40px;
+}
+.ws-more {
+  position: relative;
+}
+.ws-more > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+}
+.ws-more > summary::-webkit-details-marker {
+  display: none;
+}
+.ws-more-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 80;
+  width: min(18rem, 90vw);
+  padding: var(--space-1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  box-shadow: var(--shadow);
+}
+.ws-more-list [hidden],
+.ws-sheet-bar [hidden] {
+  display: none;
+}
+.ws-sheet .ws-toolbar-host,
+.ws-sheet .ws-formula,
+.ws-sheet .ws-tabs-row {
+  margin: 0;
+}
+.ws-sheet .ws-toolbar {
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+.ws-sheet .ws-formula {
+  padding: var(--space-1) var(--space-2);
+}
+.ws-sheet #ws-banner {
+  max-height: 30%;
+  overflow-y: auto;
+  padding: 0 var(--space-2);
+}
+.ws-sheet .ws-grid-host:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.ws-sheet .ws-grid {
+  flex: 1;
+  height: auto;
+  min-height: 120px;
+  border-width: 1px 0;
+  border-radius: 0;
+}
+.ws-sheet .ws-tabs-row {
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+}
+.ws-totals {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--fs-1);
+  white-space: nowrap;
+}
+.ws-totals:empty {
+  display: none;
+}
+.ws-totals b {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 3px double var(--control-border);
+}
+@media (max-width: 640px) {
+  .ws-sheet-bar .ws-role {
+    display: none;
+  }
+  .ws-sheet .ws-toolbar-host {
+    order: 1;
+  }
+  .ws-sheet .ws-tabs-row {
+    flex-wrap: wrap;
+  }
+  .ws-totals {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+}
+/* while typing on a phone, the toolbar gives its room to the cell */
+@media (max-width: 640px) and (pointer: coarse) {
+  .ws-sheet:has(.ws-incell:focus, .ws-edit-input:focus) .ws-toolbar-host {
+    display: none;
+  }
+}
