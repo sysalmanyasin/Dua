@@ -1,6 +1,6 @@
 # Permissions reference
 
-Current reference for the 82 permission keys. **Source of the key list and descriptions:** the live `permissions` and `role_permissions` tables, read-only on 10 Dec 2026 (project `DuaPharmaPlus`); every key also appears in the repository migrations and no permission key used by the code is missing from it (checked 11 Dec 2026). **Where used** is derived by searching the source on `main` (11 Dec 2026): the `js/` areas whose code mentions the key, the Edge Functions that mention it, and the number of migration files whose SQL calls `has_perm('key')`. A mention is not proof of enforcement; an empty "database" count means no migration calls `has_perm` with that exact literal (the key may be checked another way, for example inside a role or policy expression). The database is the real gate: a page that hides a button does not protect the data (`docs/SECURITY_MODEL.md`).
+Current reference for the 84 permission keys (`agico.*` are live since migration 1800, but no screen uses them yet). **Source of the key list and descriptions:** the live `permissions` and `role_permissions` tables, read-only on 10 Dec 2026 (project `DuaPharmaPlus`); every key also appears in the repository migrations and no permission key used by the code is missing from it (checked 11 Dec 2026). **Where used** is derived by searching the source on `main` (11 Dec 2026): the `js/` areas whose code mentions the key, the Edge Functions that mention it, and the number of migration files whose SQL calls `has_perm('key')`. A mention is not proof of enforcement; an empty "database" count means no migration calls `has_perm` with that exact literal (the key may be checked another way, for example inside a role or policy expression). The database is the real gate: a page that hides a button does not protect the data (`docs/SECURITY_MODEL.md`).
 
 How roles work: the starting templates are **Junior** and **Senior**. Only the seven keys marked below are carried by those two roles; every other key is a personal grant by the owner, and an admin (the owner, with MFA level 2) holds every permission. A deny wins over a grant. Since migration `1205` the database refuses to grant `tasks.manage`, `ops.view` or `notifications.view` to staff.
 
@@ -40,6 +40,8 @@ Test: `tests/unit/docs-consistency.test.js` checks that every key here exists in
 | `closing.settings` | personal grant or admin | Change closing settings | closing, home | none | 8 |
 | `closing.view_all` | personal grant or admin | View all closings | closing | none | 13 |
 | `closing.view_audit_stock` | personal grant or admin | See the stock of the closing audit codes only | none | none | 1 |
+| `agico.edit` | personal grant or admin | Correct AGICO claims and change their status | agico-claims | none | 1 |
+| `agico.view` | personal grant or admin | See AGICO claims, including patient details and CNICs | agico-claims | none | 0 |
 | `counter_counselling.manage` | personal grant or admin | Manage Counter Counselling companies, appointments, check-ins and reminders | counter-counselling | none | 7 |
 | `counter_counselling.view` | personal grant or admin | See Counter Counselling companies, appointments, check-ins and history | counter-counselling | none | 0 |
 | `credit.view` | personal grant or admin | See credit balances | manager | none | 7 |
