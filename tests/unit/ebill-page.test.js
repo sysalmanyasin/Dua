@@ -205,6 +205,24 @@ describe('billing screen', () => {
     expect(qty.selectionStart).toBe(0);
     expect(qty.selectionEnd).toBe(qty.value.length);
   });
+  it('Enter leaves a quantity or discount box and returns to the code box, keeping what was typed', () => {
+    const sku = el.querySelector('#eb-sku');
+    key(document, 'F9');
+    key(el.querySelector('#eb-qty'), 'Enter');
+    expect(document.activeElement).toBe(sku);
+    sku.value = 'P001';
+    key(sku, 'Enter');
+    key(sku, 'F9');
+    type(document.activeElement, '4');
+    key(document.activeElement, 'Enter');
+    expect(document.activeElement).toBe(sku);
+    expect(el.querySelector('[data-edit="qty"]').value).toBe('4');
+    expect(el.querySelector('#eb-net').textContent).toBe('20.00');
+    const disc = el.querySelector('[data-edit="disc"]');
+    disc.focus();
+    key(disc, 'Enter');
+    expect(document.activeElement).toBe(sku);
+  });
   it('F11 is intercepted, toggles the active pack unit and focuses its quantity', () => {
     const sku = el.querySelector('#eb-sku');
     sku.value = 'P001';
