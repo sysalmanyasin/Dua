@@ -12,7 +12,7 @@ import { clock, readCopy, refreshCopy } from '../data/products.js';
 import { openProductHelp } from './productHelp.js';
 import { openHeldBills } from './heldBills.js';
 import { ask } from './dialog.js';
-import { normalizeReceiptSettings, receiptFromBill, RECEIPT_TYPES } from '../domain/receipt.js';
+import { normalizeReceiptSettings, receiptFromBill } from '../domain/receipt.js';
 import { loadReceiptSettings } from '../data/receiptSettings.js';
 import { printCopies } from './receiptOut.js';
 import { openReceiptSearch } from './receiptSearch.js';
@@ -55,7 +55,6 @@ export async function mount(el, { ctx }) {
   let lastReceipt = null; // the receipt of the last saved invoice, so it can be printed again
   let printTouched = false; // once the cashier changes a print option, loaded defaults no longer overwrite it
   let saved = null; // { no, local } for the last saved invoice, shown above the grid until the next bill
-  let cashEntryEnabled = true; // cashier can disable cash tender entry without disabling invoice saving
   const stops = []; // things to switch off when this page is left
   let gone = false; // set when this page is left, so a draw that was still waiting for data does not touch the page afterwards
   let closeHelp = null;
@@ -172,75 +171,13 @@ export async function mount(el, { ctx }) {
           <div class="eb-table-wrap eb-lines-wrap"><div id="eb-lines"></div></div>
         </div>
         <aside class="eb-side" aria-label="Totals and payment">
-          <dl class="eb-totals">
-            <div>
-              <dt>Gross total</dt>
-              <dd><output data-out="grossTotal"></output></dd>
-            </div>
-            <div>
-              <dt>Customer discount %</dt>
-              <dd>
-                <input
-                  id="eb-cdisc"
-                  class="eb-num"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="any"
-                  value="0"
-                  aria-label="Customer discount percent"
-                /><output data-out="customerDiscount"></output>
-              </dd>
-            </div>
-            <div>
-              <dt>
-                <label class="eb-check"><input id="eb-rdon" type="checkbox" /> Receipt disc</label>
-              </dt>
-              <dd>
-                <select id="eb-rmode" disabled aria-label="Receipt discount type">
-                  <option value="amt">Rs</option>
-                  <option value="pct">%</option></select
-                ><input
-                  id="eb-rdisc"
-                  class="eb-num"
-                  type="number"
-                  min="0"
-                  step="any"
-                  value="0"
-                  disabled
-                  aria-label="Receipt discount"
-                /><output data-out="receiptDiscount"></output>
-              </dd>
-            </div>
-            <div>
-              <dt>Net gross total</dt>
-              <dd><output data-out="netGross"></output></dd>
-            </div>
-            <div>
-              <dt>Adjustment</dt>
-              <dd><input id="eb-adj" class="eb-num" type="number" step="any" value="0" aria-label="Adjustment" /></dd>
-            </div>
-            <div>
-              <dt>VAT / sales tax %</dt>
-              <dd>
-                <input id="eb-tax" class="eb-num" type="number" min="0" step="any" value="0" aria-label="Tax percent" /><output
-                  data-out="tax"
-                ></output>
-              </dd>
-            </div>
-          </dl>
-          <div class="eb-netlabel">Net total</div>
-          <div class="eb-net"><output data-out="netTotal" id="eb-net"></output></div>
-          <fieldset class="eb-receipt">
-            <legend>Receipt</legend>
-            <dl class="eb-totals">
-              <div>
-                <dt>Cash</dt>
-                <dd><input id="eb-cash" class="eb-cash" type="number" min="0" step="any" value="0" aria-label="Cash received" /></dd>
-              </div>
-              <div class="eb-cash-toggle">
-                <label class="eb-check"><input id="eb-cash-entry" type="checkbox" checked /> Enable cash received entry</label>
-              </div>
+          <div class="eb-till">
+            <div class="eb-netlabel">To pay</div>
+            <div class="eb-net"><output data-out="netTotal" id="eb-net"></output></div>
+            <p id="eb-extra" role="status" hidden></p>
+            <label class="eb-tender">Cash received<input id="eb-cash" class="eb-cash" type="number" min="0" step="any" value="0" /></label>
+            <div class="eb-quick">${['Exact', 500, 1000, 5000].map((v) => html`<button type="button" data-cash="${v}">${v}</button>`)}</div>
+            <dl class="eb-result">
               <div>
                 <dt>Change</dt>
                 <dd class="eb-change"><output data-out="change"></output></dd>
@@ -250,7 +187,7 @@ export async function mount(el, { ctx }) {
                 <dd><output data-out="due"></output></dd>
               </div>
             </dl>
-          </fieldset>
+          </div>
           <div class="eb-actions">
             <span class="eb-bar-net" aria-hidden="true"><span class="eb-lbl">Net total</span><output data-out="netTotal"></output></span>
             <button type="button" class="btn btn-primary eb-save" id="eb-save" data-act="save" disabled title="Add items to save">
@@ -278,20 +215,12 @@ export async function mount(el, { ctx }) {
           <legend>Payment mode</legend>
           ${PAYMENT_MODES.map((x) => html`<label class="eb-check"><input type="radio" name="eb-mode" value="${x}" ${x === 'Cash' ? 'checked' : ''} /> ${x}</label>`)}
         </fieldset>
-        <label class="eb-area"><span class="eb-lbl">Comments</span><textarea id="eb-comments" rows="2"></textarea></label>
-        <label class="eb-area"><span class="eb-lbl">Additional comments</span><textarea id="eb-more" rows="2"></textarea></label>
         <div class="eb-print">
           <label class="eb-check"><input id="eb-print" type="checkbox" /> Print receipt</label>
           <label class="eb-copies"
             ><span>Copies</span><input id="eb-copies" type="number" value="1" min="1" max="5" step="1" inputmode="numeric"
           /></label>
           <button type="button" class="btn btn-sm" id="eb-rsearch">Search receipt</button>
-        </div>
-        <div class="eb-rtype">
-          <label class="eb-lbl" for="eb-rtype">Receipt type</label>
-          <select id="eb-rtype">
-            ${RECEIPT_TYPES.map((x) => html`<option>${x}</option>`)}
-          </select>
         </div>
       </div>
       <div id="eb-help"></div>
@@ -313,9 +242,16 @@ export async function mount(el, { ctx }) {
 
   function drawTotals() {
     const t = totals();
-    const p = payment(t.netTotal, cashEntryEnabled ? bill.cash : 0);
+    const p = payment(t.netTotal, bill.cash);
     const out = { ...t, change: p.change, due: p.due };
     for (const node of el.querySelectorAll('[data-out]')) node.textContent = m2(out[node.dataset.out]);
+    // A bill held before these boxes were removed can still carry a discount, tax or adjustment: say so.
+    const extra = t.netTotal - (t.grossTotal - t.lineDiscounts);
+    q('#eb-extra').hidden = Math.abs(extra) < 0.005;
+    q('#eb-extra').textContent = `Includes ${m2(extra)} discount, tax or adjustment`;
+    // Change or Still due, whichever applies, and neither until cash is typed.
+    q('[data-out="change"]').closest('div').hidden = !bill.cash || p.due > 0;
+    q('[data-out="due"]').closest('div').hidden = !bill.cash || p.due <= 0;
     const sum = (f) => cart.lines.reduce((s, l, i) => s + f(l, t.lines[i]), 0);
     const set = (k, v) => {
       const n = q(`[data-sum="${k}"]`);
@@ -389,7 +325,7 @@ export async function mount(el, { ctx }) {
                     </td>
                     <td class="num" data-line-total="${l.id}">${m2(t.lines[i].total)}</td>
                     <td>
-                      <button type="button" class="eb-del" data-del="${l.id}" aria-label="Remove ${l.name}" title="Remove item">🗑</button>
+                      <button type="button" class="eb-del" data-del="${l.id}" aria-label="Remove ${l.name}" title="Remove item">✕</button>
                     </td>
                   </tr>`;
                 })
@@ -399,13 +335,6 @@ export async function mount(el, { ctx }) {
                   </td>
                 </tr>`
           }
-          ${Array.from(
-            { length: Math.max(0, 8 - cart.lines.length) },
-            () =>
-              html`<tr class="eb-filler" aria-hidden="true">
-                ${Array.from({ length: 9 }, () => html`<td>&nbsp;</td>`)}
-              </tr>`,
-          )}
         </tbody>
         <tfoot>
           <tr>
@@ -451,7 +380,7 @@ export async function mount(el, { ctx }) {
   }
 
   const printOptions = () => ({
-    type: q('#eb-rtype')?.value || receiptCfg.receipt_type,
+    type: receiptCfg.receipt_type,
     copies: Math.max(1, Math.min(5, Math.trunc(Number(q('#eb-copies')?.value)) || 1)),
   });
   /** Print the last saved invoice with the type and copies chosen on this screen. */
@@ -464,7 +393,6 @@ export async function mount(el, { ctx }) {
     if (printTouched || !q('#eb-print')) return;
     q('#eb-print').checked = receiptCfg.auto_print;
     q('#eb-copies').value = String(receiptCfg.copies);
-    q('#eb-rtype').value = receiptCfg.receipt_type;
   }
 
   async function registerThisDevice() {
@@ -522,7 +450,6 @@ export async function mount(el, { ctx }) {
     syncSave();
     try {
       if (
-        cashEntryEnabled &&
         bill.mode === 'Cash' &&
         payment(t.netTotal, bill.cash).due > 0 &&
         !(await confirmInPage('Cash received is less than the net total. Save anyway?'))
@@ -769,19 +696,7 @@ export async function mount(el, { ctx }) {
     };
     set('#eb-customer', bill.customer || '');
     set('#eb-qty', String(bill.qty));
-    set('#eb-cdisc', String(bill.customerDiscountPct));
-    set('#eb-rdisc', String(bill.receiptDiscount.value));
-    set('#eb-rmode', bill.receiptDiscount.mode);
-    set('#eb-adj', String(bill.adjustment));
-    set('#eb-tax', String(bill.taxPct));
     set('#eb-cash', String(bill.cash));
-    q('#eb-cash-entry').checked = cashEntryEnabled;
-    q('#eb-cash').disabled = !cashEntryEnabled;
-    set('#eb-comments', bill.comments || '');
-    set('#eb-more', bill.more || '');
-    q('#eb-rdon').checked = bill.receiptOn;
-    q('#eb-rdisc').disabled = !bill.receiptOn;
-    q('#eb-rmode').disabled = !bill.receiptOn;
     const r = q(`input[name="eb-mode"][value="${bill.mode}"]`);
     if (r) r.checked = true;
   }
@@ -1011,7 +926,7 @@ export async function mount(el, { ctx }) {
   for (const b of el.querySelectorAll('[data-act="hold"]')) b.addEventListener('click', holdCurrent);
   for (const b of el.querySelectorAll('[data-held-nav]')) b.addEventListener('click', () => openHeld(b.dataset.heldNav));
   q('#eb-save').addEventListener('click', save);
-  for (const id of ['#eb-print', '#eb-copies', '#eb-rtype']) q(id).addEventListener('change', () => (printTouched = true));
+  for (const id of ['#eb-print', '#eb-copies']) q(id).addEventListener('change', () => (printTouched = true));
   stops.push(() => closeSearch?.());
   q('#eb-rsearch').addEventListener('click', () => {
     if (closeSearch) return;
@@ -1126,12 +1041,6 @@ export async function mount(el, { ctx }) {
   q('#eb-customer').addEventListener('input', (e) => {
     bill.customer = e.target.value;
   });
-  q('#eb-comments').addEventListener('input', (e) => {
-    bill.comments = e.target.value;
-  });
-  q('#eb-more').addEventListener('input', (e) => {
-    bill.more = e.target.value;
-  });
   for (const r of el.querySelectorAll('input[name="eb-mode"]'))
     r.addEventListener('change', (e) => {
       bill.mode = e.target.value;
@@ -1141,30 +1050,13 @@ export async function mount(el, { ctx }) {
       set(num(id));
       drawTotals();
     });
-  bindNum('#eb-cdisc', (v) => (bill.customerDiscountPct = Math.min(Math.max(v, 0), 100)));
-  bindNum('#eb-rdisc', (v) => (bill.receiptDiscount = { ...bill.receiptDiscount, value: v }));
-  bindNum('#eb-tax', (v) => (bill.taxPct = v));
-  bindNum('#eb-adj', (v) => (bill.adjustment = v));
   bindNum('#eb-cash', (v) => (bill.cash = v));
-  q('#eb-cash-entry').addEventListener('change', (e) => {
-    cashEntryEnabled = e.target.checked;
-    q('#eb-cash').disabled = !cashEntryEnabled;
-    if (!cashEntryEnabled) {
-      bill.cash = 0;
-      q('#eb-cash').value = '0'; // the box must not keep showing an amount that no longer counts
-    }
-    drawTotals();
-  });
-  q('#eb-rmode').addEventListener('change', (e) => {
-    bill.receiptDiscount = { ...bill.receiptDiscount, mode: e.target.value };
-    drawTotals();
-  });
-  q('#eb-rdon').addEventListener('change', (e) => {
-    bill.receiptOn = e.target.checked;
-    q('#eb-rdisc').disabled = !bill.receiptOn;
-    q('#eb-rmode').disabled = !bill.receiptOn;
-    drawTotals();
-  });
+  for (const b of el.querySelectorAll('[data-cash]'))
+    b.addEventListener('click', () => {
+      bill.cash = b.dataset.cash === 'Exact' ? totals().netTotal : Number(b.dataset.cash);
+      q('#eb-cash').value = String(bill.cash);
+      q('#eb-cash').dispatchEvent(new Event('input'));
+    });
 
   q('#eb-lines').addEventListener('input', (e) => {
     const edit = e.target.dataset.edit;

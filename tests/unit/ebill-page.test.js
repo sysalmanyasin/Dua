@@ -151,7 +151,8 @@ describe('billing screen', () => {
     expect(el.querySelector('.eb-top [data-act="hold"]')).toBeNull();
     expect(el.querySelector('.eb-hold [data-act="hold"]')).not.toBeNull();
     expect(el.querySelector('.eb-hold [data-act="cancel"]')).not.toBeNull();
-    expect(el.querySelectorAll('.eb-lines tbody .eb-filler')).toHaveLength(8);
+    expect(el.querySelectorAll('.eb-lines tbody .eb-filler')).toHaveLength(0);
+    for (const s of ['#eb-cdisc', '#eb-adj', '#eb-tax', '#eb-comments', '#eb-rtype']) expect(el.querySelector(s), s).toBeNull();
     expect(el.querySelector('.eb-lines thead th:last-child').textContent).toContain('Delete');
     expect(el.querySelector('#eb-sku').placeholder).toContain('F2');
   });
@@ -170,17 +171,17 @@ describe('billing screen', () => {
     key(sku, 'Enter');
     expect(el.querySelector('.eb-warn').textContent).toMatch(/No stock on this device/);
   });
-  it('calculates discounts, adjustment, cash received and change', () => {
+  it('calculates cash received, change and the quick cash buttons', () => {
     const sku = el.querySelector('#eb-sku');
     sku.value = 'A100';
     key(sku, 'Enter'); // 90
-    type(el.querySelector('#eb-cdisc'), '10'); // -9
-    type(el.querySelector('#eb-adj'), '-1');
-    expect(el.querySelector('#eb-net').textContent).toBe('80.00');
+    expect(el.querySelector('#eb-net').textContent).toBe('90.00');
+    el.querySelector('[data-cash="Exact"]').click();
+    expect(el.querySelector('#eb-cash').value).toBe('90');
     type(el.querySelector('#eb-cash'), '100');
-    expect(el.querySelector('[data-out="change"]').textContent).toBe('20.00');
+    expect(el.querySelector('[data-out="change"]').textContent).toBe('10.00');
     type(el.querySelector('#eb-cash'), '50');
-    expect(el.querySelector('[data-out="due"]').textContent).toBe('30.00');
+    expect(el.querySelector('[data-out="due"]').textContent).toBe('40.00');
   });
   it('edits a quantity in place and removes a line', () => {
     const sku = el.querySelector('#eb-sku');
@@ -280,28 +281,6 @@ describe('Candela-style layout details', () => {
     expect(el.querySelector('[data-udist]')).toBeNull();
     expect(el.querySelector('[data-sum="udist"]')).toBeNull();
     expect([...el.querySelectorAll('.eb-lines thead th')].map((t) => t.textContent.trim())).not.toContain('U.Dist');
-  });
-  it('the receipt discount only counts once its box is ticked', () => {
-    const sku = el.querySelector('#eb-sku');
-    sku.value = 'A100';
-    key(sku, 'Enter');
-    expect(el.querySelector('#eb-rdisc').disabled).toBe(true);
-    const box = el.querySelector('#eb-rdon');
-    box.checked = true;
-    box.dispatchEvent(new Event('change', { bubbles: true }));
-    type(el.querySelector('#eb-rdisc'), '10');
-    expect(el.querySelector('#eb-net').textContent).toBe('80.00');
-    box.checked = false;
-    box.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(el.querySelector('#eb-net').textContent).toBe('90.00');
-  });
-  it('offers the Candela receipt types, all switched on', () => {
-    const sel = el.querySelector('#eb-rtype');
-    expect([...sel.options].map((o) => o.textContent)).toEqual(['Primary Receipt', 'Gift Receipt', 'Summary Receipt', 'Secondary Receipt']);
-    expect(sel.disabled).toBe(false);
-    expect(el.querySelector('#eb-print').disabled).toBe(false);
-    expect(el.querySelector('#eb-copies').disabled).toBe(false);
-    expect(el.querySelector('#eb-rsearch').disabled).toBe(false);
   });
   it('Cancel / New clears the bill after confirmation, and only then', async () => {
     const sku = el.querySelector('#eb-sku');
@@ -460,27 +439,6 @@ describe('saving', () => {
     await tick();
     expect(saveInvoice).toHaveBeenCalledTimes(1);
     expect(saveInvoice.mock.calls[0][1]).toBe('482913');
-  });
-  it('can disable cash received entry without blocking PIN-authorized saving', async () => {
-    const { saveInvoice } = await api();
-    saveInvoice.mockClear();
-    addOne();
-    const toggle = el.querySelector('#eb-cash-entry');
-    expect(toggle).not.toBeNull();
-    toggle.checked = false;
-    toggle.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(el.querySelector('#eb-cash').disabled).toBe(true);
-    expect(el.querySelector('#eb-cash').value).toBe('0');
-    expect(el.querySelector('[data-out="due"]').textContent).toBe('90.00');
-    el.querySelector('#eb-save').click();
-    await tick();
-    expect(pinBox()).not.toBeNull();
-    pinBox().value = '482913';
-    press('yes');
-    await tick();
-    await tick();
-    expect(saveInvoice).toHaveBeenCalledTimes(1);
-    expect(saveInvoice.mock.calls[0][0].cash_received).toBe(0);
   });
   it('warns before saving a Cash bill with too little cash', async () => {
     const { saveInvoice } = await api();
@@ -734,14 +692,11 @@ describe('receipts', () => {
     stubPrint();
     choose('#eb-print', true);
     choose('#eb-copies', 2);
-    choose('#eb-rtype', 'Gift Receipt');
     await saveOne();
     await vi.waitFor(() => expect(window.print).toHaveBeenCalledTimes(1), { timeout: 5000 }); // both copies go in one print job, one page each
-    expect(printed[0]).toContain('Gift Slip');
     expect(printed[0]).toContain('Copy 1 of 2');
     expect(printed[0]).toContain('Copy 2 of 2');
     expect((printed[0].match(/Duplicate/g) || []).length).toBe(1); // only the second copy
-    expect(printed[0]).not.toContain('Net Payable'); // a gift receipt shows no prices
   });
   it('Search receipt finds an earlier invoice and prints it marked Duplicate', async () => {
     stubPrint();

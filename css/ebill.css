@@ -381,9 +381,6 @@ html.eb-full .status-bar {
   outline-offset: -2px;
   background: var(--primary-soft);
 }
-.eb-lines tbody tr.eb-filler td {
-  height: 2.25rem;
-}
 .eb-lines th:nth-child(1) {
   width: 3rem;
 }
@@ -506,12 +503,6 @@ html.eb-full .status-bar {
   min-width: 3.5rem;
   text-align: right;
 }
-.eb-num {
-  width: 3.6rem;
-  min-height: 26px;
-  padding: 0 var(--space-1);
-  text-align: right;
-}
 .eb-side select {
   min-height: 26px;
   padding: 0 var(--space-1);
@@ -537,38 +528,6 @@ html.eb-full .status-bar {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.eb-receipt .eb-totals {
-  grid-template-columns: 1fr 1fr;
-  column-gap: var(--space-4);
-}
-.eb-receipt .eb-totals > div:nth-child(-n + 2) {
-  grid-column: 1 / -1;
-}
-.eb-receipt .eb-totals > div:nth-child(n + 3) {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  border-bottom: 0;
-}
-.eb-receipt .eb-totals > div:nth-child(n + 3) dd {
-  justify-content: flex-start;
-}
-.eb-receipt .eb-totals > div:nth-child(n + 3) output {
-  min-width: 0;
-  text-align: left;
-}
-.eb-receipt {
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.eb-receipt legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
 .eb-cash {
   width: 8rem;
   min-height: 34px;
@@ -576,10 +535,6 @@ html.eb-full .status-bar {
   font-family: var(--mono);
   font-size: var(--fs-4);
   font-weight: 700;
-}
-.eb-cash-toggle {
-  font-size: var(--fs-1);
-  min-height: 24px;
 }
 .eb-change {
   font-family: var(--mono);
@@ -613,8 +568,7 @@ html.eb-full .status-bar {
   padding-top: var(--space-2);
   border-top: 1px solid var(--border);
 }
-.eb-hold,
-.eb-rtype {
+.eb-hold {
   display: grid;
   gap: var(--space-1);
   align-content: start;
@@ -652,17 +606,6 @@ html.eb-full .status-bar {
   display: inline-flex;
   margin-right: var(--space-3);
 }
-.eb-area {
-  display: grid;
-  gap: 2px;
-}
-.eb-area textarea {
-  width: 100%;
-  min-height: 0;
-  height: 2.4rem;
-  padding: var(--space-1) var(--space-2);
-  resize: none;
-}
 .eb-copies {
   display: flex;
   align-items: center;
@@ -671,10 +614,6 @@ html.eb-full .status-bar {
 .eb-copies input {
   width: 3.4rem;
   min-height: 30px;
-}
-.eb-rtype select {
-  min-height: 32px;
-  padding: 0 var(--space-2);
 }
 
 @media (max-width: 1100px) {
@@ -768,9 +707,7 @@ html.eb-full .status-bar {
   .eb-lines input,
   .eb-lines select,
   .eb-del,
-  .eb-num,
   .eb-copies input,
-  .eb-rtype select,
   .eb-sync-row .btn {
     min-height: 44px;
   }
@@ -1628,7 +1565,6 @@ html.eb-full .status-bar {
 @media (max-width: 640px) {
   .eb-cash,
   .eb-side select,
-  .eb-area textarea,
   .eb-bar #eb-full {
     min-height: 44px;
   }
@@ -1657,5 +1593,130 @@ html.eb-full .status-bar {
   }
   .eb-chip {
     min-height: 44px;
+  }
+}
+
+/* Counter till: a light panel where the amount to pay is the one loud thing */
+.eb-desk .eb-till {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-top: 6px solid var(--primary);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.eb-desk .eb-till .eb-net {
+  border: 0;
+  border-bottom: 1px dashed var(--border);
+  background: none;
+  padding-bottom: var(--space-3);
+}
+.eb-desk .eb-till .eb-net output {
+  color: var(--primary);
+  font-size: var(--fs-7);
+  line-height: 1;
+}
+.eb-tender {
+  display: grid;
+  gap: var(--space-1);
+}
+.eb-tender .eb-cash {
+  width: 100%;
+  height: 3.25rem;
+  font-size: var(--fs-5);
+  text-align: right;
+}
+.eb-quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-1);
+}
+.eb-quick button {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+.eb-quick button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.eb-result {
+  margin: 0;
+}
+.eb-result > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--ok);
+}
+.eb-result > div[hidden] {
+  display: none;
+}
+.eb-result > div:last-child {
+  color: var(--danger);
+}
+.eb-result dd {
+  margin: 0;
+  font-size: var(--fs-6);
+  font-weight: 700;
+}
+.eb-result output {
+  color: inherit;
+}
+.eb-desk .eb-side {
+  overflow: auto;
+}
+.eb-desk .eb-actions .eb-save {
+  min-height: 3.5rem;
+  font-size: var(--fs-3);
+}
+.eb-desk .eb-bottom {
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+}
+.eb-desk .eb-print {
+  max-width: none;
+  justify-self: end;
+}
+.eb-desk .eb-top input[readonly] {
+  border-color: transparent;
+  background: transparent;
+}
+.eb-desk .eb-lines tbody td {
+  padding-block: 0.7rem;
+  font-size: var(--fs-3);
+}
+@media (max-width: 640px) {
+  .eb-desk .eb-bottom {
+    grid-template-columns: 1fr;
+  }
+  .eb-desk .eb-print {
+    justify-self: start;
+  }
+}
+
+/* Readability: whole date and time, roomier product names, a delete mark that shows */
+.eb-desk .eb-top .eb-date {
+  width: 9rem;
+}
+.eb-desk .eb-top .eb-time {
+  width: 7rem;
+}
+.eb-desk .eb-lines th:nth-child(3) {
+  width: 34%;
+}
+.eb-desk .eb-del {
+  font-size: var(--fs-3);
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .eb-desk .eb-top .eb-date,
+  .eb-desk .eb-top .eb-time {
+    width: 100%;
   }
 }
