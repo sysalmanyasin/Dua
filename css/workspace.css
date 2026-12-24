@@ -1519,11 +1519,9 @@ textarea.ws-incell[hidden] {
   .ws-note .ws-editor {
     padding: var(--space-4) var(--space-3);
   }
+  /* stays at the top: a phone keyboard would cover a toolbar stuck to the bottom */
   .ws-note .ws-toolbar {
-    order: 1;
-    position: sticky;
-    top: auto;
-    bottom: calc(56px + env(safe-area-inset-bottom));
+    top: 61px;
   }
 }
 .ws-panel {

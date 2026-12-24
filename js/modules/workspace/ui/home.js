@@ -320,6 +320,19 @@ export async function mount(el, { ctx } = {}) {
       s.error = err.message;
     }
     drawList();
+    // Arrow keys change a closed select one step at a time, so keep the menu open where the person was.
+    const again = el.querySelector(`select[data-move="${id}"]`);
+    if (again) {
+      again.closest('details').open = true;
+      again.focus();
+    }
+  });
+  // Escape shuts an open "⋯" menu and puts focus back on its button.
+  el.addEventListener('keydown', (e) => {
+    const menu = e.key === 'Escape' && e.target.closest('details.ws-more[open]');
+    if (!menu) return;
+    menu.open = false;
+    menu.querySelector('summary').focus();
   });
   $('#ws-q').addEventListener('input', (e) => {
     clearTimeout(searchTimer);

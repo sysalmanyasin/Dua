@@ -53,6 +53,7 @@ export async function mount(el, { measure = null } = {}) {
   if (!id) return message(el, 'No workbook is open', 'Choose a workbook from your Workspace.');
   render(el, html`<div class="card"><p class="muted" id="ws-loading" role="status">Opening workbook…</p></div>`);
   let opened;
+  const startedAt = location.hash;
   try {
     opened = await openWorkbookFull(id, {
       onProgress: ({ loaded }) => {
@@ -63,6 +64,7 @@ export async function mount(el, { measure = null } = {}) {
   } catch (e) {
     return message(el, 'This workbook could not be opened', e.message);
   }
+  if (location.hash !== startedAt) return; // the person left while it was loading
 
   const s = {
     wb: opened.wb,
@@ -745,8 +747,10 @@ export async function mount(el, { measure = null } = {}) {
   // A phone keyboard covers the page without resizing it, so the sheet is shortened to what is still visible.
   const viewport = window.visualViewport;
   const fitKeyboard = () => {
-    const covered = window.innerHeight - viewport.height > 120;
-    $('.ws-sheet').style.maxHeight = covered ? `${Math.round(viewport.height)}px` : '';
+    // times scale: pinch-zoom also shrinks the visible height, and that is not a keyboard
+    const covered = window.innerHeight - viewport.height * viewport.scale > 120;
+    const sheetBox = $('.ws-sheet');
+    sheetBox.style.maxHeight = covered ? `${Math.round(viewport.height - sheetBox.getBoundingClientRect().top)}px` : '';
   };
   viewport?.addEventListener('resize', fitKeyboard);
   // "Unsaved" follows typing, which redraws nothing else.
@@ -823,5 +827,5 @@ export async function mount(el, { measure = null } = {}) {
   addEventListener('beforeunload', guard);
 
   drawAll();
-  return undefined;
+  return onHash; // the shell calls this if it stops without the address changing
 }
