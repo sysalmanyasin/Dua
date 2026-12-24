@@ -3,7 +3,7 @@
 // report. The window says so in words, offers to upload them, and the exported files carry the same warning.
 import { html, render } from '../../../shared/html.js';
 import { money } from '../../../shared/format.js';
-import { csvOf, dailyTable, invoiceTable, pdfOf, reportFileName, xlsxOf } from '../domain/reportFile.js';
+import { csvOf, dailyTable, invoiceTable, itemTable, pdfOf, reportFileName, xlsxOf } from '../domain/reportFile.js';
 
 const m2 = (v) => money(v, { decimals: true });
 const pkDay = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date(iso));
@@ -102,6 +102,7 @@ export function openReport({ host, api, store, sync, filters, onClose }) {
     const tag = incomplete() ? '-INCOMPLETE' : '';
     if (kind === 'csv-daily') saveBlob(reportFileName(`daily-totals${tag}`, from, to, 'csv'), csvOf(dailyTable(report)));
     else if (kind === 'csv-invoices') saveBlob(reportFileName(`invoices${tag}`, from, to, 'csv'), csvOf(invoiceTable(report)));
+    else if (kind === 'csv-items') saveBlob(reportFileName(`items${tag}`, from, to, 'csv'), csvOf(itemTable(report)));
     else if (kind === 'xlsx') saveBlob(reportFileName(`report${tag}`, from, to, 'xlsx'), xlsxOf(report, warnings()));
     else if (kind === 'pdf') {
       const printedAt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', dateStyle: 'medium', timeStyle: 'short' }).format(
@@ -223,6 +224,7 @@ export function openReport({ host, api, store, sync, filters, onClose }) {
                   <div class="eb-ask-actions eb-report-actions">
                     <button type="button" class="btn" data-dl="csv-daily">CSV: daily totals</button>
                     <button type="button" class="btn" data-dl="csv-invoices">CSV: invoices</button>
+                    ${report.lines ? html`<button type="button" class="btn" data-dl="csv-items">CSV: items</button>` : ''}
                     <button type="button" class="btn" data-dl="xlsx">Excel</button>
                     <button type="button" class="btn btn-primary" data-dl="pdf">PDF</button>
                   </div>`

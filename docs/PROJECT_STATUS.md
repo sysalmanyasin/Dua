@@ -19,8 +19,8 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 **Owner update, 11 Dec 2026 (evening):** the owner reports that the Dropbox App Secret was changed (KI-14 closed), that phone and printer testing is done and working, that Emergency Billing is now shared with the senior team, and that being back on Dropbox is intentional. The Dropbox Sync now button is restored (KI-18). Checked live the same evening: the newest stock runs are `dropbox` and succeeding, but at 23:37 PKT one person holds `ebill.use` and **no `ebill.*` right is granted to the Senior or Junior role** (the first read, earlier that evening, found none). The test results are the owner's statement and were not re-run here.
 
 <!-- repo-facts -->
-- Migration files: 183
-- Database test files: 165
+- Migration files: 184
+- Database test files: 166
 - Registered modules: 16
 - Edge Functions: 12
 - GitHub workflows: 10
@@ -66,7 +66,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 | `npm run build:sw` | no drift (tracked files unchanged) |
 | `npm test` (vitest 5.1.2, four shards because of a 300 s tool limit) | pass: 347 files, 6,895 tests (2,377 + 1,462 + 1,499 + 1,557; 0 failed) |
 | `tests/unit/docs-consistency.test.js` (with `repo-consistency` and `migration-ranges`) | pass on `f0451da` before this update (29 tests in `docs-consistency`) and again on `0e89b96` with this update (52 tests in the three files) |
-| Repository facts re-counted from the files | 183 migration files, 165 `*_test.sql` files, 16 registered modules, 12 Edge Function folders, 10 workflows; equal to the facts block |
+| Repository facts re-counted from the files | 184 migration files, 166 `*_test.sql` files, 16 registered modules, 12 Edge Function folders, 10 workflows; equal to the facts block |
 | GitHub Actions on `main` at `0e89b96` (read through the GitHub API) | success: `app`, `database` (PostgreSQL 16), `database (PostgreSQL 17)`, `functions`, the Windows app workflow, the site deploy (`pages.yml`), the built-in Pages build and `Supabase Preview` |
 | Not run | database suite, `deno check`, Gradle, live Supabase project (no PostgreSQL, Deno, Gradle or project access in that environment) |
 
@@ -108,7 +108,7 @@ This reconciliation covers the current documents listed in the README. Per-docum
 
 ## Earlier snapshots (history; numbers superseded by the section above)
 
-**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. **The repository now has 183 migration files.**
+**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. **The repository now has 184 migration files.**
 
 **Update, 10 Dec 2026 (history, superseded by the live read in "Production state"):** the text that stood here said the Candela Gateway was live with the Dropbox pull off. The Gateway wrote the stock only from 9 Dec 06:08 to 10 Dec 06:17 UTC; the owner moved back to Dropbox on purpose (KI-19). The Gateway notes it referred to: `docs/modules/gateway-design.md`, RUNBOOK, KNOWN_ISSUES KI-15 to KI-19 and the in-app Gateway guide.
 
@@ -128,7 +128,7 @@ This reconciliation covers the current documents listed in the README. Per-docum
 
 ## 1. Implemented and verified (automated only)
 
-Sixteen modules are registered in `js/modules/index.js` and their automated tests pass: **counter-counselling** (companies, monthly schedule with Morning and Evening shifts, check-in, reminders, schedule sharing by WhatsApp; first built 16 Dec 2026, shifts and schedule sharing 18 Dec 2026), **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 183 migration files (182 applied cleanly to an empty PostgreSQL 16 and to PostgreSQL 17 in the CI run on `0e89b96`, see Evidence), 12 Edge Function folders that type-check and have handler tests (11 deployed and compared with the repository on 18 Dec 2026; `widget-summary` is new and not deployed), a service worker whose precache list is current (`npm run build:sw` shows no drift), and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
+Sixteen modules are registered in `js/modules/index.js` and their automated tests pass: **counter-counselling** (companies, monthly schedule with Morning and Evening shifts, check-in, reminders, schedule sharing by WhatsApp; first built 16 Dec 2026, shifts and schedule sharing 18 Dec 2026), **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 184 migration files (182 applied cleanly to an empty PostgreSQL 16 and to PostgreSQL 17 in the CI run on `0e89b96`, see Evidence), 12 Edge Function folders that type-check and have handler tests (11 deployed and compared with the repository on 18 Dec 2026; `widget-summary` is new and not deployed), a service worker whose precache list is current (`npm run build:sw` shows no drift), and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
 
 ## 2. Implemented but not fully tested
 
