@@ -4,7 +4,9 @@ var QUERY = 'from:agico.com.pk after:1788202800'; // 1 September 2026, Pakistan 
 
 // Run once by hand: checks every 15 minutes from then on.
 function setup() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    ScriptApp.deleteTrigger(t);
+  });
   ScriptApp.newTrigger('sync').timeBased().everyMinutes(15).create();
   sync();
 }
@@ -17,16 +19,22 @@ function sync() {
   var token;
   do {
     var page = Gmail.Users.Messages.list('me', { q: QUERY, maxResults: 500, pageToken: token });
-    (page.messages || []).forEach(function (m) { ids.push(m.id); });
+    (page.messages || []).forEach(function (m) {
+      ids.push(m.id);
+    });
     token = page.nextPageToken;
   } while (token);
   ids.reverse(); // oldest first
 
   var done = {};
   for (var i = 0; i < ids.length; i += 100) {
-    post({ ids: ids.slice(i, i + 100) }).done.forEach(function (id) { done[id] = true; });
+    post({ ids: ids.slice(i, i + 100) }).done.forEach(function (id) {
+      done[id] = true;
+    });
   }
-  var pending = ids.filter(function (id) { return !done[id]; });
+  var pending = ids.filter(function (id) {
+    return !done[id];
+  });
   var sent = 0;
   var failed = 0;
   // Stops before Google's 6 minute limit; the next run carries on.
@@ -58,7 +66,9 @@ function post(payload) {
 function read(id) {
   var m = Gmail.Users.Messages.get('me', id, { format: 'full' });
   var headers = {};
-  m.payload.headers.forEach(function (h) { headers[h.name.toLowerCase()] = h.value; });
+  m.payload.headers.forEach(function (h) {
+    headers[h.name.toLowerCase()] = h.value;
+  });
   var plain = '';
   var html = '';
   var attachments = [];
@@ -83,7 +93,12 @@ function read(id) {
     sender: headers.from,
     subject: headers.subject || '',
     sentAt: new Date(Number(m.internalDate)).toISOString(),
-    body: plain || html.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' '),
+    body:
+      plain ||
+      html
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/g, ' '),
     attachments: attachments,
   };
 }

@@ -45,3 +45,6 @@ verify_jwt = false
 # restore-drill checks the caller's JWT and tools.view (owner with the second factor) itself, then asks GitHub to start the restore test.
 [functions.restore-drill]
 verify_jwt = false
+# agico-ingest is called by the mailbox script with a shared secret header (no user JWT).
+[functions.agico-ingest]
+verify_jwt = false
