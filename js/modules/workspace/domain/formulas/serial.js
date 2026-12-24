@@ -23,6 +23,18 @@ export function dateSerial(y, m, d) {
   return back.y === y && back.m === m && back.d === d ? serial : null;
 }
 
+// A date written as text: yyyy-mm-dd, or d/m/yyyy, d-m-yyyy, d.m.yyyy (day first, one separator, four-digit year), spaces around
+// ignored. The date number, or null for anything else (no time of day, no impossible date). Used by the date functions and typing.
+const ISO = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+const DAY_FIRST = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{4})$/;
+export function readDateText(text) {
+  const t = String(text).trim();
+  const iso = ISO.exec(t);
+  if (iso) return dateSerial(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  const dmy = DAY_FIRST.exec(t);
+  return dmy ? dateSerial(Number(dmy[4]), Number(dmy[3]), Number(dmy[1])) : null;
+}
+
 const KARACHI = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Karachi',
   hourCycle: 'h23',

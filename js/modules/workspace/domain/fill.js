@@ -6,7 +6,7 @@
 //  * numbers continue the trend (1, 2 gives 3, 4 ...; any straight-line trend works; ONE number is copied, as Excel does);
 //  * "Item 1" continues as "Item 2" (a single one counts up by 1; leading zeros are kept: 007 gives 008);
 //  * Mon, Tue ... and Jan, Feb ... (short or long, any capitals) continue round and round; one name steps by 1;
-//  * dates written yyyy-mm-dd continue by the same number of days (one date steps by 1 day);
+//  * dates (a whole number with a date format, or text written yyyy-mm-dd) continue by the same number of days (one steps by 1 day);
 //  * anything else (text, true/false, blank cells, a mix) is repeated in turn;
 //  * each new cell takes the format of the cell it repeats.
 // Filling up or left continues the pattern backwards. Ctrl+D and Ctrl+R only COPY (no series), as in Excel.
@@ -16,6 +16,7 @@
 // one row of cells gets its total to the right.
 import { translateFormula } from './formulas/rewrite.js';
 import { refText } from './formulas/a1.js';
+import { inDateRange } from './formulas/serial.js';
 import { canonicalStyle, cellAt, MAX_FORMAT_CELLS, setCellsOps, styleIds, styleOps, styleOf } from './toolbarOps.js';
 
 const MAX_FILLED = 50000;
@@ -174,13 +175,18 @@ export function fillPlan(sheet, src, dir, count, { baseSeq, copyOnly = false }) 
       return { k, p, cell: cellAt(sheet, sheet.row_order[p.row], sheet.col_order[p.col]) };
     });
     const hasFormula = cells.some((c) => c.cell && typeof c.cell.formula === 'string');
+    const first = cells[0].cell;
+    const oneDate =
+      span === 1 && Number.isInteger(first?.value) && inDateRange(first.value) && styleOf(sheet, first).numfmt?.type === 'date';
     const series =
       !copyOnly && !hasFormula
-        ? continueSeries(
-            cells.map((c) => (c.cell ? (c.cell.value ?? null) : null)),
-            count,
-            sign < 0,
-          )
+        ? oneDate
+          ? Array.from({ length: count }, (_, k) => first.value + sign * (k + 1))
+          : continueSeries(
+              cells.map((c) => (c.cell ? (c.cell.value ?? null) : null)),
+              count,
+              sign < 0,
+            )
         : null;
     for (let j = 0; j < count; j += 1) {
       const from = cells[j % span];

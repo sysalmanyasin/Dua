@@ -11,6 +11,7 @@
 //    keep theirs.
 // All text is set with textContent / .value, never as markup.
 import { buildCellEdit, editState, parseCellInput } from '../domain/cellInput.js';
+import { styleOf } from '../domain/toolbarOps.js';
 import { cycleAbsolute, formulaRefs, pointRef, pointSlot, pointStep, REF_COLOURS } from '../domain/pointMode.js';
 
 const make = (tag, className, parent, text) => {
@@ -91,10 +92,15 @@ export function createCellEditor(
   const key = () => `${cell.rowId}:${cell.colId}`;
   const stored = () => getSheet()?.cells.get(key()) ?? null;
   const dirty = () => ed !== null && ed.draft !== ed.original;
+  // What the box shows for the stored cell; the cell's format decides whether a number is edited as a date.
+  const storedState = () => {
+    const sheet = getSheet();
+    return editState(stored(), sheet ? styleOf(sheet, stored()) : {});
+  };
   const unsaved = () => ed !== null && (dirty() || ed.locked || ed.conflict !== null || ed.busy);
 
   function begin() {
-    const st = editState(stored());
+    const st = storedState();
     ed = {
       original: norm(st.text),
       draft: norm(st.text),
@@ -341,7 +347,8 @@ export function createCellEditor(
     ed.busy = false;
 
     if (r.status === 'answered') {
-      const res = r.results[0].result;
+      // a typed date can send its new format first: the answer about the cell is the one that counts
+      const res = r.results.find((x) => x.operation.operation_type === 'set_cells').result;
       const outcome = res.status === 'duplicate' ? res.original_status : res.status;
       ed.locked = false;
       if (outcome === 'applied') {
@@ -370,7 +377,7 @@ export function createCellEditor(
           return false;
         }
         if (kind === 'cell') {
-          const their = shorten(editState(stored()).text) || 'nothing (the cell is empty)';
+          const their = shorten(storedState().text) || 'nothing (the cell is empty)';
           ed.conflict = { kind };
           ed.message = `Someone else changed ${cell.label} while you were editing. Their version: ${their}. Your version: ${shorten(ed.draft) || 'nothing'}.`;
         } else {

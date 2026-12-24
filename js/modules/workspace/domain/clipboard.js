@@ -11,7 +11,7 @@
 // Rules: a paste is never half written silently. It is refused whole, with a plain sentence, when it would run past the last row or
 // column, is bigger than MAX_PASTE_CELLS, or would pass the sheet's cell limit. The database still judges every operation.
 import { moveRefs, translateFormula } from './formulas/rewrite.js';
-import { parseCellInput } from './cellInput.js';
+import { dateStyleId, parseCellInput } from './cellInput.js';
 import { describeCell } from './grid.js';
 import { canonicalStyle, cellAt, MAX_FORMAT_CELLS, setCellsOps, styleIds, styleOps, styleOf } from './toolbarOps.js';
 import { LIMITS, styleValid } from './spreadsheet.js';
@@ -276,6 +276,7 @@ export function pasteTable(sheet, rows, anchor, { target = null, baseSeq }) {
     return fail(`This is too big to paste at once (the limit is ${MAX_PASTE_CELLS.toLocaleString('en-US')} cells). Nothing was pasted.`);
   const writes = [];
   const notes = [];
+  const table = styleIds(sheet);
   let filledAfter = sheet.cells.size;
   let unreadable = 0;
   for (let i = 0; i < size.rows; i += 1) {
@@ -290,7 +291,12 @@ export function pasteTable(sheet, rows, anchor, { target = null, baseSeq }) {
         unreadable += 1;
       }
       if (parsed.kind === 'invalid') return fail(`${parsed.reason} Nothing was pasted.`);
-      const style_id = here ? (here.style_id ?? null) : null; // pasting text keeps the cell's own format
+      let style_id = here ? (here.style_id ?? null) : null; // pasting text keeps the cell's own format
+      if (parsed.date) {
+        const got = dateStyleId(table, sheet, here); // ... except that a date needs a date format
+        if (got.error) return fail('A sheet can hold at most 500 different formats. Nothing was pasted.');
+        style_id = got.id;
+      }
       const next = {
         r,
         c,
@@ -310,5 +316,6 @@ export function pasteTable(sheet, rows, anchor, { target = null, baseSeq }) {
     notes.push(
       `${plural(unreadable, 'cell')} started with = but could not be read as a formula, so ${unreadable === 1 ? 'it was' : 'they were'} pasted as text.`,
     );
-  return { ok: true, ops: setCellsOps(sheet, baseSeq, writes), written: writes.length, notes };
+  const ops = [...styleOps(sheet, table.added()), ...setCellsOps(sheet, baseSeq, writes)];
+  return { ok: true, ops, written: writes.length, notes };
 }

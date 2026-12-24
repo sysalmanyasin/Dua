@@ -1,10 +1,7 @@
 // The date functions: TODAY NOW DATE YEAR MONTH DAY EDATE EOMONTH DATEDIF WEEKDAY. Pure: the clock arrives as h.now.
 // The rules are in docs/modules/workspace.formulas.md, "Dates and times".
-import { dateSerial, inDateRange, partsOf, serialOf } from './serial.js';
+import { inDateRange, partsOf, readDateText, serialOf } from './serial.js';
 import { ERR, isError, toNumber, toText } from './values.js';
-
-const ISO = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
-const DAY_FIRST = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{4})$/;
 
 const ranged = (serial) => (inDateRange(serial) ? serial : ERR.VALUE);
 
@@ -13,11 +10,8 @@ function dateArg(node, h) {
   const v = h.scalar(node);
   if (isError(v)) return v;
   if (typeof v === 'string') {
-    const t = v.trim();
-    const iso = ISO.exec(t);
-    if (iso) return dateSerial(Number(iso[1]), Number(iso[2]), Number(iso[3])) ?? ERR.VALUE;
-    const dmy = DAY_FIRST.exec(t);
-    if (dmy) return dateSerial(Number(dmy[4]), Number(dmy[3]), Number(dmy[1])) ?? ERR.VALUE;
+    const serial = readDateText(v);
+    if (serial !== null) return serial;
   }
   // an empty cell reads as 0 and a boolean as 0 or 1: all outside the range, so #VALUE!
   const n = toNumber(v);
