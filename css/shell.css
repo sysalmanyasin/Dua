@@ -550,10 +550,16 @@
   display: none;
 }
 .app-shell.full-page .app-workspace {
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
   min-height: 0;
 }
 .app-shell.full-page .workspace-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
   min-height: 0;
   padding: 0;
 }

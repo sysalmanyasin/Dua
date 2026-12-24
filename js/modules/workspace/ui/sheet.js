@@ -138,7 +138,7 @@ export async function mount(el, { measure = null } = {}) {
     el,
     html`<div class="ws-sheet">
       <div class="ws-sheet-bar">
-        <a class="btn btn-ghost btn-sm" href="#/workspace">‹ Workspace</a>
+        <a class="btn btn-ghost btn-sm" href="#/workspace" aria-label="Back to Workspace">‹<span class="ws-back-word"> Workspace</span></a>
         <h2 class="ws-sheet-title ws-grow" id="ws-sheet-title"></h2>
         <span class="status-word ws-role" id="ws-role"></span>
         <span class="status-word" id="ws-save" role="status"></span>

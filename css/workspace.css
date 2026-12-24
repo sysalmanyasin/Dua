@@ -161,8 +161,8 @@ input.ws-title:focus {
   background: var(--surface);
 }
 .ws-status[data-tone='warn'] {
-  background: var(--amber);
-  color: #3a2a00;
+  color: var(--attention-text);
+  border-color: var(--attention);
 }
 .ws-toolbar {
   display: flex;
@@ -1446,5 +1446,134 @@ textarea.ws-incell[hidden] {
 @media (max-width: 640px) and (pointer: coarse) {
   .ws-sheet:has(.ws-incell:focus, .ws-edit-input:focus) .ws-toolbar-host {
     display: none;
+  }
+}
+
+/* ───────── The document register ───────── */
+.ws-home .ws-list {
+  border-top: 1px solid var(--control-border);
+}
+.ws-home .ws-row {
+  flex-wrap: nowrap;
+}
+.ws-kind {
+  flex: none;
+  width: 3.5rem;
+  padding: var(--space-1) 0;
+  border-left: 3px solid var(--primary);
+  padding-left: var(--space-2);
+  font-size: var(--fs-1);
+  color: var(--text-muted);
+}
+.ws-kind[data-kind='note'] {
+  border-left-color: var(--control-border);
+}
+.ws-home .ws-open {
+  flex: 1 1 0;
+}
+.ws-home .ws-open strong {
+  overflow-wrap: anywhere;
+}
+.ws-home .ws-more > summary {
+  min-width: 40px;
+  min-height: 40px;
+  justify-content: center;
+}
+.ws-more-list .ws-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+}
+@media (max-width: 640px) {
+  .ws-home .ws-row > .status-word {
+    display: none;
+  }
+  .ws-home .ws-toolbar-row .btn {
+    flex: 1;
+  }
+}
+
+/* ───────── The note: a page to write on ───────── */
+.ws-note {
+  display: flex;
+  flex-direction: column;
+  max-width: 76ch;
+}
+.ws-note .ws-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-6);
+}
+.ws-note .ws-toolbar {
+  top: 70px; /* under the app header */
+  border-bottom: 1px solid var(--border);
+}
+.ws-note .ws-editor {
+  min-height: 65vh;
+  padding: var(--space-5) var(--space-6);
+  background: var(--surface);
+  border-radius: 0 0 var(--r-1) var(--r-1);
+  box-shadow: var(--shadow);
+}
+@media (max-width: 640px) {
+  .ws-note .ws-editor {
+    padding: var(--space-4) var(--space-3);
+  }
+  .ws-note .ws-toolbar {
+    order: 1;
+    position: sticky;
+    top: auto;
+    bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+}
+.ws-panel {
+  border-radius: var(--r-3);
+}
+.ws-panel-head h2 {
+  font-family: var(--font-display);
+}
+@media (max-width: 640px) {
+  .ws-panel {
+    border-radius: var(--r-3) var(--r-3) 0 0;
+  }
+}
+.ws-home .ws-chips .pill {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--r-1);
+  font: inherit;
+  font-size: var(--fs-1);
+}
+.ws-home .tabs-seg .tab {
+  white-space: nowrap;
+  flex: 1 0 auto;
+}
+.ws-sheet-bar .btn {
+  white-space: nowrap;
+}
+.ws-sheet-bar .ws-sheet-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .ws-sheet-bar .ws-back-word {
+    display: none;
+  }
+  .ws-sheet-bar .btn {
+    min-width: 40px;
+    padding-inline: var(--space-2);
+    font-size: var(--fs-1);
+  }
+  .ws-note .ws-note-head .ws-grow {
+    order: 1;
+    flex: 1 1 100%;
+  }
+  .ws-note .ws-note-head .ws-status {
+    margin-left: auto;
+  }
+  .ws-note .ws-title {
+    font-size: var(--fs-5);
   }
 }
