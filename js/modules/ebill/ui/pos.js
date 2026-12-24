@@ -172,14 +172,21 @@ export async function mount(el, { ctx }) {
         </div>
         <aside class="eb-side" aria-label="Totals and payment">
           <div class="eb-till">
-          <div class="eb-netlabel">To pay</div>
-          <div class="eb-net"><output data-out="netTotal" id="eb-net"></output></div>
-          <label class="eb-tender">Cash received<input id="eb-cash" class="eb-cash" type="number" min="0" step="any" value="0" /></label>
-          <div class="eb-quick">${['Exact', 500, 1000, 5000].map((v) => html`<button type="button" data-cash="${v}">${v}</button>`)}</div>
-          <dl class="eb-result">
-            <div><dt>Change</dt><dd class="eb-change"><output data-out="change"></output></dd></div>
-            <div><dt>Still due</dt><dd><output data-out="due"></output></dd></div>
-          </dl>
+            <div class="eb-netlabel">To pay</div>
+            <div class="eb-net"><output data-out="netTotal" id="eb-net"></output></div>
+            <p id="eb-extra" role="status" hidden></p>
+            <label class="eb-tender">Cash received<input id="eb-cash" class="eb-cash" type="number" min="0" step="any" value="0" /></label>
+            <div class="eb-quick">${['Exact', 500, 1000, 5000].map((v) => html`<button type="button" data-cash="${v}">${v}</button>`)}</div>
+            <dl class="eb-result">
+              <div>
+                <dt>Change</dt>
+                <dd class="eb-change"><output data-out="change"></output></dd>
+              </div>
+              <div>
+                <dt>Still due</dt>
+                <dd><output data-out="due"></output></dd>
+              </div>
+            </dl>
           </div>
           <div class="eb-actions">
             <span class="eb-bar-net" aria-hidden="true"><span class="eb-lbl">Net total</span><output data-out="netTotal"></output></span>
@@ -238,6 +245,10 @@ export async function mount(el, { ctx }) {
     const p = payment(t.netTotal, bill.cash);
     const out = { ...t, change: p.change, due: p.due };
     for (const node of el.querySelectorAll('[data-out]')) node.textContent = m2(out[node.dataset.out]);
+    // A bill held before these boxes were removed can still carry a discount, tax or adjustment: say so.
+    const extra = t.netTotal - (t.grossTotal - t.lineDiscounts);
+    q('#eb-extra').hidden = Math.abs(extra) < 0.005;
+    q('#eb-extra').textContent = `Includes ${m2(extra)} discount, tax or adjustment`;
     const sum = (f) => cart.lines.reduce((s, l, i) => s + f(l, t.lines[i]), 0);
     const set = (k, v) => {
       const n = q(`[data-sum="${k}"]`);

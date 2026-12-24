@@ -186,13 +186,11 @@ describe('holding bills on the screen', () => {
     expect(el.querySelector('#eb-note').textContent).not.toContain('Bill held');
     expect(itemRows()).toHaveLength(1); // the seventh bill is still on screen, nothing lost
   });
-  it('the held list shows each bill and resumes one exactly as it was, including discounts, cash and payment mode', async () => {
+  it('the held list shows each bill and resumes one exactly as it was, including cash and payment mode', async () => {
     await seedReady();
     await boot();
     addItem();
     type(el.querySelector('#eb-customer'), 'Mr Ali');
-    type(el.querySelector('#eb-cdisc'), '5');
-    type(el.querySelector('#eb-adj'), '-1');
     el.querySelector('input[name="eb-mode"][value="Credit"]').click();
     await holdNow();
     await openHeldList();
@@ -201,10 +199,8 @@ describe('holding bills on the screen', () => {
     el.querySelector('[data-resume="0"]').click();
     await vi.waitFor(() => expect(itemRows()).toHaveLength(1));
     expect(el.querySelector('#eb-customer').value).toBe('Mr Ali');
-    expect(el.querySelector('#eb-cdisc').value).toBe('5');
-    expect(el.querySelector('#eb-adj').value).toBe('-1');
     expect(el.querySelector('input[name="eb-mode"][value="Credit"]').checked).toBe(true);
-    expect(el.querySelector('#eb-net').textContent).toBe('84.50'); // 90 - 4.50 - 1
+    expect(el.querySelector('#eb-net').textContent).toBe('90.00');
     expect(el.querySelector('#eb-note').textContent).toContain('Held bill brought back');
     expect(await heldRecords()).toHaveLength(1); // still held until the bill is saved
   });

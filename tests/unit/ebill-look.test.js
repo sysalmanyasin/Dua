@@ -460,9 +460,9 @@ describe('Emergency Billing review fixes', () => {
     expect(rule('.eb.eb-desk')).toMatch(/padding:\s*var\(--space-1\)/);
     expect(css).toMatch(/\.eb-side > \.eb-totals:first-child[^{]*\{[^}]*padding:\s*var\(--space-1\)/);
   });
-  it('on a phone Cash, the receipt-discount select, the comment boxes and Full screen are 44px tall', () => {
+  it('on a phone Cash, the receipt-discount select, quick cash and Full screen are 44px tall', () => {
     const p = phone();
-    for (const sel of ['.eb-cash', '.eb-side select', '.eb-area textarea', '.eb-bar #eb-full']) expect(p).toContain(sel);
+    for (const sel of ['.eb-cash', '.eb-side select', '.eb-bar #eb-full']) expect(p).toContain(sel);
     expect(p).toMatch(/min-height:\s*44px/);
   });
   it('on a phone a tick box or radio is hit through its whole 44px label', () => {

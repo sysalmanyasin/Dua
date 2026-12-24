@@ -162,7 +162,7 @@ describe('offline billing on the screen', () => {
     setOnline(false);
     await boot();
     addItem();
-    type(el.querySelector('#eb-cdisc'), '20'); // 20% against a 10% limit
+    type(el.querySelector('[data-edit="disc"]'), '20'); // 20% against a 10% limit
     el.querySelector('#eb-save').click();
     await enterPin('482913');
     await vi.waitFor(() => expect(el.querySelector('#eb-note').textContent).toContain('above your limit'));
