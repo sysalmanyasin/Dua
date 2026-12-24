@@ -263,6 +263,7 @@ export function startShell(root, ctx, manifests, options = {}) {
         mod = modules.find((m) => m.id === route.moduleId);
       const appShell = root.querySelector('.app-shell');
       appShell.classList.toggle('ebill-mode', mod.id === 'ebill');
+      appShell.classList.toggle('full-page', route.fullScreen === true);
       setMenu(false);
       syncSidebar();
       root.querySelector('#hdr-sub').textContent = mod.title;
@@ -310,6 +311,7 @@ export function startShell(root, ctx, manifests, options = {}) {
     },
     (path) => {
       endPage();
+      root.querySelector('.app-shell').classList.remove('full-page');
       token++; // a page still loading must not replace this message
       content.removeAttribute('aria-busy');
       firstPage = false;

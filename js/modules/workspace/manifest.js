@@ -22,6 +22,7 @@ export default {
     {
       // Same idea for the open workbook (session storage again).
       path: '/workspace/sheet',
+      fullScreen: true, // the shell hides its menus so the grid gets the whole screen
       permission: 'workspace.use',
       load: () => import('./ui/sheet.js'),
     },

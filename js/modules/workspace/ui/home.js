@@ -55,8 +55,8 @@ export async function mount(el, { ctx } = {}) {
     html`${hero({ label: 'Dua Workspace', title: 'Notes and sheets', sub: 'Write notes, share them with colleagues, and find them again.' })}
       <section class="card ws-home">
         <div class="ws-toolbar-row">
-          <button class="btn btn-primary" data-act="new-note" ${canCreate ? '' : 'disabled'}>New note</button>
-          <button class="btn" data-act="new-workbook" ${canCreate ? '' : 'disabled'}>New workbook</button>
+          <button class="btn btn-primary" data-act="new-workbook" ${canCreate ? '' : 'disabled'}>New workbook</button>
+          <button class="btn" data-act="new-note" ${canCreate ? '' : 'disabled'}>New note</button>
           <button class="btn btn-ghost" data-act="new-folder">New folder</button>
           <span class="ws-grow"></span>
           <label class="field ws-search"
@@ -67,9 +67,6 @@ export async function mount(el, { ctx } = {}) {
         <div id="ws-tabs" class="tabs-seg" role="tablist" aria-label="Which documents"></div>
         <div id="ws-folders" class="ws-chips" aria-label="Folders"></div>
         <div id="ws-list" aria-live="polite"></div>
-        <p class="muted ws-sheets-note">
-          Workbooks open as a grid where you can edit cell text. Formulas and formatting are coming in later updates.
-        </p>
       </section>`,
   );
   const $ = (sel) => el.querySelector(sel);
@@ -113,47 +110,38 @@ export async function mount(el, { ctx } = {}) {
         <ul class="ws-list">
           ${rows.map((d) => {
             const flag = s.flags.get(d.id);
+            const owner = d.my_role === 'owner';
+            const folderPick = s.folders.length
+              ? html`<label class="ws-inline"
+                  ><span>Folder</span
+                  ><select data-move="${d.id}" aria-label="Folder for ${d.title}">
+                    <option value="">No folder</option>
+                    ${s.folders.map((f) => html`<option value="${f.id}" ${flag?.folder_id === f.id ? 'selected' : ''}>${f.name}</option>`)}
+                  </select></label
+                >`
+              : '';
+            const ownerActions =
+              owner && !d.deleted_at
+                ? html`<button class="ws-menu-item" data-doc-act="${d.archived_at ? 'unarchive' : 'archive'}" data-doc="${d.id}">
+                      ${d.archived_at ? 'Unarchive' : 'Archive'}</button
+                    ><button class="ws-menu-item ws-danger-text" data-doc-act="delete" data-doc="${d.id}" aria-label="Delete ${d.title}">
+                      Delete
+                    </button>`
+                : '';
             return html`<li class="ws-row ws-doc">
+              <span class="ws-kind" data-kind="${d.kind}">${d.kind === 'note' ? 'Note' : 'Sheet'}</span>
               <button class="ws-open" data-open="${d.id}" data-kind="${d.kind}" ${d.deleted_at ? 'disabled' : ''}>
                 <strong>${d.title}</strong>
-                <span class="muted"
-                  >${kindLabel(d.kind)} · ${d.my_role === 'owner' ? 'You' : d.owner_name} · edited ${relativeWhen(d.updated_at)}</span
-                >
+                <span class="muted">${owner ? 'You' : d.owner_name} · edited ${relativeWhen(d.updated_at)}</span>
               </button>
-              <span class="pill">${roleLabel(d.my_role)}</span>
+              <span class="status-word">${roleLabel(d.my_role)}</span>
+              ${owner && d.deleted_at ? html`<button class="btn btn-sm" data-doc-act="undelete" data-doc="${d.id}">Restore</button>` : ''}
               ${
-                d.my_role === 'owner'
-                  ? html`<span class="ws-doc-actions">
-                      ${
-                        d.deleted_at
-                          ? html`<button class="btn btn-sm" data-doc-act="undelete" data-doc="${d.id}">Restore</button>`
-                          : html`<button
-                                class="btn btn-sm btn-ghost"
-                                data-doc-act="${d.archived_at ? 'unarchive' : 'archive'}"
-                                data-doc="${d.id}"
-                              >
-                                ${d.archived_at ? 'Unarchive' : 'Archive'}</button
-                              ><button
-                                class="btn btn-sm btn-ghost ws-danger-text"
-                                data-doc-act="delete"
-                                data-doc="${d.id}"
-                                aria-label="Delete ${d.title}"
-                              >
-                                Delete
-                              </button>`
-                      }
-                    </span>`
-                  : ''
-              }
-              ${
-                s.folders.length
-                  ? html`<label class="ws-inline"
-                      ><span class="ws-sr">Folder for ${d.title}</span
-                      ><select data-move="${d.id}">
-                        <option value="">No folder</option>
-                        ${s.folders.map((f) => html`<option value="${f.id}" ${flag?.folder_id === f.id ? 'selected' : ''}>${f.name}</option>`)}
-                      </select></label
-                    >`
+                ownerActions || folderPick
+                  ? html`<details class="ws-more">
+                      <summary class="btn btn-sm btn-ghost" aria-label="More for ${d.title}">⋯</summary>
+                      <div class="ws-more-list">${folderPick}${ownerActions}</div>
+                    </details>`
                   : ''
               }
             </li>`;
@@ -254,6 +242,8 @@ export async function mount(el, { ctx } = {}) {
     }
   }
   el.addEventListener('click', async (e) => {
+    const menu = e.target.closest('details.ws-more');
+    for (const other of el.querySelectorAll('details.ws-more[open]')) if (other !== menu) other.open = false;
     const b = e.target.closest('button');
     if (!b || !el.contains(b)) return;
     if (b.dataset.scope) {
@@ -330,6 +320,19 @@ export async function mount(el, { ctx } = {}) {
       s.error = err.message;
     }
     drawList();
+    // Arrow keys change a closed select one step at a time, so keep the menu open where the person was.
+    const again = el.querySelector(`select[data-move="${id}"]`);
+    if (again) {
+      again.closest('details').open = true;
+      again.focus();
+    }
+  });
+  // Escape shuts an open "⋯" menu and puts focus back on its button.
+  el.addEventListener('keydown', (e) => {
+    const menu = e.key === 'Escape' && e.target.closest('details.ws-more[open]');
+    if (!menu) return;
+    menu.open = false;
+    menu.querySelector('summary').focus();
   });
   $('#ws-q').addEventListener('input', (e) => {
     clearTimeout(searchTimer);
