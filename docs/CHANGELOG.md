@@ -2,6 +2,10 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 24 Dec — Workspace list: folders and cards (branch `workspace/folder-groups`; web only, no database change)
+- The list opens on **Not in a folder**. In every folder view, documents sit in two cards, **Notes** and **Sheets**, closed until opened.
+- A search looks in all folders and opens the cards.
+
 ## 24 Dec — Workspace redesign (branch `redesign/workspace`; web only, no database change)
 - A workbook opens full screen: the app's menus are hidden, the grid takes the rest of the page, and **Full screen** also hides the browser's bars where it can.
 - Selecting two or more cells shows Sum, Average and Count.
