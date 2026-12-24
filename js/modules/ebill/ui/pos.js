@@ -1091,6 +1091,13 @@ export async function mount(el, { ctx }) {
       focusSelect((activeRowId && q(`tr[data-id="${activeRowId}"] [data-edit="qty"]`)) || q('#eb-qty'));
       return;
     }
+    // Enter in a quantity or discount box (after F9, a click or Tab) finishes the edit: the cursor leaves the product and goes back to
+    // the code box, ready for the next one.
+    if (e.key === 'Enter' && e.target.matches?.('#eb-qty, #eb-lines input')) {
+      e.preventDefault();
+      q('#eb-sku').focus();
+      return;
+    }
     if (e.key === 'Delete' && activeRowId) {
       const row = e.target.closest?.('tr[data-id]');
       if (!row || e.target.matches?.('input,select,textarea,button')) return;
