@@ -1,6 +1,6 @@
 # Workspace redesign: design note (24 Dec 2026)
 
-**Status: DRAFT, waiting for the owner's approval.** Branch `redesign/workspace`.
+**Status: approved by the owner on 24 Dec 2026; built on this branch.** Branch `redesign/workspace`.
 
 ## Intent
 
