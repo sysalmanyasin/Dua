@@ -249,6 +249,9 @@ export async function mount(el, { ctx }) {
     const extra = t.netTotal - (t.grossTotal - t.lineDiscounts);
     q('#eb-extra').hidden = Math.abs(extra) < 0.005;
     q('#eb-extra').textContent = `Includes ${m2(extra)} discount, tax or adjustment`;
+    // Change or Still due, whichever applies, and neither until cash is typed.
+    q('[data-out="change"]').closest('div').hidden = !bill.cash || p.due > 0;
+    q('[data-out="due"]').closest('div').hidden = !bill.cash || p.due <= 0;
     const sum = (f) => cart.lines.reduce((s, l, i) => s + f(l, t.lines[i]), 0);
     const set = (k, v) => {
       const n = q(`[data-sum="${k}"]`);
