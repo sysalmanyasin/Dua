@@ -1699,3 +1699,24 @@ html.eb-full .status-bar {
     justify-self: start;
   }
 }
+
+/* Readability: whole date and time, roomier product names, a delete mark that shows */
+.eb-desk .eb-top .eb-date {
+  width: 9rem;
+}
+.eb-desk .eb-top .eb-time {
+  width: 7rem;
+}
+.eb-desk .eb-lines th:nth-child(3) {
+  width: 34%;
+}
+.eb-desk .eb-del {
+  font-size: var(--fs-3);
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .eb-desk .eb-top .eb-date,
+  .eb-desk .eb-top .eb-time {
+    width: 100%;
+  }
+}

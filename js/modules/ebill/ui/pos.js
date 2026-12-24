@@ -325,7 +325,7 @@ export async function mount(el, { ctx }) {
                     </td>
                     <td class="num" data-line-total="${l.id}">${m2(t.lines[i].total)}</td>
                     <td>
-                      <button type="button" class="eb-del" data-del="${l.id}" aria-label="Remove ${l.name}" title="Remove item">🗑</button>
+                      <button type="button" class="eb-del" data-del="${l.id}" aria-label="Remove ${l.name}" title="Remove item">✕</button>
                     </td>
                   </tr>`;
                 })
