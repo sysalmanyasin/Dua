@@ -35,7 +35,8 @@ export async function mount(el, { ctx } = {}) {
   const s = {
     scope: 'all',
     query: '',
-    folder: '',
+    folder: 'none',
+    open: new Set(), // the Notes and Sheets cards the person has opened; closed until then
     docs: [],
     more: false,
     textHits: [],
@@ -71,8 +72,9 @@ export async function mount(el, { ctx } = {}) {
   );
   const $ = (sel) => el.querySelector(sel);
 
+  // A search looks in every folder, so a filed document is never reported as missing.
   const rowsInFolder = () => {
-    if (!s.folder) return s.docs;
+    if (!s.folder || s.query) return s.docs;
     return s.docs.filter((d) => {
       const f = s.flags.get(d.id)?.folder_id ?? null;
       return s.folder === 'none' ? f === null : f === s.folder;
@@ -84,12 +86,62 @@ export async function mount(el, { ctx } = {}) {
       $('#ws-tabs'),
       html`${SCOPES.map(([k, label]) => html`<button class="tab" role="tab" data-scope="${k}" aria-selected="${s.scope === k}">${label}</button>`)}`,
     );
-    const chips = [['', 'Every folder'], ['none', 'Not in a folder'], ...s.folders.map((f) => [f.id, f.name])];
+    const chips = [['none', 'Not in a folder'], ['', 'Every folder'], ...s.folders.map((f) => [f.id, f.name])];
     render(
       $('#ws-folders'),
       html`${chips.map(([id, name]) => html`<button class="pill ${s.folder === id ? 'is-active' : ''}" data-folder="${id}" aria-pressed="${s.folder === id}">${name}</button>`)}`,
     );
   }
+
+  function docRow(d) {
+    const flag = s.flags.get(d.id);
+    const owner = d.my_role === 'owner';
+    const folderPick = s.folders.length
+      ? html`<label class="ws-inline"
+          ><span>Folder</span
+          ><select data-move="${d.id}" aria-label="Folder for ${d.title}">
+            <option value="">No folder</option>
+            ${s.folders.map((f) => html`<option value="${f.id}" ${flag?.folder_id === f.id ? 'selected' : ''}>${f.name}</option>`)}
+          </select></label
+        >`
+      : '';
+    const ownerActions =
+      owner && !d.deleted_at
+        ? html`<button class="ws-menu-item" data-doc-act="${d.archived_at ? 'unarchive' : 'archive'}" data-doc="${d.id}">
+              ${d.archived_at ? 'Unarchive' : 'Archive'}</button
+            ><button class="ws-menu-item ws-danger-text" data-doc-act="delete" data-doc="${d.id}" aria-label="Delete ${d.title}">
+              Delete
+            </button>`
+        : '';
+    return html`<li class="ws-row ws-doc">
+      <button class="ws-open" data-open="${d.id}" data-kind="${d.kind}" ${d.deleted_at ? 'disabled' : ''}>
+        <strong>${d.title}</strong>
+        <span class="muted">${owner ? 'You' : d.owner_name} · edited ${relativeWhen(d.updated_at)}</span>
+      </button>
+      <span class="status-word">${roleLabel(d.my_role)}</span>
+      ${owner && d.deleted_at ? html`<button class="btn btn-sm" data-doc-act="undelete" data-doc="${d.id}">Restore</button>` : ''}
+      ${
+        ownerActions || folderPick
+          ? html`<details class="ws-more">
+              <summary class="btn btn-sm btn-ghost" aria-label="More for ${d.title}">⋯</summary>
+              <div class="ws-more-list">${folderPick}${ownerActions}</div>
+            </details>`
+          : ''
+      }
+    </li>`;
+  }
+
+  const groupCard = (kind, label, docs) =>
+    html`<details class="ws-group" data-kind="${kind}" ${s.query || s.open.has(kind) ? 'open' : ''}>
+      <summary><b>${label}</b><span>${docs.length}${s.more ? '+' : ''}</span></summary>
+      ${
+        docs.length
+          ? html`<ul class="ws-list">
+              ${docs.map(docRow)}
+            </ul>`
+          : html`<p class="muted">No ${label.toLowerCase()} here.</p>`
+      }
+    </details>`;
 
   function drawList() {
     const rows = rowsInFolder();
@@ -97,73 +149,47 @@ export async function mount(el, { ctx } = {}) {
     render(
       $('#ws-list'),
       html`${s.error ? html`<p class="note-error" role="alert">${s.error}</p>` : ''}
-        ${
-          s.notice
-            ? html`<p class="ws-banner" role="status">
-                ${s.notice.text}
-                ${s.notice.undo ? html`<button class="btn btn-sm" data-doc-act="${s.notice.undoAct}" data-doc="${s.notice.undo}">Undo</button>` : ''}
-              </p>`
-            : ''
-        }
-        ${s.loading ? html`<p class="muted">Loading…</p>` : ''}
-        ${!s.loading && !rows.length && !hits.length && !s.error ? html`<p class="muted">${s.query ? 'Nothing matches that search.' : s.scope === 'trash' ? 'The trash is empty.' : 'No documents here yet.'}</p>` : ''}
-        <ul class="ws-list">
-          ${rows.map((d) => {
-            const flag = s.flags.get(d.id);
-            const owner = d.my_role === 'owner';
-            const folderPick = s.folders.length
-              ? html`<label class="ws-inline"
-                  ><span>Folder</span
-                  ><select data-move="${d.id}" aria-label="Folder for ${d.title}">
-                    <option value="">No folder</option>
-                    ${s.folders.map((f) => html`<option value="${f.id}" ${flag?.folder_id === f.id ? 'selected' : ''}>${f.name}</option>`)}
-                  </select></label
-                >`
-              : '';
-            const ownerActions =
-              owner && !d.deleted_at
-                ? html`<button class="ws-menu-item" data-doc-act="${d.archived_at ? 'unarchive' : 'archive'}" data-doc="${d.id}">
-                      ${d.archived_at ? 'Unarchive' : 'Archive'}</button
-                    ><button class="ws-menu-item ws-danger-text" data-doc-act="delete" data-doc="${d.id}" aria-label="Delete ${d.title}">
-                      Delete
-                    </button>`
-                : '';
-            return html`<li class="ws-row ws-doc">
-              <span class="ws-kind" data-kind="${d.kind}">${d.kind === 'note' ? 'Note' : 'Sheet'}</span>
-              <button class="ws-open" data-open="${d.id}" data-kind="${d.kind}" ${d.deleted_at ? 'disabled' : ''}>
-                <strong>${d.title}</strong>
-                <span class="muted">${owner ? 'You' : d.owner_name} · edited ${relativeWhen(d.updated_at)}</span>
-              </button>
-              <span class="status-word">${roleLabel(d.my_role)}</span>
-              ${owner && d.deleted_at ? html`<button class="btn btn-sm" data-doc-act="undelete" data-doc="${d.id}">Restore</button>` : ''}
-              ${
-                ownerActions || folderPick
-                  ? html`<details class="ws-more">
-                      <summary class="btn btn-sm btn-ghost" aria-label="More for ${d.title}">⋯</summary>
-                      <div class="ws-more-list">${folderPick}${ownerActions}</div>
-                    </details>`
-                  : ''
-              }
-            </li>`;
-          })}
-        </ul>
-        ${s.more ? html`<button class="btn btn-sm" data-act="more">Show more</button>` : ''}
-        ${
-          hits.length
-            ? html`<h3 class="sec-label">Also found in note text</h3>
-                <ul class="ws-list">
-                  ${hits.map(
-                    (h) =>
-                      html`<li class="ws-row ws-doc">
-                        <button class="ws-open" data-open="${h.document_id}" data-kind="note">
-                          <strong>${h.title}</strong><span class="muted">${h.excerpt}</span>
-                        </button>
-                        <span class="pill">${roleLabel(h.my_role)}</span>
-                      </li>`,
-                  )}
-                </ul>`
-            : ''
-        }`,
+      ${
+        s.notice
+          ? html`<p class="ws-banner" role="status">
+              ${s.notice.text}
+              ${s.notice.undo ? html`<button class="btn btn-sm" data-doc-act="${s.notice.undoAct}" data-doc="${s.notice.undo}">Undo</button>` : ''}
+            </p>`
+          : ''
+      }
+      ${s.loading ? html`<p class="muted">Loading…</p>` : ''}
+      ${!s.loading && !rows.length && !hits.length && !s.error ? html`<p class="muted">${s.query ? 'Nothing matches that search.' : s.scope === 'trash' ? 'The trash is empty.' : 'No documents here yet.'}</p>` : ''}
+      ${
+        rows.length
+          ? [
+              ['note', 'Notes'],
+              ['workbook', 'Sheets'],
+            ].map(([kind, label]) =>
+              groupCard(
+                kind,
+                label,
+                rows.filter((d) => d.kind === kind),
+              ),
+            )
+          : ''
+      }
+      ${s.more ? html`<button class="btn btn-sm" data-act="more">Show more</button>` : ''}
+      ${
+        hits.length
+          ? html`<h3 class="sec-label">Also found in note text</h3>
+              <ul class="ws-list">
+                ${hits.map(
+                  (h) =>
+                    html`<li class="ws-row ws-doc">
+                      <button class="ws-open" data-open="${h.document_id}" data-kind="note">
+                        <strong>${h.title}</strong><span class="muted">${h.excerpt}</span>
+                      </button>
+                      <span class="pill">${roleLabel(h.my_role)}</span>
+                    </li>`,
+                )}
+              </ul>`
+          : ''
+      }`,
     );
   }
 
@@ -244,6 +270,13 @@ export async function mount(el, { ctx } = {}) {
   el.addEventListener('click', async (e) => {
     const menu = e.target.closest('details.ws-more');
     for (const other of el.querySelectorAll('details.ws-more[open]')) if (other !== menu) other.open = false;
+    const card = e.target.closest('summary')?.parentElement;
+    if (card?.matches('.ws-group')) {
+      // read before the browser flips it
+      if (card.open) s.open.delete(card.dataset.kind);
+      else s.open.add(card.dataset.kind);
+      return;
+    }
     const b = e.target.closest('button');
     if (!b || !el.contains(b)) return;
     if (b.dataset.scope) {
