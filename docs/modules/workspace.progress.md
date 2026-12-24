@@ -230,3 +230,9 @@ The Sheets toolbar (PR #152: italic, underline, strike, wrap, fonts, freeze pane
 ## 24 Dec 2026 — rename a workbook (branch `workspace/rename-workbook`; no migration)
 - **Built:** a Rename button beside the workbook name (owner only, hidden when archived), using the existing `workspace_document_rename`; the same name sent again after no answer reuses its key.
 - **Not verified:** a real browser or phone; the live database.
+
+## 24 Dec 2026 — Univer trial (branch `workspace/univer-trial`; no migration)
+- **Owner decided:** move Sheets to Univer, copied into this repo, in Dua's colours, and retire the current sheet code.
+- **Built (step 1):** `vendor/univer/` and `univer-trial.html` (saves nothing). Nothing in the app changed.
+- **Checked in headless Chromium:** typed `5/3/2026` is 5 March; no style blocked after allowing four hashes; no outside requests in that run.
+- **Not verified:** a real phone, offline, the other toolbar dialogs under the security policy.
