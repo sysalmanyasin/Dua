@@ -112,7 +112,7 @@ export async function mount(el) {
       <div class="ws-note-head">
         <a class="btn btn-ghost btn-sm" href="#/workspace">‹ Workspace</a>
         <span id="ws-title-slot" class="ws-grow"></span>
-        <span id="ws-status" class="pill ws-status" role="status" aria-live="polite"></span>
+        <span id="ws-status" class="status-word ws-status" role="status" aria-live="polite"></span>
       </div>
       <div id="ws-actions" class="ws-toolbar-row"></div>
       <div id="ws-banner"></div>
@@ -173,7 +173,19 @@ export async function mount(el) {
         <button class="btn btn-sm" data-act="history">History</button>
         ${canEdit() ? html`<button class="btn btn-sm" data-act="save-version">Save version</button>` : ''}
         <span class="ws-grow"></span>
-        ${isOwner() ? html`<button class="btn btn-ghost btn-sm" data-act="${s.archived ? 'unarchive' : 'archive'}">${s.archived ? 'Unarchive' : 'Archive'}</button><button class="btn btn-ghost btn-sm ws-danger-text" data-act="delete">Delete</button>` : ''}`,
+        ${
+          isOwner()
+            ? html`<details class="ws-more">
+                <summary class="btn btn-sm">More</summary>
+                <div class="ws-more-list">
+                  <button class="ws-menu-item" data-act="${s.archived ? 'unarchive' : 'archive'}">
+                    ${s.archived ? 'Unarchive' : 'Archive'}
+                  </button>
+                  <button class="ws-menu-item ws-danger-text" data-act="delete">Delete</button>
+                </div>
+              </details>`
+            : ''
+        }`,
     );
   }
 

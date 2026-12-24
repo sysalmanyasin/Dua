@@ -2,6 +2,12 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 24 Dec — Workspace redesign (branch `redesign/workspace`; web only, no database change)
+- A workbook opens full screen: the app's menus are hidden, the grid takes the rest of the page, and **Full screen** also hides the browser's bars where it can.
+- Selecting two or more cells shows Sum, Average and Count.
+- New layout for the document list, the note page and the pop-ups; on a phone the sheet toolbar is at the bottom.
+- Not yet tried on a real phone.
+
 ## 23 Dec — Workspace Sheets formulas: dates (branch `workspace/formulas-g`; web only, no database change)
 - **10 new functions:** `TODAY`, `NOW`, `DATE`, `YEAR`, `MONTH`, `DAY`, `EDATE`, `EOMONTH`, `DATEDIF`, `WEEKDAY`, in Pakistan time. `TEXT` now shows times (`hh:mm`, `h:mm AM/PM`).
 - Date functions also read a typed date such as `31/12/2026`. A date result needs the cell's Date format to show as a date.

@@ -643,6 +643,6 @@ describe('what the sheet files must never do', () => {
   });
   it('is registered as a route that needs workspace.use and has no tab of its own', () => {
     const src = readFileSync('js/modules/workspace/manifest.js', 'utf8');
-    expect(src).toMatch(/path: '\/workspace\/sheet',\s*permission: 'workspace\.use',\s*load: \(\) => import\('\.\/ui\/sheet\.js'\)/);
+    expect(src).toMatch(/path: '\/workspace\/sheet',[^}]*?permission: 'workspace\.use',\s*load: \(\) => import\('\.\/ui\/sheet\.js'\)/);
   });
 });

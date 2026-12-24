@@ -88,6 +88,8 @@ Open **Workspace** from the menu. **New note** starts a note and opens it (you n
 - **Finding things:** search looks in titles and in note text. Folders are your own: other people do not see how you file things.
 - Not available yet: sheets and spreadsheets, attachments, editing offline, and links you can send to a colleague.
 
+A **sheet** opens full screen; **‹ Workspace** takes you back. Select two or more cells to see their Sum, Average and Count at the bottom. **More** holds Rename, Refresh and Delete. In the list, the **⋯** button beside a document holds Folder, Archive and Delete.
+
 ## 5b. Audit: Individual Audit (where enabled)
 For people with the Individual Audit permission. Open **Audit → Individual audit**, choose a saved template or whole companies, and tap **Start counting**. Count your items; items you do not count read as 0.
 - **Submit:** tap **Submit count**. The audit is worked out at once. You do not have to wait for the main auditor.

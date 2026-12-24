@@ -214,7 +214,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 86; module-level permission: none (each page names its own).
 - 3 routes; 3 lazy-loaded files, all exist.
-- Unit test files whose name starts with `workspace-`: 61 (other test files may also cover this module).
+- Unit test files whose name starts with `workspace-`: 64 (other test files may also cover this module).
 - Module documents: `docs/modules/workspace.acceptance.md`, `docs/modules/workspace.audit-2026-12-03.md`, `docs/modules/workspace.design.md`, `docs/modules/workspace.formulas.md`, `docs/modules/workspace.md`, `docs/modules/workspace.next-session.md`, `docs/modules/workspace.progress.md`, `docs/modules/workspace.session-prompt.md`.
 
 | Route | Title | Permission |
@@ -276,7 +276,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `0300`–`0399` | Inventory (screens/reports; the feed itself is Foundation F3) | 14 | 12 |
 | `0400`–`0499` | Audit | 23 | 22 |
 | `0500`–`0599` | STR | 7 | 7 |
-| `0600`–`0699` | Emergency Billing | 17 | 17 |
+| `0600`–`0699` | Emergency Billing | 18 | 18 |
 | `0700`–`0749` | Operations Dashboard (Home read RPCs, alert rules, activity feed; prefix `ops_`) — reserved 21 Nov 2026 | 5 | 5 |
 | `0800`–`0899` | Sales and Daily Check List additions (prefix `checklist_`; Sales' own range outside the Foundation range `0001`–`0099`) — reserved 12 Dec 2026 by the owner's request | 1 | 1 |
 | `0900`–`0999` | Candela Sales (assigned by the owner, 14 Nov 2026) | 2 | 3 |
@@ -290,4 +290,4 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1700`–`1749` | Windows desktop app: widget pairing and summary (prefix `win_`) — reserved 20 Dec 2026 for the owner's request for the desktop widget; confirmed by the owner on 23 Dec 2026 | 2 | 2 |
 | `1800`–`1899` | AGICO Claims (prefix `agico_`) — reserved 24 Dec 2026 for the owner’s request | 1 | 1 |
 
-Total: 184 migration files, 166 database test files.
+Total: 185 migration files, 167 database test files.
