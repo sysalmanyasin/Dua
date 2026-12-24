@@ -226,3 +226,7 @@ The Sheets toolbar (PR #152: italic, underline, strike, wrap, fonts, freeze pane
 - **Built:** `readDateText` in `serial.js` (shared with the date functions); typing and pasting a whole date stores the date number with a date format (`cellInput.js`, `clipboard.js`); the editor shows `dd/mm/yyyy`; one date-formatted date now fills as consecutive days.
 - **Known:** an old text date opens with an apostrophe in the editor. `set_styles` overwrites a style id (migration 1115), so two people adding different formats to one sheet at the same moment can change each other's format; this existed for toolbar formatting, and typing a date is one more way to reach it.
 - **Not verified:** a real browser or phone; the live database.
+
+## 24 Dec 2026 — rename a workbook (branch `workspace/rename-workbook`; no migration)
+- **Built:** a Rename button beside the workbook name (owner only, hidden when archived), using the existing `workspace_document_rename`; the same name sent again after no answer reuses its key.
+- **Not verified:** a real browser or phone; the live database.

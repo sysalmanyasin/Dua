@@ -3,13 +3,14 @@
 // Cell text and formulas can be edited (ui/cellEditor.js); formulas are calculated by domain/formulas. Sheets can be added,
 // renamed, reordered and deleted (ui/sheetManager.js). Formatting and row/column structure arrive in later increments.
 import { html, render } from '../../../shared/html.js';
-import { newId, OPEN_KEY, relativeWhen } from '../domain/documents.js';
+import { newId, normalizeTitle, OPEN_KEY, relativeWhen } from '../domain/documents.js';
 import { can, roleLabel } from '../domain/permissions.js';
 import { findLiveSheet, liveSheets } from '../domain/spreadsheet.js';
 import { addSheetOp, readBatch } from '../domain/sheetManage.js';
-import { setDocumentState } from '../data/documents.js';
+import { renameDocument, setDocumentState } from '../data/documents.js';
 import { createOperationSender, openWorkbookFull, pullAndApply } from '../data/workbooks.js';
 import { createCellEditor } from './cellEditor.js';
+import { validateTitle } from '../domain/validation.js';
 import { createSheetCalc } from '../domain/formulas/sheetCalc.js';
 import { createGridView } from './gridView.js';
 import { askText, confirmAction } from './panel.js';
@@ -74,6 +75,38 @@ export async function mount(el, { measure = null } = {}) {
   };
   const canEdit = () => can(s.info.role, 'edit', { archived: !!s.info.archived });
 
+  // Rename the workbook (owner). The key is kept until the rename is accepted, so sending the same name again after no answer
+  // is the same request and not a second one.
+  let pendingRename = null;
+  async function renameWorkbook() {
+    if (!can(s.info.role, 'rename', { archived: !!s.info.archived })) return;
+    const asked = await askText({
+      title: 'Rename workbook',
+      label: 'Name',
+      value: pendingRename?.title ?? s.info.title,
+      confirmLabel: 'Rename',
+    });
+    if (asked === null) return;
+    const title = normalizeTitle(asked);
+    if (title === s.info.title) return;
+    let problem = validateTitle(title);
+    if (!problem) {
+      if (pendingRename?.title !== title) pendingRename = { title, key: newId() };
+      try {
+        await renameDocument(id, title, pendingRename.key);
+        pendingRename = null;
+        s.info.title = title;
+        document.title = `${title} · Dua`;
+        s.notice = '';
+      } catch (e) {
+        problem = e.message;
+      }
+    }
+    if (problem) s.notice = `The workbook was not renamed. ${problem}`;
+    drawHead();
+    drawBanner();
+  }
+
   // Delete the whole workbook (it goes to the Trash; the owner can restore it from the Workspace list). Not while anything typed or sent is waiting.
   async function deleteWorkbook() {
     if (s.info.role !== 'owner') return;
@@ -107,6 +140,7 @@ export async function mount(el, { measure = null } = {}) {
         <a class="btn btn-ghost btn-sm" href="#/workspace">‹ Workspace</a>
         <h2 class="ws-sheet-title ws-grow" id="ws-sheet-title"></h2>
         <span class="pill ws-role" id="ws-role"></span>
+        <button class="btn btn-sm" type="button" data-act="rename-workbook" aria-label="Rename this workbook" hidden>Rename</button>
         <button class="btn btn-sm" type="button" data-act="refresh">Refresh</button>
       </div>
       <div id="ws-banner" role="status" aria-live="polite"></div>
@@ -456,6 +490,7 @@ export async function mount(el, { measure = null } = {}) {
   function drawHead() {
     $('#ws-sheet-title').textContent = s.info.title;
     $('#ws-role').textContent = roleLabel(s.info.role);
+    $('[data-act="rename-workbook"]').hidden = !can(s.info.role, 'rename', { archived: !!s.info.archived });
     $('#ws-owner-actions').hidden = s.info.role !== 'owner';
     const when = `Updated ${relativeWhen(new Date(s.syncedAt).toISOString())}.`;
     $('#ws-foot').textContent = s.info.archived
@@ -663,6 +698,7 @@ export async function mount(el, { measure = null } = {}) {
     if (!b || !el.contains(b)) return;
     if (b.dataset.act === 'refresh') sync();
     else if (b.dataset.act === 'delete-workbook') deleteWorkbook();
+    else if (b.dataset.act === 'rename-workbook') renameWorkbook();
     else if (b.dataset.act === 'add-sheet') addFirstSheet();
     else if (b.dataset.act === 'add-sheet-quick') manager.addSheet();
     else if (b.dataset.act === 'manage-sheets') manager.open();
