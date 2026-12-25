@@ -18,6 +18,7 @@ import { createSheetManager } from './sheetManager.js';
 import { createSheetTabs } from './sheetTabs.js';
 import { createClipboardControl } from './clipboardControl.js';
 import { createFillControl } from './fillControl.js';
+import { createFindBar } from './findBar.js';
 import { createSortControl } from './sortControl.js';
 import { askSort } from './sortDialog.js';
 import { createFilterControl } from './filterControl.js';
@@ -399,6 +400,14 @@ export async function mount(el, { measure = null } = {}) {
       drawBanner();
     },
   });
+  const findHost = document.createElement('div');
+  $('#ws-grid').before(findHost);
+  const findBar = createFindBar(findHost, {
+    getSheet: () => activeSheet(),
+    select: (rowId, colId) => grid.select(rowId, colId),
+    act: toolbarAct,
+    canEdit,
+  });
   const fillControl = createFillControl({
     act: toolbarAct,
     canEdit,
@@ -454,6 +463,7 @@ export async function mount(el, { measure = null } = {}) {
     clipboard,
     fill: fillControl,
     sort: sortControl,
+    find: findBar,
     filter: filterControl,
     file: fileControl,
     print: printControl,
@@ -515,7 +525,10 @@ export async function mount(el, { measure = null } = {}) {
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
-    if (key === 'd' && !e.shiftKey) {
+    if ((key === 'f' || key === 'h') && !e.shiftKey) {
+      e.preventDefault();
+      findBar.open();
+    } else if (key === 'd' && !e.shiftKey) {
       e.preventDefault();
       fillControl.copy('down');
     } else if (key === 'r' && !e.shiftKey) {

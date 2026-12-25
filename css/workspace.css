@@ -1622,3 +1622,21 @@ textarea.ws-incell[hidden] {
 .ws-group > p {
   padding: 0 var(--space-3);
 }
+
+/* Find and replace bar above the grid */
+.ws-find:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+}
+.ws-find-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ws-find-input {
+  flex: 1 1 140px;
+  min-width: 0;
+}

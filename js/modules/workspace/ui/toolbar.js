@@ -304,6 +304,14 @@ export function createToolbar(host, deps) {
     onClick: () => deps.filter.open(),
   });
   reg(filterBtn, () => {}, { readOnlyOk: true }); // a filter changes only this person's screen, so a reader can use it
+  const findBtn = button(sortGroup, {
+    label: 'Find and replace',
+    title: 'Find and replace (Ctrl+F)',
+    text: 'Find',
+    wideText: true,
+    onClick: () => deps.find.open(),
+  });
+  reg(findBtn, () => {}, { readOnlyOk: true });
 
   // ── file: import and export (CSV) ──
   const fileGroup = group('Import and export');
