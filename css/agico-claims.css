@@ -43,9 +43,8 @@
 .ag-table td:first-child {
   text-align: left;
 }
-/* AGICO portal status: the line under a claim, and the dashboard counts. */
-.ag-portal .chip.ag-bad,
-.ag-counts .chip.ag-bad {
+/* AGICO portal status: the tag on a claim, and the dashboard counts. */
+.chip.ag-bad {
   border-color: var(--danger);
   color: var(--danger);
   font-weight: 700;

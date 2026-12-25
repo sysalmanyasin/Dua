@@ -1,10 +1,9 @@
 // Pure claim logic for the screens. Money is integer paisa.
 
-export const STATUSES = ['approved', 'billed', 'paid', 'rejected'];
 export const paisa = (amount) => (amount === null || amount === undefined ? 0 : Math.round(Number(amount) * 100));
 export const total = (claims) => claims.reduce((sum, c) => sum + paisa(c.amount), 0);
 
-// What the AGICO portal says, kept apart from our own status. Values are shown exactly as the checker saved them.
+// The claim's status is what the AGICO portal says. Values are shown exactly as the checker saved them.
 export const NOT_CHECKED = 'Not checked';
 const PORTAL_KNOWN = ['UNDER PROCESS', 'CHEQUE GENERATED', 'REJECTED', 'Pending bill', 'Not found'];
 export const portalStatus = (claim) => claim.portal?.portal_status ?? NOT_CHECKED;
@@ -55,14 +54,13 @@ export const WARNINGS = {
 export const needsReview = (c) => !c.checked_at && (c.warnings.length > 0 || missing(c).length > 0);
 export const isHeld = (e) => e.status === 'review' || e.status === 'failed';
 
-export function filterClaims(claims, { month = '', from = '', to = '', status = '', portal = '', text = '' } = {}) {
+export function filterClaims(claims, { month = '', from = '', to = '', portal = '', text = '' } = {}) {
   const needle = text.trim().toLowerCase();
   return claims.filter(
     (c) =>
       (!month || c.claim_date.startsWith(month)) &&
       (!from || c.claim_date >= from) &&
       (!to || c.claim_date <= to) &&
-      (!status || c.status === status) &&
       (!portal || portalStatus(c) === portal) &&
       (!needle || [c.claim_no, c.folio, c.employee_name, c.patient_name].some((v) => v?.toLowerCase().includes(needle))),
   );
@@ -80,7 +78,7 @@ export function cnicSuggestion(claim, claims) {
 // What the correction form changed, ready for agico_claim_correct. Throws with words a person can act on.
 export function changes(claim, form) {
   const out = {};
-  for (const key of ['status', 'folio', 'employee_name', 'patient_name', 'employee_cnic', 'patient_cnic', 'amount']) {
+  for (const key of ['folio', 'employee_name', 'patient_name', 'employee_cnic', 'patient_cnic', 'amount']) {
     const text = String(form[key] ?? '').trim();
     let value = text === '' ? null : text;
     if (value !== null && key.endsWith('cnic')) {
@@ -119,6 +117,6 @@ export const exportRows = (claims) =>
     c.employee_cnic ?? '',
     c.patient_cnic ?? '',
     paisa(c.amount) / 100,
-    c.status,
+    portalStatus(c),
     c.updated_at.slice(0, 10),
   ]);
