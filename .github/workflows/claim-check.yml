@@ -1,0 +1,33 @@
+name: Claim check
+on:
+  schedule:
+    - cron: '0 11 * * *' # 4:00 pm Pakistan time
+  workflow_dispatch:
+    inputs:
+      claims:
+        description: Claim numbers separated by commas, or the word all or open
+        required: true
+        default: open
+permissions:
+  contents: read
+concurrency:
+  group: claim-check
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python portal-check/claim_check.py
+        env:
+          PYTHONUNBUFFERED: '1'
+          CLAIMS: ${{ inputs.claims || 'open' }}
+          CHECK_KEY: ${{ secrets.CHECK_KEY }}
+          AGICO_USER_1: ${{ secrets.AGICO_USER_1 }}
+          AGICO_PASS_1: ${{ secrets.AGICO_PASS_1 }}
+          AGICO_USER_2: ${{ secrets.AGICO_USER_2 }}
+          AGICO_PASS_2: ${{ secrets.AGICO_PASS_2 }}
