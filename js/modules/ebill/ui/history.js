@@ -4,6 +4,7 @@
 // writing anything down. Offline, the list shows what the device holds. Refunds and corrections are manager-only and need the server.
 import { html, render } from '../../../shared/html.js';
 import { money } from '../../../shared/format.js';
+import { friendlyError } from '../../../shared/errors.js';
 import { ask } from './dialog.js';
 import { allRemaining, previewRefund, STATUS_WORDS } from '../domain/refund.js';
 import { normalizeReceiptSettings, receiptFromLocal, receiptFromServer, RECEIPT_TYPES } from '../domain/receipt.js';
@@ -175,7 +176,8 @@ export async function mount(el, { ctx }) {
         next.sumNet = Number(r.sum_net);
         next.sumRefunded = Number(r.sum_refunded);
       } catch (e) {
-        next.error = e?.message || 'Could not load the history.';
+        // only the database's own plain messages are shown; a network or code error is not for the screen
+        next.error = ['22023', '55000', '42501'].includes(e?.code) ? friendlyError(e) : 'Could not load the history.';
         next.offlineOnly = true;
       }
     }

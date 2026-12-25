@@ -101,7 +101,7 @@ export async function mount(el, { ctx } = {}) {
     const dates = [...new Set(coming.map((a) => a.scheduled_date))];
     render(
       el,
-      html`${hero({ label: 'Counter Counselling', title: 'Upcoming Counselling', sub: 'Reminders and check-in for upcoming visits.' })}
+      html`${hero({ title: 'Upcoming counselling', sub: 'Reminders and check-in for upcoming visits.' })}
       ${s.error ? html`<p class="note note-error" role="alert">${s.error}</p>` : ''}
       ${
         rows.length === 0

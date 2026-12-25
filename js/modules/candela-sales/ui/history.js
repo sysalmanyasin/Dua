@@ -40,7 +40,7 @@ export async function mount(el) {
     render(
       el,
       html`<div class="candela-page">
-        ${hero({ label: 'Candela Sales', title: 'Daily History', sub: 'Every day Candela has sent, kept permanently' })}
+        ${hero({ title: 'Daily history', sub: 'Every day Candela has sent, kept permanently' })}
         <div class="card">
           <div class="fields">
             <label class="field"><span>From</span><input type="date" data-f="from" value="${state.from}" /></label>

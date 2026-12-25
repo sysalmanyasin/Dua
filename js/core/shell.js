@@ -126,7 +126,6 @@ export function startShell(root, ctx, manifests, options = {}) {
         </aside>
         <section class="workspace-main">
           <div class="tracking-banner" id="tracking-banner" role="status" hidden></div>
-          <div class="workspace-crumb" id="workspace-crumb"><span>Workspace</span><span>/</span><strong>Home</strong></div>
           <nav class="tabs sub" id="subtabs" aria-label="Pages" hidden></nav>
           <main class="content" id="content" tabindex="-1"></main>
         </section>
@@ -195,7 +194,6 @@ export function startShell(root, ctx, manifests, options = {}) {
     if (!mod) return;
     const pages = titled(mod),
       onHome = mod.id === 'home';
-    const homeLink = home && !onHome ? html`<a class="nav-sub nav-home" href="#/home">‹ Home</a>` : '';
     subtabs.hidden = true; // the sub-tabs are shown below, once this page's links are known
     if (onHome) return;
     const hubBack =
@@ -204,9 +202,13 @@ export function startShell(root, ctx, manifests, options = {}) {
       (run) =>
         html`${run.name ? html`<span class="nl-tabgroup">${run.name}</span>` : ''}${run.routes.map((r) => html`<a class="nav-sub" href="#${r.path}" data-path="${r.path}">${r.title}</a>`)}`,
     );
-    render(subtabs, html`${homeLink}${mod.hub ? hubBack : runs}`);
-    subtabs.hidden = !(homeLink || hubBack || (!mod.hub && pages.length > 1));
+    // Home is in the side menu, the bottom bar and the logo, so this row holds only the module's own pages.
+    render(subtabs, html`${mod.hub ? hubBack : runs}`);
+    subtabs.hidden = !(hubBack || (!mod.hub && pages.length > 1));
     subtabs.querySelectorAll('.nav-sub[data-path]').forEach((l) => l.setAttribute('aria-current', String(l.dataset.path === route.path)));
+    // On a phone the tab row scrolls sideways: bring the current tab to the middle so it is never cut off.
+    const current = subtabs.querySelector('.nav-sub[aria-current="true"]');
+    if (current) subtabs.scrollLeft = current.offsetLeft - (subtabs.clientWidth - current.offsetWidth) / 2;
   };
   // Pinned bars on a page (a running total) sit under the page tabs: the real offset is published as --stick-top, kept current as the tabs wrap.
   const stick = watchStickTop(document, root.querySelector('.app-header'), subtabs);
@@ -267,10 +269,6 @@ export function startShell(root, ctx, manifests, options = {}) {
       setMenu(false);
       syncSidebar();
       root.querySelector('#hdr-sub').textContent = mod.title;
-      render(
-        root.querySelector('#workspace-crumb'),
-        html`<span>Workspace</span><span>/</span><strong>${route.title ?? mod.title}</strong>`,
-      );
       root.querySelector('#status-bar').hidden = mod.id !== 'home';
       current = { mod, route };
       drawChrome(mod, route);

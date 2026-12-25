@@ -12,7 +12,7 @@ import { empty, staffOptions, sumLine } from './parts.js';
 
 export async function mount(el) {
   mountScreen(el, {
-    head: hero({ label: 'Tasks', title: 'All tasks', sub: 'Create work, give it to someone, and keep an eye on the deadlines.' }),
+    head: hero({ title: 'All tasks', sub: 'Create work, give it to someone, and keep an eye on the deadlines.' }),
     async load(ui) {
       ui.status ??= '';
       ui.person ??= '';

@@ -8,7 +8,7 @@ import { mountScreen } from '../../../shared/screen.js'; // the shared refresh, 
 
 export async function mount(el) {
   mountScreen(el, {
-    head: hero({ label: 'Inbox', title: 'Messages', sub: 'What needs your attention, and what changed on your tasks.' }),
+    head: hero({ title: 'Inbox', sub: 'What needs your attention, and what changed on your tasks.' }),
     async load(ui) {
       ui.filter ??= 'all';
       return { messages: normaliseMessages(await api.listMine(100)) };

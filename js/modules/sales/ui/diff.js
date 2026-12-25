@@ -20,7 +20,7 @@ export async function mount(el) {
 
   render(
     el,
-    html`${hero({ label: 'Sales', title: 'Diff Report', sub: 'Diff is total sale less COMP SALE. The running total adds up month by month; inside a month it starts again at 0.' })}
+    html`${hero({ title: 'Diff report', sub: 'Diff is total sale less COMP SALE. The running total adds up month by month; inside a month it starts again at 0.' })}
       <section class="total-card">
         <div>
           <span class="label">Cumulative diff</span

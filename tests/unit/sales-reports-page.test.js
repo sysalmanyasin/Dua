@@ -48,14 +48,14 @@ describe('Sale Book route', () => {
   it('is registered under Sales and needs the history permission', () => {
     const r = manifest.routes.find((x) => x.path === '/sales/reports');
     expect(r).toBeTruthy();
-    expect(r.title).toBe('Sale Book');
+    expect(r.title).toBe('Sale book');
     expect(r.permission).toBe('sales.view_history');
     expect(typeof r.load).toBe('function');
   });
   it('Targets and Manage Fields are routed with the permissions the database checks', () => {
     const find = (p) => manifest.routes.find((x) => x.path === p);
     expect(find('/sales/targets')).toMatchObject({ title: 'Targets', permission: 'targets.manage' });
-    expect(find('/sales/fields')).toMatchObject({ title: 'Manage Fields', permission: 'settings.manage' });
+    expect(find('/sales/fields')).toMatchObject({ title: 'Manage fields', permission: 'settings.manage' });
   });
   it('the routes load modules that have mount()', async () => {
     for (const path of ['/sales/reports', '/sales/targets', '/sales/fields']) {

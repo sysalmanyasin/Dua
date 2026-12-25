@@ -55,7 +55,7 @@ describe('Start', () => {
   });
   it('lists only the links this person may open', async () => {
     await start(['closing.enter_own']);
-    expect([...el.querySelectorAll('.cls-pages a')].map((a) => a.textContent.trim())).toEqual(['Bill Number Sheet']);
+    expect([...el.querySelectorAll('.cls-pages a')].map((a) => a.textContent.trim())).toEqual(['Bill number sheet']);
   });
   it('keeps the draft in the day card and still lists it under Saved records', async () => {
     api.myRecent.mockImplementation(async () => [draft, rec({ closing_id: 's1' })]);

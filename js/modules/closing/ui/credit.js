@@ -24,7 +24,7 @@ export async function mount(el) {
     render(
       el,
       html`<div class="cls">
-        ${hero({ title: 'Credit Ledger', sub: 'The credit position stored with each submitted closing.' })}
+        ${hero({ title: 'Credit ledger', sub: 'The credit position stored with each submitted closing.' })}
         <div class="cls-grid">
           <section class="card">
             <div class="cls-pick">

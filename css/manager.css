@@ -774,6 +774,13 @@ div.mg-note .btn {
   .mg-grid .mg-desig {
     display: none; /* frees the width for the money columns; the role is on the staff registry */
   }
+  /* Staff Credit: what each person owes is the reason to open the page, so Net is pinned at the right edge. */
+  .mg-pin-net .mg-grid tr > .num:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    border-left: 1px solid var(--control-border);
+  }
 }
 
 /* Attendance (migrations 0110-0112, 1403): one calm look for every section -
@@ -1038,4 +1045,13 @@ div.mg-note .btn {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: var(--space-3);
+}
+
+/* The month sits between the two arrows that change it. */
+.mg-month {
+  display: inline-block;
+  vertical-align: middle;
+  min-width: 9.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }

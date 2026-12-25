@@ -93,6 +93,14 @@ export async function mount(el, { ctx }) {
 
       async function drawCharts(m) {
         const mine = ++drawToken;
+        // a chart with nothing to show would be an empty box
+        for (const [id, rows] of [
+          ['#hl-suppliers', m.suppliers],
+          ['#hl-movers', m.movers],
+        ]) {
+          const card = el.querySelector(id)?.closest('.card');
+          if (card) card.hidden = !rows.length;
+        }
         charts.forEach((ch) => ch.destroy());
         charts = [];
         const Chart = await loadChartJs().catch(() => null);

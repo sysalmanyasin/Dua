@@ -57,8 +57,7 @@ export async function mount(el, { ctx }) {
     render(
       el,
       html`${hero({
-        label: 'Manager',
-        title: 'Staff Registry',
+        title: 'Staff registry',
         sub: `${state.list.length - inactive} on the payroll list${inactive ? ` · ${inactive} inactive` : ''}${noLogin ? ` · ${noLogin} without a login` : ''}`,
         actions: canEdit ? html`<button class="btn btn-primary" data-act="add">+ Add person</button>` : '',
       })}

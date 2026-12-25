@@ -206,16 +206,43 @@ export async function mount(el, { ctx } = {}) {
 
   // Every other closing page is one tap away, as a wrapped list so none of them hides off the edge of a phone.
   const chip = (href, name) => html`<li><a class="cls-navchip" href="${href}">${name}</a></li>`;
+  // Nine links in one list were hard to scan, so they sit under four short headings. A heading with no links is not drawn.
+  const pageGroups = () => [
+    ['Daily work', [['#/closing/bills', 'Bill number sheet'], canReview && ['#/closing/review', 'Review']]],
+    [
+      'Ledgers',
+      canBooks
+        ? [
+            ['#/closing/credit', 'Credit ledger'],
+            ['#/closing/misc', 'Misc ledger'],
+            ['#/closing/book', 'Closing book'],
+          ]
+        : [],
+    ],
+    [
+      'History',
+      canBooks
+        ? [
+            ['#/closing/history/cc', 'CC history'],
+            ['#/closing/history/rbd', 'RBD history'],
+            ['#/closing/history/mediq', 'MEDIQ history'],
+          ]
+        : [],
+    ],
+    ['Setup', [canOpen && ['#/closing/settings', 'Settings']]],
+  ];
   const pages = () =>
     html`<nav class="card cls-pages" aria-label="Closing pages">
       <h2>Pages</h2>
-      <ul class="cls-pagelinks">
-        ${chip('#/closing/bills', 'Bill Number Sheet')} ${canBooks ? chip('#/closing/credit', 'Credit Ledger') : ''}
-        ${canBooks ? chip('#/closing/misc', 'Misc Ledger') : ''} ${canBooks ? chip('#/closing/book', 'Closing Book') : ''}
-        ${canBooks ? chip('#/closing/history/cc', 'CC history') : ''} ${canBooks ? chip('#/closing/history/rbd', 'RBD history') : ''}
-        ${canBooks ? chip('#/closing/history/mediq', 'MEDIQ history') : ''} ${canReview ? chip('#/closing/review', 'Review') : ''}
-        ${canOpen ? chip('#/closing/settings', 'Settings') : ''}
-      </ul>
+      ${pageGroups().map(([name, links]) => {
+        const shown = links.filter(Boolean);
+        return shown.length
+          ? html`<h3 class="cls-pagegroup">${name}</h3>
+              <ul class="cls-pagelinks">
+                ${shown.map(([href, label]) => chip(href, label))}
+              </ul>`
+          : '';
+      })}
     </nav>`;
 
   const draw = () => keepFocus(el, paint);

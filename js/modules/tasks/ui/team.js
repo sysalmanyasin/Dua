@@ -10,7 +10,7 @@ import { empty, ratePct } from './parts.js';
 
 export async function mount(el) {
   mountScreen(el, {
-    head: hero({ label: 'Tasks', title: 'Team', sub: 'Workload and completion rate, per person.' }),
+    head: hero({ title: 'Team', sub: 'Workload and completion rate, per person.' }),
     async load(ui) {
       ui.days ??= 30;
       const raw = await api.teamOverview(ui.days);

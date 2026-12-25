@@ -183,20 +183,8 @@
 .tracking-banner-link strong {
   font-weight: 650;
 }
-.workspace-crumb {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 17px clamp(18px, 3vw, 42px) 0;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-}
-.workspace-crumb strong {
-  color: var(--text);
-  font-weight: 650;
-}
 .workspace-main .tabs.sub {
-  margin: 12px clamp(18px, 3vw, 42px) 0;
+  margin: 16px clamp(18px, 3vw, 42px) 0;
   padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: 11px;
@@ -319,9 +307,6 @@
   .workspace-main .content {
     padding: 18px 16px 34px;
   }
-  .workspace-crumb {
-    padding: 15px 17px 0;
-  }
   .workspace-main .tabs.sub {
     margin: 10px 16px 0;
     overflow-x: auto;
@@ -402,6 +387,13 @@
   box-shadow: var(--shadow);
 }
 
+/* On a phone the bell already shows the count, so the "you have messages" pop-up is not drawn over the page. */
+@media (max-width: 640px) {
+  .bell-notice.is-summary {
+    display: none;
+  }
+}
+
 /* Menu layout: group headings in the side menu, labels between a module's page tabs, and the phone's bottom bar. */
 .global-nav .side-nav-heading {
   padding: 16px 12px 6px;
@@ -422,9 +414,13 @@
   padding-left: 12px;
   border-left: 1px solid var(--border);
   color: var(--text-muted);
-  font-size: 0.8rem;
-  font-weight: 650;
+  font-size: 0.75rem;
+  font-weight: 400;
   white-space: nowrap;
+}
+/* a label, not a tab: the colon says the tabs after it belong to it */
+.tabs.sub .nl-tabgroup::after {
+  content: ':';
 }
 .tabs.sub > .nl-tabgroup:first-child {
   margin-left: 0;
@@ -543,7 +539,6 @@
 /* A route marked fullScreen (a Workspace sheet) gets the whole screen. The page itself carries the way back. The attendance warning stays. */
 .app-shell.full-page .app-header,
 .app-shell.full-page .app-sidebar,
-.app-shell.full-page .workspace-crumb,
 .app-shell.full-page .tabs.sub,
 .app-shell.full-page .nl-bar,
 .app-shell.full-page .nav-scrim {

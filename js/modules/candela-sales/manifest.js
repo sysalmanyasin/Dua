@@ -17,14 +17,14 @@ export default {
     },
     {
       path: '/candela-sales/history',
-      title: 'Daily History',
+      title: 'Daily history',
       desc: 'Every kept day: cash, card, credit and total',
       permission: 'candela.view',
       load: () => import('./ui/history.js'),
     },
     {
       path: '/candela-sales/credit',
-      title: 'Credit by Customer',
+      title: 'Credit by customer',
       desc: 'Credit sales per customer (not an outstanding balance)',
       permission: 'candela.view',
       load: () => import('./ui/credit.js'),

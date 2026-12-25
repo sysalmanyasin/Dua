@@ -232,7 +232,7 @@ export async function mount(el, { ctx }) {
 
   function paint() {
     if (state.error) return render(el, errorCard('the salary sheet'));
-    const head = hero({ label: 'Manager', title: 'Salary', sub: monthLabel(state.month), actions: monthButtons(state.month, thisMonth) });
+    const head = hero({ title: 'Salary', actions: monthButtons(state.month, thisMonth) });
     if (!state.rows) return render(el, html`${head}${loadingCard()}`);
     render(
       el,

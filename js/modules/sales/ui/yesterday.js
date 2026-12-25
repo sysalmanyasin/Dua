@@ -16,8 +16,8 @@ export async function mount(el) {
   render(
     el,
     r
-      ? html`${hero({ label: 'Sales', title: 'Last day', sub: longDate(r.business_date) })}
+      ? html`${hero({ title: 'Last day', sub: longDate(r.business_date) })}
           <section class="sl-register"><span class="label">Total sale</span><strong>${money(r.total)}</strong></section>`
-      : html`${hero({ label: 'Sales', title: 'Last day', sub: 'No closed day yet.' })}`,
+      : html`${hero({ title: 'Last day', sub: 'No closed day yet.' })}`,
   );
 }

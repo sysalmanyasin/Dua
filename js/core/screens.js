@@ -1,5 +1,6 @@
 // Signed-out screens: login (staff / admin) and MFA. Staff logins are created by the owner; there is no self sign-up.
 import { html, raw, render } from '../shared/html.js';
+import { BRAND } from './config.js';
 import { icon } from '../shared/icons.js';
 import { adminSignIn, mfaEnroll, mfaState, mfaVerify, requestReset, setNewPassword, signOut, staffSignIn } from './auth.js';
 
@@ -9,6 +10,7 @@ const frame = (inner) =>
       <div class="brand">
         ${icon('shield')}
         <h1>Dua</h1>
+        <p class="muted small auth-place">${BRAND.title}, ${BRAND.branch}</p>
       </div>
       ${inner}
     </section>

@@ -38,7 +38,7 @@ describe('lifetime sales', () => {
       { month: '2020-05-01', days: 0, total: 250 },
       { month: '2026-12-01', days: 31, total: 5000 },
     ];
-    expect(buildLifetimeSales(rows, '2026-11-18')).toEqual({ total: 1250, months: 2, recordedDays: 30 });
+    expect(buildLifetimeSales(rows, '2026-11-18')).toEqual({ first: '2020-04', total: 1250, months: 2, recordedDays: 30 });
   });
   it('returns no hero when there are no eligible months', () => {
     expect(buildLifetimeSales([], '2026-11-18')).toBeNull();

@@ -37,7 +37,7 @@ export async function mount(el) {
   const filtered = () => Boolean(state.businessId || state.from || state.to || state.search.trim());
   const range = () => (state.rows.length ? `${state.offset + 1} to ${state.offset + state.rows.length}` : '');
   const pager = () =>
-    html`<div class="idk-pager">
+    html`<div class="idk-pager" ${state.offset === 0 && state.rows.length < PAGE ? 'hidden' : ''}>
       <button class="btn" data-act="prev" aria-disabled="${state.offset === 0 ? 'true' : 'false'}">Previous</button>
       <span class="idk-range">${range()}</span>
       <button class="btn" data-act="next" aria-disabled="${state.rows.length < PAGE ? 'true' : 'false'}">Next</button>
@@ -47,7 +47,7 @@ export async function mount(el) {
     render(
       el,
       html`<div class="idk">
-        ${hero({ label: 'Invoice Desk', title: 'History', sub: 'Search saved invoices and reopen their original template snapshot.' })}
+        ${hero({ title: 'History', sub: 'Search saved invoices and reopen their original template snapshot.' })}
         <form class="card idk-find" role="search" aria-label="Find an invoice">
           <div class="idk-findrow">
             <label class="field"

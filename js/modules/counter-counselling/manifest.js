@@ -21,7 +21,7 @@ export default {
     },
     {
       path: '/counter-counselling/schedule',
-      title: 'Monthly Schedule',
+      title: 'Monthly schedule',
       desc: 'Assign, reschedule and cancel counselling dates',
       permission: 'counter_counselling.view',
       load: () => import('./ui/schedule.js'),

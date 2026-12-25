@@ -553,9 +553,6 @@
 .cls-backrow {
   margin: 0 0 8px;
 }
-.nav-home {
-  font-weight: 700;
-}
 
 /* ── Swiping on the guided ledger ── */
 .cls .cls-swipe,
@@ -1319,4 +1316,18 @@
   .cls.cls-swipe:has(input:focus, textarea:focus, select:focus) .cls-nav {
     position: static;
   }
+}
+
+/* A phone shows the numbered sections only; the bar above them said the same thing. */
+@media screen and (max-width: 640px) {
+  .cls .cls-progress {
+    display: none;
+  }
+}
+
+.cls .cls-pagegroup {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+  font-weight: 600;
 }

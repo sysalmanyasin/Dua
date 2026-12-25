@@ -118,7 +118,7 @@ describe('Sales Dashboard page', () => {
     q('[data-preset="3M"]').click();
     await tick();
     expect(before.destroyed).toBe(true);
-    expect(live('ch-total').config.data.labels).toEqual(['Sep 26', 'Oct 26', 'Nov 26']);
+    expect(live('ch-total').config.data.labels).toEqual(['Sep 26', 'Oct 26', 'Nov 26 (so far)']);
     expect(q('[data-preset="3M"]').getAttribute('aria-pressed')).toBe('true');
   });
 

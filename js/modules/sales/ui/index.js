@@ -25,7 +25,14 @@ export async function mount(el) {
 
   render(
     el,
-    html`${hero({ label: 'Sales', title: 'Index', sub: `Monthly sales since ${years.at(-1)?.year ?? '–'}. Tap a month to see its days.` })}
+    html`${hero({ title: 'Index', sub: years.length ? `Monthly sales since ${years.at(-1).year}. Tap a month to see its days.` : '' })}
+    ${
+      years.length
+        ? ''
+        : html`<div class="card">
+            <p class="muted">No sales have been entered yet. <a href="#/sales/entry">Add the first day</a>.</p>
+          </div>`
+    }
     ${years.map(
       (y, i) =>
         html`<details class="year" ${i === 0 ? 'open' : ''}>

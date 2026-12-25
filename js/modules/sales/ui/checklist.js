@@ -466,7 +466,7 @@ ${state.fields.notes ?? ''}</textarea>`;
   function draw() {
     render(
       el,
-      html` ${hero({ label: 'Daily check list', title: 'Branch Inspection Report', sub: canFill ? 'Fills in as you type. Copy, print or e-mail it when it is done.' : 'View only.' })}
+      html` ${hero({ title: 'Branch Inspection Report', sub: canFill ? 'Fills in as you type. Copy, print or e-mail it when it is done.' : 'View only.' })}
         <div class="cl-toolbar">
           <span class="cl-save" id="cl-save" data-state="saved"><i></i><span>Saved</span></span>
           <div class="cl-tr">

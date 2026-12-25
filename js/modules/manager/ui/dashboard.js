@@ -148,7 +148,7 @@ export async function mount(el, { ctx }) {
     return markup`
       <section class="md-ledger-card md-expense">
         <header class="md-ledger-head">
-          <h3>Patty / Expenses (${filtered ? 'date range' : 'all-time'})</h3>
+          <h3>Petty cash and expenses (${filtered ? 'date range' : 'all-time'})</h3>
           <a href="#/manager/expenses">Open</a>
         </header>
         <div class="md-ledger-total ${moneyClass(net)}">${figure(net)}</div>
@@ -178,9 +178,7 @@ export async function mount(el, { ctx }) {
       </label>
       <button class="btn btn-ghost" data-print>Print</button>`;
     const heading = hero({
-      label: 'Manager workspace',
       title: 'Manager Dashboard',
-      sub: 'Staff Credit · Jazz Cash · Patty/Expenses · Other ledgers · Working Summary',
       actions,
     });
 
@@ -279,7 +277,7 @@ export async function mount(el, { ctx }) {
           <section class="md-total-band">
             <div>
               <strong>Total outstanding credits</strong>
-              <small>Staff (${monthLabel(state.month)}) + Jazz Cash + Patty/Expenses + Misc Sections, all-time</small>
+              <small>Staff (${monthLabel(state.month)}) + Jazz Cash + Petty cash and expenses + Misc Sections, all-time</small>
             </div>
             <b class="${moneyClass(grandTotal)}">${figure(grandTotal, { symbol: true })}</b>
           </section>`

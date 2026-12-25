@@ -28,7 +28,7 @@ export async function mount(el) {
   function draw() {
     render(
       el,
-      html` ${hero({ label: 'Settings', title: 'Sales Targets', sub: 'Enter a target for each month. The Sale Report card, Index and Dashboard use these.' })}
+      html` ${hero({ title: 'Targets', sub: 'Enter a target for each month. The Sale Report card, Index and Dashboard use these.' })}
         <section class="card">
           <table class="table sl-targets" role="table">
             <thead role="rowgroup">
@@ -51,7 +51,7 @@ export async function mount(el) {
                       class="tg-in"
                       inputmode="numeric"
                       data-month="${k}"
-                      value="${targets.get(k) ?? ''}"
+                      value="${targets.has(k) ? money(targets.get(k)) : ''}"
                       placeholder="not set"
                       aria-label="Target for ${monthLabel(`${k}-01`)}"
                     />
@@ -74,7 +74,7 @@ export async function mount(el) {
     const key = i.dataset.month;
     const v = parseAmount(i.value);
     if (Number.isNaN(v) || (v !== null && v <= 0)) {
-      i.value = targets.get(key) ?? '';
+      i.value = targets.has(key) ? money(targets.get(key)) : '';
       i.setAttribute('aria-invalid', 'true');
       return toast('Enter a number above zero, or leave it empty.', 'error');
     }

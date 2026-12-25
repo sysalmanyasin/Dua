@@ -6,7 +6,7 @@ import { mountLedgerPanel } from './ledgerPanel.js';
 export async function mount(el, { ctx } = {}) {
   render(
     el,
-    html`${hero({ label: 'Manager', title: 'Expenses', sub: 'What Head Office owes you' })}
+    html`${hero({ title: 'Expenses', sub: 'What Head Office owes you' })}
       <div id="panel"></div>`,
   );
   await mountLedgerPanel(el.querySelector('#panel'), { code: 'expense', canEdit: ctx?.role === 'admin' });

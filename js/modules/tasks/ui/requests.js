@@ -10,7 +10,7 @@ import { empty, sectionHead, staffOptions } from './parts.js';
 
 export async function mount(el) {
   mountScreen(el, {
-    head: hero({ label: 'Tasks', title: 'Change requests', sub: 'The team asks here. Only you decide.' }),
+    head: hero({ title: 'Change requests', sub: 'The team asks here. Only you decide.' }),
     async load() {
       const [reqs, team] = await Promise.all([api.pendingRequests(), api.teamOverview(7)]);
       return { requests: normaliseRequests(reqs), staff: normaliseTeam(team)?.staff ?? [] };

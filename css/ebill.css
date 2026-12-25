@@ -7,10 +7,6 @@
 .content:has(.eb-desk) {
   padding: var(--space-1) var(--space-3);
 }
-/* the tab already says where you are; the billing screen takes the line back */
-.workspace-main:has(.eb-desk) .workspace-crumb {
-  display: none;
-}
 html.eb-full .hdr,
 html.eb-full .nav-sub,
 html.eb-full .tabs,

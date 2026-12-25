@@ -7,7 +7,7 @@ export default {
   routes: [
     {
       path: '/invoice-desk',
-      title: 'New Invoice',
+      title: 'New invoice',
       desc: 'Create and preview an invoice',
       permission: 'invoice_desk.manage',
       load: () => import('./ui/create.js'),

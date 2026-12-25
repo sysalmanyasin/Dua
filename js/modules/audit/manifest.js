@@ -109,7 +109,7 @@ export default {
     },
     {
       path: '/audit/individual',
-      title: 'Individual Audit',
+      title: 'Individual audit',
       desc: 'Pick products yourself and count them',
       anyOf: ['audit.individual'],
       load: framed(() => import('./ui/individual.js')),

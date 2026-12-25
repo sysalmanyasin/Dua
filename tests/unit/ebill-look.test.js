@@ -147,9 +147,6 @@ describe('Emergency Billing counter screen', () => {
     const z = Number(/z-index:\s*(\d+)/.exec(rule('.eb-modal'))?.[1]);
     expect(z).toBeGreaterThan(60);
   });
-  it('the billing screen drops the Workspace crumb line and keeps the space for the grid', () => {
-    expect(css).toMatch(/\.workspace-main:has\(\.eb-desk\)\s+\.workspace-crumb\s*\{[^}]*display:\s*none/);
-  });
   it('the strip has no "Sale and Return" tab and no title, only status words', () => {
     expect(pos).not.toMatch(/class="eb-tab"|class="eb-title"|>Sale and Return</);
   });

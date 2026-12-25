@@ -155,7 +155,7 @@ export async function mount(el, { ctx }) {
     const ex = state.existing;
     render(
       el,
-      html`${hero({ label: 'Data entry', title: 'Add Daily Record', sub: handoff ? 'Opened for the day you chose.' : autoDate ? `Opened on ${longDate(autoDate)}, the next day with no record. Total and diff work themselves out.` : 'Pick a date and enter the amounts. Total and diff work themselves out.' })}
+      html`${hero({ title: 'Add entry', sub: handoff ? 'Opened for the day you chose.' : autoDate ? `Opened on ${longDate(autoDate)}, the next day with no record. Total and diff work themselves out.` : 'Pick a date and enter the amounts. Total and diff work themselves out.' })}
         <section class="card">
           <div class="date-row">
             <button class="icon-btn" data-act="prev" aria-label="Previous day">‹</button>
@@ -244,7 +244,7 @@ export async function mount(el, { ctx }) {
               </section>`
             : ''
         }
-        <div class="actions-bar">
+        <div class="actions-bar is-sticky">
           <button class="btn btn-primary" data-act="save" ${state.busy || !canSave() ? 'disabled' : ''}>
             ${ex ? 'Save correction' : 'Save day'}
           </button>

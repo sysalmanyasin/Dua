@@ -13,7 +13,7 @@ const section = (title, open, body) =>
 export async function mount(el) {
   render(
     el,
-    html`${hero({ label: 'Tasks', title: 'Owner guide', sub: 'How to run Task Master. Only you can see this page.' })}
+    html`${hero({ title: 'Owner guide', sub: 'How to run Task Master. Only you can see this page.' })}
       <div class="tk-app tk-guide">
         ${section(
           'Who can do what',

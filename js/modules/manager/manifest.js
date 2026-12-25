@@ -29,14 +29,14 @@ export default {
     },
     {
       path: '/manager/staff',
-      title: 'Staff Registry',
+      title: 'Staff registry',
       desc: 'Everyone on the team: details, notes and credit',
       anyOf: ['mgmt.staff_view', 'mgmt.staff_edit'],
       load: () => import('./ui/staff.js'),
     },
     {
       path: '/manager/credit',
-      title: 'Staff Credit',
+      title: 'Staff credit',
       desc: 'Advances and repayments, month by month',
       anyOf: ['credit.view', 'mgmt.credit_manage'],
       load: () => import('./ui/credit.js'),
@@ -50,7 +50,7 @@ export default {
     },
     {
       path: '/manager/generic',
-      title: 'Generic Sheet',
+      title: 'Generic sheet',
       desc: 'Generic sale and incentive for each person',
       anyOf: ['mgmt.salary', 'mgmt.salary_view'],
       load: () => import('./ui/generic.js'),
@@ -64,7 +64,7 @@ export default {
     },
     {
       path: '/manager/petty',
-      title: 'Petty Cash',
+      title: 'Petty cash',
       desc: 'Monthly petty cash vouchers',
       anyOf: ['mgmt.petty_cash'],
       load: () => import('./ui/petty.js'),
@@ -92,7 +92,7 @@ export default {
     },
     {
       path: '/manager/inbox',
-      title: 'Credit Inbox',
+      title: 'Credit inbox',
       desc: 'Credit recorded in Closing, filed by hand',
       anyOf: ['mgmt.inbox_file'],
       load: () => import('./ui/inbox.js'),
@@ -106,7 +106,7 @@ export default {
     },
     {
       path: '/manager/misc',
-      title: 'Misc Sections',
+      title: 'Misc sections',
       desc: 'Ledgers of your own',
       anyOf: ['mgmt.ledgers'],
       load: () => import('./ui/misc.js'),

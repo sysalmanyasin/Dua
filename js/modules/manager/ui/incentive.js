@@ -79,9 +79,7 @@ export async function mount(el, { ctx }) {
   function paint() {
     if (state.error) return render(el, errorCard('the incentive sheet'));
     const head = hero({
-      label: 'Manager',
       title: 'Incentive',
-      sub: monthLabel(state.month),
       actions: monthButtons(state.month, thisMonth),
     });
     if (!state.d) return render(el, html`${head}${loadingCard()}`);

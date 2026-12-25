@@ -55,7 +55,14 @@ export async function mount(el, { ctx }) {
 
   render(
     el,
-    html`${hero({ label: 'Sales', title: 'Daily Data', sub: `${days.length.toLocaleString('en-US')} days. Tap a month to open it, tap a day for details.` })}
+    html`${hero({ title: 'Daily data', sub: `${days.length.toLocaleString('en-US')} days. Tap a month to open it, tap a day for details.` })}
+    ${
+      groups.length
+        ? ''
+        : html`<div class="card">
+            <p class="muted">No sales have been entered yet. <a href="#/sales/entry">Add the first day</a>.</p>
+          </div>`
+    }
     ${groups.map(
       (g, i) =>
         html`<details class="month" data-month="${g.month}" ${g.month === focus || (!focus && i === 0) ? 'open' : ''}>

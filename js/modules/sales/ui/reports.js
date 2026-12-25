@@ -215,13 +215,13 @@ export async function mount(el) {
   function draw() {
     render(
       el,
-      html` ${hero({ label: 'Reports', title: 'Monthly Report and Sale Book', sub: 'Choose what to print. In the print window you can also save it as a PDF.' })}
+      html` ${hero({ title: 'Sale book', sub: 'Choose what to print. In the print window you can also save it as a PDF.' })}
         <section class="card">
           <div class="seg" role="group" aria-label="Report type">
             ${[
               ['month', 'Monthly report'],
-              ['year', 'Sale Book — a year'],
-              ['all', 'Sale Book — all time'],
+              ['year', 'Sale book: a year'],
+              ['all', 'Sale book: all time'],
             ].map(([k, l]) => html`<button class="seg-b" data-kind="${k}" aria-pressed="${state.kind === k}">${l}</button>`)}
           </div>
           <div class="rp-controls">
