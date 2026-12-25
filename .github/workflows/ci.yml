@@ -64,6 +64,6 @@ jobs:
       - name: Type-check Edge Functions
         working-directory: supabase/functions
         run: |
-          for f in staff-login admin-users sync-inventory-from-dropbox notify-push widget-today widget-summary attendance-event attendance-health attendance-enrol ingest-candela-snapshot gateway-requests restore-drill; do
+          for f in staff-login admin-users sync-inventory-from-dropbox notify-push widget-today widget-summary attendance-event attendance-health attendance-enrol ingest-candela-snapshot gateway-requests restore-drill agico-ingest; do
             deno check --no-lock "$f/index.ts"
           done

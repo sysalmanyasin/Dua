@@ -55,4 +55,4 @@ Each item says how it was established. "Reproduced" means I ran it; "Read" means
 
 ## Remaining work
 
-See `docs/ROADMAP.md` for the ordered list. Done from Audit 0: KI-1, KI-2, handler tests for all 11 Edge Function folders, the migration-test gap trace above, the live read-only verification (28 and 29 Nov), and the release-path items KI-5, KI-7, KI-8 and KI-10. Still open from Audit 0: KI-4 (gating the deploy on CI) and KI-6 (the backup guard that names the repository).
+See `docs/ROADMAP.md` for the ordered list. Done from Audit 0: KI-1, KI-2, handler tests for all Edge Function folders of that date, the migration-test gap trace above, the live read-only verification (28 and 29 Nov), and the release-path items KI-5, KI-7, KI-8 and KI-10. Still open from Audit 0: KI-4 (gating the deploy on CI) and KI-6 (the backup guard that names the repository).
