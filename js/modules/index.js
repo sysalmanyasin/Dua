@@ -16,4 +16,5 @@ export const MODULE_IDS = [
   'tasks',
   'inbox',
   'counter-counselling',
+  'agico-claims',
 ];

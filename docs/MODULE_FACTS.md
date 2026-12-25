@@ -4,7 +4,7 @@
 
 Derived from the source on `main`: the module registry (`js/modules/index.js`), each `manifest.js`, the migration range table in `docs/MODULES.md` section 5.1, `tests/` and `docs/modules/`. It states **what is in the code**, not what is deployed, tested on a device or accepted: for that see `docs/PROJECT_STATUS.md` and `docs/TEST_ACCEPTANCE_MATRIX.md`. The "Status" lines inside the individual module documents are dated snapshots (many are from 22 Nov 2026); where they disagree with this file, this file is right about the code.
 
-16 registered modules.
+17 registered modules.
 
 ## Home (`home`)
 
@@ -265,6 +265,20 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `/counter-counselling/schedule` | Monthly Schedule | `counter_counselling.view` |
 | `/counter-counselling/companies` | Companies | `counter_counselling.view` |
 | `/counter-counselling/profile` | Reports | `counter_counselling.view` |
+
+## AGICO Claims (`agico-claims`)
+
+- Navigation order 87; module-level permission: none (each page names its own).
+- 4 routes; 4 lazy-loaded files, all exist.
+- Unit test files whose name starts with `agico-claims-`: 3 (other test files may also cover this module).
+- Module documents: `docs/modules/agico-claims.md`.
+
+| Route | Title | Permission |
+|---|---|---|
+| `/agico` | AGICO Claims | `agico.view` |
+| `/agico/claims` | Claims | `agico.view` |
+| `/agico/review` | Review | `agico.view` |
+| `/agico/mail` | E-mail | `agico.view` |
 
 ## Migration ranges (from docs/MODULES.md section 5.1)
 

@@ -21,7 +21,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 <!-- repo-facts -->
 - Migration files: 185
 - Database test files: 167
-- Registered modules: 16
+- Registered modules: 17
 - Edge Functions: 13
 - GitHub workflows: 10
 <!-- /repo-facts -->
@@ -66,7 +66,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 | `npm run build:sw` | no drift (tracked files unchanged) |
 | `npm test` (vitest 5.1.2, four shards because of a 300 s tool limit) | pass: 347 files, 6,895 tests (2,377 + 1,462 + 1,499 + 1,557; 0 failed) |
 | `tests/unit/docs-consistency.test.js` (with `repo-consistency` and `migration-ranges`) | pass on `f0451da` before this update (29 tests in `docs-consistency`) and again on `0e89b96` with this update (52 tests in the three files) |
-| Repository facts re-counted from the files | 185 migration files, 166 `*_test.sql` files, 16 registered modules, 12 Edge Function folders, 10 workflows; equal to the facts block |
+| Repository facts re-counted from the files | 185 migration files, 166 `*_test.sql` files, 17 registered modules, 13 Edge Function folders, 10 workflows; equal to the facts block |
 | GitHub Actions on `main` at `0e89b96` (read through the GitHub API) | success: `app`, `database` (PostgreSQL 16), `database (PostgreSQL 17)`, `functions`, the Windows app workflow, the site deploy (`pages.yml`), the built-in Pages build and `Supabase Preview` |
 | Not run | database suite, `deno check`, Gradle, live Supabase project (no PostgreSQL, Deno, Gradle or project access in that environment) |
 
@@ -90,7 +90,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 
 | Application | Folder | Status |
 |---|---|---|
-| Dua web app (16 modules) | `index.html`, `js/`, `css/`, `vendor/` | on `main`, deployed by GitHub Pages |
+| Dua web app (17 modules) | `index.html`, `js/`, `css/`, `vendor/` | on `main`, deployed by GitHub Pages |
 | Dua Android shell (Capacitor): attendance, push, widget | `android-app/` | compiled in Actions on 29 Nov; no device test recorded |
 | Mail Routine (independent Android app) | `android-mailroutine/` | compiled in Actions on 29 Nov |
 | **Inventory Lookup** (Flutter, standalone: staff login, product search and detail through `inventory_search` and `inventory_product_detail`) | `inventory-lookup/` | built by `inventory-lookup-build.yml` (8 Dec); first listed in these docs on 11 Dec 2026 |

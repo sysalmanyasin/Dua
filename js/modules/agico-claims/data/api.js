@@ -1,0 +1,40 @@
+// AGICO's only door to Supabase. Reads come from tables under RLS; the one write is an RPC.
+import { db } from '../../../core/supabase.js';
+
+const PAGE = 500;
+async function all(makeQuery) {
+  const out = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await makeQuery().range(from, from + PAGE - 1);
+    if (error) throw error;
+    out.push(...(data ?? []));
+    if (!data || data.length < PAGE) return out;
+  }
+}
+const ok = ({ data, error }) => {
+  if (error) throw error;
+  return data ?? [];
+};
+
+export const listClaims = () =>
+  all(() => db().from('agico_claims').select('*').order('claim_date', { ascending: false }).order('claim_no', { ascending: false }));
+export const listEmails = () =>
+  all(() =>
+    db()
+      .from('agico_emails')
+      .select('message_id,claim_id,subject,sent_at,kind,status,error,created_at')
+      .order('sent_at', { ascending: false })
+      .order('message_id'),
+  );
+export const listDocuments = () => all(() => db().from('agico_documents').select('id,message_id,file_name').order('id'));
+export const history = async (claimId) =>
+  ok(
+    await db()
+      .from('agico_revisions')
+      .select('id,field,old_value,new_value,reason,changed_at')
+      .eq('claim_id', claimId)
+      .order('id', { ascending: false })
+      .limit(50),
+  );
+export const correct = async (claimId, fields, reason) =>
+  ok(await db().rpc('agico_claim_correct', { p_claim: claimId, p_changes: fields, p_reason: reason }));

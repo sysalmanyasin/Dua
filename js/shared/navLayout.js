@@ -24,7 +24,7 @@ export const DEFAULT_LAYOUT = deepFreeze({
     { id: 'sell', name: 'Sell', modules: ['sales', 'candela-sales', 'ebill', 'invoice-desk'] },
     { id: 'stock', name: 'Stock', modules: ['inventory', 'str', 'audit'] },
     { id: 'money', name: 'Money & People', modules: ['closing', 'manager'] },
-    { id: 'admin', name: 'Admin & Tools', modules: ['workspace', 'counter-counselling', 'access', 'tools'] },
+    { id: 'admin', name: 'Admin & Tools', modules: ['workspace', 'counter-counselling', 'agico-claims', 'access', 'tools'] },
   ],
   // A page a group does not list (Audit "Overview") shows first, without a label.
   tabGroups: {
