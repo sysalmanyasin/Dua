@@ -33,7 +33,7 @@ Three radii: `--r-1` 4 px (tags, tabs, table), `--r-2` 8 px (fields, buttons, ca
 
 ## Signature
 
-The page header (`hero()`) is a serif title with a **double rule** under it, as a register total is ruled off. Cards have a serif heading over a hairline. Tables use a hairline under each row and a heavier rule under the heading; no zebra, no vertical lines (the editable grid in Manager keeps its own; Closing's ledger rows are hairline rows with a typed box).
+The page header (`hero()`) is a serif title with a single rule under it; the **double rule** is kept for totals. Every tab or view switch has one look: words in a row, the chosen one teal with a 3 px line under it. A card that holds only one line of text is drawn flat. Cards have a serif heading over a hairline. Tables use a hairline under each row and a heavier rule under the heading; no zebra, no vertical lines (the editable grid in Manager keeps its own; Closing's ledger rows are hairline rows with a typed box).
 
 ## Closing
 
@@ -41,7 +41,7 @@ Closing reads the shared tokens only, in one stylesheet (`css/closing.css`). Shi
 
 ## STR
 
-STR reads the shared tokens only, in one stylesheet (`css/str.css`). The stage control leads Transfers: one full-width bar of segments (not pills), the chosen one solid teal, focus rings drawn inside because the bar clips its corners. Branch chips are quiet (hairline box, teal word and edge when chosen). A stage is the shared `.status-word` with its mark; notes are `.note-info`. Tables are ruled sheets that scroll inside their own box (nothing pinned); a table's grand total is ruled off with the ledger rules (a hairline above, a 4px double rule below) on the footer cells, since it has several figures. Difference keeps red short and green over (rule R5) with a mark and a word. Checkboxes are 24px in a 44px row. Every screen rule is scoped under `.str`, and `tests/unit/str-look.test.js` fails if a rule for a class the paper uses (`str-table`, `str-badge`, `str-fields` ...) reaches outside it. The printed pages keep their old look in the paper region at the end of the file, pinned by `tests/fixtures/str-paper-blocks.css`.
+STR reads the shared tokens only, in one stylesheet (`css/str.css`). The stage control leads Transfers: one full-width bar of segments (not pills), the chosen one underlined in teal, focus rings drawn inside because the bar clips its corners. Branch chips are quiet (hairline box, teal word and edge when chosen). A stage is the shared `.status-word` with its mark; notes are `.note-info`. Tables are ruled sheets that scroll inside their own box (nothing pinned); a table's grand total is ruled off with the ledger rules (a hairline above, a 4px double rule below) on the footer cells, since it has several figures. Difference keeps red short and green over (rule R5) with a mark and a word. Checkboxes are 24px in a 44px row. Every screen rule is scoped under `.str`, and `tests/unit/str-look.test.js` fails if a rule for a class the paper uses (`str-table`, `str-badge`, `str-fields` ...) reaches outside it. The printed pages keep their old look in the paper region at the end of the file, pinned by `tests/fixtures/str-paper-blocks.css`.
 
 ## Candela Sales
 
@@ -60,7 +60,7 @@ Helpers (all in `js/shared/format.js` unless noted):
 
 ## The ledger total, and Home's figures
 
-A day's total (Home takings) is written as a ledger total: a hairline above (`1px solid var(--control-border)`) and a double rule below (`4px double var(--control-border)`), the same double rule as the page header. One figure per total; do not add a second rule or a tint.
+A day's total (Home takings) is written as a ledger total: a hairline above (`1px solid var(--control-border)`) and a double rule below (`4px double var(--control-border)`), the double rule that marks a total. One figure per total; do not add a second rule or a tint.
 
 Home writes money one way, with three helpers in `js/modules/home/domain/cover.js`:
 

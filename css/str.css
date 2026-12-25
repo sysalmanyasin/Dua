@@ -19,8 +19,7 @@
 .str-stages {
   display: flex;
   margin-bottom: var(--space-3);
-  border: 1px solid var(--control-border);
-  border-radius: var(--r-2);
+  border-bottom: 1px solid var(--border);
   overflow: hidden;
 }
 .str-stage {
@@ -29,19 +28,17 @@
   min-height: 44px;
   padding: 0 var(--space-1);
   border: 0;
+  border-bottom: 3px solid transparent;
   border-radius: 0;
-  background: var(--surface);
-  color: var(--text);
+  background: transparent;
+  color: var(--text-muted);
   font: inherit;
   font-size: var(--fs-2);
   cursor: pointer;
 }
-.str-stage + .str-stage {
-  border-left: 1px solid var(--control-border);
-}
 .str-stage[aria-pressed='true'] {
-  background: var(--primary);
-  color: var(--primary-text);
+  border-bottom-color: var(--primary);
+  color: var(--primary);
   font-weight: 600;
 }
 .str-stage:hover:not([aria-pressed='true']) {
@@ -49,9 +46,6 @@
 }
 .str-stage:focus-visible {
   outline-offset: -3px;
-}
-.str-stage[aria-pressed='true']:focus-visible {
-  outline-color: var(--primary-text);
 }
 
 /* Branch chips: quiet. A hairline box; the chosen one takes the teal word and edge, not a fill. */
@@ -489,3 +483,17 @@
   }
 }
 /* paper:end */
+
+/* The dates are used now and then, so they stay folded until asked for (or set). */
+.str .str-datefold {
+  margin-bottom: var(--space-3);
+}
+.str .str-datefold > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  color: var(--primary);
+  font-weight: 600;
+}

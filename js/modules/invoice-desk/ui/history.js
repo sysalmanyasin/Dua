@@ -92,7 +92,7 @@ export async function mount(el) {
                               aria-current="${sel?.id === r.id ? 'true' : 'false'}"
                             >
                               <span class="idk-hnum">#${r.invoice_number}</span>
-                              <span class="idk-htotal">Rs. ${money(r.grand_total, { decimals: true })}</span>
+                              <span class="idk-htotal">₨ ${money(r.grand_total, { decimals: true })}</span>
                               <span class="idk-hmeta"
                                 ><span>${NAMES[r.business_id] ?? r.business_id}</span
                                 ><span class="idk-hdate">${shortDate(r.invoice_date)}</span></span

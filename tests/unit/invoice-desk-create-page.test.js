@@ -105,7 +105,7 @@ describe('Create Invoice page: totals', () => {
     typeLine(1, 'quantity', '1.5');
     typeLine(1, 'unitPrice', '10');
     el.querySelector('[data-act="add"]').click(); // redraws, so the totals are recalculated
-    expect(text()).toMatch(/Net payable\s*Rs\. 316\.00/);
+    expect(text()).toMatch(/Net payable\s*₨ 316\.00/);
     expect(text()).toContain(amountInWords(31600));
   });
   // KI-11 (closed 29 Nov 2026): the total section had no id, so typing never refreshed it. It now has id="id-total-preview"; this test guards it.
@@ -113,14 +113,14 @@ describe('Create Invoice page: totals', () => {
     await open();
     typeLine(0, 'quantity', '2');
     typeLine(0, 'unitPrice', '150.50');
-    expect(text()).toMatch(/Net payable\s*Rs\. 301\.00/);
+    expect(text()).toMatch(/Net payable\s*₨ 301\.00/);
   });
   it('what the page shows after typing and the next redraw is correct (and Save recalculates regardless)', async () => {
     await open();
     typeLine(0, 'quantity', '2');
     typeLine(0, 'unitPrice', '150.50');
     el.querySelector('[data-act="add"]').click();
-    expect(text()).toMatch(/Net payable\s*Rs\. 301\.00/);
+    expect(text()).toMatch(/Net payable\s*₨ 301\.00/);
   });
   it('a bad quantity shows the reason and disables Save', async () => {
     await open();
@@ -139,7 +139,7 @@ describe('Create Invoice page: totals', () => {
     typeLine(0, 'unitPrice', '150.50');
     type('#discount', '1.00');
     el.querySelector('[data-act="add"]').click();
-    expect(text()).toMatch(/Net payable\s*Rs\. 300\.00/);
+    expect(text()).toMatch(/Net payable\s*₨ 300\.00/);
   });
   it('a discount larger than the subtotal is refused and cannot be saved', async () => {
     await open();
@@ -251,7 +251,7 @@ describe('Create Invoice page: saving', () => {
     typeLine(0, 'quantity', '3');
     typeLine(0, 'unitPrice', '150.50');
     expect(text()).toContain('Net payable must be a whole number of rupees');
-    expect(text()).toMatch(/Net payable\s*Rs\. —/); // the figure is only ever the domain's answer; the reason is beside it
+    expect(text()).toMatch(/Net payable\s*₨ —/); // the figure is only ever the domain's answer; the reason is beside it
     expect(saveBlocked()).toBe(true);
   });
   it('a product picked from the list brings its suggested price and its id into the payload', async () => {
@@ -372,7 +372,7 @@ describe('Create Invoice page: the register', () => {
     await open();
     typeLine(0, 'unitPrice', '300');
     const reg = el.querySelector('#id-total-preview');
-    expect(reg.querySelector('.ledger-total').textContent).toContain('Rs. 300.00');
+    expect(reg.querySelector('.ledger-total').textContent).toContain('₨ 300.00');
     expect(reg.querySelector('.idk-words').textContent).toBe(amountInWords(30000));
     expect(reg.querySelector('[data-act="save"]')).not.toBeNull();
   });
@@ -382,14 +382,14 @@ describe('Create Invoice page: the register', () => {
     await pick('best-choice-store');
     typeLine(0, 'unitPrice', '300');
     type('#discount', '50');
-    expect(el.querySelector('.idk-sub').textContent).toMatch(/Subtotal Rs\. 300\.00\s*Discount Rs\. 50\.00/);
+    expect(el.querySelector('.idk-sub').textContent).toMatch(/Subtotal ₨ 300\.00\s*Discount ₨ 50\.00/);
   });
   it("shows each line's own total and follows typing", async () => {
     await open();
     typeLine(0, 'quantity', '2.5');
     typeLine(0, 'unitPrice', '100');
-    expect(el.querySelector('[data-line-total="0"]').textContent).toBe('Rs. 250.00');
+    expect(el.querySelector('[data-line-total="0"]').textContent).toBe('₨ 250.00');
     typeLine(0, 'quantity', 'x');
-    expect(el.querySelector('[data-line-total="0"]').textContent).toBe('Rs. —');
+    expect(el.querySelector('[data-line-total="0"]').textContent).toBe('₨ —');
   });
 });

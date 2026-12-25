@@ -55,9 +55,9 @@ export async function mount(el) {
   };
   function lineFigure(l) {
     try {
-      return `Rs. ${fmt(lineTotalPaisa(l.quantity, toPaisa(l.unitPrice)))}`;
+      return `₨ ${fmt(lineTotalPaisa(l.quantity, toPaisa(l.unitPrice)))}`;
     } catch {
-      return 'Rs. —';
+      return '₨ —';
     }
   }
   // Anything typed that a change of business would throw away (the invoice number and date are kept).
@@ -74,7 +74,7 @@ export async function mount(el) {
     const unsavable = state.busy || !result;
     return html`<div class="idk-net-box" aria-live="polite">
         <span class="ledger-total-label">Net payable</span>
-        <div class="ledger-total idk-net">${result ? `Rs. ${fmt(result.grandTotalPaisa)}` : 'Rs. —'}</div>
+        <div class="ledger-total idk-net">${result ? `₨ ${fmt(result.grandTotalPaisa)}` : '₨ —'}</div>
       </div>
       <div class="idk-act">
         ${
@@ -86,7 +86,7 @@ export async function mount(el) {
       <div class="idk-extra">
         ${
           result
-            ? html`${best ? html`<p class="idk-sub"><span>Subtotal Rs. ${fmt(result.subtotalPaisa)}</span><span>Discount Rs. ${fmt(result.discountPaisa)}</span></p>` : ''}
+            ? html`${best ? html`<p class="idk-sub"><span>Subtotal ₨ ${fmt(result.subtotalPaisa)}</span><span>Discount ₨ ${fmt(result.discountPaisa)}</span></p>` : ''}
                 <p class="idk-words">${amountInWords(result.grandTotalPaisa)}</p>`
             : html`<p class="note note-error">${calcError}</p>`
         }

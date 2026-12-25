@@ -118,11 +118,14 @@ export async function mount(el) {
           <div class="str-chips" role="group" aria-label="Branch">
             ${chip('all', 'All transfers', null)}${chip('dispatched', 'Dispatched from BT', counts.dispatched)}${chip('received', 'Received at BT', counts.received)}
           </div>
-          <div class="str-dates">
-            <div class="field"><label for="str-from">From</label><input id="str-from" type="date" value="${dateFrom}" /></div>
-            <div class="field"><label for="str-to">To</label><input id="str-to" type="date" value="${dateTo}" /></div>
-            <div class="actions"><button type="button" class="btn btn-ghost" id="str-clear">Clear</button></div>
-          </div>
+          <details class="str-datefold" ${dateFrom || dateTo ? 'open' : ''}>
+            <summary>Filter by date</summary>
+            <div class="str-dates">
+              <div class="field"><label for="str-from">From</label><input id="str-from" type="date" value="${dateFrom}" /></div>
+              <div class="field"><label for="str-to">To</label><input id="str-to" type="date" value="${dateTo}" /></div>
+              <div class="actions"><button type="button" class="btn btn-ghost" id="str-clear">Clear</button></div>
+            </div>
+          </details>
           ${busy ? html`<p class="str-status" role="status">Loading…</p>` : ''}
           ${failed ? html`<p class="str-note note-info" role="status">Could not load that date range. Check your connection and try again.</p>` : ''}
           <label class="str-check"><input type="checkbox" id="str-hide0" ${hide ? 'checked' : ''} /> Hide 0-Dispatch lines</label>

@@ -250,21 +250,21 @@ export async function mount(el, { ctx }) {
               ? rows.map(
                   (r) =>
                     html`<tr data-key="${r.key}" class="eb-click ${r.sync === 'failed' ? 'eb-row-failed' : ''}">
-                      <td>${r.no}</td>
-                      <td>${stamp(r.time)}</td>
-                      <td>${r.customer || 'Walk-in'}</td>
-                      <td class="num"><b>${m2(r.net)}</b></td>
-                      <td>${statusCell(r)}</td>
-                      <td>${r.staff}</td>
-                      <td class="num">${r.items}</td>
-                      <td class="num">${m2(r.gross)}</td>
-                      <td class="num">${m2(r.discounts)}</td>
-                      <td>${r.mode || ''}</td>
-                      <td><span class="eb-st eb-st-${r.sync}">${SYNC[r.sync]}</span></td>
+                      <td data-label="Invoice">${r.no}</td>
+                      <td data-label="Date">${stamp(r.time)}</td>
+                      <td data-label="Customer">${r.customer || 'Walk-in'}</td>
+                      <td data-label="Net" class="num"><b>${m2(r.net)}</b></td>
+                      <td data-label="Status">${statusCell(r)}</td>
+                      <td data-label="Staff">${r.staff}</td>
+                      <td data-label="Items" class="num">${r.items}</td>
+                      <td data-label="Gross" class="num">${m2(r.gross)}</td>
+                      <td data-label="Discounts" class="num">${m2(r.discounts)}</td>
+                      <td data-label="Payment">${r.mode || ''}</td>
+                      <td data-label="Sync"><span class="eb-st eb-st-${r.sync}">${SYNC[r.sync]}</span></td>
                       ${
                         manager
-                          ? html`<td>${r.device || ''}</td>
-                              <td>${r.pin === 'device' ? 'Device' : 'Server'}</td>`
+                          ? html`<td data-label="Device">${r.device || ''}</td>
+                              <td data-label="PIN">${r.pin === 'device' ? 'Device' : 'Server'}</td>`
                           : ''
                       }
                     </tr>`,

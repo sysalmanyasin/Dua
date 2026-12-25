@@ -7,7 +7,7 @@
   gap: var(--space-3);
   margin: 0 0 var(--space-4);
   padding: var(--space-2) 0 var(--space-4);
-  border-bottom: 4px double var(--control-border);
+  border-bottom: 1px solid var(--control-border);
 }
 .home-top h1 {
   margin: 0;

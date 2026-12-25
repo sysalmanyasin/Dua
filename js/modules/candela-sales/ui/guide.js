@@ -39,17 +39,23 @@ export async function mount(el) {
           'is-prose is-stack',
         )}
       </div>
-      ${GUIDE.parts.map(
-        (p) =>
-          html`<section id="gg-${p.id}">
-            <h2>${p.title}</h2>
-            <p class="muted">${p.intro}</p>
-            <ol class="gg-steps">
-              ${p.steps.map((s) => step(s, screen))}
-            </ol>
-            ${p.note ? html`<p class="note">${p.note}</p>` : ''}
-          </section>`,
-      )}
+      ${GUIDE.parts.map((p) => {
+        const inside = html`<p class="muted">${p.intro}</p>
+          <ol class="gg-steps">
+            ${p.steps.map((s) => step(s, screen))}
+          </ol>
+          ${p.note ? html`<p class="note">${p.note}</p>` : ''}`;
+        // On screen each part is folded so the page is short; on paper everything is printed.
+        return screen
+          ? html`<details id="gg-${p.id}" class="gg-part">
+              <summary><h2>${p.title}</h2></summary>
+              ${inside}
+            </details>`
+          : html`<section id="gg-${p.id}">
+              <h2>${p.title}</h2>
+              ${inside}
+            </section>`;
+      })}
       <div class="card">
         <h2>If something goes wrong</h2>
         ${scrollBox(

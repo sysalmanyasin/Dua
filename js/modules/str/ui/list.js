@@ -103,11 +103,14 @@ export async function mount(el) {
         <div class="str-chips" role="group" aria-label="Branch">
           ${chip('all', 'All transfers', null)}${chip('dispatched', 'Dispatched from BT', c.dispatched)}${chip('received', 'Received at BT', c.received)}
         </div>
-        <div class="str-dates">
-          <div class="field"><label for="str-from">From</label><input id="str-from" type="date" value="${state.dateFrom}" /></div>
-          <div class="field"><label for="str-to">To</label><input id="str-to" type="date" value="${state.dateTo}" /></div>
-          <div class="actions"><button type="button" class="btn btn-ghost" id="str-clear">Clear</button></div>
-        </div>`,
+        <details class="str-datefold" ${state.dateFrom || state.dateTo ? 'open' : ''}>
+          <summary>Filter by date</summary>
+          <div class="str-dates">
+            <div class="field"><label for="str-from">From</label><input id="str-from" type="date" value="${state.dateFrom}" /></div>
+            <div class="field"><label for="str-to">To</label><input id="str-to" type="date" value="${state.dateTo}" /></div>
+            <div class="actions"><button type="button" class="btn btn-ghost" id="str-clear">Clear</button></div>
+          </div>
+        </details>`,
     );
   }
 

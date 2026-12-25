@@ -64,7 +64,7 @@ describe('Invoice History: loading and filters', () => {
     expect(text()).toContain('#0001');
     expect(text()).toContain('B.S Mart');
     expect(text()).not.toContain('bs-mart-v1'); // the raw template id is not row noise
-    expect(text()).toContain('Rs. 301');
+    expect(text()).toContain('₨ 301');
   });
   it('shows a plain message when nothing matches', async () => {
     api.listInvoices.mockResolvedValue([]);
@@ -210,7 +210,7 @@ describe('Invoice History: find and reopen without losing your place', () => {
     await open();
     const btn = el.querySelector('[data-act="open"]');
     expect(btn.tagName).toBe('BUTTON');
-    expect(btn.textContent.replace(/\s+/g, ' ')).toMatch(/#0001.*Rs\. 301.*B\.S Mart/);
+    expect(btn.textContent.replace(/\s+/g, ' ')).toMatch(/#0001.*₨ 301.*B\.S Mart/);
   });
   it('shows which rows are on screen, and a pager above and (past ten rows) below the list', async () => {
     api.listInvoices.mockResolvedValue(Array.from({ length: 100 }, (_, i) => row(i)));

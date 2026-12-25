@@ -1251,10 +1251,7 @@
   -webkit-overflow-scrolling: touch;
 }
 .aud .aud-wtabs {
-  padding: 3px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-2);
+  border-bottom: 1px solid var(--border);
 }
 .aud .aud-wtab,
 .aud .aud-screen {
@@ -1273,8 +1270,9 @@
   font-weight: 600;
 }
 .aud .aud-wtab[aria-current='page'] {
-  background: var(--primary);
-  color: var(--primary-text);
+  color: var(--primary);
+  box-shadow: inset 0 -3px 0 var(--primary);
+  border-radius: 0;
 }
 .aud .aud-screens {
   margin-top: var(--space-1);
