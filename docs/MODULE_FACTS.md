@@ -214,7 +214,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 - Navigation order 86; module-level permission: none (each page names its own).
 - 3 routes; 3 lazy-loaded files, all exist.
-- Unit test files whose name starts with `workspace-`: 65 (other test files may also cover this module).
+- Unit test files whose name starts with `workspace-`: 66 (other test files may also cover this module).
 - Module documents: `docs/modules/workspace.acceptance.md`, `docs/modules/workspace.audit-2026-12-03.md`, `docs/modules/workspace.design.md`, `docs/modules/workspace.formulas.md`, `docs/modules/workspace.md`, `docs/modules/workspace.next-session.md`, `docs/modules/workspace.progress.md`, `docs/modules/workspace.session-prompt.md`.
 
 | Route | Title | Permission |
@@ -281,7 +281,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `0800`–`0899` | Sales and Daily Check List additions (prefix `checklist_`; Sales' own range outside the Foundation range `0001`–`0099`) — reserved 12 Dec 2026 by the owner's request | 1 | 1 |
 | `0900`–`0999` | Candela Sales (assigned by the owner, 14 Nov 2026) | 2 | 3 |
 | `1000`–`1099` | Invoice Desk (assigned by the owner; recorded here 18 Nov 2026) | 6 | 5 |
-| `1100`–`1199` | Dua Workspace (assigned by the owner, 18 Nov 2026) | 9 | 11 |
+| `1100`–`1199` | Dua Workspace (assigned by the owner, 18 Nov 2026) | 10 | 11 |
 | `1200`–`1299` | Task Master (prefix `task_`) — reserved 21 Nov 2026, owner delegated the choice of ranges | 7 | 7 |
 | `1300`–`1399` | Notifications & Reminders for staff (prefix `ntf_`) — reserved 21 Nov 2026 | 2 | 3 |
 | `1400`–`1499` | Android app: devices, push rules, home-screen widget (prefix `app_`) — reserved 25 Nov 2026 by the owner's request | 11 | 10 |
@@ -290,4 +290,4 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1700`–`1749` | Windows desktop app: widget pairing and summary (prefix `win_`) — reserved 20 Dec 2026 for the owner's request for the desktop widget; confirmed by the owner on 23 Dec 2026 | 2 | 2 |
 | `1800`–`1899` | AGICO Claims (prefix `agico_`) — reserved 24 Dec 2026 for the owner’s request | 1 | 1 |
 
-Total: 185 migration files, 167 database test files.
+Total: 186 migration files, 167 database test files.
