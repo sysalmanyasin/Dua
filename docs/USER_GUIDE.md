@@ -111,7 +111,7 @@ Used to plan and track the visits of company representatives who counsel custome
 - **STR:** stock transfers that are awaited, dispatched or received; a report by branch; and Zero Dispatch (lines asked for but not sent).
 - **Emergency Billing:** bill a customer when the normal POS is unavailable. It works offline and uploads later; History shows whether each invoice has reached the server.
 - **Invoice Desk:** create, preview, find and reprint invoices.
-- **AGICO portal status** (`agico.view`): each claim shows what the AGICO portal said, which portal account, the cheque number and when it was last checked (daily at 4 pm Pakistan time). Filter by it on Claims; the first AGICO page counts each one and highlights REJECTED and Not found. It is separate from the claim's own status.
+- **AGICO portal status** (`agico.view`): each claim shows what the AGICO portal said, which portal account, the cheque number and when it was last checked (daily at 4 pm Pakistan time). Filter by it on Claims; the first AGICO page counts each one and highlights REJECTED and Not found. It is the only status shown on claims and in Excel and PDF.
 - **AGICO Claims** (`agico.view`; `agico.edit` to correct): totals by month, claim search with Excel and PDF, a Review list of missing details and warnings, and the imported e-mails. A correction needs a reason, and the importer never overwrites a corrected field.
 
 ## 6. Users & Access (owner)

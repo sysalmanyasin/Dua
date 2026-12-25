@@ -70,7 +70,6 @@ describe('AGICO claim logic', () => {
   });
   it('sends only real changes and refuses a short CNIC', () => {
     const form = {
-      status: 'paid',
       folio: '000001',
       employee_name: 'TEST A',
       patient_name: 'TEST B',
@@ -78,7 +77,8 @@ describe('AGICO claim logic', () => {
       patient_cnic: '',
       amount: '1250.5',
     };
-    expect(changes(claim, form)).toEqual({ status: 'paid' });
+    expect(changes(claim, form)).toEqual({});
+    expect(changes(claim, { ...form, folio: '000002' })).toEqual({ folio: '000002' });
     expect(() => changes(claim, { ...form, employee_cnic: '123' })).toThrow('13 digits');
   });
 });
@@ -87,8 +87,7 @@ describe('AGICO portal status', () => {
   const rows = [{ claim_no: other.claim_no, portal_status: 'SOMETHING NEW' }];
   const joined = withPortal([claim, other], rows);
 
-  it('leaves our status alone and marks unchecked claims', () => {
-    expect(joined.map((c) => c.status)).toEqual(['approved', 'approved']);
+  it('filters by the portal status and marks unchecked claims', () => {
     expect(filterClaims(joined, { portal: 'Not checked' }).map((c) => c.id)).toEqual(['1']);
     expect(filterClaims(joined, { portal: 'SOMETHING NEW' }).map((c) => c.id)).toEqual(['2']);
   });
@@ -102,6 +101,17 @@ describe('AGICO portal status', () => {
 });
 
 describe('AGICO screens', () => {
+  it('has one status filter and never shows the old status', async () => {
+    const el = document.createElement('div');
+    const { mount } = await import('../../js/modules/agico-claims/ui/claims.js');
+    const leave = await mount(el, { permissions: ['agico.view', 'agico.edit'] });
+    el.querySelector('[data-act="open"]').click();
+    await vi.waitFor(() => expect(el.textContent).toContain('History'));
+    expect(el.querySelectorAll('[data-filter="portal"]')).toHaveLength(1);
+    expect(el.querySelector('[data-filter="status"], [name="status"]')).toBeNull();
+    expect(el.textContent).not.toContain('approved');
+    leave();
+  });
   it('shows the portal details, and counts them on the dashboard', async () => {
     for (const [name, words] of [
       ['claims', ['REJECTED', 'Account 2', 'Cheque TEST-1', 'Checked 3 Sept 2026']],
