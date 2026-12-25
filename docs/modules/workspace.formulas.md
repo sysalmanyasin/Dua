@@ -385,12 +385,11 @@ and checks that nothing throws and nothing is executed. ESLint already bans `eva
 Other sheets, whole-column references (`A:A`), `%`, named ranges, array formulas, `TIME` `HOUR` `MINUTE` `SECOND` `DATEVALUE`,
 localised separators. Each would be a new decision.
 
-## Other sheets (in progress, branch `workspace/cross-sheet`)
+## Other sheets (branch `workspace/cross-sheet`)
 
-`Sheet2!A1`, `'My sheet'!A1:B9`. Names ignore capitals. The sheet is written once per range. A missing sheet is `#NAME?`.
+`Sheet2!A1`, `'My sheet'!A1:B9`. Names ignore capitals. The sheet is written once per range. A missing sheet is `#NAME?`, a cell
+outside a sheet is `#REF!`. Insert, delete, cut, rename and delete sheet rewrite the formulas on other sheets in the same batch.
 
-Done: lexer, parser, engine (workbook form), rewrite helpers.
+**Apply migration `1116_workspace_cross_sheet_guard.sql` before merging** (not yet applied or run against a database).
 
-Not done, so **do not merge yet**: the grid calculates across sheets, but sort, filter, print, CSV and copy still calculate one sheet (they show `#NAME?`);
-insert, delete and rename do not yet update other sheets' formulas; the save guard does not check the referenced sheet's
-structure (needs a migration); picking cells on another sheet while typing.
+Not done: tapping cells on another sheet while typing a formula (type the sheet name instead).
