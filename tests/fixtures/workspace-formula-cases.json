@@ -1246,7 +1246,7 @@
     {
       "f": "=Sheet2!A1",
       "expect": {
-        "error": "#NAME?"
+        "error": "#REF!"
       }
     },
     {

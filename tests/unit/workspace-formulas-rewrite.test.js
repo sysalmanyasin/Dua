@@ -69,7 +69,7 @@ describe('copying a formula to another cell', () => {
 });
 
 describe('text that is not a valid formula is never touched', () => {
-  it.each(['A1+1', '=SUM(A1', '=1+', '', '=Sheet2!A1', '=A1:', '=A1 B1', '="abc'])('%j', (text) => {
+  it.each(['A1+1', '=SUM(A1', '=1+', '', '=Sheet2!', '=A1:', '=A1 B1', '="abc'])('%j', (text) => {
     expect(rewriteForInsert(text, 'row', 0, 1)).toBe(text);
     expect(rewriteForDelete(text, 'row', [0])).toBe(text);
     expect(translateFormula(text, 1, 1)).toBe(text);

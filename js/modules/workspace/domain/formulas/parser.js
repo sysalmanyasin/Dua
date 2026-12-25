@@ -93,6 +93,14 @@ export function parseFormula(text) {
       depth -= 1;
       return inner;
     }
+    if (t.type === 'sheet') {
+      at += 1;
+      const first = here();
+      const isCell = first && first.type === 'word' && !isOp(tokens[at + 1], '(') && refFrom(first);
+      if (!isCell) throw new Stop('A sheet name needs a cell after the !, like Sheet2!A1.', posOf(first));
+      const node = parsePrimary();
+      return { ...node, sheet: t.value };
+    }
     if (t.type === 'word') {
       at += 1;
       if (isOp(here(), '(')) {

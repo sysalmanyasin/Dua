@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { createEngine } from '../../js/modules/workspace/domain/formulas/engine.js';
+import { parseFormula } from '../../js/modules/workspace/domain/formulas/parser.js';
+import {
+  renameSheetRefs,
+  rewriteForDelete,
+  rewriteForInsert,
+  translateFormula,
+} from '../../js/modules/workspace/domain/formulas/rewrite.js';
+
+const cell = (row, col, v) =>
+  typeof v === 'string' && v.startsWith('=') ? { row, col, value: null, formula: v } : { row, col, value: v, formula: null };
+const book = (one, two, name = 'Stock List') =>
+  createEngine({
+    sheets: [
+      { name: 'Sheet1', rows: 20, cols: 10, cells: one },
+      { name, rows: 5, cols: 5, cells: two },
+    ],
+  });
+
+describe('parsing references to another sheet', () => {
+  it('reads plain and quoted names', () => {
+    expect(parseFormula('=Sheet2!A1').ast).toMatchObject({ t: 'ref', sheet: 'Sheet2', row: 0, col: 0 });
+    expect(parseFormula("='Ali''s list'!A1:B2").ast).toMatchObject({ t: 'range', sheet: "Ali's list" });
+  });
+  it('refuses a sheet name with no cell after it', () => {
+    for (const f of ['=Sheet2!', '=Sheet2!SUM(A1)', '=Sheet2!A1:Sheet2!B2', "='Open!A1"]) expect(parseFormula(f).ok).toBe(false);
+  });
+});
+
+describe('calculating across sheets', () => {
+  it('reads cells and ranges, ignoring capitals in the name', () => {
+    const e = book([cell(0, 0, "='stock list'!A1+SUM('Stock List'!A1:A2)")], [cell(0, 0, 2), cell(1, 0, 3)]);
+    expect(e.get(0, 0)).toBe(7);
+  });
+  it('gives #REF! for a sheet that does not exist or a cell outside it', () => {
+    const e = book([cell(0, 0, '=Nope!A1'), cell(1, 0, "='Stock List'!F1")], []);
+    expect(e.get(0, 0)).toEqual({ error: '#REF!' });
+    expect(e.get(1, 0)).toEqual({ error: '#REF!' });
+  });
+  it('a plain reference means the sheet the formula is on', () => {
+    const e = book([cell(0, 0, "='Stock List'!B1")], [cell(0, 0, 5), cell(0, 1, '=A1*2')]);
+    expect(e.get(0, 0)).toBe(10);
+  });
+  it('recalculates and reports changes across sheets', () => {
+    const e = book([cell(0, 0, "=SUM('Stock List'!A1:A3)")], [cell(0, 0, 1)]);
+    const changed = e.update([{ sheet: 1, row: 1, col: 0, value: 4, formula: null }]);
+    expect(e.get(0, 0)).toBe(5);
+    expect(changed).toContainEqual({ sheet: 0, row: 0, col: 0 });
+  });
+  it('finds a circle that runs through two sheets', () => {
+    const e = book([cell(0, 0, "='Stock List'!A1")], [cell(0, 0, '=Sheet1!A1')]);
+    expect(e.get(0, 0)).toEqual({ error: '#CIRC!' });
+    expect(e.get(0, 0, 1)).toEqual({ error: '#CIRC!' });
+  });
+  it('SUMIF takes its sum window from the sheet it names', () => {
+    const e = book([cell(0, 0, "=SUMIF('Stock List'!A1:A2,\">0\",'Stock List'!B1)")], [cell(0, 0, 1), cell(1, 0, 1)]);
+    e.update([{ sheet: 1, row: 1, col: 1, value: 9, formula: null }]);
+    expect(e.get(0, 0)).toBe(9);
+  });
+});
+
+describe('rewriting', () => {
+  const f = '=A1+Data!A1+Other!A1';
+  it('insert changes only references to the changed sheet', () => {
+    expect(rewriteForInsert(f, 'row', 0, 1)).toBe('=A2+Data!A1+Other!A1');
+    expect(rewriteForInsert(f, 'row', 0, 1, { sheet: 'data', own: false })).toBe('=A1+Data!A2+Other!A1');
+    expect(rewriteForInsert(f, 'row', 0, 1, { sheet: 'Data', own: true })).toBe('=A2+Data!A2+Other!A1');
+  });
+  it('a deleted cell leaves a formula that still parses', () => {
+    const out = rewriteForDelete('=Data!A1+Data!B2:B3', 'row', [0, 1, 2], { sheet: 'Data', own: false });
+    expect(out).toBe('=#REF!+#REF!');
+    expect(parseFormula(out).ok).toBe(true);
+  });
+  it('copying keeps the sheet name and moves the cell', () => {
+    expect(translateFormula("='My list'!A1+B$1", 1, 1)).toBe("='My list'!B2+C$1");
+  });
+  it('rename follows the sheet and quotes when needed; delete gives #REF!', () => {
+    expect(renameSheetRefs('=Data!A1&"Data!A1"', 'data', 'New data')).toBe('=\'New data\'!A1&"Data!A1"');
+    expect(renameSheetRefs("='New data'!A1:B2", 'New data', 'Stock')).toBe('=Stock!A1:B2');
+    expect(renameSheetRefs('=Data!A1+1', 'Data', null)).toBe('=#REF!+1');
+  });
+});

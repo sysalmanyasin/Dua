@@ -112,7 +112,7 @@ describe('lexer', () => {
   });
   it('gives a plain reason and position for every problem', () => {
     expect(tokenize('"abc').error).toMatchObject({ message: expect.stringMatching(/closing quote/), pos: 1 });
-    expect(tokenize('1+Sheet2!A1').error.message).toMatch(/other sheets/);
+    expect(tokenize('1+!A1').error.message).toMatch(/sheet name before/);
     expect(tokenize('1;2').error.message).toMatch(/comma/);
     expect(tokenize('5%').error.message).toMatch(/% sign/);
     expect(tokenize('1e999').error.message).toMatch(/too large/);
@@ -176,7 +176,7 @@ describe('parser: refusals', () => {
     ['=SUM(,1)', 'Unexpected ","', 5],
     ['=1,2', 'Unexpected ","', 2],
     ['="abc', 'closing quote', 1],
-    ['=Sheet2!A1', 'other sheets', 7],
+    ['=Sheet2!', 'needs a cell', 8],
   ])('%s', (text, message, pos) => {
     const e = fail(text);
     expect(e.message).toContain(message);
