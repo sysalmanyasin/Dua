@@ -112,6 +112,7 @@
   padding: 0 var(--space-2) var(--space-2);
 }
 .cl-rail-link {
+  position: relative; /* keeps the hidden status text inside the strip, so a phone page does not scroll sideways */
   display: grid;
   grid-template-columns: 10px 38px 1fr;
   gap: var(--space-2);
