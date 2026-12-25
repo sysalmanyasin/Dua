@@ -25,6 +25,9 @@ If the repository is renamed or transferred, update `.github/workflows/backup.ym
 |---|---|---|
 | Service-role key | Supabase (Edge Functions get it automatically) | Git, the browser, chat |
 | `IP_HASH_SECRET`, `ALLOWED_ORIGIN` | Supabase → Edge Functions → Secrets | Git |
+| `PIN_PEPPER` (never change it once staff have PINs) | Supabase → Edge Functions → Secrets | Git, chat |
+| `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REFRESH_TOKEN`, `INVENTORY_SYNC_SECRET` (inventory sync) | Supabase → Edge Functions → Secrets | Git, chat |
+| `AGICO_INGEST_KEY` (24 characters or more; the same value is a Script property in the mailbox script) | Supabase → Edge Functions → Secrets; script.google.com | Git, chat |
 | GitHub token | the person pushing; short-lived, one repo, Contents read/write | the repo, chat (if pasted, revoke) |
 | Publishable key and Google client ID | `js/core/config.js` (public by design) | — |
 | `FCM_SERVICE_ACCOUNT`, `NOTIFY_DRAIN_SECRET`, `OPS_REPORT_SECRET` (and, only for the retired `notify-ntfy`, `NTFY_TOPIC`, which works like a password; remove it if it is still set) | Supabase → Edge Functions → Secrets | Git, chat |
@@ -34,6 +37,8 @@ If the repository is renamed or transferred, update `.github/workflows/backup.ym
 | `GITHUB_DISPATCH_TOKEN`: a fine-grained GitHub token for this one repository with only **Actions: Read and write**, with an expiry date | Supabase → Edge Functions → Secrets | Git, chat (if pasted, revoke) |
 | age **private** key (decrypts backups; key mode only) or the backup **passphrase** | offline, two places (password manager + a second copy). The private key is **never** on GitHub, Supabase or this repo; the passphrase also lives in the GitHub secret. Losing it makes every backup unreadable | Git, chat |
 To rotate `IP_HASH_SECRET`, set a new value and save (old lockout history becomes irrelevant). To rotate the publishable key, create a new one in Supabase, update `config.js`, push, then disable the old one.
+
+**Other scheduled jobs in the migrations:** `gw-requests-sweep` (hourly at minute 40, Gateway report requests), `cron-run-details-prune-daily` (03:30 UTC) and `counselling-reminders` (every 5 minutes).
 
 ## 4. Changing the database
 1. Read `docs/MODULES.md` §7 and the module brief. Use the **next unused number inside that module's reserved migration range** (Foundation/core changes use the Foundation range). Check both repository filenames and the live `supabase_migrations.schema_migrations` registry first. Never allocate a number from another module's range and never edit an applied migration.

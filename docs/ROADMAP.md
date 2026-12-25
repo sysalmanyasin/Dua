@@ -1,5 +1,7 @@
 # Roadmap — remaining work
 
+**Counts on 25 Dec 2026 (`dcda001`):** 185 migration files, 17 modules, 13 Edge Function folders. The priorities below were not re-assessed.
+
 **Status snapshot:** 19 December 2026, `main` at `0e89b96` (180 migration files, 16 modules, 11 Edge Function folders, 10 workflows; current counts and evidence are in `docs/PROJECT_STATUS.md`). This file lists unfinished work only; defects and gaps are in `docs/KNOWN_ISSUES.md`. **Done since Audit 0:** KI-1, KI-2, KI-11 and KI-12 (28 and 29 Nov); KI-5 (real Drive restore, 15 Dec; one-tap restore test, KI-23, 16 Dec); KI-9, KI-10, KI-13, KI-19 and KI-20 (18 Dec); KI-7 (PostgreSQL 17 in CI, #283), KI-8 (vitest 5) and KI-21 (foreign-key indexes `1604`, RLS policies `1606`), 18 and 19 Dec. **Still open:** KI-4 (the deploy is gated by CI only after the owner switches Pages to the workflow), KI-6 (backup guard), KI-15 (a merge that touches `supabase/` deploys; the RUNBOOK wording), KI-17 (newer Gateway reports not fully proven), KI-22 (old ops secret copy) and KI-24 (`notify-drain` cron path in `0012`). Item text below was corrected on 19 Dec 2026 where it contradicted the code or the live reads in `docs/PROJECT_STATUS.md`.
 
 ## P0 — Deployment, migration and security confidence

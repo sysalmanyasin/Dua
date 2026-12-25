@@ -67,7 +67,7 @@ Staff with the basic permission see only the **latest closed day's total** (toda
 ## 5. Manager and Closing (where enabled)
 - **Manager → Staff Registry:** the owner can add and view staff records, private details and notes. A staff record does not automatically create a login; login access is managed separately in Users & Access.
 - **Manager → Staff Credit:** the owner can set an opening balance, add entries, record deductions and reverse an entry with a reason. Access is permission-controlled.
-- **Closing:** the guided ledger is still being built. Only the sections currently shown in the app are available; later sections and the submit workflow are not complete yet. Do not treat a saved draft as a submitted closing.
+- **Closing:** start or continue a shift closing and fill in the guided ledger; drafts are shared. A closing counts only once it is submitted, so do not treat a saved draft as a submitted closing. Submitted closings appear in the Closing Book (print or Save as PDF) and in the ledgers and histories.
 - **Inventory** (for people with `inventory.view`): the Candela stock feed updates every hour and your phone keeps its own copy, so search works even with no signal. The header shows when the stock data was last updated.
   - **Home** has a **Stock** row: stock value, to reorder, not selling, and excess. Tap a card to open the page that explains it.
   - **Overview:** search any product by name, code or supplier. Open the menu for the other screens you may see.
@@ -78,7 +78,7 @@ Staff with the basic permission see only the **latest closed day's total** (toda
   - **Sync** (for people with `inventory.sync`): see the last check and the last runs, or press **Sync now**.
   - **Excel, PDF and CSV:** Stock Ledger, Reorder and Excess Working have three buttons at the end of the totals card. The file holds exactly what is on screen after your tab, search and settings. Excel (all rows) has a second sheet, About, with the settings and the data time. PDF opens the print window: choose *Save as PDF*; it prints the first 1,500 rows and says so, so use Excel for the full list. CSV is the plain table.
 
-## 5a. Workspace: notes (where enabled)
+## 5a. Workspace: notes and sheets (where enabled)
 Open **Workspace** from the menu. **New note** starts a note and opens it (you need permission to create notes; otherwise you can still open notes shared with you).
 - **Writing:** the toolbar has headings, bold, italic, underline, bulleted, numbered and tick-box lists, links, undo and redo. Typing `# `, `- `, `1. ` or `[] ` at the start of a line starts a heading or list. The note saves by itself a moment after you stop typing; the label at the top says **Saved**, **Unsaved changes**, **Saving** or **Offline**. If it says Offline, keep the page open: it keeps trying. Notes cannot be edited without a connection yet.
 - **Sharing (owner):** **Share** lists who has access. Add a colleague as *Can edit* or *Can view*, change or remove access, hand over ownership, and choose whether people who can only view may see earlier versions. Only the owner can change this.
@@ -86,7 +86,7 @@ Open **Workspace** from the menu. **New note** starts a note and opens it (you n
 - **History (earlier versions):** open **History**, pick a version to preview it. The owner can **Restore** it: this adds a new version with that text and erases nothing.
 - **Archive and Delete (owner):** an archived note is read-only and leaves the main list. Delete moves it to **Trash**, where only the owner can see it.
 - **Finding things:** search looks in titles and in note text. Folders are your own: other people do not see how you file things.
-- Not available yet: sheets and spreadsheets, attachments, editing offline, and links you can send to a colleague.
+- Not available yet: attachments, editing offline, and links you can send to a colleague.
 
 A **sheet** opens full screen; **‹ Workspace** takes you back. Select two or more cells to see their Sum, Average and Count at the bottom. **More** holds Rename, Refresh and Delete. In the list, the **⋯** button beside a document holds Folder, Archive and Delete.
 
@@ -106,6 +106,12 @@ Used to plan and track the visits of company representatives who counsel custome
 - **Check-in:** record that the company came; a missed visit can still be checked in late.
 - **Calendar:** a read-only month view of every visit; changes are made in Monthly Schedule.
 - **Companies** and **Reports:** the companies and their WhatsApp numbers, and attendance figures worked out from the records.
+
+## 5d. Other screens (where enabled)
+- **STR:** stock transfers that are awaited, dispatched or received; a report by branch; and Zero Dispatch (lines asked for but not sent).
+- **Emergency Billing:** bill a customer when the normal POS is unavailable. It works offline and uploads later; History shows whether each invoice has reached the server.
+- **Invoice Desk:** create, preview, find and reprint invoices.
+- **AGICO Claims** (`agico.view`; `agico.edit` to correct): totals by month, claim search with Excel and PDF, a Review list of missing details and warnings, and the imported e-mails. A correction needs a reason, and the importer never overwrites a corrected field.
 
 ## 6. Users & Access (owner)
 See the Admin Guide.

@@ -22,6 +22,10 @@ Read from the code on `main` (`757e3c2`); not tested against a live browser or r
 - **Shared secrets:** the scheduler and backup calls to the push sender send `x-ops-secret` and are compared in constant time (`safeEqual`) against `NOTIFY_DRAIN_SECRET` or `OPS_REPORT_SECRET`. Secret values were never read.
 - **Function surface:** 11 function folders; `supabase/config.toml` sets `verify_jwt = false` for the functions that check their own credential; the retired `notify-ntfy` was deleted (source removed 18 Dec 2026).
 
+## Endpoints added after 19 Dec 2026 (checked in source 25 Dec 2026; live settings not read)
+- **`agico-ingest`:** no user JWT; POST only; requires the header `x-agico-key` to match `AGICO_INGEST_KEY` (compared as SHA-256 hashes) and refuses to run if the key is shorter than 24 characters. The database also refuses any sender outside `@agico.com.pk`. This checks the address text only, so it does not prove the e-mail is authentic. The AGICO tables hold patient names and CNICs: read needs `agico.view`, corrections need `agico.edit` and a reason, and browsers have no direct write access.
+- **`widget-summary`:** no user JWT; a one-time pairing code (15 minutes) or a per-PC token, both stored only as SHA-256. The person's current permissions are checked on every read, and a PC can be revoked.
+
 ## Identity
 | Who | Sign-in | Notes |
 |---|---|---|

@@ -1,6 +1,8 @@
 # Architecture (as built)
 
-> **Re-verified against the code on 11 Dec 2026 (documentation reconciliation, `main` at `757e3c2`; first verified 27 Nov 2026, Audit 0, `07e87e4`).** The module registry `js/modules/index.js` lists 16 module ids; each module's `manifest.js` defines its routes. `js/core/config.js` holds the URL and publishable key of the one Supabase project (`sdsynzsflubdxnelgthh`). Statements about the live project in this file were re-read on 10 Dec 2026 (read-only); where a section says "live", `docs/PROJECT_STATUS.md` holds the evidence. See `docs/AUDIT_0_BASELINE.md`.
+> **Module, function and route counts re-checked against the code on 25 Dec 2026 (`dcda001`). Live-project statements were not re-read.**
+>
+> **Earlier: re-verified against the code on 11 Dec 2026 (documentation reconciliation, `main` at `757e3c2`; first verified 27 Nov 2026, Audit 0, `07e87e4`).** The module registry `js/modules/index.js` lists 17 module ids; each module's `manifest.js` defines its routes. `js/core/config.js` holds the URL and publishable key of the one Supabase project (`sdsynzsflubdxnelgthh`). Statements about the live project in this file were re-read on 10 Dec 2026 (read-only); where a section says "live", `docs/PROJECT_STATUS.md` holds the evidence. See `docs/AUDIT_0_BASELINE.md`.
 
 
 
@@ -14,10 +16,11 @@ Phone / shop PC (browser)
 Supabase project "DuaPharmaPlus"
   Postgres: tables + views + functions, row-level security on everything
   Auth:     owner (email + password + MFA), staff (hidden email + 4-digit PIN)
-  Edge Functions (13 folders, the newest `agico-ingest`; 11 deployed, `widget-summary` written 21 Dec 2026 and not yet deployed): staff-login · admin-users · sync-inventory-from-dropbox · notify-push · widget-today · widget-summary (Windows desktop widget, migration 1701) · attendance-event · attendance-health · attendance-enrol · ingest-candela-snapshot · gateway-requests · restore-drill (starts the restore test on GitHub; deployed 16 Dec 2026, needs the Edge secret GITHUB_DISPATCH_TOKEN)
+  Edge Functions (13 folders, the newest `agico-ingest`; 11 deployed, `widget-summary` written 21 Dec 2026 and not yet deployed): staff-login · admin-users · sync-inventory-from-dropbox · notify-push · widget-today · widget-summary (Windows desktop widget, migration 1701) · attendance-event · attendance-health · attendance-enrol · ingest-candela-snapshot · gateway-requests · restore-drill (starts the restore test on GitHub; deployed 16 Dec 2026, needs the Edge secret GITHUB_DISPATCH_TOKEN) · agico-ingest (receives AGICO e-mails from the mailbox script; needs AGICO_INGEST_KEY)
       ▲
 GitHub: repository → Actions (lint, tests, database tests, function type-checks); Pages publishes the site from `main` separately (not gated by Actions)
 Google: only when someone presses "Send via Gmail" (sign-in window + Gmail send)
+AGICO mailbox: a Google Apps Script (integrations/agico-gmail) posts claim e-mails to agico-ingest
 ```
 
 ## Layers of the front end
@@ -29,9 +32,9 @@ Google: only when someone presses "Send via Gmail" (sign-in window + Gmail send)
 | `js/modules/home/` | The Cover |
 | `js/modules/access/` | Users & Access |
 | `js/modules/sales/` | Dashboard, Index, Add Entry, Daily Data, Sale Report, Daily Check List, Diff Report, Cash to Deposit, Reports, Targets, Fields, Last Day |
-| `js/modules/manager/` | Staff Registry, Credit, Salary, Incentive, Petty, Ledgers, Credit Inbox, Attendance and reports (14 routes) |
+| `js/modules/manager/` | Staff Registry, Credit, Salary, Incentive, Petty, Ledgers, Credit Inbox, Attendance and reports (13 routes) |
 | `js/modules/closing/` | 14-section closing ledger, shared drafts, ledgers, Book/PDF, history, review and settings (12 routes) |
-| `js/modules/inventory/`, `str/`, `candela-sales/`, `ebill/`, `audit/`, `invoice-desk/`, `workspace/`, `tasks/`, `inbox/`, `tools/`, `counter-counselling/` | The other registered modules; routes are in each `manifest.js` |
+| `js/modules/inventory/`, `str/`, `candela-sales/`, `ebill/`, `audit/`, `invoice-desk/`, `workspace/`, `tasks/`, `inbox/`, `tools/`, `counter-counselling/`, `agico-claims/` | The other registered modules; routes are in each `manifest.js` |
 | `css/` | `tokens.css` (the original brand colours, light and dark), `fonts.css`, `base.css`, `components.css`, `sales.css`, `checklist.css` |
 | `vendor/` | Third-party code copied into the repo and hash-checked: Supabase client 2.45.4, Chart.js 4.4.7, zxing-wasm 3.1.7 with its `.wasm` (barcode scanning; needs `'wasm-unsafe-eval'` in the CSP), Inter and IBM Plex Mono fonts, and `vendor/workspace/prosemirror-bundle-1.0.0.mjs` (nine ProseMirror packages bundled once for Workspace Notes; recipe and licences beside it). Nothing third-party is fetched at run time except Google's sign-in script when Gmail is used. |
 | `supabase/` | `migrations/`, `functions/`, `tests/`, `seed/` (templates only) |
@@ -77,4 +80,4 @@ Several features keep working through a dropped connection by saving to the phon
 There is **one** Supabase project, `DuaPharmaPlus`, and the live site uses it (`js/core/config.js`).
 
 ## Continuous checks (GitHub Actions)
-`app` (lint, formatting, unit tests, secret scan, vendor hashes, workflow lint) · `database` (all migrations on an empty PostgreSQL 16, then the security tests; the same job also runs on PostgreSQL 17 as `database (PostgreSQL 17)`) · `functions` (every Edge Function folder, 11 on 19 Dec 2026, type-checked with Deno; the list is in `ci.yml` and kept equal to the folders by `tests/unit/docs-consistency.test.js`). Also `backup.yml` (scheduled encrypted backup), `restore-drill.yml` (the restore test started from the Tools tab), `pages.yml` (deploys the site after CI has passed on `main`), `android-build.yml` (Android shell), `mailroutine-build.yml` (Mail Routine) and `inventory-lookup-build.yml` (Inventory Lookup, Flutter), `windows-release.yml` (Windows desktop shell, `windows-app/`, tags `win-v*`), `refresh-windows-feed.yml` (standalone refresh of the Windows update feed) and `sync-lockfile.yml` (updates the Windows app's `Cargo.lock` on the `sync-lockfile` branch). **The deploy is gated by CI only once the owner sets Settings → Pages → Source to "GitHub Actions":** until then GitHub Pages publishes from `main` through its built-in branch deployment, which starts in parallel with CI and is not gated by it (KI-4).
+`app` (lint, formatting, unit tests, secret scan, vendor hashes, workflow lint) · `database` (all migrations on an empty PostgreSQL 16, then the security tests; the same job also runs on PostgreSQL 17 as `database (PostgreSQL 17)`) · `functions` (every Edge Function folder, 13 on 25 Dec 2026, type-checked with Deno; the list is in `ci.yml` and kept equal to the folders by `tests/unit/docs-consistency.test.js`). Also `backup.yml` (scheduled encrypted backup), `restore-drill.yml` (the restore test started from the Tools tab), `pages.yml` (deploys the site after CI has passed on `main`), `android-build.yml` (Android shell), `mailroutine-build.yml` (Mail Routine) and `inventory-lookup-build.yml` (Inventory Lookup, Flutter), `windows-release.yml` (Windows desktop shell, `windows-app/`, tags `win-v*`), `refresh-windows-feed.yml` (standalone refresh of the Windows update feed) and `sync-lockfile.yml` (updates the Windows app's `Cargo.lock` on the `sync-lockfile` branch). **The deploy is gated by CI only once the owner sets Settings → Pages → Source to "GitHub Actions":** until then GitHub Pages publishes from `main` through its built-in branch deployment, which starts in parallel with CI and is not gated by it (KI-4).

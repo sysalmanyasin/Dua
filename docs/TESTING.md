@@ -4,6 +4,8 @@
 
 ## Current baseline (reproducible)
 
+**25 Dec 2026, `main` at `dcda001`:** `npx vitest run` in four shards, local: 365 files, 7,682 tests, all pass. There are 185 migration files, 167 database test files and 13 Edge Function folders. Database, Deno, lint and format checks were not re-run that day; the table below is the earlier 19 Dec record.
+
 Measured on 19 Dec 2026 at `main` `0e89b96` (earlier figures are in `docs/PROJECT_STATUS.md` history). "CI" means the GitHub Actions push run on that commit; "local" means run in a fresh clone whose environment had no PostgreSQL, Deno or Gradle.
 
 | Check | Command | Result |
