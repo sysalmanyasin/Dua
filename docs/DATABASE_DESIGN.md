@@ -133,3 +133,4 @@ For a reproducible schema catalogue, regenerate this reference from the current 
 - **Windows widget (`1701`, `1702`):** table `win_widget_devices` (RLS, no policy and no grant) with the `win_widget_*` functions; `1702` adds closing figures and a forecast to the answer.
 - **Emergency Billing (`0643`, `0644`):** follow-ups to the sales report function.
 - **AGICO Claims (`1800`):** `agico_claims`, `agico_emails`, `agico_documents`, `agico_revisions`; permissions `agico.view` and `agico.edit`; `agico_ingest_email` (service role only) rebuilds a claim from all its e-mails; `agico_claim_correct` records each changed field.
+- **AGICO portal status (`1803`–`1805`):** `agico_portal_status` (one row per claim number, read with `agico.view`, written only by `agico_checker_save`) and `agico_checker_key` (hash of the job's access key, closed to browsers). Kept apart from `agico_claims.status`.

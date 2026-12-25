@@ -18,6 +18,9 @@ const ok = ({ data, error }) => {
 
 export const listClaims = () =>
   all(() => db().from('agico_claims').select('*').order('claim_date', { ascending: false }).order('claim_no', { ascending: false }));
+// Written only by the portal checker job; readable with agico.view (migration 1805).
+export const listPortalStatuses = () =>
+  all(() => db().from('agico_portal_status').select('claim_no,portal_account,portal_status,cheque_no,checked_at').order('claim_no'));
 export const listEmails = () =>
   all(() =>
     db()

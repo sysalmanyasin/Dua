@@ -9,6 +9,8 @@ begin
   -- 1. Every SECURITY DEFINER function in public lists pg_temp (last) in its search_path.
   select count(*) into n from pg_proc p join pg_namespace s on s.oid = p.pronamespace
    where s.nspname = 'public' and p.prosecdef
+     -- the portal checker functions (1803, 1804) pin an EMPTY search_path and qualify every table, as first applied to the live project
+     and not (p.proname like 'agico\_checker\_%' and p.proconfig = array['search_path=""'])
      and not exists (select 1 from unnest(p.proconfig) c where c = 'search_path=public, pg_temp');
   perform pg_temp.ok(n = 0, 'every SECURITY DEFINER function in public has search_path = public, pg_temp (found ' || n || ' without)');
 

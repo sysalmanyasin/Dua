@@ -3,7 +3,17 @@ import { money, shortDate } from '../../../shared/format.js';
 import { friendlyError } from '../../../shared/errors.js';
 import { toast } from '../../../shared/toast.js';
 import * as api from '../data/api.js';
-import { STATUSES, WARNINGS, changes, cnicSuggestion, missing, paisa } from '../domain/claims.js';
+import {
+  STATUSES,
+  WARNINGS,
+  changes,
+  cnicSuggestion,
+  isPortalProblem,
+  missing,
+  paisa,
+  portalStatus,
+  withPortal,
+} from '../domain/claims.js';
 
 export const rupees = (p) => money(p / 100);
 export const when = (stamp) =>
@@ -54,9 +64,24 @@ export async function page(el, ctx, { load, view, actions = {} }) {
   };
 }
 
+export const portalChip = (status, label = status) => html`<span class="chip${isPortalProblem(status) ? ' ag-bad' : ''}">${label}</span>`;
+
+const portalLine = (c) => {
+  const p = c.portal;
+  const extra = [
+    p?.portal_account ? `Account ${p.portal_account}` : '',
+    p?.cheque_no ? `Cheque ${p.cheque_no}` : '',
+    p?.checked_at ? `Checked ${when(p.checked_at)}` : '',
+  ].filter(Boolean);
+  return html`<small class="ag-portal">Portal: ${portalChip(portalStatus(c))} ${extra.join(', ')}</small>`;
+};
+
 export const claimRow = (c, open) =>
   html`<button class="ag-row${open ? ' ag-open' : ''}" data-act="open" data-id="${c.id}" aria-expanded="${open ? 'true' : 'false'}">
-    <span><strong>${c.patient_name ?? 'Patient not read'}</strong><br /><small>${shortDate(c.claim_date)} · ${c.claim_no}</small></span>
+    <span
+      ><strong>${c.patient_name ?? 'Patient not read'}</strong><br /><small>${shortDate(c.claim_date)} · ${c.claim_no}</small
+      ><br />${portalLine(c)}</span
+    >
     <span class="ag-right"
       ><strong>${rupees(paisa(c.amount))}</strong><br /><small>${c.status}${c.warnings.length ? ' · check' : ''}</small></span
     >
@@ -139,6 +164,11 @@ export const claimActions = {
 };
 
 export const loadAll = async () => {
-  const [claims, emails, documents] = await Promise.all([api.listClaims(), api.listEmails(), api.listDocuments()]);
-  return { claims, emails, documents };
+  const [claims, emails, documents, portal] = await Promise.all([
+    api.listClaims(),
+    api.listEmails(),
+    api.listDocuments(),
+    api.listPortalStatuses(),
+  ]);
+  return { claims: withPortal(claims, portal), emails, documents };
 };

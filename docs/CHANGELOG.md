@@ -2,6 +2,11 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 25 Dec — AGICO portal status (branch `feat/agico-portal-status`; migrations `1803`–`1805`)
+- Claims show portal status, account, cheque number and last checked time, with a filter and dashboard counts. REJECTED and Not found are highlighted.
+- `1803` and `1804` record the checker tables and functions first applied to the live project under timestamp versions. `1805` adds read access for `agico.view`.
+- Live database, 25 Dec: `1805` applied by hand; `1803` and `1804` registered in place of the two timestamp rows (backup `supabase_migrations.schema_migrations_backup_20261225`).
+
 ## 25 Dec — Fixes from the redesign review (branch `redesign/review-fixes`; web only, no database change)
 - Phone: Add entry has a solid Save bar; Staff credit keeps **Net** on screen; Daily data shows the Diff column; the Invoice Desk total is one slim row; the current page tab scrolls into view; the "new messages" pop-up is not drawn (the bell shows the count).
 - The "Workspace /" line, the "‹ Home" row and the second "‹ Closing" button are gone. Closing's start page groups its links.

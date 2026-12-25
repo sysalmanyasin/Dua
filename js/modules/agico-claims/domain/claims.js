@@ -4,6 +4,26 @@ export const STATUSES = ['approved', 'billed', 'paid', 'rejected'];
 export const paisa = (amount) => (amount === null || amount === undefined ? 0 : Math.round(Number(amount) * 100));
 export const total = (claims) => claims.reduce((sum, c) => sum + paisa(c.amount), 0);
 
+// What the AGICO portal says, kept apart from our own status. Values are shown exactly as the checker saved them.
+export const NOT_CHECKED = 'Not checked';
+const PORTAL_KNOWN = ['UNDER PROCESS', 'CHEQUE GENERATED', 'REJECTED', 'Pending bill', 'Not found'];
+export const portalStatus = (claim) => claim.portal?.portal_status ?? NOT_CHECKED;
+export const isPortalProblem = (status) => ['REJECTED', 'NOT FOUND'].includes(status.toUpperCase());
+
+export function withPortal(claims, rows) {
+  const byNo = new Map(rows.map((r) => [r.claim_no, r]));
+  return claims.map((c) => ({ ...c, portal: byNo.get(c.claim_no) ?? null }));
+}
+
+// The known values (always listed, so a zero is visible), then any other value seen, then not checked.
+export function portalCounts(claims) {
+  const counts = new Map(PORTAL_KNOWN.map((s) => [s, 0]));
+  for (const c of claims) counts.set(portalStatus(c), (counts.get(portalStatus(c)) ?? 0) + 1);
+  const unchecked = counts.get(NOT_CHECKED) ?? 0;
+  counts.delete(NOT_CHECKED);
+  return [...counts, [NOT_CHECKED, unchecked]].map(([status, count]) => ({ status, count }));
+}
+
 export function byMonth(claims) {
   const months = new Map();
   for (const c of claims) {
@@ -35,7 +55,7 @@ export const WARNINGS = {
 export const needsReview = (c) => !c.checked_at && (c.warnings.length > 0 || missing(c).length > 0);
 export const isHeld = (e) => e.status === 'review' || e.status === 'failed';
 
-export function filterClaims(claims, { month = '', from = '', to = '', status = '', text = '' } = {}) {
+export function filterClaims(claims, { month = '', from = '', to = '', status = '', portal = '', text = '' } = {}) {
   const needle = text.trim().toLowerCase();
   return claims.filter(
     (c) =>
@@ -43,6 +63,7 @@ export function filterClaims(claims, { month = '', from = '', to = '', status = 
       (!from || c.claim_date >= from) &&
       (!to || c.claim_date <= to) &&
       (!status || c.status === status) &&
+      (!portal || portalStatus(c) === portal) &&
       (!needle || [c.claim_no, c.folio, c.employee_name, c.patient_name].some((v) => v?.toLowerCase().includes(needle))),
   );
 }

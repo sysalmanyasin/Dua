@@ -1,7 +1,7 @@
 import { html } from '../../../shared/html.js';
 import { monthLabel, todayPkt } from '../../../shared/format.js';
 import { toXlsx, XLSX_MIME } from '../../../shared/xlsx.js';
-import { EXPORT_HEAD, STATUSES, byMonth, exportRows, filterClaims, total } from '../domain/claims.js';
+import { EXPORT_HEAD, STATUSES, byMonth, exportRows, filterClaims, portalCounts, total } from '../domain/claims.js';
 import { claimActions, claimDetail, claimRow, loadAll, page, rupees } from './common.js';
 import { claimsPdf, saveBlob } from './export.js';
 
@@ -32,6 +32,13 @@ export const mount = (el, ctx) =>
             <select id="ag-status" data-filter="status">
               <option value="">Any</option>
               ${STATUSES.map((s) => html`<option value="${s}" ${s === state.status ? 'selected' : ''}>${s}</option>`)}
+            </select>
+          </label>
+          <label class="field"
+            >AGICO portal status
+            <select id="ag-portal" data-filter="portal">
+              <option value="">Any</option>
+              ${portalCounts(claims).map(({ status }) => html`<option value="${status}" ${status === state.portal ? 'selected' : ''}>${status}</option>`)}
             </select>
           </label>
           <p><strong>${shown.length} claims · ${rupees(total(shown))}</strong></p>
