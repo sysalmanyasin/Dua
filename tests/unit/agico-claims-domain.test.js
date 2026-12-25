@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimNumber, labelledCnic, parseBody, parseDocument } from '../../js/modules/agico-claims/domain/parse.js';
+import { claimNumber, labelledCnic, parseBody, parseDocument } from '../../supabase/functions/agico-ingest/parse.js';
 
 // Invented data only: this repository is public.
 const subject = 'E-Health Card Facilitation - TEST PERSON - 001 - 001 - 000001';

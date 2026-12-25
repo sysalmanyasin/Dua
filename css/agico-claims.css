@@ -1,0 +1,45 @@
+/* AGICO Claims: claim rows, the month table and the opened claim. */
+.ag-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.7rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--line, #8884);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ag-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ag-row .ag-right {
+  text-align: right;
+  white-space: nowrap;
+}
+.ag-open {
+  font-weight: 600;
+}
+.ag-detail {
+  overflow-wrap: anywhere;
+}
+.ag-scroll {
+  overflow-x: auto;
+}
+.ag-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ag-table th,
+.ag-table td {
+  padding: 0.45rem 0.3rem;
+  text-align: right;
+}
+.ag-table th:first-child,
+.ag-table td:first-child {
+  text-align: left;
+}
