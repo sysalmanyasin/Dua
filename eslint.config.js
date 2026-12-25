@@ -34,7 +34,7 @@ export default [
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: { ...globals.serviceworker } },
   },
   {
-    files: ['tests/**/*.js', 'tools/**/*.mjs', 'eslint.config.js'],
+    files: ['tests/**/*.js', 'e2e/**/*.js', 'playwright.config.js', 'tools/**/*.mjs', 'eslint.config.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.node, ...globals.browser } },
   },
 ];
