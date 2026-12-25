@@ -2,7 +2,7 @@
 // (The toast was promoted to js/shared/toast.js; the dialog and the rest stay local. The dialog and toast styles live in css/sales.css.)
 import { html } from '../../../shared/html.js';
 import { openDialog } from '../../../shared/dialog.js';
-import { ledgerMoney, moneyClass } from '../../../shared/format.js';
+import { ledgerMoney, moneyClass, monthLabel } from '../../../shared/format.js';
 
 export const newKey = () => crypto.randomUUID();
 
@@ -94,7 +94,7 @@ export function confirmDialog({ title, body = '', confirm = 'Confirm' }) {
 
 // The ‹ › month buttons shared by the monthly pages. The next button stops at the current month.
 export const monthButtons = (month, thisMonth) =>
-  html`<button class="icon-btn" data-act="prev" aria-label="Previous month">‹</button
+  html`<button class="icon-btn" data-act="prev" aria-label="Previous month">‹</button><strong class="mg-month">${monthLabel(month)}</strong
     ><button class="icon-btn" data-act="next" aria-label="Next month" ${month >= thisMonth ? 'disabled' : ''}>›</button>`;
 
 // A number typed by a person: empty or unreadable counts as 0 for previews; saves check it properly first.

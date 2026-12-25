@@ -81,8 +81,7 @@ export async function mount(el, { ctx }) {
     if (state.error) return render(el, errorCard('the credit inbox'));
     const waiting = state.lines ? waitingCount(state.lines) : 0;
     const head = hero({
-      label: 'Manager',
-      title: 'Credit Inbox',
+      title: 'Credit inbox',
       sub: state.lines ? (waiting ? `${waiting} to file` : 'Everything is filed') : '',
     });
     if (!state.lines) return render(el, html`${head}${loadingCard()}`);

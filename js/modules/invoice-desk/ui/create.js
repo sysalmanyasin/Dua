@@ -114,7 +114,7 @@ export async function mount(el) {
     render(
       el,
       html`<div class="idk">
-        ${hero({ label: 'Invoice Desk', title: 'New Invoice', sub: 'Choose the business, enter the invoice number exactly as printed, and review before saving.' })}
+        ${hero({ title: 'New invoice', sub: 'Choose the business, enter the invoice number exactly as printed, and review before saving.' })}
         <div class="idk-create">
           <div class="idk-main">
             <section class="card">

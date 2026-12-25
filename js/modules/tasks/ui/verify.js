@@ -25,7 +25,7 @@ const handedIn = (iso) =>
 
 export async function mount(el) {
   mountScreen(el, {
-    head: hero({ label: 'Tasks', title: 'To verify', sub: 'Work handed in by others, waiting for you to check.' }),
+    head: hero({ title: 'To verify', sub: 'Work handed in by others, waiting for you to check.' }),
     async load(ui) {
       const [queue, detail] = await Promise.all([api.verificationQueue(), loadDetail(ui)]);
       return { tasks: normaliseTasks(queue), detail };

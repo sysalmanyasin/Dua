@@ -30,7 +30,7 @@ export async function mount(el) {
     render(
       el,
       html`<div class="idk">
-        ${hero({ label: 'Invoice Desk', title: 'Products', sub: 'Suggestions and default prices are kept separately for each business.' })}
+        ${hero({ title: 'Products', sub: 'Suggestions and default prices are kept separately for each business.' })}
         <section class="card">${businessSegments(s.businessId, 'Products for')}</section>
         <section class="card idk-pform">
           <h2>${s.editing ? 'Edit product' : 'Add product'}</h2>

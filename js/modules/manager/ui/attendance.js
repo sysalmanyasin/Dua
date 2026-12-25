@@ -828,7 +828,7 @@ export async function mount(el, { ctx } = {}) {
     if (!tabs.some((t) => t.id === state.tab)) state.tab = tabs[0]?.id ?? null;
     render(
       el,
-      html`${hero({ label: 'Manager', title: 'Attendance', sub: 'Your arrival and leaving at the pharmacy. The server checks where you are.' })}
+      html`${hero({ title: 'Attendance', sub: 'Your arrival and leaving at the pharmacy. The server checks where you are.' })}
       ${tabBar(tabs)} ${state.tab ? panel() : html`<p class="muted">You do not have access to attendance.</p>`}`,
     );
   }

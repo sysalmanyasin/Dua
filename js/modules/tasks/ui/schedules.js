@@ -9,7 +9,7 @@ import { empty, sectionHead, staffOptions, urgentWord } from './parts.js';
 
 export async function mount(el) {
   mountScreen(el, {
-    head: hero({ label: 'Tasks', title: 'Schedules', sub: 'Work that comes back on its own.' }),
+    head: hero({ title: 'Schedules', sub: 'Work that comes back on its own.' }),
     async load() {
       const [list, team] = await Promise.all([api.scheduleList(), api.teamOverview(7)]);
       return { schedules: normaliseSchedules(list), staff: normaliseTeam(team)?.staff ?? [] };

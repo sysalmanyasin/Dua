@@ -127,10 +127,10 @@ describe('Closing start page', () => {
   });
   it('keeps Credit and Misc ledgers off the ordinary staff closing home', async () => {
     await start(['closing.enter_own']);
-    expect(el.textContent).not.toContain('Credit Ledger');
-    expect(el.textContent).not.toContain('Misc Ledger');
+    expect(el.textContent).not.toContain('Credit ledger');
+    expect(el.textContent).not.toContain('Misc ledger');
     await start(['closing.enter_own', 'closing.view_all']);
-    expect(el.textContent).toContain('Credit Ledger');
+    expect(el.textContent).toContain('Credit ledger');
   });
   it('shows the opening card only to someone who may change closing settings', async () => {
     await start();

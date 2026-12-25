@@ -17,8 +17,9 @@ export async function mount(el) {
   const draw = () =>
     render(
       el,
-      html` ${hero({ label: 'Settings', title: 'Manage Fields', sub: 'Add a bank or client column, rename one, hide it from the entry page, or switch it off. Saved figures are never changed.' })}
+      html` ${hero({ title: 'Manage fields', sub: 'Add a bank or client column, rename one, hide it from the entry page, or switch it off. Saved figures are never changed.' })}
         <div class="actions-bar"><button class="btn btn-primary" data-act="add">+ Add a field</button></div>
+        ${methods.length ? '' : html`<div class="card"><p class="muted">No fields yet. Press “Add a field” to make the first one.</p></div>`}
         ${sectionsOf(methods).map(
           (g) =>
             html`<section class="card">

@@ -193,7 +193,7 @@ export async function mount(el) {
 
   function paint() {
     if (gone) return;
-    const header = hero({ label: 'Candela Sales', title: 'Ask Candela' });
+    const header = hero({ title: 'Ask Candela' });
     const page = (body) => html`<div class="candela-page">${header}${body}</div>`;
     if (state.loadError) {
       render(el, page(errorCard()));

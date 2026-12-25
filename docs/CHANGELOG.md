@@ -2,6 +2,14 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 25 Dec — Fixes from the redesign review (branch `redesign/review-fixes`; web only, no database change)
+- Phone: Add entry has a solid Save bar; Staff credit keeps **Net** on screen; Daily data shows the Diff column; the Invoice Desk total is one slim row; the current page tab scrolls into view; the "new messages" pop-up is not drawn (the bell shows the count).
+- The "Workspace /" line, the "‹ Home" row and the second "‹ Closing" button are gone. Closing's start page groups its links.
+- One name per page, in sentence case; the small labels above page titles are gone.
+- Sales: no duplicate all-time card, the running month is marked in charts, targets show commas, Index, Daily data and Manage fields say so when empty.
+- Home and Tasks no longer show six zeros; sign-in names the pharmacy and branch; E-Bill history no longer shows raw error text.
+- Manager month arrows sit around the month; Audit says why tabs are grey; empty Health charts and the empty Invoice history pager are hidden.
+
 ## 24 Dec — Workspace list: folders and cards (branch `workspace/folder-groups`; web only, no database change)
 - The list opens on **Not in a folder**. In every folder view, documents sit in two cards, **Notes** and **Sheets**, closed until opened.
 - A search looks in all folders and opens the cards.

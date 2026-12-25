@@ -34,7 +34,7 @@ async function sentBackReasons(tasks) {
 
 export async function mount(el) {
   mountScreen(el, {
-    head: hero({ label: 'Tasks', title: 'My tasks', sub: 'Your work, in the order to do it.' }),
+    head: hero({ title: 'My tasks', sub: 'Your work, in the order to do it.' }),
     async load(ui) {
       ui.scope ??= 'open';
       const [list, snap, detail] = await Promise.all([api.listMine(ui.scope), api.snapshotMine(), loadDetail(ui)]);
@@ -104,7 +104,7 @@ export async function mount(el) {
           }
         </div>
         ${
-          s
+          s && [s.overdue, s.upcoming, s.pending, s.returned, s.awaiting_verification, s.completed].some(Number)
             ? html`<aside class="tk-rail" aria-label="Your task numbers">
                 <h2 class="tk-head"><span>At a glance</span></h2>
                 <ul class="tk-sum">

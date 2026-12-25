@@ -6,7 +6,7 @@ import * as api from '../data/api.js';
 import { addDays, compareTotals, monthStart, percentOf, summarizePayments } from '../domain/summary.js';
 import { errorCard, loadingCard, m, signedAmount, stamp } from './parts.js';
 
-const page = (body, sub = '') => html`<div class="candela-page">${hero({ label: 'Candela Sales', title: 'Overview', sub })}${body}</div>`;
+const page = (body, sub = '') => html`<div class="candela-page">${hero({ title: 'Overview', sub })}${body}</div>`;
 
 // "+₨100 vs yesterday, 10%" or "(₨12,787) vs yesterday, (19%)".
 function delta(cmp) {

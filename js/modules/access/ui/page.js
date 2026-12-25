@@ -39,7 +39,7 @@ export async function mount(el, { ctx }) {
     render(
       el,
       html`<div class="ax">
-        ${hero({ label: 'Admin', title: 'Users & Access', sub: 'Set PINs, unlock and disable logins, and set what each person may do. Create a login from the Staff Registry.' })}
+        ${hero({ title: 'Users & access', sub: 'Set PINs, unlock and disable logins, and set what each person may do. Create a login from the Staff Registry.' })}
         ${state.error ? notice({ kind: 'error', text: state.error }) : ''}
         ${state.notice ? notice({ kind: 'ok', text: state.notice, dismissible: true }) : ''}
         <section class="card">

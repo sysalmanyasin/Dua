@@ -53,7 +53,7 @@ export async function mount(el, { ctx } = {}) {
 
   render(
     el,
-    html`${hero({ label: 'Dua Workspace', title: 'Notes and sheets', sub: 'Write notes, share them with colleagues, and find them again.' })}
+    html`${hero({ title: 'Notes and sheets', sub: 'Write notes, share them with colleagues, and find them again.' })}
       <section class="card ws-home">
         <div class="ws-toolbar-row">
           <button class="btn btn-primary" data-act="new-workbook" ${canCreate ? '' : 'disabled'}>New workbook</button>

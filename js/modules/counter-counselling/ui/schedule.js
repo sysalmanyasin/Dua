@@ -232,7 +232,7 @@ export async function mount(el, { ctx } = {}) {
     const need = unscheduled.length;
     render(
       el,
-      html`${hero({ label: 'Counter Counselling', title: 'Monthly Schedule', sub: 'Give each company its counselling date and shift for the month.' })}
+      html`${hero({ title: 'Monthly schedule', sub: 'Give each company its counselling date and shift for the month.' })}
         ${s.error ? html`<p class="note note-error" role="alert">${s.error}</p>` : ''}
         <section class="card">
           <div class="cc-head">

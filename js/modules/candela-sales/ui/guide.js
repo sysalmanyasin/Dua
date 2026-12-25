@@ -73,7 +73,7 @@ export async function mount(el) {
   render(
     el,
     html`<div class="candela-page">
-      ${hero({ label: 'Candela Sales', title: GUIDE.title, sub: `Updated ${GUIDE.updated}` })}
+      ${hero({ title: GUIDE.title, sub: `Updated ${GUIDE.updated}` })}
       <div class="card">
         <p>${GUIDE.intro}</p>
         <p class="note note-error candela-caution"><b>Golden rule.</b> ${GUIDE.golden}</p>

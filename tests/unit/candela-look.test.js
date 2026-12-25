@@ -121,9 +121,6 @@ describe('Candela page furniture', () => {
   it('lets a grid or flex parent shrink, so a wide table cannot widen the page', () => {
     expect(open).toMatch(/\.candela-page > \*,[^{]*\{[^}]*min-width:\s*0/);
   });
-  it('hides the module label above the title on screen only', () => {
-    expect(open).toMatch(/\.candela-page \.hlabel[^{]*\{\s*display:\s*none/);
-  });
   it('shows the screen figure on screen and the paper figure on paper', () => {
     expect(open).toMatch(/\.candela-ppr \{\s*display:\s*none/);
     expect(css).toMatch(PAPER_HELPER);

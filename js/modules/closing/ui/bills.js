@@ -124,11 +124,10 @@ export async function mount(el) {
       el,
       html`<div class="cls">
         ${hero({
-          title: 'Bill Number Sheet',
+          title: 'Bill number sheet',
           sub: last
             ? `Starts after the last closing (${slotLabel(last.kind, last.seq)}, ${longDate(last.business_date)}): last bill ${padBill(Number(last.inputs?.last_bill_no) || 0)}`
             : 'No closing with a last bill number yet: type the start number.',
-          actions: html`<a class="btn btn-sm" href="#/closing">‹ Closing</a>`,
         })}
         <section class="card cls-a4-controls" aria-label="Sheet settings">
           <div class="cls-bk-bar">

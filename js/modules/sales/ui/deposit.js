@@ -35,7 +35,7 @@ export async function mount(el) {
   function draw() {
     render(
       el,
-      html`${hero({ label: 'Sales', title: 'Cash to be Deposited', sub: 'Cash sale, less cash returns, plus FDPP POS and FDPP Consumer. Worked out fresh for every day; separate from the figure typed on the entry page.' })}
+      html`${hero({ title: 'Cash to deposit', sub: 'Cash sale, less cash returns, plus FDPP POS and FDPP Consumer. Worked out fresh for every day; separate from the figure typed on the entry page.' })}
         <section class="sticky-sum sl-sel">${summaryHtml()}</section>
         <section class="card">
           <table class="table sl-ruled">
@@ -74,7 +74,7 @@ export async function mount(el) {
   function breakdown() {
     const s = summarizeSelection(rows, selected);
     const dlg = openDialog(
-      html`<h2>Cash to be Deposited</h2>
+      html`<h2>Cash to deposit</h2>
         <table class="table">
           <thead>
             <tr>

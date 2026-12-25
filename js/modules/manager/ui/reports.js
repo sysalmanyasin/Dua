@@ -194,7 +194,7 @@ export async function mount(el, { ctx }) {
     if (state.error) return render(el, errorCard('the reports'));
     render(
       el,
-      html`${hero({ label: 'Manager', title: 'Reports', sub: monthLabel(state.month), actions: monthButtons(state.month, thisMonth) })}
+      html`${hero({ title: 'Reports', actions: monthButtons(state.month, thisMonth) })}
       ${
         available.length
           ? available.map(

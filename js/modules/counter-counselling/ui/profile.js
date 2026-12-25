@@ -101,7 +101,7 @@ export async function mount(el) {
 
     render(
       el,
-      html`${hero({ label: 'Counter Counselling', title: 'Company Reports', sub: 'Figures are worked out from the records each time you open this page.' })}
+      html`${hero({ title: 'Company reports', sub: 'Figures are worked out from the records each time you open this page.' })}
         ${s.error ? html`<p class="note note-error" role="alert">${s.error}</p>` : ''}
         <section class="card">
           <label class="field"

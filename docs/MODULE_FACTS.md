@@ -28,16 +28,16 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 |---|---|---|
 | `/sales/dashboard` | Dashboard | `sales.view_history` |
 | `/sales` | Index | `sales.view_history` |
-| `/sales/entry` | Add Entry | none |
-| `/sales/report` | Sale Report | `sales.view_history` |
-| `/sales/reports` | Sale Book | `sales.view_history` |
+| `/sales/entry` | Add entry | none |
+| `/sales/report` | Sale report | `sales.view_history` |
+| `/sales/reports` | Sale book | `sales.view_history` |
 | `/sales/targets` | Targets | `targets.manage` |
-| `/sales/fields` | Manage Fields | `settings.manage` |
-| `/sales/data` | Daily Data | `sales.view_history` |
-| `/sales/checklist` | Daily Check List | none |
-| `/sales/diff` | Diff Report | `sales.view_history` |
-| `/sales/deposit` | Cash to Deposit | `sales.view_history` |
-| `/sales/yesterday` | Last Day | `sales.view_last_day` |
+| `/sales/fields` | Manage fields | `settings.manage` |
+| `/sales/data` | Daily data | `sales.view_history` |
+| `/sales/checklist` | Daily check list | none |
+| `/sales/diff` | Diff report | `sales.view_history` |
+| `/sales/deposit` | Cash to deposit | `sales.view_history` |
+| `/sales/yesterday` | Last day | `sales.view_last_day` |
 
 ## Manager (`manager`)
 
@@ -49,20 +49,20 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | Route | Title | Permission |
 |---|---|---|
 | `/manager` | Overview | none |
-| `/manager/staff` | Staff Registry | none |
-| `/manager/credit` | Staff Credit | none |
+| `/manager/staff` | Staff registry | none |
+| `/manager/credit` | Staff credit | none |
 | `/manager/salary` | Salary | none |
-| `/manager/generic` | Generic Sheet | none |
+| `/manager/generic` | Generic sheet | none |
 | `/manager/incentive` | Incentive | none |
-| `/manager/petty` | Petty Cash | none |
+| `/manager/petty` | Petty cash | none |
 | `/manager/expenses` | Expenses | none |
 | `/manager/jazzcash` | Jazz Cash | none |
 | `/manager/attendance` | Attendance | none |
-| `/manager/inbox` | Credit Inbox | none |
+| `/manager/inbox` | Credit inbox | none |
 | `/manager/reports` | Reports | none |
-| `/manager/misc` | Misc Sections | none |
+| `/manager/misc` | Misc sections | none |
 
-## Users & Access (`access`)
+## Users & access (`access`)
 
 - Navigation order 90; module-level permission: `users.manage`.
 - 1 routes; 1 lazy-loaded files, all exist.
@@ -71,7 +71,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 | Route | Title | Permission |
 |---|---|---|
-| `/access` | Users & Access | none |
+| `/access` | Users & access | none |
 
 ## Tools (`tools`)
 
@@ -94,12 +94,12 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | Route | Title | Permission |
 |---|---|---|
 | `/closing` | Closing | none |
-| `/closing/ledger` | Closing Ledger | none |
+| `/closing/ledger` | Closing ledger | none |
 | `/closing/view` | Saved closing | none |
-| `/closing/bills` | Bill Number Sheet | none |
-| `/closing/credit` | Credit Ledger | none |
-| `/closing/misc` | Misc Ledger | none |
-| `/closing/book` | Closing Book | none |
+| `/closing/bills` | Bill number sheet | none |
+| `/closing/credit` | Credit ledger | none |
+| `/closing/misc` | Misc ledger | none |
+| `/closing/book` | Closing book | none |
 | `/closing/history/cc` | CC history | none |
 | `/closing/history/rbd` | RBD history | none |
 | `/closing/history/mediq` | MEDIQ history | none |
@@ -116,9 +116,9 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | Route | Title | Permission |
 |---|---|---|
 | `/inventory` | Overview | `inventory.search` |
-| `/inventory/ledger` | Stock Ledger | `inventory.view` |
+| `/inventory/ledger` | Stock ledger | `inventory.view` |
 | `/inventory/reorder` | Reorder | `inventory.view` |
-| `/inventory/excess` | Excess Working | `inventory.view` |
+| `/inventory/excess` | Excess working | `inventory.view` |
 | `/inventory/health` | Health | `inventory.view` |
 | `/inventory/deactivated` | Deactivated | `inventory.view` |
 | `/inventory/sync` | Sync | `inventory.sync` |
@@ -147,8 +147,8 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | Route | Title | Permission |
 |---|---|---|
 | `/candela-sales` | Overview | `candela.view` |
-| `/candela-sales/history` | Daily History | `candela.view` |
-| `/candela-sales/credit` | Credit by Customer | `candela.view` |
+| `/candela-sales/history` | Daily history | `candela.view` |
+| `/candela-sales/credit` | Credit by customer | `candela.view` |
 | `/candela-sales/reports` | Reports | `candela.view` |
 | `/candela-sales/ask` | Ask Candela | `candela.view` |
 | `/candela-sales/gateway` | Gateway | `gateway.manage` |
@@ -165,7 +165,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 |---|---|---|
 | `/ebill` | Emergency POS | `ebill.use` |
 | `/ebill/history` | History | none |
-| `/ebill/settings` | Emergency Billing Settings | none |
+| `/ebill/settings` | Emergency billing settings | none |
 
 ## Audit (`audit`)
 
@@ -186,7 +186,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `/audit/engagement` |  | none |
 | `/audit/round` |  | none |
 | `/audit/count` | Counting | none |
-| `/audit/individual` | Individual Audit | none |
+| `/audit/individual` | Individual audit | none |
 | `/audit/templates` | Templates | none |
 | `/audit/compile` |  | none |
 | `/audit/corrections` |  | none |
@@ -206,7 +206,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 | Route | Title | Permission |
 |---|---|---|
-| `/invoice-desk` | New Invoice | `invoice_desk.manage` |
+| `/invoice-desk` | New invoice | `invoice_desk.manage` |
 | `/invoice-desk/history` | History | `invoice_desk.manage` |
 | `/invoice-desk/products` | Products | `invoice_desk.manage` |
 
@@ -232,9 +232,9 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 
 | Route | Title | Permission |
 |---|---|---|
-| `/tasks` | My Tasks | `tasks.view_own` |
-| `/tasks/verify` | To Verify | `tasks.verify` |
-| `/tasks/manage` | All Tasks | `tasks.manage` |
+| `/tasks` | My tasks | `tasks.view_own` |
+| `/tasks/verify` | To verify | `tasks.verify` |
+| `/tasks/manage` | All tasks | `tasks.manage` |
 | `/tasks/requests` | Requests | `tasks.manage` |
 | `/tasks/schedules` | Schedules | `tasks.manage` |
 | `/tasks/team` | Team | `tasks.manage` |
@@ -262,7 +262,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 |---|---|---|
 | `/counter-counselling` | Upcoming | `counter_counselling.view` |
 | `/counter-counselling/calendar` | Calendar | `counter_counselling.view` |
-| `/counter-counselling/schedule` | Monthly Schedule | `counter_counselling.view` |
+| `/counter-counselling/schedule` | Monthly schedule | `counter_counselling.view` |
 | `/counter-counselling/companies` | Companies | `counter_counselling.view` |
 | `/counter-counselling/profile` | Reports | `counter_counselling.view` |
 

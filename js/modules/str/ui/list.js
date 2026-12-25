@@ -140,7 +140,7 @@ export async function mount(el) {
   render(
     el,
     html`<div class="str">
-      ${hero({ label: 'STR', title: 'Stock Transfers', sub: 'Awaited, dispatched and received transfers between branches.' })}
+      ${hero({ title: 'Stock Transfers', sub: 'Awaited, dispatched and received transfers between branches.' })}
       <section class="card" id="str-received">${loadingCard()}</section>
       <section class="card"><div id="str-controls"></div></section>
       <section class="card" id="str-results">${loadingCard()}</section>

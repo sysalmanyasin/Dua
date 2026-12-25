@@ -27,10 +27,6 @@
   .candela-ppr {
     display: none;
   }
-  /* The menu and the tabs already say which module this is. */
-  .candela-page .hlabel {
-    display: none;
-  }
   .candela-page > *,
   .candela-page .card {
     min-width: 0;

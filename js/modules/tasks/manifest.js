@@ -7,21 +7,21 @@ export default {
   routes: [
     {
       path: '/tasks',
-      title: 'My Tasks',
+      title: 'My tasks',
       desc: 'Your work, in the order to do it',
       permission: 'tasks.view_own',
       load: () => import('./ui/mine.js'),
     },
     {
       path: '/tasks/verify',
-      title: 'To Verify',
+      title: 'To verify',
       desc: 'Work handed in, waiting for you to check',
       permission: 'tasks.verify',
       load: () => import('./ui/verify.js'),
     },
     {
       path: '/tasks/manage',
-      title: 'All Tasks',
+      title: 'All tasks',
       desc: 'Create, assign, re-date and cancel tasks',
       permission: 'tasks.manage',
       load: () => import('./ui/manage.js'),

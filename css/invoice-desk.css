@@ -244,6 +244,20 @@
   background: var(--primary);
   border-color: var(--primary);
 }
+/* A phone pins one slim row: the total and Save. The amount in words is on the printed invoice. */
+@media (max-width: 640px) {
+  .idk-register {
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+  .idk-register .ledger-total {
+    font-size: var(--fs-4);
+  }
+  .idk-words,
+  .idk-sub {
+    display: none;
+  }
+}
 @media (min-width: 641px) {
   .idk-register {
     bottom: var(--space-3);
@@ -775,3 +789,7 @@
   }
 }
 /* paper:end */
+
+.idk-pager[hidden] {
+  display: none;
+}

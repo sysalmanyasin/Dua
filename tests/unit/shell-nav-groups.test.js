@@ -117,7 +117,7 @@ describe('grouped sub-tabs', () => {
     const bar = root.querySelector('#subtabs');
     expect(text(bar.querySelectorAll('.nl-tabgroup'))).toEqual(['Daily', 'Reports', 'Setup']);
     const order = [...bar.children].map((c) => c.textContent.trim());
-    expect(order).toEqual(['‹ Home', 'Daily', 'Dashboard', 'Add Entry', 'Reports', 'Sale Report', 'Setup', 'Targets']);
+    expect(order).toEqual(['Daily', 'Dashboard', 'Add Entry', 'Reports', 'Sale Report', 'Setup', 'Targets']);
     expect(bar.querySelector('.nav-sub[aria-current="true"]').textContent).toBe('Add Entry');
   });
 
@@ -126,7 +126,7 @@ describe('grouped sub-tabs', () => {
     location.hash = '#/newmod';
     await tick();
     expect(root.querySelector('#subtabs').hidden).toBe(false);
-    expect(text(root.querySelectorAll('#subtabs .nav-sub'))).toEqual(['‹ Home', 'Brand New', 'Second']);
+    expect(text(root.querySelectorAll('#subtabs .nav-sub'))).toEqual(['Brand New', 'Second']);
     expect(root.querySelectorAll('#subtabs .nl-tabgroup')).toHaveLength(0);
   });
 });

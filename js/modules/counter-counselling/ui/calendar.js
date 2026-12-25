@@ -89,7 +89,7 @@ export async function mount(el) {
     const items = ordered(picked?.items ?? []);
     render(
       el,
-      html`${hero({ label: 'Counter Counselling', title: 'Calendar', sub: 'Every company visit, month by month.' })}
+      html`${hero({ title: 'Calendar', sub: 'Every company visit, month by month.' })}
         ${s.error ? html`<p class="note note-error" role="alert">${s.error}</p>` : ''}
         <div class="cc-split">
           <section class="card cc-calcard">

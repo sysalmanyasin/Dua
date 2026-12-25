@@ -85,7 +85,7 @@ export async function mount(el, { ctx }) {
     const have = Boolean(state.day);
     render(
       el,
-      html` ${hero({ label: 'Daily sale report', title: 'Auto-Fill Report Generator', sub: 'Pick a date from the calendar — every field fills in by itself. Add Till Short and Patty Cash, then print.' })}
+      html` ${hero({ title: 'Sale report', sub: 'Pick a date. Type in till short and petty cash, then print.' })}
         <div class="sr-layout">
           <div class="sr-side">
             <section class="card">
@@ -98,7 +98,7 @@ export async function mount(el, { ctx }) {
                 ><span>Till short (manual entry)</span><input id="sr-till" inputmode="decimal" placeholder="0" value="${state.till}"
               /></label>
               <label class="field"
-                ><span>Patty cash (manual entry)</span><input id="sr-patty" inputmode="decimal" placeholder="0" value="${state.patty}"
+                ><span>Petty cash (type it in)</span><input id="sr-patty" inputmode="decimal" placeholder="0" value="${state.patty}"
               /></label>
               <div class="sr-buttons">
                 <button class="btn btn-primary" data-act="print" ${have ? '' : 'disabled'}>Print report</button>

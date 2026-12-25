@@ -90,6 +90,9 @@ export function startTaskSections({ workHost, teamHost, perms }) {
     const open = (list ?? []).filter((t) => t.rank >= 1 && t.rank <= 6);
     const ordered = groupMine(open).flatMap((g) => g.tasks);
     const waiting = d?.verify?.ok ? (d.verify.v ?? []).length : 0;
+    // six zeros and an empty list say one thing, so say it once
+    const counts = snap ? [snap.overdue, snap.upcoming, snap.pending, snap.returned, snap.awaiting_verification, snap.completed] : [];
+    const clear = snap !== null && list !== null && !ordered.length && counts.every((n) => !Number(n));
     render(
       workHost,
       html`<section class="home-section ops-section" aria-label="My work">
@@ -101,34 +104,37 @@ export function startTaskSections({ workHost, teamHost, perms }) {
         </div>
         ${statusLine(state)} ${warn([d?.snap, d?.list])}
         ${(!d && state.status === 'error') || (d && !d.snap.ok && !d.list.ok) ? html`<p class="note note-error" role="status">Your tasks could not be loaded.</p>` : ''}
+        ${clear ? html`<p class="home-clear">✓ You have no tasks right now.</p>` : ''}
         ${
-          snap
+          snap && !clear
             ? html`<div class="home-wk-counts" role="group" aria-label="Your task numbers">
                 ${stat('Overdue', snap.overdue, 'bad')}${stat('Due soon', snap.upcoming, 'warn')}${stat('To do', snap.pending)}${stat('Returned', snap.returned, 'bad')}${stat('Being checked', snap.awaiting_verification)}${stat(`Done (${snap.days} days)`, snap.completed, 'ok')}
               </div>`
             : ''
         }
         ${wantsVerify && waiting ? html`<p class="note"><a href="#/tasks/verify">${waiting} task${waiting === 1 ? ' is' : 's are'} waiting for you to check</a></p>` : ''}
-        <h3 class="home-sub">My tasks</h3>
+        ${clear ? '' : html`<h3 class="home-sub">My tasks</h3>`}
         ${
-          ordered.length
-            ? html`<ul class="home-tasks">
-                  ${ordered.slice(0, SHOWN).map(
-                    (t) =>
-                      html`<li class="home-task ${t.overdue ? 'is-overdue' : ''}">
-                        <div class="home-task-main">
-                          <strong class="home-task-title"
-                            >${t.priority === 'urgent' ? html`<span class="status-word">Urgent</span> ` : ''}${t.title}</strong
-                          ><span class="home-task-due">${dueText(t, today)}</span>
-                        </div>
-                        ${stateWord(t.status)}
-                      </li>`,
-                  )}
-                </ul>
-                ${ordered.length > SHOWN ? html`<p class="bi-small">${ordered.length - SHOWN} more. <a href="#/tasks">See all</a></p>` : ''}`
-            : d?.list?.ok
-              ? html`<p class="home-empty">You have no tasks right now.</p>`
-              : ''
+          clear
+            ? ''
+            : ordered.length
+              ? html`<ul class="home-tasks">
+                    ${ordered.slice(0, SHOWN).map(
+                      (t) =>
+                        html`<li class="home-task ${t.overdue ? 'is-overdue' : ''}">
+                          <div class="home-task-main">
+                            <strong class="home-task-title"
+                              >${t.priority === 'urgent' ? html`<span class="status-word">Urgent</span> ` : ''}${t.title}</strong
+                            ><span class="home-task-due">${dueText(t, today)}</span>
+                          </div>
+                          ${stateWord(t.status)}
+                        </li>`,
+                    )}
+                  </ul>
+                  ${ordered.length > SHOWN ? html`<p class="bi-small">${ordered.length - SHOWN} more. <a href="#/tasks">See all</a></p>` : ''}`
+              : d?.list?.ok
+                ? html`<p class="home-empty">You have no tasks right now.</p>`
+                : ''
         }
       </section>`,
     );

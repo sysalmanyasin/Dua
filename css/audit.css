@@ -1499,3 +1499,9 @@
 .aud-pop .aud-pop-left strong {
   color: var(--text-muted);
 }
+
+.aud .aud-waiting-note {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-1);
+}

@@ -92,7 +92,7 @@ export async function mount(el) {
     render(
       el,
       html`<div class="candela-page">
-        ${hero({ label: 'Candela Sales', title: 'Credit by Customer' })}
+        ${hero({ title: 'Credit by customer' })}
         <div class="card">
           <div class="fields">
             <label class="field"><span>From</span><input type="date" data-f="from" value="${state.from}" /></label>

@@ -66,7 +66,8 @@ export function frameBar({ path, routes, permissions, view }) {
     ${place.tab === 'team' && view?.engagement ? html`<p class="aud-context" data-context></p>` : ''}
     ${
       screens.length > 1
-        ? html`<nav class="aud-screens" aria-label="${name} screens">${screens.map((s) => screenLink(s, s.key === place.screen))}</nav>`
+        ? html`<nav class="aud-screens" aria-label="${name} screens">${screens.map((s) => screenLink(s, s.key === place.screen))}</nav>
+            ${screens.some((s) => s.waiting) ? html`<p class="aud-waiting-note">Grey tabs open after you choose a round.</p>` : ''}`
         : ''
     }
   </div>`;

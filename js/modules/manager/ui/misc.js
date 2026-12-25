@@ -30,14 +30,14 @@ export async function mount(el, { ctx } = {}) {
       const s = state.sections.find((x) => x.ledger_id === state.openId);
       render(
         el,
-        html`${hero({ label: 'Manager', title: s?.name ?? 'Section', actions: html`<button type="button" class="btn btn-ghost btn-sm" data-act="back">‹ All sections</button>` })}
+        html`${hero({ title: s?.name ?? 'Section', actions: html`<button type="button" class="btn btn-ghost btn-sm" data-act="back">‹ All sections</button>` })}
           <div id="panel"></div>`,
       );
       return mountLedgerPanel(el.querySelector('#panel'), { id: state.openId, canEdit: ctx?.role === 'admin' });
     }
     render(
       el,
-      html`${hero({ label: 'Manager', title: 'Misc Sections', sub: `${state.sections.length} section${state.sections.length === 1 ? '' : 's'}`, actions: html`<button type="button" class="btn btn-primary" data-act="new">+ New section</button>` })}
+      html`${hero({ title: 'Misc sections', sub: `${state.sections.length} section${state.sections.length === 1 ? '' : 's'}`, actions: html`<button type="button" class="btn btn-primary" data-act="new">+ New section</button>` })}
       ${
         state.sections.length
           ? state.sections.map((s) => {

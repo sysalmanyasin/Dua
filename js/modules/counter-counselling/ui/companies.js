@@ -46,7 +46,7 @@ export async function mount(el, { ctx } = {}) {
   function draw() {
     render(
       el,
-      html`${hero({ label: 'Counter Counselling', title: 'Companies', sub: 'Representative and WhatsApp number for each company.' })}
+      html`${hero({ title: 'Companies', sub: 'Representative and WhatsApp number for each company.' })}
         ${s.error ? html`<p class="note note-error" role="alert">${s.error}</p>` : ''} ${s.open && canManage ? formCard() : ''}
         <section class="card">
           <h2>Companies (${s.rows.length})</h2>

@@ -23,7 +23,7 @@ export default {
     },
     {
       path: '/ebill/settings',
-      title: 'Emergency Billing Settings',
+      title: 'Emergency billing settings',
       desc: 'Staff PINs, discount limits and devices',
       anyOf: ['ebill.set_pin', 'ebill.manage'],
       load: () => import('./ui/settings.js'),

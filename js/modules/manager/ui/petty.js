@@ -99,9 +99,7 @@ export async function mount(el, { ctx }) {
   function paint() {
     if (state.error) return render(el, errorCard('petty cash'));
     const head = hero({
-      label: 'Manager',
-      title: 'Petty Cash',
-      sub: monthLabel(state.month),
+      title: 'Petty cash',
       actions: monthButtons(state.month, thisMonth),
     });
     if (!state.groups) return render(el, html`${head}${loadingCard()}`);

@@ -129,9 +129,7 @@ export async function mount(el, { ctx }) {
   function paint() {
     if (state.error) return render(el, errorCard('the generic sheet'));
     const head = hero({
-      label: 'Manager',
-      title: 'Generic Sheet',
-      sub: monthLabel(state.month),
+      title: 'Generic sheet',
       actions: monthButtons(state.month, thisMonth),
     });
     if (!state.rows) return render(el, html`${head}${loadingCard()}`);

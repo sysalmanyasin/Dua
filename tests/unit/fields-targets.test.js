@@ -129,7 +129,7 @@ describe('Targets page', () => {
     const rows = el.querySelectorAll('tbody tr');
     expect(rows).toHaveLength(27);
     expect(rows[0].textContent).toContain('February 2027');
-    expect(q('input[data-month="2026-11"]').value).toBe('2000');
+    expect(q('input[data-month="2026-11"]').value).toBe('2,000');
     expect(q('input[data-month="2026-11"]').closest('tr').textContent).toContain('80%');
   });
   it('saves a target when you leave the box, and an empty box removes it', async () => {

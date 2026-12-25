@@ -86,7 +86,7 @@ beforeEach(async () => {
 });
 
 describe('app shell', () => {
-  it('someone with a single module still lands on Home, with no Home link while there', async () => {
+  it('someone with a single module still lands on Home', async () => {
     const one = manifests
       .filter((m) => m.id === 'home' || m.id === 'closing')
       .map((m) => ({ ...m, routes: m.routes.map((r) => ({ ...r, title: m.title })) }));
@@ -175,7 +175,8 @@ describe('app shell', () => {
     location.hash = '#/access';
     await tick();
     expect(loads.access).toBe(1);
-    expect(root.querySelector('.nav-home')).not.toBeNull(); // a way back to Home inside a module
+    expect(root.querySelector('a.brand-lockup[href="#/home"]')).not.toBeNull(); // a way back to Home inside a module
+    expect(root.querySelector('.nav-home, .workspace-crumb')).toBeNull(); // no extra Home link or breadcrumb row
   });
 
   it('module code loads only when its page is opened', async () => {

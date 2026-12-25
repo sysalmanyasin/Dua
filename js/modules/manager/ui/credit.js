@@ -5,7 +5,7 @@ import { hero } from '../../../shared/ui.js';
 import { monthLabel, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { deductionChange, monthStart, shiftMonth, sumNet, validateEntry } from '../domain/credit.js';
-import { askReason, errorCard, loadingCard, m, mc, newKey, openDialog, toast } from './parts.js';
+import { askReason, errorCard, loadingCard, m, mc, monthButtons, newKey, openDialog, toast } from './parts.js';
 
 export async function mount(el, { ctx }) {
   const perms = new Set(ctx.permissions);
@@ -116,11 +116,8 @@ export async function mount(el, { ctx }) {
   function paint() {
     if (state.error) return render(el, errorCard('staff credit'));
     const head = hero({
-      label: 'Manager',
-      title: 'Staff Credit',
-      sub: monthLabel(state.month),
-      actions: html`<button class="icon-btn" data-act="prev" aria-label="Previous month">‹</button
-        ><button class="icon-btn" data-act="next" aria-label="Next month" ${state.month >= thisMonth ? 'disabled' : ''}>›</button>`,
+      title: 'Staff credit',
+      actions: monthButtons(state.month, thisMonth),
     });
     if (!state.people) return render(el, html`${head}${loadingCard()}`);
     render(
@@ -139,7 +136,7 @@ export async function mount(el, { ctx }) {
       generic: sum('generic_deduction'),
       net: sumNet(state.people),
     };
-    return html`<div class="mg-grid-wrap">
+    return html`<div class="mg-grid-wrap mg-pin-net">
       <table class="mg-grid">
         <thead>
           <tr>

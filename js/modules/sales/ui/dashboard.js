@@ -101,7 +101,8 @@ export async function mount(el) {
         <span class="sl-lifetime-label">Total cumulative sales</span>
         <strong class="sl-lifetime-amount">₨ ${money(lifetime.total)}</strong>
         <span class="sl-lifetime-foot"
-          >Since April 2020 · ${lifetime.months} months · ${lifetime.recordedDays.toLocaleString('en-US')} recorded days</span
+          >Since ${monthLabel(`${lifetime.first}-01`)} · ${lifetime.months} months · ${lifetime.recordedDays.toLocaleString('en-US')}
+          recorded days</span
         >
       </section>`
     : '';
@@ -127,11 +128,10 @@ export async function mount(el) {
       ${kpiCard('Customers', money(kpi.lat.customers), '', kpi.vs.customers, 'vs previous')}
       ${kpiCard('Average bill', `₨ ${money(kpi.avgBill)}`, '', kpi.vs.avgBill, 'vs previous')}
       ${kpiCard(`Year to date ${kpi.year}`, `₨ ${money(kpi.ytd)}`, `last year ₨ ${money(kpi.pYtd)}`, kpi.vs.ytd, `vs ${kpi.year - 1}`)}
-      ${kpi.target ? kpiCard('Forecast vs target', `₨ ${money(kpi.forecastTotal)}`, `target ₨ ${money(kpi.target)}`, kpi.forecastVsTarget, 'of target') : kpiCard('Forecast', `₨ ${money(kpi.forecastTotal)}`, 'no target set for this month')}
-      ${kpiCard('Growth per year (CAGR)', kpi.cagr === null ? '–' : `${kpi.cagr.toFixed(1)}%`, 'first 12 months to latest 12')}
+      ${kpi.target ? kpiCard('Forecast vs target', `₨ ${money(kpi.forecastTotal)}`, `target ₨ ${money(kpi.target)}`, kpi.forecastVsTarget, 'against target') : kpiCard('Forecast', `₨ ${money(kpi.forecastTotal)}`, 'no target set for this month')}
+      ${kpiCard('Growth per year (CAGR)', kpi.cagr === null ? '–' : pct(kpi.cagr), 'first 12 months to latest 12')}
       ${kpiCard('Branch score', `${kpi.score}/100`, 'target, last year and customers')}
       ${kpiCard('Cumulative difference', diffText(kpi.cumDiff), 'Total less COMP SALE, all months')}
-      ${kpiCard('All-time sales', `₨ ${money(kpi.grandTotal)}`, `${kpi.recordedDays.toLocaleString('en-US')} recorded days`)}
     </section>`;
   }
 
@@ -205,12 +205,19 @@ export async function mount(el) {
   const models = (yMonths) => {
     const t = totalChart(months, state.preset, state.compare);
     const offset = t.labels.length - (t.datasets[0].keys?.length ?? 0);
+    const cu = customersChart(yMonths);
+    // the month still running is not comparable with a full one, so its bar says so
+    if (kpi?.isLive) {
+      const i = t.datasets[0].keys?.indexOf(kpi.lat.key) ?? -1;
+      if (i >= 0) t.labels = t.labels.map((l, n) => (n === i + offset ? `${l} (so far)` : l));
+      if (yMonths.at(-1)?.key === kpi.lat.key) cu.labels = cu.labels.map((l, n) => (n === cu.labels.length - 1 ? `${l} (so far)` : l));
+    }
     return {
       t,
       tKeys: t.labels.map((_, i) => t.datasets[0].keys?.[i - offset] ?? null),
       cb: cashBankChart(yMonths),
       cl: clientsChart(clients, 10),
-      cu: customersChart(yMonths),
+      cu,
       yoy: yoyChart(months),
     };
   };
@@ -321,7 +328,7 @@ export async function mount(el) {
     const cm = models(yMonths);
     render(
       el,
-      html` ${hero({ label: 'Sales dashboard', title: 'Branch Overview', sub: kpi ? (kpi.isLive ? `${MONTH_WORD(kpi.lat.key)} is running: days 1–${kpi.D} have sales.` : `Latest month on record: ${MONTH_WORD(kpi.lat.key)}.`) : 'Not enough history yet.' })}
+      html` ${hero({ title: 'Dashboard', sub: kpi ? (kpi.isLive ? `${MONTH_WORD(kpi.lat.key)} is running: days 1–${kpi.D} have sales.` : `Latest month on record: ${MONTH_WORD(kpi.lat.key)}.`) : 'Not enough history yet.' })}
         ${lifetimeHero} ${kpiRow()}${insightsBlock()}
         ${chartCard('ch-total', 'Monthly total', rangeBar, peak(cm.t.labels, cm.t.datasets[0].data, rupees), dataTable(cm.t.labels, cm.t.datasets, { fmt: (v) => `₨ ${money(v)}`, keys: cm.tKeys }))}
         <div class="dgrid2">

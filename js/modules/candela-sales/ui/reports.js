@@ -6,8 +6,7 @@ import * as api from '../data/api.js';
 import { groupPaymentsByMonth, percentOf } from '../domain/summary.js';
 import { errorCard, loadingCard, printAmount, scrollBox, stamp } from './parts.js';
 
-const page = (body, extra = {}) =>
-  html`<div class="candela-page">${hero({ label: 'Candela Sales', title: 'Reports', ...extra })}${body}</div>`;
+const page = (body, extra = {}) => html`<div class="candela-page">${hero({ title: 'Reports', ...extra })}${body}</div>`;
 
 export async function mount(el) {
   async function load() {

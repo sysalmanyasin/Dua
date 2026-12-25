@@ -119,6 +119,7 @@ export async function mount(el, { ctx } = {}) {
     return render(
       el,
       html`<div class="aud">
+        ${hero({ title: 'Final report' })}
         <div class="card aud-card">
           <p>No round chosen. <a href="#/audit/engagements">Back to audits</a></p>
         </div>

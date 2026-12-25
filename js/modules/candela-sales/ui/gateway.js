@@ -65,7 +65,7 @@ export async function mount(el) {
     </button>`;
 
   function paint() {
-    const header = hero({ label: 'Candela Sales', title: 'Gateway' });
+    const header = hero({ title: 'Gateway' });
     const d = state.data;
     if (state.error || !d) {
       render(el, html`<div class="candela-page">${header}${state.error ? errorCard() : loadingCard()}</div>`);

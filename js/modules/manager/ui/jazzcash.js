@@ -9,7 +9,7 @@ export async function mount(el, { ctx } = {}) {
   const show = async () => {
     render(
       el,
-      html`${hero({ label: 'Manager', title: 'Jazz Cash', sub: tab === 'ledger' ? 'Daily ledger' : 'Balance tally' })}
+      html`${hero({ title: 'Jazz Cash', sub: tab === 'ledger' ? 'Daily ledger' : 'Balance tally' })}
         <div class="tabs-seg" role="group" aria-label="Jazz Cash view">
           <button type="button" class="tab" aria-pressed="${tab === 'ledger'}" data-tab="ledger">Daily Ledger</button>
           <button type="button" class="tab" aria-pressed="${tab === 'tally'}" data-tab="tally">Balance Tally</button>

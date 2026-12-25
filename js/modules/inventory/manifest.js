@@ -15,7 +15,7 @@ export default {
     },
     {
       path: '/inventory/ledger',
-      title: 'Stock Ledger',
+      title: 'Stock ledger',
       desc: 'Never sold, dead stock, excess',
       permission: 'inventory.view',
       load: () => import('./ui/ledger.js'),
@@ -29,7 +29,7 @@ export default {
     },
     {
       path: '/inventory/excess',
-      title: 'Excess Working',
+      title: 'Excess working',
       desc: 'Whole packs you do not need',
       permission: 'inventory.view',
       load: () => import('./ui/excess.js'),

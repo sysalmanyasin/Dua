@@ -42,7 +42,7 @@ export function startBell(slot, owner) {
       /* the badge is a nicety */
     }
   };
-  const notice = (text, to) => {
+  const notice = (text, to, extra = '') => {
     let box = document.getElementById('bell-notices');
     if (!box) {
       box = document.createElement('div');
@@ -52,7 +52,7 @@ export function startBell(slot, owner) {
       document.body.append(box);
     }
     const a = document.createElement('a');
-    a.className = 'bell-notice';
+    a.className = `bell-notice ${extra}`.trim();
     a.href = `#${to}`;
     a.textContent = text;
     a.addEventListener('click', () => a.remove());
@@ -70,7 +70,8 @@ export function startBell(slot, owner) {
       count = available ? r.count : 0;
       const fresh = available ? r.items.filter((i) => !seen.has(i.id)) : [];
       fresh.forEach((i) => seen.add(i.id));
-      if (available && first && count > 0) notice(count === 1 ? 'You have 1 new message' : `You have ${count} new messages`, href);
+      if (available && first && count > 0)
+        notice(count === 1 ? 'You have 1 new message' : `You have ${count} new messages`, href, 'is-summary');
       else if (available && !first) for (const i of fresh.slice(0, 3)) notice(i.body ? `${i.title}: ${i.body}` : i.title, i.href ?? href);
       if (available && !first && fresh.length > 3) notice(`${fresh.length - 3} more new messages`, href);
       first = false;
