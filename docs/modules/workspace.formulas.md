@@ -387,10 +387,10 @@ localised separators. Each would be a new decision.
 
 ## Other sheets (in progress, branch `workspace/cross-sheet`)
 
-`Sheet2!A1`, `'My sheet'!A1:B9`. Names ignore capitals. The sheet is written once per range. A missing sheet is `#REF!`.
+`Sheet2!A1`, `'My sheet'!A1:B9`. Names ignore capitals. The sheet is written once per range. A missing sheet is `#NAME?`.
 
 Done: lexer, parser, engine (workbook form), rewrite helpers.
 
-Not done, so **do not merge yet**: the screen still calculates one sheet at a time (every cross-sheet formula shows `#REF!`);
+Not done, so **do not merge yet**: the grid calculates across sheets, but sort, filter, print, CSV and copy still calculate one sheet (they show `#NAME?`);
 insert, delete and rename do not yet update other sheets' formulas; the save guard does not check the referenced sheet's
 structure (needs a migration); picking cells on another sheet while typing.

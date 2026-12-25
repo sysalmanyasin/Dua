@@ -7,7 +7,8 @@
 import { MAX_COLS, MAX_ROWS } from './a1.js';
 import { createEngine } from './engine.js';
 
-export function createSheetCalc(sheet, { now = Date.now() } = {}) {
+// A sheet's ids in position order, and its cells by position.
+function positions(sheet) {
   const rowIds = (sheet.row_order ?? []).slice(0, MAX_ROWS);
   const colIds = (sheet.col_order ?? []).slice(0, MAX_COLS);
   const rowPos = new Map(rowIds.map((id, i) => [id, i]));
@@ -21,7 +22,14 @@ export function createSheetCalc(sheet, { now = Date.now() } = {}) {
     if (!hasFormula && (c.value === null || c.value === undefined)) continue; // style only: empty for calculation
     cells.push({ row, col, value: hasFormula ? null : c.value, formula: hasFormula ? c.formula : null });
   }
-  const engine = createEngine({ rows: rowIds.length, cols: colIds.length, cells, now });
+  return { name: sheet.name ?? '', rows: rowIds.length, cols: colIds.length, cells, rowPos, colPos };
+}
+
+// `sheets`: every live sheet of the workbook, so that formulas can read the others. The sheet shown is number 0.
+export function createSheetCalc(sheet, { now = Date.now(), sheets = [] } = {}) {
+  const own = positions(sheet);
+  const { rowPos, colPos } = own;
+  const engine = createEngine({ sheets: [own, ...sheets.filter((o) => o.id !== sheet.id).map(positions)], now });
   const at = (rowId, colId) => {
     const row = rowPos.get(rowId);
     const col = colPos.get(colId);

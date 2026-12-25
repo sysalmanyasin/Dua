@@ -27,6 +27,7 @@ export function evaluate(ast, ctx) {
         const [r1, r2] = node.a.row <= node.b.row ? [node.a.row, node.b.row] : [node.b.row, node.a.row];
         const [c1, c2] = node.a.col <= node.b.col ? [node.a.col, node.b.col] : [node.b.col, node.a.col];
         const s = target(node);
+        if (s === null) return fn(ERR.NAME, false) === true;
         if (!inSheet(s, r1, c1) || !inSheet(s, r2, c2)) return fn(ERR.REF, false) === true;
         let stopped = false;
         ctx.eachInRange(
@@ -44,6 +45,7 @@ export function evaluate(ast, ctx) {
       }
       if (node.t === 'ref') {
         const s = target(node);
+        if (s === null) return fn(ERR.NAME, false) === true;
         if (!inSheet(s, node.row, node.col)) return fn(ERR.REF, false) === true;
         const v = ctx.value(node.row, node.col, s.index);
         return v === null || v === undefined ? false : fn(v, false) === true;
@@ -81,6 +83,7 @@ export function evaluate(ast, ctx) {
       cols = opts.size.cols;
     }
     const s = target(node);
+    if (s === null) return ERR.NAME;
     if (!inSheet(s, r1, c1) || !inSheet(s, r1 + rows - 1, c1 + cols - 1)) return ERR.REF;
     return {
       rows,
@@ -121,6 +124,7 @@ export function evaluate(ast, ctx) {
         return errorFromText(node.v);
       case 'ref': {
         const s = target(node);
+        if (s === null) return ERR.NAME;
         return inSheet(s, node.row, node.col) ? ctx.value(node.row, node.col, s.index) : ERR.REF;
       }
       case 'range':

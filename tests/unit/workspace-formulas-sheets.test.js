@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEngine } from '../../js/modules/workspace/domain/formulas/engine.js';
 import { parseFormula } from '../../js/modules/workspace/domain/formulas/parser.js';
+import { createSheetCalc } from '../../js/modules/workspace/domain/formulas/sheetCalc.js';
 import {
   renameSheetRefs,
   rewriteForDelete,
@@ -33,9 +34,9 @@ describe('calculating across sheets', () => {
     const e = book([cell(0, 0, "='stock list'!A1+SUM('Stock List'!A1:A2)")], [cell(0, 0, 2), cell(1, 0, 3)]);
     expect(e.get(0, 0)).toBe(7);
   });
-  it('gives #REF! for a sheet that does not exist or a cell outside it', () => {
+  it('gives #REF! #NAME? for a missing sheet and #REF! for a cell outside one', () => {
     const e = book([cell(0, 0, '=Nope!A1'), cell(1, 0, "='Stock List'!F1")], []);
-    expect(e.get(0, 0)).toEqual({ error: '#REF!' });
+    expect(e.get(0, 0)).toEqual({ error: '#NAME?' });
     expect(e.get(1, 0)).toEqual({ error: '#REF!' });
   });
   it('a plain reference means the sheet the formula is on', () => {
@@ -79,5 +80,24 @@ describe('rewriting', () => {
     expect(renameSheetRefs('=Data!A1&"Data!A1"', 'data', 'New data')).toBe('=\'New data\'!A1&"Data!A1"');
     expect(renameSheetRefs("='New data'!A1:B2", 'New data', 'Stock')).toBe('=Stock!A1:B2');
     expect(renameSheetRefs('=Data!A1+1', 'Data', null)).toBe('=#REF!+1');
+  });
+});
+
+describe('the screen calculates with the other sheets', () => {
+  const sheet = (id, name, value, formula = null) => ({
+    id,
+    name,
+    row_order: ['r1'],
+    col_order: ['c1'],
+    cells: new Map([['k', { r: 'r1', c: 'c1', value, formula }]]),
+  });
+  it('reads a value from another sheet of the workbook', () => {
+    const data = sheet('b', 'Data', 4);
+    const main = sheet('a', 'Main', null, '=Data!A1*2');
+    expect(createSheetCalc(main, { sheets: [data, main] }).get('r1', 'c1')).toBe(8);
+  });
+  it('gives #NAME? when the sheet is not there', () => {
+    const main = sheet('a', 'Main', null, '=Gone!A1');
+    expect(createSheetCalc(main).get('r1', 'c1')).toEqual({ error: '#NAME?' });
   });
 });

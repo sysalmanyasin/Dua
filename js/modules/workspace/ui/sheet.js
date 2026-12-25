@@ -187,7 +187,7 @@ export async function mount(el, { measure = null } = {}) {
   function calcFor(sheet) {
     if (!sheet) return null;
     if (calcCache.sheet !== sheet || calcCache.seq !== s.wb.head_seq || clockMoved())
-      calcCache = { sheet, seq: s.wb.head_seq, calc: createSheetCalc(sheet) };
+      calcCache = { sheet, seq: s.wb.head_seq, calc: createSheetCalc(sheet, { sheets: liveSheets(s.wb) }) };
     return calcCache.calc;
   }
 
