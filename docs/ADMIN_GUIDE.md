@@ -89,7 +89,7 @@ The live permission catalog contained **70 keys** on 21 November 2026 (last expl
 | `workspace.create` | Create new Workspace notes and workbooks and share them |
 | `workspace.use` | Open Dua Workspace and work on notes and sheets shared with you |
 
-## 2. Current module availability (21 November 2026)
+## 2. Module availability
 
 **17 modules are registered** (25 Dec 2026): the 13 below plus **Tasks**, **Inbox**, **Counter counselling** and **AGICO Claims** (see `docs/modules/agico-claims.md`). The list below is the 21 Nov 2026 description and is partly dated; automated CI passed on `757e3c2` on 11 Dec, and real-device and owner acceptance are still separate gates (see `docs/PROJECT_STATUS.md`).
 
