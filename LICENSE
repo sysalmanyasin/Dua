@@ -1,0 +1,38 @@
+Proprietary License - All Rights Reserved
+
+Copyright (c) 2026 Salman Yasin. All rights reserved.
+
+This license covers the source code, designs, documentation, data and other
+materials in this repository and in the application served at
+dua.duapharma.com (the "Software").
+
+1. NO LICENSE GRANTED
+   No permission is granted to use, copy, modify, merge, publish, distribute,
+   sublicense, sell, host, deploy, reverse engineer or create derivative works
+   of the Software, in whole or in part, without the prior written permission
+   of the copyright holder. This includes use of the Software to train machine
+   learning models. Public visibility of this repository does not grant any
+   such permission, except the limited rights to view and fork that GitHub's
+   Terms of Service require for public repositories.
+
+2. AUTHORIZED USERS
+   Persons expressly authorized by the copyright holder may use the Software
+   only for the purpose for which they were authorized. Authorization may be
+   withdrawn at any time.
+
+3. CONFIDENTIALITY AND PRIVACY
+   No person may access, collect, copy, disclose or use any business,
+   customer, patient, employee or other personal data handled by the Software
+   without authorization. Any credentials, keys or data found in the Software
+   must not be used or shared.
+
+4. THIRD-PARTY COMPONENTS
+   Third-party components (including those in the vendor/ directory and listed
+   package dependencies) remain under their own licenses. This license does
+   not restrict any rights those licenses grant.
+
+5. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED. TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER IS
+   NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE
+   SOFTWARE OR ITS USE.
