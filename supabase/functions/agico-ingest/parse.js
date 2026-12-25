@@ -12,7 +12,11 @@ const flat = (text) =>
     .trim();
 
 const paisa = (s) => (s ? Math.round(Number(s.replace(/,/g, '')) * 100) : null);
-const pick = (text, re) => text.match(re)?.[1]?.trim() || null;
+// A form's empty line ("______") is not a value.
+const pick = (text, re) => {
+  const value = text.match(re)?.[1]?.trim();
+  return value && /[a-z\d]/i.test(value) ? value : null;
+};
 
 // The claim number must be the only one in the text; two different numbers need a person.
 export function claimNumber(text) {
@@ -61,7 +65,7 @@ export function parseBody({ subject = '', body = '' }) {
 export function parseDocument(text) {
   const t = flat(text);
   const amount = pick(t, /Amount Approved \(PKR\.?\)\s*([\d,]+(?:\.\d{1,2})?)/i);
-  return {
+  const doc = {
     claimNo: claimNumber(t),
     folio: pick(t, /Folio No\s*\.?\s*:?\s*(\d{6})/i),
     employee: pick(t, /Employee Name\s*:?\s*(.+?) (?:Employee CNIC|Folio No)/i),
@@ -70,4 +74,10 @@ export function parseDocument(text) {
     patientCnic: labelledCnic(text, 'Patient'),
     total: paisa(amount),
   };
+  if (!/Request Status\s*:?\s*ENHANCEMENT/i.test(t)) return doc;
+
+  // On an enhancement letter "Amount Approved" is only the increase; the claim is worth the letter's Total.
+  const total = paisa(pick(t, /Initial Approval\s*[\d,.]+.*?\bTotal\s+([\d,]+(?:\.\d{1,2})?)/i));
+  const added = doc.total;
+  return { ...doc, enhancement: true, total, added, previous: total === null || added === null ? null : total - added };
 }
