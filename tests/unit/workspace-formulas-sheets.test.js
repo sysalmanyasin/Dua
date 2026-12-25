@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createEngine } from '../../js/modules/workspace/domain/formulas/engine.js';
 import { parseFormula } from '../../js/modules/workspace/domain/formulas/parser.js';
-import { createSheetCalc } from '../../js/modules/workspace/domain/formulas/sheetCalc.js';
+import { deleteAxis, insertAxis } from '../../js/modules/workspace/domain/toolbarOps.js';
+import { deleteOps, renameOps } from '../../js/modules/workspace/domain/sheetManage.js';
+import { createSheetCalc, linkSheets } from '../../js/modules/workspace/domain/formulas/sheetCalc.js';
 import {
   renameSheetRefs,
   rewriteForDelete,
@@ -99,5 +101,39 @@ describe('the screen calculates with the other sheets', () => {
   it('gives #NAME? when the sheet is not there', () => {
     const main = sheet('a', 'Main', null, '=Gone!A1');
     expect(createSheetCalc(main).get('r1', 'c1')).toEqual({ error: '#NAME?' });
+  });
+});
+
+describe('changes on one sheet follow into the others', () => {
+  const sheet = (id, name, formula) => ({
+    id,
+    name,
+    row_order: [1, 2, 3],
+    col_order: [1, 2],
+    cells: new Map(formula ? [['1:1', { r: 1, c: 1, value: null, formula }]] : [['1:1', { r: 1, c: 1, value: 1, formula: null }]]),
+  });
+  const setup = () => {
+    const data = sheet('d', 'Data');
+    const main = sheet('m', 'Main', '=Data!A2');
+    linkSheets([data, main]);
+    return { data, main };
+  };
+  const written = (ops) => ops.filter((o) => o.operation_type === 'set_cells').map((o) => [o.payload.sheet_id, o.payload.cells[0].formula]);
+
+  it('insert, delete and cut', () => {
+    const { data } = setup();
+    expect(written(insertAxis(data, 'row', 0, 1, 'before', 5, 2000).ops)).toEqual([['m', '=Data!A3']]);
+    expect(written(deleteAxis(data, 'row', [1], 5).ops)).toEqual([['m', '=#REF!']]);
+  });
+  it('rename and delete of a sheet', () => {
+    const { data, main } = setup();
+    const renamed = renameOps([data, main], 'd', 'Stock', 5);
+    expect(renamed[0].operation_type).toBe('rename_sheet');
+    expect(written(renamed)).toEqual([['m', '=Stock!A2']]);
+    expect(written(deleteOps([data, main], 'd', 5))).toEqual([['m', '=#REF!']]);
+  });
+  it('the other tools see the workbook without being told', () => {
+    const { main } = setup();
+    expect(createSheetCalc(main).get(1, 1)).toBe(0); // Data!A2 is empty: 0, not #NAME?
   });
 });

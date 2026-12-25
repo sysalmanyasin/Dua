@@ -11,7 +11,7 @@ import { renameDocument, setDocumentState } from '../data/documents.js';
 import { createOperationSender, openWorkbookFull, pullAndApply } from '../data/workbooks.js';
 import { createCellEditor } from './cellEditor.js';
 import { validateTitle } from '../domain/validation.js';
-import { createSheetCalc } from '../domain/formulas/sheetCalc.js';
+import { createSheetCalc, linkSheets } from '../domain/formulas/sheetCalc.js';
 import { createGridView } from './gridView.js';
 import { askText, confirmAction } from './panel.js';
 import { createSheetManager } from './sheetManager.js';
@@ -177,6 +177,7 @@ export async function mount(el, { measure = null } = {}) {
     const live = liveSheets(s.wb);
     const sheet = (s.sheetId && findLiveSheet(s.wb, s.sheetId)) || live[0] || null;
     s.sheetId = sheet ? sheet.id : null;
+    linkSheets(live);
     return sheet;
   };
 
@@ -187,7 +188,7 @@ export async function mount(el, { measure = null } = {}) {
   function calcFor(sheet) {
     if (!sheet) return null;
     if (calcCache.sheet !== sheet || calcCache.seq !== s.wb.head_seq || clockMoved())
-      calcCache = { sheet, seq: s.wb.head_seq, calc: createSheetCalc(sheet, { sheets: liveSheets(s.wb) }) };
+      calcCache = { sheet, seq: s.wb.head_seq, calc: createSheetCalc(sheet) };
     return calcCache.calc;
   }
 
@@ -649,7 +650,7 @@ export async function mount(el, { measure = null } = {}) {
     }
     return out;
   }
-  const runSheetOp = (op) => runBatch([op]);
+  const runSheetOp = (op) => runBatch([op].flat());
 
   async function sendBatch(ops) {
     s.busy = true;
@@ -707,6 +708,7 @@ export async function mount(el, { measure = null } = {}) {
     getActiveId: () => activeSheet()?.id ?? null,
     canEdit,
     run: runSheetOp,
+    getSeq: () => s.wb.head_seq,
     guardDelete: (sheet) =>
       editor.hasUnsaved() && sheet.id === s.sheetId ? `Save or cancel your change to ${editor.where()} before deleting this sheet.` : '',
     notify(text) {

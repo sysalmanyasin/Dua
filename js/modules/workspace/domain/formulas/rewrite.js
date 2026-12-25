@@ -142,12 +142,12 @@ export function translateFormula(text, dRow, dCol) {
 // Cut and paste: the cells in `src` ({ r1, c1, r2, c2 }, 0-based) move by (dRow, dCol), and every reference to one of them follows it,
 // keeping its $ marks. A range follows only when ALL of it was moved; a range that only partly lies in `src` stays as it is.
 // A reference that is not in `src` is never changed (a moved formula keeps pointing at the same cells, unlike a copied one).
-export function moveRefs(text, src, dRow, dCol) {
+export function moveRefs(text, src, dRow, dCol, on) {
   const inside = (p) => p.row >= src.r1 && p.row <= src.r2 && p.col >= src.c1 && p.col <= src.c2;
   const shift = (p) => ({ ...p, row: p.row + dRow, col: p.col + dCol });
   return rewrite(text, (item) => {
     if (dRow === 0 && dCol === 0) return undefined;
-    if (item.sheet !== undefined) return undefined;
+    if (!touches(item, on)) return undefined;
     if (item.kind === 'ref') {
       if (!inside(item.ref)) return undefined;
       const n = shift(item.ref);

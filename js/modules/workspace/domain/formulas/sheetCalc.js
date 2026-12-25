@@ -25,8 +25,16 @@ function positions(sheet) {
   return { name: sheet.name ?? '', rows: rowIds.length, cols: colIds.length, cells, rowPos, colPos };
 }
 
+// The screen registers the live sheets of the open workbook, so that sort, filter, print, copy and structure changes can
+// find a sheet's neighbours without each of them being handed the workbook.
+const neighbours = new WeakMap();
+export function linkSheets(sheets) {
+  for (const s of sheets) neighbours.set(s, sheets);
+}
+export const linkedSheets = (sheet) => neighbours.get(sheet) ?? [];
+
 // `sheets`: every live sheet of the workbook, so that formulas can read the others. The sheet shown is number 0.
-export function createSheetCalc(sheet, { now = Date.now(), sheets = [] } = {}) {
+export function createSheetCalc(sheet, { now = Date.now(), sheets = linkedSheets(sheet) } = {}) {
   const own = positions(sheet);
   const { rowPos, colPos } = own;
   const engine = createEngine({ sheets: [own, ...sheets.filter((o) => o.id !== sheet.id).map(positions)], now });

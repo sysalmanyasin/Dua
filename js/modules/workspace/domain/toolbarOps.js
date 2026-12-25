@@ -1,3 +1,4 @@
+import { linkedSheets } from './formulas/sheetCalc.js';
 // What the toolbar does, as database operations. Pure: no DOM, no network. Every function takes the sheet as the browser holds it
 // (the model's shape) and returns { ok: true, ops } or { ok: false, error } with a plain sentence. The ops are applied by the
 // same sender as cell edits; the database is the judge (workspace_apply_ops) and the reference model mirrors it.
@@ -223,6 +224,12 @@ function rewriteOps(sheet, baseSeq, rewrite, skip = () => false) {
   return setCellsOps(sheet, baseSeq, cells);
 }
 
+// The formulas of every OTHER sheet that point at `changed`, rewritten.
+export function otherSheetOps(sheets, changed, baseSeq, rewrite) {
+  const on = { sheet: changed.name, own: false };
+  return sheets.filter((s) => s.id !== changed.id).flatMap((s) => rewriteOps(s, baseSeq, (text) => rewrite(text, on)));
+}
+
 // New ids for an insert: above every id the browser knows and above `idSeed` (the caller passes something time-based, because
 // ids that were deleted are not visible here and ids are never reused). The database refuses a clash; the person tries again.
 function newIds(sheet, axis, count, idSeed) {
@@ -244,7 +251,15 @@ export function insertAxis(sheet, axis, index, count, where, baseSeq, idSeed) {
   const after = at === 0 ? null : order[at - 1];
   const ids = newIds(sheet, axis, count, idSeed);
   const insert = buildOp(axis === 'row' ? 'insert_rows' : 'insert_cols', { sheet_id: sheet.id, after, ids, base_seq: baseSeq });
-  return { ok: true, ops: [insert, ...rewriteOps(sheet, baseSeq, (text) => rewriteForInsert(text, axis, at, count))], ids };
+  return {
+    ok: true,
+    ops: [
+      insert,
+      ...rewriteOps(sheet, baseSeq, (text) => rewriteForInsert(text, axis, at, count, { sheet: sheet.name, own: true })),
+      ...otherSheetOps(linkedSheets(sheet), sheet, baseSeq, (text, on) => rewriteForInsert(text, axis, at, count, on)),
+    ],
+    ids,
+  };
 }
 
 // Delete the rows or columns at these positions.
@@ -258,7 +273,15 @@ export function deleteAxis(sheet, axis, indexes, baseSeq) {
   const goneIds = new Set(ids);
   const del = buildOp(axis === 'row' ? 'delete_rows' : 'delete_cols', { sheet_id: sheet.id, ids, base_seq: baseSeq });
   const inGone = (cell) => goneIds.has(axis === 'row' ? cell.r : cell.c);
-  return { ok: true, ops: [del, ...rewriteOps(sheet, baseSeq, (text) => rewriteForDelete(text, axis, gone), inGone)], ids };
+  return {
+    ok: true,
+    ops: [
+      del,
+      ...rewriteOps(sheet, baseSeq, (text) => rewriteForDelete(text, axis, gone, { sheet: sheet.name, own: true }), inGone),
+      ...otherSheetOps(linkedSheets(sheet), sheet, baseSeq, (text, on) => rewriteForDelete(text, axis, gone, on)),
+    ],
+    ids,
+  };
 }
 
 // Row heights and column widths in pixels (10 to 2000). `sizes` is { id: px }.
