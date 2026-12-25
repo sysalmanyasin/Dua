@@ -23,7 +23,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 - Database test files: 169
 - Registered modules: 17
 - Edge Functions: 13
-- GitHub workflows: 10
+- GitHub workflows: 12
 <!-- /repo-facts -->
 
 "Edge Functions: 13" counts folders under `supabase/functions/` (not `_shared`). `agico-ingest` (24 Dec 2026, AGICO mailbox script; needs the secret `AGICO_INGEST_KEY`) is the 13th. **11 are deployed; `widget-summary` (new, 21 Dec 2026, Windows desktop widget) is in the repository only until migration `1701` is applied and the function is deployed by the owner.** For the 11 and the deployed code of each was compared with the repository on 18 Dec 2026 (byte for byte, ten read plus `notify-push` redeployed as v38). The retired `notify-ntfy` source, its test and its CI line were removed on 18 Dec 2026 (KI-9 closed).
