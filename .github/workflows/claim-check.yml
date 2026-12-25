@@ -1,7 +1,7 @@
 name: Claim check
 on:
   schedule:
-    - cron: '0 11 * * *'  # 4:00 pm Pakistan time
+    - cron: '0 11 * * *' # 4:00 pm Pakistan time
   workflow_dispatch:
     inputs:
       claims:
@@ -20,11 +20,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: '3.12'
       - run: pip install playwright && playwright install --with-deps chromium
       - run: python portal-check/claim_check.py
         env:
-          PYTHONUNBUFFERED: "1"
+          PYTHONUNBUFFERED: '1'
           CLAIMS: ${{ inputs.claims || 'open' }}
           CHECK_KEY: ${{ secrets.CHECK_KEY }}
           AGICO_USER_1: ${{ secrets.AGICO_USER_1 }}

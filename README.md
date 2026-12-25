@@ -40,6 +40,8 @@ bash supabase/tests/run.sh # needs a local PostgreSQL and PGUSER/PGPASSWORD/PGHO
 
 CI (`.github/workflows/ci.yml`) runs the same app checks, the database suite on PostgreSQL 16 and 17, Deno type-checks of every Edge Function, and `actionlint`. **CI gates deployment only once the owner sets Settings → Pages → Source to "GitHub Actions"** (`.github/workflows/pages.yml` is ready); until then GitHub Pages publishes from `main` on its own (see `docs/KNOWN_ISSUES.md`, KI-4). Never push without the checks passing. Never commit secrets or real staff or business data. The restore test (`.github/workflows/restore-drill.yml`, started from the Tools tab) restores the newest Drive backup into a scratch project to prove backups can be used; see `docs/RUNBOOK.md` §6.
 
+**AGICO portal check** (`portal-check/`): `.github/workflows/claim-check.yml` runs daily at 4 pm Pakistan time and on request; `.github/workflows/login-test.yml` runs on request. This repository is public and so are run logs, so never type claim numbers into a manual run: use `open` or `all`.
+
 The lockfile maintenance workflow (`.github/workflows/sync-lockfile.yml`) runs on the `sync-lockfile` branch and updates `windows-app/src-tauri/Cargo.lock` after dependency changes.
 
 ## Android applications
