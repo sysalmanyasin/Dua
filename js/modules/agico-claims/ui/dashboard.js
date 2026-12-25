@@ -1,8 +1,8 @@
 import { html } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { monthLabel } from '../../../shared/format.js';
-import { byMonth, needsReview, total } from '../domain/claims.js';
-import { loadAll, page, rupees, when, claimRow } from './common.js';
+import { byMonth, isPortalProblem, needsReview, portalCounts, total } from '../domain/claims.js';
+import { loadAll, page, portalChip, rupees, when, claimRow } from './common.js';
 
 export const mount = (el, ctx) =>
   page(el, ctx, {
@@ -33,6 +33,16 @@ export const mount = (el, ctx) =>
               )}
             </tbody>
           </table>
+        </div>
+        <h3 class="sec-label">AGICO portal status</h3>
+        <div class="card ag-counts">
+          ${portalCounts(claims).map(
+            ({ status, count }) =>
+              html`<p>
+                ${count && isPortalProblem(status) ? portalChip(status) : status}
+                <strong>${count}</strong>
+              </p>`,
+          )}
         </div>
         <div class="card">
           <p><a href="#/agico/review">${claims.filter(needsReview).length} claims need review</a></p>

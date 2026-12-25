@@ -40,6 +40,16 @@ To rotate `IP_HASH_SECRET`, set a new value and save (old lockout history become
 
 **Other scheduled jobs in the migrations:** `gw-requests-sweep` (hourly at minute 40, Gateway report requests), `cron-run-details-prune-daily` (03:30 UTC) and `counselling-reminders` (every 5 minutes).
 
+### AGICO portal checker key
+The private repository `portal-status-check` holds the access key and the publishable key; the database holds only the key's SHA-256 hash. No migration inserts it, so on a new project set it once in the SQL editor (never commit the key or the hash). To rotate, run the same statements with a new long random key and update the job's secret:
+
+```sql
+begin;
+delete from public.agico_checker_key;
+insert into public.agico_checker_key values (encode(sha256(convert_to('<the key>', 'UTF8')), 'hex'));
+commit;
+```
+
 ## 4. Changing the database
 1. Read `docs/MODULES.md` §7 and the module brief. Use the **next unused number inside that module's reserved migration range** (Foundation/core changes use the Foundation range). Check both repository filenames and the live `supabase_migrations.schema_migrations` registry first. Never allocate a number from another module's range and never edit an applied migration.
 2. Add or extend a SQL test in `supabase/tests/`. Run `bash supabase/tests/run.sh`.

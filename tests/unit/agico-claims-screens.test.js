@@ -1,6 +1,16 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { byMonth, changes, cnicSuggestion, filterClaims, missing, total } from '../../js/modules/agico-claims/domain/claims.js';
+import {
+  byMonth,
+  changes,
+  cnicSuggestion,
+  filterClaims,
+  isPortalProblem,
+  missing,
+  portalCounts,
+  total,
+  withPortal,
+} from '../../js/modules/agico-claims/domain/claims.js';
 
 // Invented data only.
 const claim = {
@@ -34,6 +44,9 @@ vi.mock('../../js/modules/agico-claims/data/api.js', () => ({
     },
   ],
   listDocuments: async () => [],
+  listPortalStatuses: async () => [
+    { claim_no: '209901HI000001', portal_account: 2, portal_status: 'REJECTED', cheque_no: 'TEST-1', checked_at: '2026-09-03T11:00:00Z' },
+  ],
   history: async () => [],
   correct: vi.fn(),
 }));
@@ -70,7 +83,39 @@ describe('AGICO claim logic', () => {
   });
 });
 
+describe('AGICO portal status', () => {
+  const rows = [{ claim_no: other.claim_no, portal_status: 'SOMETHING NEW' }];
+  const joined = withPortal([claim, other], rows);
+
+  it('leaves our status alone and marks unchecked claims', () => {
+    expect(joined.map((c) => c.status)).toEqual(['approved', 'approved']);
+    expect(filterClaims(joined, { portal: 'Not checked' }).map((c) => c.id)).toEqual(['1']);
+    expect(filterClaims(joined, { portal: 'SOMETHING NEW' }).map((c) => c.id)).toEqual(['2']);
+  });
+  it('counts the known values, any other value as it is, and not checked', () => {
+    const counts = Object.fromEntries(portalCounts(joined).map((x) => [x.status, x.count]));
+    expect(counts).toMatchObject({ REJECTED: 0, 'Not found': 0, 'SOMETHING NEW': 1, 'Not checked': 1 });
+  });
+  it('highlights only rejected and not found', () => {
+    expect(['REJECTED', 'Not found', 'Pending bill', 'Not checked'].map(isPortalProblem)).toEqual([true, true, false, false]);
+  });
+});
+
 describe('AGICO screens', () => {
+  it('shows the portal details, and counts them on the dashboard', async () => {
+    for (const [name, words] of [
+      ['claims', ['REJECTED', 'Account 2', 'Cheque TEST-1', 'Checked 3 Sept 2026']],
+      ['dashboard', ['AGICO portal status', 'Not found', 'Not checked']],
+    ]) {
+      const el = document.createElement('div');
+      const { mount } = await import(`../../js/modules/agico-claims/ui/${name}.js`);
+      const leave = await mount(el, { permissions: ['agico.view'] });
+      for (const word of words) expect(el.textContent).toContain(word);
+      expect(el.querySelector('.ag-bad').textContent).toBe('REJECTED');
+      leave();
+    }
+  });
+
   it.each(['dashboard', 'claims', 'review', 'mail'])('%s draws, with e-mail text escaped', async (name) => {
     const el = document.createElement('div');
     const { mount } = await import(`../../js/modules/agico-claims/ui/${name}.js`);
