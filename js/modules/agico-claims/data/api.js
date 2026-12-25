@@ -38,3 +38,5 @@ export const history = async (claimId) =>
   );
 export const correct = async (claimId, fields, reason) =>
   ok(await db().rpc('agico_claim_correct', { p_claim: claimId, p_changes: fields, p_reason: reason }));
+export const markReviewed = async (claimIds, emailIds) =>
+  ok(await db().rpc('agico_mark_reviewed', { p_claims: claimIds, p_emails: emailIds }));

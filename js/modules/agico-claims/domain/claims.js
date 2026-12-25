@@ -32,7 +32,8 @@ export const WARNINGS = {
   previous_amount_differs: 'An enhancement quotes a different previous amount',
   two_different_approvals: 'Two approvals give different amounts',
 };
-export const needsReview = (c) => c.warnings.length > 0 || missing(c).length > 0;
+export const needsReview = (c) => !c.checked_at && (c.warnings.length > 0 || missing(c).length > 0);
+export const isHeld = (e) => e.status === 'review' || e.status === 'failed';
 
 export function filterClaims(claims, { month = '', from = '', to = '', status = '', text = '' } = {}) {
   const needle = text.trim().toLowerCase();
