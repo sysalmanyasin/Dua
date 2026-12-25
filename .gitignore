@@ -19,3 +19,7 @@ BT_backup_*.json
 candela-gateway/config.json
 candela-gateway/out/
 candela-gateway/logs/
+
+# Playwright output
+test-results/
+playwright-report/

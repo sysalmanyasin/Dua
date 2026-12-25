@@ -18,10 +18,12 @@
     "verify": "npm run lint && npm run format:check && npm test && npm run check:secrets && npm run check:vendor",
     "build:sw": "node tools/sw-precache.mjs",
     "check:sw": "node tools/sw-precache.mjs --check",
-    "test:coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=json-summary"
+    "test:coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=json-summary",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "@playwright/test": "^1.63.0",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "9.39.5",
     "fake-indexeddb": "6.2.8",
