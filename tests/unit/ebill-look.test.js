@@ -311,7 +311,7 @@ describe('Emergency Billing History list', () => {
     expect(css).toMatch(/\.eb-hist \.note-error::before\s*\{[^}]*content:\s*'! '/);
   });
   it('the Device cell shows the device label, not a clipped id', () => {
-    expect(src).toMatch(/<td>\$\{r\.device \|\| ''\}<\/td>/);
+    expect(src).toContain('<td data-label="Device">${r.device || \'\'}</td>');
   });
 });
 

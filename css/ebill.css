@@ -1716,3 +1716,121 @@ html.eb-full .status-bar {
     width: 100%;
   }
 }
+
+/* The phone counter: no sideways scrolling, one short status line, and only the boxes a person types into. */
+@media screen and (max-width: 640px) {
+  .eb-desk .eb-row > .eb-group:has(> input[readonly]),
+  .eb-desk .eb-row > .eb-group:has(#eb-date) {
+    display: none;
+  }
+  .eb-desk .eb-row > .eb-group:has(#eb-customer) {
+    grid-column: 1 / -1;
+  }
+  .eb-desk .eb-sync-row > .eb-quiet.eb-m-ok:not(:first-child),
+  .eb-desk .eb-sync-row > .eb-quiet:nth-of-type(3) {
+    display: none;
+  }
+  /* each bill line is a small block: the name, then unit, rate, quantity, discount and total */
+  .eb-lines thead,
+  .eb-lines tfoot td:empty {
+    display: none;
+  }
+  .eb-lines,
+  .eb-lines tbody,
+  .eb-lines tfoot {
+    display: block;
+    min-width: 0;
+  }
+  .eb-lines tbody tr[data-id] {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .eb-lines tbody tr[data-id] > td {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .eb-lines tbody tr[data-id] > td:nth-child(1) {
+    display: none;
+  }
+  .eb-lines tbody tr[data-id] > td:nth-child(3) {
+    grid-column: 1 / 4;
+    grid-row: 1;
+    font-weight: 600;
+  }
+  .eb-lines tbody tr[data-id] > td:nth-child(9) {
+    grid-column: 4;
+    grid-row: 1;
+    text-align: right;
+  }
+  .eb-lines tbody tr[data-id] > td:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    color: var(--text-muted);
+  }
+  .eb-lines tbody tr[data-id] > td:nth-child(4) {
+    grid-column: 1 / 3;
+  }
+  .eb-lines tbody tr[data-id] > td:nth-child(5) {
+    grid-column: 3 / -1;
+  }
+  .eb-lines tbody tr[data-id] > td:nth-child(7) {
+    grid-column: 2 / 4;
+  }
+  .eb-lines tbody tr:not([data-id]),
+  .eb-lines td.eb-empty,
+  .eb-lines tfoot tr {
+    display: block;
+  }
+  .eb-lines tfoot tr {
+    display: flex;
+    justify-content: space-between;
+  }
+  .eb-lines tfoot td {
+    border: 0;
+  }
+  /* history: one block per invoice, every figure with its name */
+  .eb-hist-wrap .eb-table thead {
+    display: none;
+  }
+  .eb-hist-wrap .eb-table,
+  .eb-hist-wrap .eb-table tbody,
+  .eb-hist-wrap .eb-table tr {
+    display: block;
+    min-width: 0;
+  }
+  .eb-hist-wrap .eb-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 1px solid var(--control-border);
+    padding: var(--space-2);
+  }
+  .eb-hist-wrap .eb-table td {
+    border: 0;
+    padding: 2px 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .eb-hist-wrap .eb-table td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--text-muted);
+  }
+  .eb-hist-wrap .eb-table td:not([data-label]) {
+    grid-column: 1 / -1;
+  }
+}
+/* Titles and the amount to pay read like the rest of the app. Screen only: the printed slip is untouched. */
+@media screen {
+  .eb-hist h1,
+  .ebs h1,
+  .ebs h2 {
+    font-family: var(--font-display);
+  }
+  .eb-net::before,
+  .eb-bar-net output::before {
+    content: '₨ ';
+  }
+}

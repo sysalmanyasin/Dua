@@ -55,7 +55,7 @@ export async function mount(el) {
                     (p) =>
                       html`<li class="idk-prow ${p.active ? '' : 'is-inactive'}">
                         <span class="idk-pname">${p.name}</span>
-                        <span class="idk-pprice">Rs. ${Number(p.suggested_price).toFixed(2)}</span>
+                        <span class="idk-pprice">₨ ${Number(p.suggested_price).toFixed(2)}</span>
                         ${p.active ? statusWord('ok', '✓', 'Active') : statusWord('', '–', 'Inactive')}
                         <span class="actions">
                           <button class="btn btn-sm" data-act="edit" data-id="${p.id}">Edit</button

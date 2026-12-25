@@ -151,7 +151,7 @@ export async function mount(el, { ctx }) {
     const box = el.querySelector('#inv-results');
     if (!box) return;
     if (!products.length) {
-      render(box, meta === null && !busy ? emptyCard('No stock data has been synced yet. Check back after the next hourly sync.') : html``);
+      render(box, meta === null && !busy ? emptyCard('The list appears here after the next hourly sync.') : html``);
       return;
     }
     const q = query.trim();

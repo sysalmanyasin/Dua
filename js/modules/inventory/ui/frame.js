@@ -84,9 +84,7 @@ export async function openReport(el, ctx, { title, sub, needsSales = true, build
     refresh,
     busy: () => busy,
     empty: () =>
-      busy
-        ? loadingCard('Loading the product list (first time only)…')
-        : emptyCard('No stock data has been synced yet. Check back after the next hourly sync.'),
+      busy ? loadingCard('Loading the product list (first time only)…') : emptyCard('The list appears here after the next hourly sync.'),
   };
 
   try {

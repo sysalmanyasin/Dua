@@ -84,20 +84,27 @@ export async function mount(el) {
         </div>
       </dl>`;
 
-    const companyCard = co
-      ? html`<div class="cc-attendance">
-            <span class="cc-attendance-fig">${rate(rep.attendanceRate)}</span>
-            <span class="cc-attendance-text"><strong>Attendance</strong><br />${made(rep)}. A cancelled visit counts as not attended.</span>
-          </div>
-          ${figures(rep)}
-          <ul class="cc-shifts">
-            ${['morning', 'evening'].map((sh) => html`<li>${shiftMark(sh)} <span>${shiftLabel(sh)}</span> <span class="cc-figure">${shiftLine(rep, sh)}</span></li>`)}
-          </ul>
-          <p class="cc-visits-line">
-            ${next ? `Next visit: ${longDate(next.scheduled_date)}, ${shiftLabel(next.shift)}.` : 'No visit coming up.'}
-            ${last ? `Last check-in: ${longDate(last.scheduled_date)}.` : 'No check-in yet.'}
+    const companyCard =
+      co && !rep.total
+        ? html`<p class="muted">
+            No visits have been scheduled for this company yet. <a href="#/counter-counselling/schedule">Schedule one</a>.
           </p>`
-      : html`<p class="muted">Add a company first.</p>`;
+        : co
+          ? html`<div class="cc-attendance">
+                <span class="cc-attendance-fig">${rate(rep.attendanceRate)}</span>
+                <span class="cc-attendance-text"
+                  ><strong>Attendance</strong><br />${made(rep)}. A cancelled visit counts as not attended.</span
+                >
+              </div>
+              ${figures(rep)}
+              <ul class="cc-shifts">
+                ${['morning', 'evening'].map((sh) => html`<li>${shiftMark(sh)} <span>${shiftLabel(sh)}</span> <span class="cc-figure">${shiftLine(rep, sh)}</span></li>`)}
+              </ul>
+              <p class="cc-visits-line">
+                ${next ? `Next visit: ${longDate(next.scheduled_date)}, ${shiftLabel(next.shift)}.` : 'No visit coming up.'}
+                ${last ? `Last check-in: ${longDate(last.scheduled_date)}.` : 'No check-in yet.'}
+              </p>`
+          : html`<p class="muted">Add a company first.</p>`;
 
     render(
       el,

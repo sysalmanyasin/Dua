@@ -250,7 +250,7 @@ describe('overview', () => {
   it('says so when nothing has ever been synced', async () => {
     server.mode = 'empty';
     const el = await open(OWNER);
-    expect(el.textContent).toContain('No stock data has been synced yet');
+    expect(el.textContent).toContain('The list appears here after the next hourly sync');
   });
 
   it('a second visit makes one small call, no data call', async () => {

@@ -42,8 +42,8 @@ describe('Products page: list', () => {
     await open();
     expect(api.listProducts).toHaveBeenCalledWith('bs-mart', { includeInactive: true });
     expect(text()).toContain('Products (2)');
-    expect(text()).toContain('Test Pen Rs. 25.00 ✓ Active');
-    expect(text()).toContain('Test Old Ruler Rs. 10.50 – Inactive');
+    expect(text()).toContain('Test Pen ₨ 25.00 ✓ Active');
+    expect(text()).toContain('Test Old Ruler ₨ 10.50 – Inactive');
     expect(el.querySelector('[data-id="p2"][data-act="toggle"]').textContent).toBe('Activate');
     expect(el.querySelector('[data-id="p1"][data-act="toggle"]').textContent).toBe('Deactivate');
   });
@@ -194,7 +194,7 @@ describe('Products page: activate and deactivate', () => {
     await open();
     await click('[data-id="p1"][data-act="toggle"]');
     expect(el.querySelector('.note-error').textContent).toContain('not allowed');
-    expect(text()).toContain('Test Pen Rs. 25.00 ✓ Active');
+    expect(text()).toContain('Test Pen ₨ 25.00 ✓ Active');
     expect(api.listProducts).toHaveBeenCalledTimes(1);
   });
 });

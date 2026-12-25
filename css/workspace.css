@@ -756,7 +756,7 @@ textarea.ws-incell[hidden] {
   scrollbar-width: thin;
 }
 .ws-toolbar.is-disabled {
-  opacity: 0.75;
+  opacity: 1; /* the buttons are already marked disabled; fading twice made them unreadable */
 }
 .ws-tb-group {
   display: flex;
@@ -809,7 +809,7 @@ textarea.ws-incell[hidden] {
 }
 .ws-tb-btn:disabled,
 .ws-toolbar select.ws-tb-select:disabled {
-  opacity: 0.4;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 .ws-tb-bold {
@@ -1621,4 +1621,38 @@ textarea.ws-incell[hidden] {
 }
 .ws-group > p {
   padding: 0 var(--space-3);
+}
+
+/* Folder filters look like every other switch: one row, the chosen one underlined. */
+.ws-chips {
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--border);
+}
+.ws-chips .pill,
+.ws-chips .pill.is-active {
+  min-height: 44px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+}
+.ws-chips .pill.is-active {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  /* a long sheet name takes two lines instead of being cut after a few letters */
+  .ws-sheet-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    font-size: var(--fs-2);
+  }
+  .ws-sheet-bar [data-act='screen'] {
+    white-space: nowrap;
+    padding-inline: var(--space-2);
+  }
 }

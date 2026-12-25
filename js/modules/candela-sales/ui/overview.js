@@ -81,13 +81,17 @@ export async function mount(el) {
                 : html`<p class="muted">Nothing has arrived for today yet. Candela sends figures about every hour.</p>`
             }
           </div>
-          <div class="card candela-month">
-            ${total('Month so far', mtd.total_sale)}
-            <p class="muted small">
-              ${month.length} day${month.length === 1 ? '' : 's'}
-              recorded${prevMonth.length ? ` · last month ₨ ${m(summarizePayments(prevMonth).total_sale)} (${prevMonth.length} days)` : ''}
-            </p>
-          </div>`,
+          ${
+            t || month.length
+              ? html`<div class="card candela-month">
+                  ${total('Month so far', mtd.total_sale)}
+                  <p class="muted small">
+                    ${month.length} day${month.length === 1 ? '' : 's'}
+                    recorded${prevMonth.length ? ` · last month ₨ ${m(summarizePayments(prevMonth).total_sale)} (${prevMonth.length} days)` : ''}
+                  </p>
+                </div>`
+              : ''
+          }`,
         longDate(today),
       ),
     );

@@ -56,8 +56,8 @@ describe('page frame and shared pieces', () => {
   it.each(['.home-top', '.home-section-head', '.home-count', '.home-skel', '.home-fold'])('%s is defined once', (selector) => {
     expect(ruleCount(css, selector)).toBe(1);
   });
-  it('the header is ruled off with a double rule, like every module header', () => {
-    expect(bodyOf(css, '.home-top')).toMatch(/border-bottom:\s*4px double var\(--control-border\)/);
+  it('the header has a single rule; the double rule is kept for totals', () => {
+    expect(bodyOf(css, '.home-top')).toMatch(/border-bottom:\s*1px solid var\(--control-border\)/);
   });
   it('the greeting is set in the display serif', () => {
     expect(bodyOf(css, '.home-top h1')).toMatch(/font-family:\s*var\(--font-display\)/);

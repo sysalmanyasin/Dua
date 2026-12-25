@@ -14,6 +14,10 @@ Dates are 2026. Counts are as of the end of each step.
 - Sales: no duplicate all-time card, the running month is marked in charts, targets show commas, Index, Daily data and Manage fields say so when empty.
 - Home and Tasks no longer show six zeros; sign-in names the pharmacy and branch; E-Bill history no longer shows raw error text.
 - Manager month arrows sit around the month; Audit says why tabs are grey; empty Health charts and the empty Invoice history pager are hidden.
+- Second pass: a single rule under page titles (double rule for totals only); one underlined style for tabs and switches; one-line cards are flat.
+- Emergency Billing on a phone: fewer boxes and a shorter status line, bill lines and history as blocks instead of sideways tables, ₨ on the amount to pay.
+- Invoice Desk shows ₨ on screen. STR date filters and Gateway guide parts are folded. Clearer Workspace toolbar and titles; shorter empty messages in Counselling, Candela and Inventory.
+
 
 ## 24 Dec — Workspace list: folders and cards (branch `workspace/folder-groups`; web only, no database change)
 - The list opens on **Not in a folder**. In every folder view, documents sit in two cards, **Notes** and **Sheets**, closed until opened.
