@@ -8,7 +8,7 @@
 
 **Screens**
 - Overview: total; Needs action (rejected, not found, missing details or warning, e-mails not processed), each a link to that list; portal stages with count and amount; months.
-- Claims: search and portal status switch on top, other filters folded; a row shows patient, amount, portal status and our status with its name; account, cheque and check time when opened.
+- Claims: search and portal status switch on top, other filters folded; a row shows patient, amount and the portal status (since #322 the only status); account, cheque and check time when opened.
 - Opened claim: details, then "Correct details" (folded form), e-mails, history.
 - Review: each claim says why it is there.
 - E-mail: one line on whether imports are arriving, then the list.

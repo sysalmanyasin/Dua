@@ -3,17 +3,7 @@ import { money, shortDate } from '../../../shared/format.js';
 import { friendlyError } from '../../../shared/errors.js';
 import { toast } from '../../../shared/toast.js';
 import * as api from '../data/api.js';
-import {
-  STATUSES,
-  changes,
-  cnicSuggestion,
-  isPortalProblem,
-  needsReview,
-  paisa,
-  portalStatus,
-  reasons,
-  withPortal,
-} from '../domain/claims.js';
+import { changes, cnicSuggestion, isPortalProblem, needsReview, paisa, portalStatus, reasons, withPortal } from '../domain/claims.js';
 
 export const rupees = (p) => money(p / 100);
 export const rs = (p) => `₨ ${rupees(p)}`;
@@ -77,9 +67,7 @@ export const claimRow = (c, open, why = []) =>
     >
     <strong class="ag-amount">${rs(paisa(c.amount))}</strong>
     <span class="ag-tags">
-      ${portalChip(portalStatus(c))}
-      <small>Our status: ${c.status}</small>
-      ${needsReview(c) && !why.length ? html`<small class="ag-flag">Needs checking</small>` : ''}
+      ${portalChip(portalStatus(c))} ${needsReview(c) && !why.length ? html`<small class="ag-flag">Needs checking</small>` : ''}
     </span>
     ${why.map((w) => html`<small class="ag-why">${w}</small>`)}
   </button>`;
@@ -124,12 +112,6 @@ export function claimDetail(c, { claims, emails, documents }, { revisions, canEd
         ? html`<details class="ag-fold">
             <summary>Correct details</summary>
             <form data-submit="save" data-id="${c.id}">
-              <label class="field"
-                >Our status
-                <select name="status">
-                  ${STATUSES.map((s) => html`<option value="${s}" ${s === c.status ? 'selected' : ''}>${s}</option>`)}
-                </select>
-              </label>
               ${FIELDS.map(([key, label]) => html`<label class="field">${label}<input name="${key}" value="${c[key] ?? ''}" autocomplete="off" /></label>`)}
               ${suggestion ? html`<p class="muted">Another claim of this folio has employee CNIC ${suggestion}. Check it, then type it above.</p>` : ''}
               <label class="field">Reason for the change<input name="reason" required /></label>

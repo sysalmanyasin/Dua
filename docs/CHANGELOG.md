@@ -9,6 +9,9 @@ Dates are 2026. Counts are as of the end of each step.
 - Fixed: **Correct details** and **Mark all as reviewed** never showed, because the screens read the permissions from the wrong place.
 - Removed from the first page: the "Recently imported" list.
 
+## 25 Dec — AGICO: the portal status is the only status (branch `feat/agico-portal-only-status`; web only, no database change)
+- One **Status** filter with the portal values. The approved/billed/paid/rejected filter, label and edit field are gone; Excel and PDF show the portal status.
+
 ## 25 Dec — AGICO portal status (branch `feat/agico-portal-status`; migrations `1803`–`1805`)
 - Claims show portal status, account, cheque number and last checked time, with a filter and dashboard counts. REJECTED and Not found are highlighted.
 - `1803` and `1804` record the checker tables and functions first applied to the live project under timestamp versions. `1805` adds read access for `agico.view`.

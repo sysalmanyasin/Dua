@@ -1,5 +1,5 @@
 import { Pdf } from '../../../shared/pdf.js';
-import { paisa, total } from '../domain/claims.js';
+import { paisa, portalStatus, total } from '../domain/claims.js';
 import { rupees } from './common.js';
 
 export function saveBlob(filename, blob) {
@@ -30,7 +30,7 @@ export function claimsPdf(claims) {
           c.folio ?? '-',
           (c.employee_name ?? '-').slice(0, 34),
           (c.patient_name ?? '-').slice(0, 44),
-          `${rupees(paisa(c.amount))} ${c.status}`,
+          `${rupees(paisa(c.amount))} ${portalStatus(c)}`,
         ]),
       );
   }
