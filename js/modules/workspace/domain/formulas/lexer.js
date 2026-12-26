@@ -7,6 +7,8 @@ export const ERROR_LITERALS = Object.freeze(['#REF!', '#VALUE!', '#DIV/0!', '#NA
 
 const NUMBER = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/;
 const WORD = /^[A-Za-z_$][A-Za-z0-9_.$]*/;
+// Sheet2!  or  'My sheet'!  ('' inside quotes is one quote)
+const SHEET = /^(?:'((?:[^']|'')+)'|([A-Za-z_][A-Za-z0-9_.]*))!/;
 const SPACE = /^[ \t\r\n\u00a0]+/;
 const TWO = new Set(['<>', '<=', '>=']);
 const ONE = new Set(['+', '-', '*', '/', '^', '&', '=', '<', '>', ':', '(', ')', ',']);
@@ -46,6 +48,13 @@ export function tokenize(body, offset = 1) {
       i = j;
       continue;
     }
+    const prefix = SHEET.exec(rest);
+    if (prefix) {
+      const value = prefix[1] === undefined ? prefix[2] : prefix[1].replace(/''/g, "'");
+      tokens.push({ type: 'sheet', text: prefix[0], start: offset + i, end: offset + i + prefix[0].length, value });
+      i += prefix[0].length;
+      continue;
+    }
     if (ch === '#') {
       const lit = ERROR_LITERALS.find((e) => rest.slice(0, e.length).toUpperCase() === e);
       if (!lit) return fail('"#" must be one of #REF!, #VALUE!, #DIV/0!, #NAME?, #CIRC! or #N/A.', i);
@@ -78,7 +87,7 @@ export function tokenize(body, offset = 1) {
       i += 1;
       continue;
     }
-    if (ch === '!') return fail('References to other sheets are not supported yet.', i);
+    if (ch === '!') return fail('Put the sheet name before the !, like Sheet2!A1. A name with spaces needs quotes.', i);
     if (ch === ';') return fail('Separate arguments with a comma (,).', i);
     if (ch === '%') return fail('The % sign is not supported yet.', i);
     return fail(`The character "${ch}" is not allowed here.`, i);

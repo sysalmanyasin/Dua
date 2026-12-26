@@ -15,7 +15,9 @@ export function calculate(text, ctx) {
 }
 
 export function evaluate(ast, ctx) {
-  const inSheet = (row, col) => row >= 0 && col >= 0 && row < ctx.rows && col < ctx.cols;
+  // The sheet a reference points at: { index, rows, cols }, or null when there is no such sheet.
+  const target = (node) => (node.sheet === undefined ? ctx : (ctx.resolve?.(node.sheet) ?? null));
+  const inSheet = (s, row, col) => s !== null && row >= 0 && col >= 0 && row < s.rows && col < s.cols;
 
   const h = {
     now: ctx.now,
@@ -24,17 +26,28 @@ export function evaluate(ast, ctx) {
       if (node.t === 'range') {
         const [r1, r2] = node.a.row <= node.b.row ? [node.a.row, node.b.row] : [node.b.row, node.a.row];
         const [c1, c2] = node.a.col <= node.b.col ? [node.a.col, node.b.col] : [node.b.col, node.a.col];
-        if (!inSheet(r1, c1) || !inSheet(r2, c2)) return fn(ERR.REF, false) === true;
+        const s = target(node);
+        if (s === null) return fn(ERR.NAME, false) === true;
+        if (!inSheet(s, r1, c1) || !inSheet(s, r2, c2)) return fn(ERR.REF, false) === true;
         let stopped = false;
-        ctx.eachInRange(r1, c1, r2, c2, (v) => {
-          stopped = fn(v, false) === true;
-          return stopped;
-        });
+        ctx.eachInRange(
+          r1,
+          c1,
+          r2,
+          c2,
+          (v) => {
+            stopped = fn(v, false) === true;
+            return stopped;
+          },
+          s.index,
+        );
         return stopped;
       }
       if (node.t === 'ref') {
-        if (!inSheet(node.row, node.col)) return fn(ERR.REF, false) === true;
-        const v = ctx.value(node.row, node.col);
+        const s = target(node);
+        if (s === null) return fn(ERR.NAME, false) === true;
+        if (!inSheet(s, node.row, node.col)) return fn(ERR.REF, false) === true;
+        const v = ctx.value(node.row, node.col, s.index);
         return v === null || v === undefined ? false : fn(v, false) === true;
       }
       return fn(scalar(node), true) === true;
@@ -69,12 +82,14 @@ export function evaluate(ast, ctx) {
       rows = opts.size.rows;
       cols = opts.size.cols;
     }
-    if (!inSheet(r1, c1) || !inSheet(r1 + rows - 1, c1 + cols - 1)) return ERR.REF;
+    const s = target(node);
+    if (s === null) return ERR.NAME;
+    if (!inSheet(s, r1, c1) || !inSheet(s, r1 + rows - 1, c1 + cols - 1)) return ERR.REF;
     return {
       rows,
       cols,
       get(i, j) {
-        const v = ctx.value(r1 + i, c1 + j);
+        const v = ctx.value(r1 + i, c1 + j, s.index);
         return v === undefined ? null : v;
       },
     };
@@ -107,8 +122,11 @@ export function evaluate(ast, ctx) {
         return node.v;
       case 'err':
         return errorFromText(node.v);
-      case 'ref':
-        return inSheet(node.row, node.col) ? ctx.value(node.row, node.col) : ERR.REF;
+      case 'ref': {
+        const s = target(node);
+        if (s === null) return ERR.NAME;
+        return inSheet(s, node.row, node.col) ? ctx.value(node.row, node.col, s.index) : ERR.REF;
+      }
       case 'range':
         return ERR.VALUE; // a range where one value is needed (no implicit intersection)
       case 'name':

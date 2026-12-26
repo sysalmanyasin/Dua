@@ -6,12 +6,12 @@ import {
   canAddSheet,
   canDeleteSheet,
   checkSheetName,
-  deleteSheetOp,
+  deleteOps,
   duplicateSheetOp,
   MAX_NAME,
   MAX_SHEETS,
   moveSheet,
-  renameSheetOp,
+  renameOps,
   reorderSheetsOp,
   suggestCopyName,
   suggestSheetName,
@@ -34,7 +34,7 @@ function button(text, { label = null, act, id = null, disabled = false, danger =
 // run(op) -> Promise<{ kind: 'applied' | 'failed' | 'offline' | 'refused' | 'blocked' | 'other', message }>.
 // guardDelete(sheet) -> a reason the sheet cannot be deleted right now (for example unsaved text on it), or ''.
 // notify(text) shows a message on the page behind the panel.
-export function createSheetManager({ getSheets, getActiveId, canEdit, run, guardDelete = () => '', notify = () => {} }) {
+export function createSheetManager({ getSheets, getActiveId, canEdit, run, getSeq = () => 0, guardDelete = () => '', notify = () => {} }) {
   let panel = null;
   let status = '';
   let busy = false;
@@ -45,6 +45,9 @@ export function createSheetManager({ getSheets, getActiveId, canEdit, run, guard
     if (panel?.isOpen()) draw();
     else if (text) notify(text);
   };
+
+  // One operation when no other sheet's formulas change, otherwise the whole list as one batch.
+  const single = (ops) => (ops.length === 1 ? ops[0] : ops);
 
   async function perform(op, doneText) {
     busy = true;
@@ -103,7 +106,7 @@ export function createSheetManager({ getSheets, getActiveId, canEdit, run, guard
     if (!sheet || !canEdit() || busy) return;
     const name = await askName({ title: 'Rename sheet', confirmLabel: 'Rename', value: sheet.name, exceptId: id });
     if (name === null || name === sheet.name) return;
-    await perform(renameSheetOp(id, name), `Renamed the sheet to ${name}.`);
+    await perform(single(renameOps(getSheets(), id, name, getSeq())), `Renamed the sheet to ${name}.`);
   }
 
   // Renames from a name that was already typed (the tab's own box). Returns { ok, reason }: the screen keeps the box open on a bad name.
@@ -114,7 +117,7 @@ export function createSheetManager({ getSheets, getActiveId, canEdit, run, guard
     const checked = checkSheetName(raw, getSheets(), id);
     if (!checked.ok) return { ok: false, reason: checked.reason };
     if (checked.name === sheet.name) return { ok: true, reason: '' };
-    const r = await perform(renameSheetOp(id, checked.name), `Renamed the sheet to ${checked.name}.`);
+    const r = await perform(single(renameOps(getSheets(), id, checked.name, getSeq())), `Renamed the sheet to ${checked.name}.`);
     return { ok: r.kind === 'applied' || r.kind === 'offline', reason: r.kind === 'applied' ? '' : r.message };
   }
 
@@ -143,7 +146,7 @@ export function createSheetManager({ getSheets, getActiveId, canEdit, run, guard
       danger: true,
     });
     if (!yes) return;
-    await perform(deleteSheetOp(id), `Deleted the sheet ${sheet.name}.`);
+    await perform(single(deleteOps(getSheets(), id, getSeq())), `Deleted the sheet ${sheet.name}.`);
   }
 
   function draw() {

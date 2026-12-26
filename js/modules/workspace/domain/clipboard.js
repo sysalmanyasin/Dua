@@ -1,3 +1,4 @@
+import { linkedSheets } from './formulas/sheetCalc.js';
 // Copy, cut and paste for Sheets (feature 1). Pure: no DOM, no network, no clipboard API. The screen reads the clipboard and calls these.
 //
 // Two kinds of paste:
@@ -13,7 +14,7 @@
 import { moveRefs, translateFormula } from './formulas/rewrite.js';
 import { dateStyleId, parseCellInput } from './cellInput.js';
 import { describeCell } from './grid.js';
-import { canonicalStyle, cellAt, MAX_FORMAT_CELLS, setCellsOps, styleIds, styleOps, styleOf } from './toolbarOps.js';
+import { canonicalStyle, cellAt, MAX_FORMAT_CELLS, otherSheetOps, setCellsOps, styleIds, styleOps, styleOf } from './toolbarOps.js';
 import { LIMITS, styleValid } from './spreadsheet.js';
 
 export const MAX_PASTE_CELLS = MAX_FORMAT_CELLS;
@@ -218,7 +219,7 @@ function pasteMove(sheet, clip, anchor, baseSeq) {
   const dRow = anchor.row - clip.r1;
   const dCol = anchor.col - clip.c1;
   if (dRow === 0 && dCol === 0) return { ok: true, ops: [], written: 0 };
-  const moved = (text) => moveRefs(text, src, dRow, dCol);
+  const moved = (text) => moveRefs(text, src, dRow, dCol, { sheet: sheet.name, own: true });
   const writes = new Map();
   // 1. the old places are emptied (a later write to the same cell replaces this)
   for (let i = 0; i < clip.rows; i += 1) {
@@ -260,7 +261,8 @@ function pasteMove(sheet, clip, anchor, baseSeq) {
   });
   if (list.length > MAX_PASTE_CELLS)
     return fail(`This move touches too many cells at once (the limit is ${MAX_PASTE_CELLS.toLocaleString('en-US')}).`);
-  return { ok: true, ops: setCellsOps(sheet, baseSeq, list.map(clean)), written: list.length };
+  const elsewhere = otherSheetOps(linkedSheets(sheet), sheet, baseSeq, (text, on) => moveRefs(text, src, dRow, dCol, on));
+  return { ok: true, ops: [...setCellsOps(sheet, baseSeq, list.map(clean)), ...elsewhere], written: list.length };
 }
 
 // Pastes text from outside. rows = parseTable(text). A cell is read as if it had been typed. A cell that starts with = but cannot be

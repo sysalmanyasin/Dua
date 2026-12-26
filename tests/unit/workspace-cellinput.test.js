@@ -70,7 +70,7 @@ describe('what typing becomes', () => {
       ['=1+', 'ends too soon', 3],
       ['=(1', 'Expected )', 3],
       ['=SUM(1,)', 'Unexpected', 7],
-      ['=Sheet2!A1', 'other sheets', 7],
+      ['=Sheet2!', 'needs a cell', 8],
       ['=', 'Type something', 1],
       ['="abc', 'closing quote', 1],
     ]) {

@@ -14,7 +14,7 @@ function window(like, at) {
   const a = box(like);
   const b = box(at);
   if (!a || !b) return null;
-  return { r1: b.r1, c1: b.c1, r2: b.r1 + (a.r2 - a.r1), c2: b.c1 + (a.c2 - a.c1) };
+  return { sheet: at.sheet, r1: b.r1, c1: b.c1, r2: b.r1 + (a.r2 - a.r1), c2: b.c1 + (a.c2 - a.c1) };
 }
 
 // { cells: [{ row, col }], ranges: [{ r1, c1, r2, c2 }] } read by a parsed formula (ranges normalised, corner order fixed).
@@ -27,11 +27,12 @@ export function collectDeps(ast) {
     const n = stack.pop();
     switch (n.t) {
       case 'ref':
-        if (inLimits(n.row, n.col)) cells.push({ row: n.row, col: n.col });
+        if (inLimits(n.row, n.col)) cells.push({ row: n.row, col: n.col, sheet: n.sheet });
         break;
       case 'range':
         if (inLimits(n.a.row, n.a.col) && inLimits(n.b.row, n.b.col)) {
           ranges.push({
+            sheet: n.sheet,
             r1: Math.min(n.a.row, n.b.row),
             c1: Math.min(n.a.col, n.b.col),
             r2: Math.max(n.a.row, n.b.row),

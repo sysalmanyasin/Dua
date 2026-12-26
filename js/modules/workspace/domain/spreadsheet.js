@@ -550,7 +550,9 @@ function setCells(wb, sh, sid, seq, payload, trusted) {
     }
     // Structure guard (1112): a formula written from a copy older than the last change of rows or columns would point at the
     // wrong cells. A change made earlier in THIS batch does not count (head_seq only moves at the end of the batch).
-    if (!trusted && nf !== null && staleForStructure(wb, sh, base)) {
+    // A formula naming another sheet depends on that sheet's positions too (1116): any sheet's later change refuses it.
+    const stale = () => staleForStructure(wb, sh, base) || (nf.includes('!') && wb.sheets.some((o) => staleForStructure(wb, o, base)));
+    if (!trusted && nf !== null && stale()) {
       const summary = { conflict_id: null, r, c, kind: 'structure' };
       newConflicts.push({
         summary,
