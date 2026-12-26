@@ -1,25 +1,44 @@
 import { html } from '../../../shared/html.js';
-import { hero } from '../../../shared/ui.js';
+import { hero, sectionLabel } from '../../../shared/ui.js';
 import { monthLabel } from '../../../shared/format.js';
-import { byMonth, isPortalProblem, needsReview, portalCounts, total } from '../domain/claims.js';
-import { loadAll, page, portalChip, rupees, when, claimRow } from './common.js';
+import { byMonth, needsAction, portalSummary, total } from '../domain/claims.js';
+import { PORTAL_HANDOFF, loadAll, page, portalChip, rs } from './common.js';
+
+const action = ({ key, label, count, portal }) =>
+  html`<a
+    class="ag-line"
+    href="${portal ? '#/agico/claims' : '#/agico/review'}"
+    ${portal ? html`data-act="goPortal" data-portal="${portal}"` : ''}
+    data-key="${key}"
+  >
+    <span>${label}</span><strong>${count}</strong>
+  </a>`;
 
 export const mount = (el, ctx) =>
   page(el, ctx, {
     load: loadAll,
     view: ({ claims, emails }) => {
-      const failed = emails.filter((e) => e.status === 'failed').length;
-      const held = emails.filter((e) => e.status === 'review').length;
-      const doubled = claims.filter((c) => c.warnings.includes('two_different_approvals')).length;
-      const latest = emails.reduce((max, e) => (e.created_at > max ? e.created_at : max), '');
-      return html`${hero({ label: 'AGICO Claims', title: rupees(total(claims)), sub: `${claims.length} claims` })}
+      const todo = needsAction(claims, emails);
+      return html`${hero({ title: 'AGICO claims', sub: `${claims.length} claims, ${rs(total(claims))}` })} ${sectionLabel('Needs action')}
+        <div class="card ag-list">${todo.length ? todo.map(action) : html`<p class="muted">Nothing needs action.</p>`}</div>
+        ${sectionLabel('On the AGICO portal')}
+        <div class="card ag-list">
+          ${portalSummary(claims).map(
+            (x) =>
+              html`<a class="ag-line ag-money" href="#/agico/claims" data-act="goPortal" data-portal="${x.status}">
+                <span>${portalChip(x.status)}</span><small>${x.count}</small><strong>${rs(x.total)}</strong>
+              </a>`,
+          )}
+          ${claims.length ? '' : html`<p class="muted">No claims yet. They appear here when AGICO e-mails arrive.</p>`}
+        </div>
+        ${sectionLabel('By month')}
         <div class="card ag-scroll">
           <table class="ag-table">
             <thead>
               <tr>
                 <th>Month</th>
                 <th>Claims</th>
-                <th>Amount</th>
+                <th>Amount (₨)</th>
               </tr>
             </thead>
             <tbody>
@@ -28,34 +47,17 @@ export const mount = (el, ctx) =>
                   html`<tr>
                     <td>${monthLabel(`${m.month}-01`)}</td>
                     <td>${m.count}</td>
-                    <td>${rupees(m.total)}</td>
+                    <td>${rs(m.total).slice(2)}</td>
                   </tr>`,
               )}
             </tbody>
           </table>
-        </div>
-        <h3 class="sec-label">AGICO portal status</h3>
-        <div class="card ag-counts">
-          ${portalCounts(claims).map(
-            ({ status, count }) =>
-              html`<p>
-                ${count && isPortalProblem(status) ? portalChip(status) : status}
-                <strong>${count}</strong>
-              </p>`,
-          )}
-        </div>
-        <div class="card">
-          <p><a href="#/agico/review">${claims.filter(needsReview).length} claims need review</a></p>
-          <p>${doubled} duplicate warnings · ${held} e-mails held · ${failed} processing errors</p>
-          <p class="muted">Last e-mail saved: ${latest ? when(latest) : 'none yet'}</p>
-        </div>
-        <h3 class="sec-label">Recently imported</h3>
-        <div class="card">
-          ${[...claims]
-            .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.claim_date.localeCompare(a.claim_date))
-            .slice(0, 8)
-            .map((c) => claimRow(c, false))}
-        </div>
-        <p><a class="btn" href="#/agico/claims">All claims</a></p>`;
+        </div>`;
+    },
+    actions: {
+      goPortal({ node }) {
+        sessionStorage.setItem(PORTAL_HANDOFF, node.dataset.portal);
+        location.hash = '#/agico/claims';
+      },
     },
   });

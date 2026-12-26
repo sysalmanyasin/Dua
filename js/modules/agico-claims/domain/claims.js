@@ -32,6 +32,12 @@ export function byMonth(claims) {
   return [...months].sort(([a], [b]) => b.localeCompare(a)).map(([month, list]) => ({ month, count: list.length, total: total(list) }));
 }
 
+// Only the portal statuses that have claims, with the money at each.
+export const portalSummary = (claims) =>
+  portalCounts(claims)
+    .filter((x) => x.count)
+    .map((x) => ({ ...x, total: total(claims.filter((c) => portalStatus(c) === x.status)) }));
+
 // Patient CNIC is optional, so it is never "missing".
 const WANTED = {
   amount: 'amount',
@@ -54,6 +60,32 @@ export const WARNINGS = {
 export const needsReview = (c) => !c.checked_at && (c.warnings.length > 0 || missing(c).length > 0);
 export const isHeld = (e) => e.status === 'review' || e.status === 'failed';
 
+// Why a claim is on the review page, in words.
+export const reasons = (c) => [
+  ...c.warnings.map((w) => WARNINGS[w] ?? w),
+  ...(missing(c).length ? [`Missing: ${missing(c).join(', ')}`] : []),
+];
+
+// What a person should chase now. Anything with nothing to do is left out.
+export function needsAction(claims, emails) {
+  const onPortal = (key, label, wanted) => {
+    const hits = claims.filter((c) => portalStatus(c).toUpperCase() === wanted);
+    return { key, label, count: hits.length, portal: hits.length ? portalStatus(hits[0]) : null };
+  };
+  return [
+    onPortal('rejected', 'Rejected on portal', 'REJECTED'),
+    onPortal('notfound', 'Not found on portal', 'NOT FOUND'),
+    { key: 'review', label: 'Missing details or a warning', count: claims.filter(needsReview).length },
+    { key: 'emails', label: 'E-mails not processed', count: emails.filter(isHeld).length },
+  ].filter((x) => x.count);
+}
+
+// Whole days since the last e-mail was saved; null when none has been.
+export function importAge(emails, now = new Date()) {
+  const latest = emails.reduce((max, e) => (e.created_at > max ? e.created_at : max), '');
+  return latest ? { latest, days: Math.floor((now - new Date(latest)) / 86400000) } : null;
+}
+
 export function filterClaims(claims, { month = '', from = '', to = '', portal = '', text = '' } = {}) {
   const needle = text.trim().toLowerCase();
   return claims.filter(
@@ -61,7 +93,7 @@ export function filterClaims(claims, { month = '', from = '', to = '', portal = 
       (!month || c.claim_date.startsWith(month)) &&
       (!from || c.claim_date >= from) &&
       (!to || c.claim_date <= to) &&
-      (!portal || portalStatus(c) === portal) &&
+      (!portal || portalStatus(c).toUpperCase() === portal.toUpperCase()) &&
       (!needle || [c.claim_no, c.folio, c.employee_name, c.patient_name].some((v) => v?.toLowerCase().includes(needle))),
   );
 }
