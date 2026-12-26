@@ -2,6 +2,13 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 26 Dec — AGICO claims redesign (branch `redesign/agico-claims`; web only, no database change)
+- The first page lists what needs action and the money at each portal status, each line opening that list.
+- Claim rows show one portal status; account, cheque and check time are inside the opened claim. The other filters and the correction form are folded.
+- Review says why each claim is there. E-mail warns when no new e-mail has arrived for 3 days.
+- Fixed: **Correct details** and **Mark all as reviewed** never showed, because the screens read the permissions from the wrong place.
+- Removed from the first page: the "Recently imported" list.
+
 ## 25 Dec — AGICO portal status (branch `feat/agico-portal-status`; migrations `1803`–`1805`)
 - Claims show portal status, account, cheque number and last checked time, with a filter and dashboard counts. REJECTED and Not found are highlighted.
 - `1803` and `1804` record the checker tables and functions first applied to the live project under timestamp versions. `1805` adds read access for `agico.view`.

@@ -1,35 +1,35 @@
 import { html } from '../../../shared/html.js';
+import { hero, sectionLabel } from '../../../shared/ui.js';
 import { toast } from '../../../shared/toast.js';
 import * as api from '../data/api.js';
-import { isHeld, needsReview } from '../domain/claims.js';
-import { claimActions, claimDetail, claimRow, gmailLink, loadAll, page, when } from './common.js';
+import { isHeld, needsReview, reasons } from '../domain/claims.js';
+import { claimActions, claimList, gmailLink, loadAll, page, when } from './common.js';
 
 const toCheck = (claims) => claims.filter(needsReview).sort((a, b) => b.warnings.length - a.warnings.length);
 
 export const mount = (el, ctx) =>
   page(el, ctx, {
     load: loadAll,
-    view: ({ claims, emails, documents }, state) => {
-      const list = toCheck(claims);
-      const held = emails.filter(isHeld);
-      return html`${
-          state.canEdit && (held.length || list.length)
-            ? html`<p>
-                <button class="btn btn-primary" type="button" data-act="markAll">
+    view: (data, state) => {
+      const list = toCheck(data.claims);
+      const held = data.emails.filter(isHeld);
+      return html`${hero({
+          title: 'Review',
+          sub: held.length || list.length ? `${list.length} claims and ${held.length} e-mails to check` : 'Nothing to check',
+          actions:
+            state.canEdit && (held.length || list.length)
+              ? html`<button class="btn btn-primary" type="button" data-act="markAll">
                   ${state.confirmAll ? `Tap again: mark ${held.length} e-mails and ${list.length} claims` : 'Mark all as reviewed'}
-                </button>
-              </p>`
-            : ''
-        }
-        <h3 class="sec-label">Held e-mails (${held.length})</h3>
-        <div class="card">
-          ${held.map((e) => html`<p><a href="${gmailLink(e.message_id)}" target="_blank" rel="noopener">${e.subject}</a><br /><small>${when(e.sent_at)} · ${e.status}${e.error ? ` · ${e.error}` : ''}</small></p>`)}
+                </button>`
+              : '',
+        })}
+        ${sectionLabel(`E-mails not processed (${held.length})`)}
+        <div class="card ag-list">
+          ${held.map((e) => html`<p><a href="${gmailLink(e.message_id)}" target="_blank" rel="noopener">${e.subject}</a><br /><small>${when(e.sent_at)}, ${e.status}${e.error ? `: ${e.error}` : ''}</small></p>`)}
           ${held.length ? '' : html`<p class="muted">None.</p>`}
         </div>
-        <h3 class="sec-label">Claims to check (${list.length})</h3>
-        <div class="card">
-          ${list.map((c) => html`${claimRow(c, state.open === c.id)}${state.open === c.id ? claimDetail(c, { claims, emails, documents }, state) : ''}`)}
-        </div>`;
+        ${sectionLabel(`Claims to check (${list.length})`)}
+        <div class="card ag-list">${claimList(list, data, state, reasons)} ${list.length ? '' : html`<p class="muted">None.</p>`}</div>`;
     },
     actions: {
       ...claimActions,
