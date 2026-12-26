@@ -19,7 +19,7 @@ The block below is checked by `tests/unit/docs-consistency.test.js` against the 
 **Owner update, 11 Dec 2026 (evening):** the owner reports that the Dropbox App Secret was changed (KI-14 closed), that phone and printer testing is done and working, that Emergency Billing is now shared with the senior team, and that being back on Dropbox is intentional. The Dropbox Sync now button is restored (KI-18). Checked live the same evening: the newest stock runs are `dropbox` and succeeding, but at 23:37 PKT one person holds `ebill.use` and **no `ebill.*` right is granted to the Senior or Junior role** (the first read, earlier that evening, found none). The test results are the owner's statement and were not re-run here.
 
 <!-- repo-facts -->
-- Migration files: 190
+- Migration files: 192
 - Database test files: 169
 - Registered modules: 17
 - Edge Functions: 13
@@ -108,7 +108,9 @@ This reconciliation covers the current documents listed in the README. Per-docum
 
 ## Earlier snapshots (history; numbers superseded by the section above)
 
-**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. The repository later reached 190 migration files.
+**Waiting on the live database (25 Dec 2026):** migrations `1116_workspace_cross_sheet_guard.sql` and `1117_workspace_merged_cells.sql` are not applied yet. Apply both, and record them in the registry, before merging the combined workspace pull request.
+
+**Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. The repository later reached 192 migration files.
 
 **Update, 10 Dec 2026 (history, superseded by the live read in "Production state"):** the text that stood here said the Candela Gateway was live with the Dropbox pull off. The Gateway wrote the stock only from 9 Dec 06:08 to 10 Dec 06:17 UTC; the owner moved back to Dropbox on purpose (KI-19). The Gateway notes it referred to: `docs/modules/gateway-design.md`, RUNBOOK, KNOWN_ISSUES KI-15 to KI-19 and the in-app Gateway guide.
 
@@ -128,7 +130,7 @@ This reconciliation covers the current documents listed in the README. Per-docum
 
 ## 1. Implemented and verified (automated only)
 
-Sixteen modules are registered in `js/modules/index.js` and their automated tests pass: **counter-counselling** (companies, monthly schedule with Morning and Evening shifts, check-in, reminders, schedule sharing by WhatsApp; first built 16 Dec 2026, shifts and schedule sharing 18 Dec 2026), **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 190 migration files (all 190 applied to an empty PostgreSQL 16 with the database tests passing on 25 Dec 2026; earlier record: 182 applied cleanly to an empty PostgreSQL 16 and to PostgreSQL 17 in the CI run on `0e89b96`, see Evidence), 12 Edge Function folders that type-check and have handler tests (11 deployed and compared with the repository on 18 Dec 2026; `widget-summary` is new and not deployed), a service worker whose precache list is current (`npm run build:sw` shows no drift), and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
+Sixteen modules are registered in `js/modules/index.js` and their automated tests pass: **counter-counselling** (companies, monthly schedule with Morning and Evening shifts, check-in, reminders, schedule sharing by WhatsApp; first built 16 Dec 2026, shifts and schedule sharing 18 Dec 2026), **home, sales, manager** (including attendance), **access, tools, closing, inventory, str, candela-sales, ebill** (Emergency Billing), **audit** (counting, compile, expiry, barcode, outbox), **invoice-desk, workspace** (notes and sheets), **tasks, inbox**. Behind them: 192 migration files (all 192 applied to an empty PostgreSQL 16 with the database tests passing on 25 Dec 2026; earlier record: 182 applied cleanly to an empty PostgreSQL 16 and to PostgreSQL 17 in the CI run on `0e89b96`, see Evidence), 12 Edge Function folders that type-check and have handler tests (11 deployed and compared with the repository on 18 Dec 2026; `widget-summary` is new and not deployed), a service worker whose precache list is current (`npm run build:sw` shows no drift), and an Android shell that passes its consistency check. See `docs/TEST_ACCEPTANCE_MATRIX.md` for each module's tests and what is still missing.
 
 ## 2. Implemented but not fully tested
 

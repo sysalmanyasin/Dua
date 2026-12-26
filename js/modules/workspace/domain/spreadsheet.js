@@ -148,9 +148,27 @@ const between = (n, lo, hi) => n !== null && n >= lo && n <= hi;
 // The fonts of the font library (vendor/fonts) a cell may use (1113). domain/grid.js maps each to a CSS font stack.
 export const FONT_KEYS = Object.freeze(['inter', 'carlito', 'caladea', 'cousine', 'plex-mono', 'comic-neue', 'naskh']);
 
+// A merged cell: [rows, columns], each 1 to 100, together more than one cell.
+const spanValid = (v) => Array.isArray(v) && v.length === 2 && v.every((n) => jsonInt(n) !== null && between(n, 1, 100)) && v[0] * v[1] > 1;
+
 export function styleValid(p) {
   if (!isObj(p) || textBytes(p) > 500) return false;
-  const keys = ['weight', 'size', 'color', 'bg', 'borders', 'halign', 'valign', 'numfmt', 'italic', 'underline', 'strike', 'wrap', 'font'];
+  const keys = [
+    'weight',
+    'size',
+    'color',
+    'bg',
+    'borders',
+    'halign',
+    'valign',
+    'numfmt',
+    'italic',
+    'underline',
+    'strike',
+    'wrap',
+    'font',
+    'span',
+  ];
   if (Object.keys(p).some((k) => !keys.includes(k))) return false;
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const oneOf = (v, set) => typeof v === 'string' && set.includes(v);
@@ -163,6 +181,7 @@ export function styleValid(p) {
   }
   if (has(p, 'halign') && !oneOf(p.halign, ['left', 'center', 'right'])) return false;
   if (has(p, 'valign') && !oneOf(p.valign, ['top', 'middle', 'bottom'])) return false;
+  if (has(p, 'span') && !spanValid(p.span)) return false;
   if (has(p, 'borders')) {
     if (!isObj(p.borders)) return false;
     for (const [side, v] of Object.entries(p.borders)) {
@@ -189,6 +208,7 @@ export function sanitizeStyle(p) {
   if (p.weight === 'bold' || p.weight === 'normal') out.weight = p.weight;
   for (const k of ['italic', 'underline', 'strike', 'wrap']) if (typeof p[k] === 'boolean') out[k] = p[k];
   if (FONT_KEYS.includes(p.font)) out.font = p.font;
+  if (spanValid(p.span)) out.span = [...p.span];
   if (jsonInt(p.size) !== null && between(p.size, 8, 72)) out.size = p.size;
   for (const k of ['color', 'bg']) if (typeof p[k] === 'string' && HEX.test(p[k])) out[k] = p[k];
   if (['left', 'center', 'right'].includes(p.halign)) out.halign = p.halign;
