@@ -11,13 +11,14 @@ import { renameDocument, setDocumentState } from '../data/documents.js';
 import { createOperationSender, openWorkbookFull, pullAndApply } from '../data/workbooks.js';
 import { createCellEditor } from './cellEditor.js';
 import { validateTitle } from '../domain/validation.js';
-import { createSheetCalc } from '../domain/formulas/sheetCalc.js';
+import { createSheetCalc, linkSheets } from '../domain/formulas/sheetCalc.js';
 import { createGridView } from './gridView.js';
 import { askText, confirmAction } from './panel.js';
 import { createSheetManager } from './sheetManager.js';
 import { createSheetTabs } from './sheetTabs.js';
 import { createClipboardControl } from './clipboardControl.js';
 import { createFillControl } from './fillControl.js';
+import { createFindBar } from './findBar.js';
 import { createSortControl } from './sortControl.js';
 import { askSort } from './sortDialog.js';
 import { createFilterControl } from './filterControl.js';
@@ -177,6 +178,7 @@ export async function mount(el, { measure = null } = {}) {
     const live = liveSheets(s.wb);
     const sheet = (s.sheetId && findLiveSheet(s.wb, s.sheetId)) || live[0] || null;
     s.sheetId = sheet ? sheet.id : null;
+    linkSheets(live);
     return sheet;
   };
 
@@ -399,6 +401,14 @@ export async function mount(el, { measure = null } = {}) {
       drawBanner();
     },
   });
+  const findHost = document.createElement('div');
+  $('#ws-grid').before(findHost);
+  const findBar = createFindBar(findHost, {
+    getSheet: () => activeSheet(),
+    select: (rowId, colId) => grid.select(rowId, colId),
+    act: toolbarAct,
+    canEdit,
+  });
   const fillControl = createFillControl({
     act: toolbarAct,
     canEdit,
@@ -454,6 +464,7 @@ export async function mount(el, { measure = null } = {}) {
     clipboard,
     fill: fillControl,
     sort: sortControl,
+    find: findBar,
     filter: filterControl,
     file: fileControl,
     print: printControl,
@@ -515,7 +526,10 @@ export async function mount(el, { measure = null } = {}) {
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
-    if (key === 'd' && !e.shiftKey) {
+    if ((key === 'f' || key === 'h') && !e.shiftKey) {
+      e.preventDefault();
+      findBar.open();
+    } else if (key === 'd' && !e.shiftKey) {
       e.preventDefault();
       fillControl.copy('down');
     } else if (key === 'r' && !e.shiftKey) {
@@ -649,7 +663,7 @@ export async function mount(el, { measure = null } = {}) {
     }
     return out;
   }
-  const runSheetOp = (op) => runBatch([op]);
+  const runSheetOp = (op) => runBatch([op].flat());
 
   async function sendBatch(ops) {
     s.busy = true;
@@ -707,6 +721,7 @@ export async function mount(el, { measure = null } = {}) {
     getActiveId: () => activeSheet()?.id ?? null,
     canEdit,
     run: runSheetOp,
+    getSeq: () => s.wb.head_seq,
     guardDelete: (sheet) =>
       editor.hasUnsaved() && sheet.id === s.sheetId ? `Save or cancel your change to ${editor.where()} before deleting this sheet.` : '',
     notify(text) {

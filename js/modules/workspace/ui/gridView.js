@@ -12,6 +12,7 @@
 import { colLabel } from '../domain/spreadsheet.js';
 import { axisLayout, describeCell, GRID, indexAt, nearestShown, scrollToShow, visibleRange } from '../domain/grid.js';
 import { rectContains, rectKind, rectLabel, rectOf, step } from '../domain/selection.js';
+import { mergeMap } from '../domain/merge.js';
 import { REF_COLOURS } from '../domain/pointMode.js';
 
 const COPY_COLOUR = '#0f766e'; // the frame around copied cells
@@ -185,6 +186,7 @@ export function createGridView(
     const W = (i) => cols.starts[i + 1] - cols.starts[i];
     const H = (j) => rows.starts[j + 1] - rows.starts[j];
 
+    const merges = mergeMap(sheet);
     const rect = rangeIdx();
     const multi = rect !== null && (rect.r1 !== rect.r2 || rect.c1 !== rect.c2);
     const layers = {
@@ -194,12 +196,30 @@ export function createGridView(
       corner: el('div', 'ws-layer ws-layer-corner'),
       head: el('div', 'ws-layer ws-layer-head'),
     };
+    // the cells to draw; a merged block is drawn (from its first cell) when any part of it is in view
+    const toDraw = new Map();
     for (const j of rowIdx) {
       for (const i of colIdx) {
+        const at = merges.covered.get(`${rows.ids[j]}:${cols.ids[i]}`);
+        if (at === undefined) toDraw.set(`${j}:${i}`, [j, i]);
+        else {
+          const [r, c] = at.split(':').map(Number);
+          const aj = rows.ids.indexOf(r);
+          const ai = cols.ids.indexOf(c);
+          toDraw.set(`${aj}:${ai}`, [aj, ai]);
+        }
+      }
+    }
+    {
+      for (const [j, i] of toDraw.values()) {
         const layer = j < fr && i < fc ? layers.corner : j < fr ? layers.rows : i < fc ? layers.cols : layers.body;
         const d = describeCell(sheet, rows.ids[j], cols.ids[i], calc);
         const cell = el('div', 'ws-cell', layer);
-        place(cell, X(i), Y(j), W(i), H(j));
+        const span = merges.anchors.get(`${rows.ids[j]}:${cols.ids[i]}`);
+        const lastJ = span ? Math.min(j + span.rows, rows.ids.length) : j + 1;
+        const lastI = span ? Math.min(i + span.cols, cols.ids.length) : i + 1;
+        place(cell, X(i), Y(j), cols.starts[lastI] - cols.starts[i], rows.starts[lastJ] - rows.starts[j]);
+        if (span) cell.classList.add('is-merged');
         cell.setAttribute('role', 'gridcell');
         cell.setAttribute('aria-rowindex', String(j + 2));
         cell.setAttribute('aria-colindex', String(i + 2));
@@ -400,7 +420,17 @@ export function createGridView(
   }
 
   // Selects one cell (and clears any range). With `extend` the active cell stays and the range grows to this cell.
-  function select(rowId, colId, { reveal: show = true, extend = false } = {}) {
+  // A cell under a merge stands for the merged cell.
+  function anchorOf(rowId, colId) {
+    const at = rowId === null ? undefined : mergeMap(sheet).covered.get(`${rowId}:${colId}`);
+    return at === undefined ? [rowId, colId] : at.split(':').map(Number);
+  }
+
+  // How many rows and columns the cell covers (1 by 1 unless it is merged).
+  const spanAt = (at) => (at && mergeMap(sheet).anchors.get(`${at.row}:${at.col}`)) || { rows: 1, cols: 1 };
+
+  function select(toRow, toCol, { reveal: show = true, extend = false } = {}) {
+    const [rowId, colId] = extend ? [toRow, toCol] : anchorOf(toRow, toCol);
     if (extend && sel && rowId !== null) {
       if (!canExtend()) return;
       ext = { row: rowId, col: colId };
@@ -670,9 +700,9 @@ export function createGridView(
     const page = Math.max(Math.floor((viewport().height - GRID.headerHeight) / GRID.rowHeight) - 1, 1);
     const moves = {
       ArrowUp: () => (j -= 1),
-      ArrowDown: () => (j += 1),
+      ArrowDown: () => (j += spanAt(sel).rows),
       ArrowLeft: () => (i -= 1),
-      ArrowRight: () => (i += 1),
+      ArrowRight: () => (i += spanAt(sel).cols),
       PageUp: () => (j -= page),
       PageDown: () => (j += page),
       Home: () => (i = 0),
@@ -743,6 +773,9 @@ export function createGridView(
     move(dRow, dCol) {
       const cur = selectionInfo();
       if (!cur || rows.ids.length === 0 || cols.ids.length === 0) return;
+      const span = spanAt(sel); // stepping down or right leaves the whole merged cell
+      if (dRow > 0) dRow += span.rows - 1;
+      if (dCol > 0) dCol += span.cols - 1;
       select(
         rows.ids[nearestShown(rows, clamp(cur.rowIndex + dRow, 0, rows.ids.length - 1), dRow >= 0 ? 1 : -1)],
         cols.ids[nearestShown(cols, clamp(cur.colIndex + dCol, 0, cols.ids.length - 1), dCol >= 0 ? 1 : -1)],

@@ -1,4 +1,5 @@
-// The calculation engine for ONE sheet, by position. Holds the non-empty cells, the dependency graph and the calculated
+// The calculation engine for the sheets of a workbook, by position (`sheets: [{ name, rows, cols, cells }]`; the old one-sheet form
+// still works). Sheet numbers default to 0. Holds the non-empty cells, the dependency graph and the calculated
 // values; recalculates only what a change can affect. No DOM, no network, no sheet ids (domain/formulas/sheetCalc.js maps
 // ids to positions).
 //
@@ -8,7 +9,7 @@
 //                                returns [{ row, col }] for every cell whose shown value changed
 //   engine.usesClock()           true when a formula calls TODAY or NOW
 //   engine.recalculateAll()      from scratch (same answers as update; used by tests as the oracle)
-import { colOfKey, keyOf, rowOfKey } from './a1.js';
+import { MAX_ROWS, colOfKey, keyOf as posKey, rowOfKey as posRow } from './a1.js';
 import { collectDeps, components } from './dependencies.js';
 import { CLOCK_FUNCTIONS } from './dates.js';
 import { evaluate } from './evaluator.js';
@@ -18,6 +19,10 @@ import { ERR, isError } from './values.js';
 
 const same = (a, b) => (isError(a) && isError(b) ? a.error === b.error : a === b);
 const PARSE_CACHE_LIMIT = 5000;
+const STRIDE = MAX_ROWS * 128; // one sheet's span of keys
+const sheetOfKey = (key) => Math.floor(key / STRIDE);
+const keyOf = (row, col, sheet = 0) => sheet * STRIDE + posKey(row, col);
+const rowOfKey = (key) => posRow(key % STRIDE);
 
 // Does a parsed formula call TODAY or NOW anywhere (taken branch or not)?
 const readsClock = (node) =>
@@ -26,7 +31,10 @@ const readsClock = (node) =>
   (node.t === 'un' && readsClock(node.x));
 
 // `now` (milliseconds since 1970) is read once: one engine is one moment, so every TODAY and NOW in it agrees.
-export function createEngine({ rows, cols, cells = [], now = Date.now() }) {
+export function createEngine({ rows, cols, cells = [], sheets = null, now = Date.now() }) {
+  const list = sheets ?? [{ name: '', rows, cols, cells }];
+  const byName = new Map(list.map((s, index) => [s.name.toLowerCase(), { index, rows: s.rows, cols: s.cols }]));
+  const resolve = (name) => byName.get(name.toLowerCase()) ?? null;
   const store = new Map(); // key -> { value, formula }: every non-empty cell
   const formulas = new Map(); // key -> { ast | null, cells: [key], ranges: [{ r1, c1, r2, c2 }] }
   const rev = new Map(); // key -> Set(formula keys that read that single cell)
@@ -35,7 +43,8 @@ export function createEngine({ rows, cols, cells = [], now = Date.now() }) {
   const parseCache = new Map();
   const stats = { evaluations: 0 };
 
-  const inSheet = (row, col) => Number.isInteger(row) && Number.isInteger(col) && row >= 0 && col >= 0 && row < rows && col < cols;
+  const inSheet = (row, col, sheet = 0) =>
+    Number.isInteger(row) && Number.isInteger(col) && row >= 0 && col >= 0 && row < list[sheet]?.rows && col < list[sheet]?.cols;
 
   function parsed(text) {
     let p = parseCache.get(text);
@@ -65,8 +74,18 @@ export function createEngine({ rows, cols, cells = [], now = Date.now() }) {
 
   function link(key, text) {
     const p = parsed(text);
-    const depKeys = [...new Set(p.deps.cells.filter((c) => inSheet(c.row, c.col)).map((c) => keyOf(c.row, c.col)))];
-    const ranges = p.deps.ranges.filter((r) => inSheet(r.r1, r.c1)); // a range that starts outside the sheet is #REF!
+    const own = sheetOfKey(key);
+    // A dependency on a sheet that does not exist is left out: it evaluates to #REF!.
+    const place = (d) => ({ ...d, sheet: d.sheet === undefined ? own : resolve(d.sheet)?.index });
+    const depKeys = [
+      ...new Set(
+        p.deps.cells
+          .map(place)
+          .filter((c) => c.sheet !== undefined && inSheet(c.row, c.col, c.sheet))
+          .map((c) => keyOf(c.row, c.col, c.sheet)),
+      ),
+    ];
+    const ranges = p.deps.ranges.map(place).filter((r) => r.sheet !== undefined && inSheet(r.r1, r.c1, r.sheet)); // starting outside the sheet is #REF!
     formulas.set(key, { ast: p.ast, cells: depKeys, ranges });
     for (const dep of depKeys) {
       let set = rev.get(dep);
@@ -76,8 +95,8 @@ export function createEngine({ rows, cols, cells = [], now = Date.now() }) {
     if (ranges.length) rangeOwners.set(key, ranges);
   }
 
-  function put(row, col, value, formula) {
-    const key = keyOf(row, col);
+  function put(row, col, value, formula, sheet) {
+    const key = keyOf(row, col, sheet);
     unlink(key);
     const hasFormula = typeof formula === 'string';
     const hasValue = value !== null && value !== undefined;
@@ -96,35 +115,40 @@ export function createEngine({ rows, cols, cells = [], now = Date.now() }) {
     return c ? c.value : null;
   };
 
-  const ctx = {
-    rows,
-    cols,
-    now: pakistanSerial(now),
-    value: (row, col) => shown(keyOf(row, col)),
-    eachInRange(r1, c1, r2, c2, fn) {
-      const area = (r2 - r1 + 1) * (c2 - c1 + 1);
-      if (area <= store.size) {
-        for (let r = r1; r <= r2; r += 1) {
-          for (let c = c1; c <= c2; c += 1) {
-            const v = shown(keyOf(r, c));
-            if (v !== null && v !== undefined && fn(v) === true) return;
-          }
+  const nowSerial = pakistanSerial(now);
+  const eachInRange = (r1, c1, r2, c2, fn, sheet) => {
+    const area = (r2 - r1 + 1) * (c2 - c1 + 1);
+    if (area <= store.size) {
+      for (let r = r1; r <= r2; r += 1) {
+        for (let c = c1; c <= c2; c += 1) {
+          const v = shown(keyOf(r, c, sheet));
+          if (v !== null && v !== undefined && fn(v) === true) return;
         }
-        return;
       }
-      const hit = [];
-      for (const key of store.keys()) {
-        const r = rowOfKey(key);
-        const c = colOfKey(key);
-        if (r >= r1 && r <= r2 && c >= c1 && c <= c2) hit.push(key);
-      }
-      hit.sort((a, b) => a - b); // numeric key order is row order
-      for (const key of hit) {
-        const v = shown(key);
-        if (v !== null && v !== undefined && fn(v) === true) return;
-      }
-    },
+      return;
+    }
+    const hit = [];
+    for (const key of store.keys()) {
+      const r = rowOfKey(key);
+      const c = colOfKey(key);
+      if (sheetOfKey(key) === sheet && r >= r1 && r <= r2 && c >= c1 && c <= c2) hit.push(key);
+    }
+    hit.sort((a, b) => a - b); // numeric key order is row order
+    for (const key of hit) {
+      const v = shown(key);
+      if (v !== null && v !== undefined && fn(v) === true) return;
+    }
   };
+  // One context per sheet: a plain reference means the formula's own sheet.
+  const contexts = list.map((s, index) => ({
+    index,
+    rows: s.rows,
+    cols: s.cols,
+    now: nowSerial,
+    resolve,
+    value: (row, col, sheet) => shown(keyOf(row, col, sheet)),
+    eachInRange,
+  }));
 
   function dependentsOf(key) {
     const out = [...(rev.get(key) ?? [])];
@@ -132,7 +156,7 @@ export function createEngine({ rows, cols, cells = [], now = Date.now() }) {
     const c = colOfKey(key);
     for (const [owner, ranges] of rangeOwners) {
       for (const g of ranges) {
-        if (r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2) {
+        if (sheetOfKey(key) === g.sheet && r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2) {
           out.push(owner);
           break;
         }
@@ -149,12 +173,13 @@ export function createEngine({ rows, cols, cells = [], now = Date.now() }) {
     for (const g of rec.ranges) {
       const area = (g.r2 - g.r1 + 1) * (g.c2 - g.c1 + 1);
       if (area <= set.size) {
-        for (let r = g.r1; r <= g.r2; r += 1) for (let c = g.c1; c <= g.c2; c += 1) if (set.has(keyOf(r, c))) out.push(keyOf(r, c));
+        for (let r = g.r1; r <= g.r2; r += 1)
+          for (let c = g.c1; c <= g.c2; c += 1) if (set.has(keyOf(r, c, g.sheet))) out.push(keyOf(r, c, g.sheet));
       } else {
         for (const k of set) {
           const r = rowOfKey(k);
           const c = colOfKey(k);
-          if (r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2) out.push(k);
+          if (sheetOfKey(k) === g.sheet && r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2) out.push(k);
         }
       }
     }
@@ -192,24 +217,26 @@ export function createEngine({ rows, cols, cells = [], now = Date.now() }) {
       const k = comp.nodes[0];
       const rec = formulas.get(k);
       stats.evaluations += 1;
-      values.set(k, rec.ast ? evaluate(rec.ast, ctx) : ERR.NAME);
+      values.set(k, rec.ast ? evaluate(rec.ast, contexts[sheetOfKey(k)]) : ERR.NAME);
     }
     const changed = [];
     for (const k of affected) {
-      if (!same(before.get(k), shown(k))) changed.push({ row: rowOfKey(k), col: colOfKey(k) });
+      if (!same(before.get(k), shown(k))) changed.push({ ...(sheets && { sheet: sheetOfKey(k) }), row: rowOfKey(k), col: colOfKey(k) });
     }
     return changed;
   }
 
-  for (const c of cells) if (inSheet(c.row, c.col)) put(c.row, c.col, c.value, c.formula);
+  list.forEach((s, i) => {
+    for (const c of s.cells ?? []) if (inSheet(c.row, c.col, i)) put(c.row, c.col, c.value, c.formula, i);
+  });
 
   const api = {
     rows,
     cols,
     stats,
-    get: (row, col) => (inSheet(row, col) ? shown(keyOf(row, col)) : null),
-    isFormula: (row, col) => formulas.has(keyOf(row, col)),
-    formulaText: (row, col) => store.get(keyOf(row, col))?.formula ?? null,
+    get: (row, col, sheet = 0) => (inSheet(row, col, sheet) ? shown(keyOf(row, col, sheet)) : null),
+    isFormula: (row, col, sheet = 0) => formulas.has(keyOf(row, col, sheet)),
+    formulaText: (row, col, sheet = 0) => store.get(keyOf(row, col, sheet))?.formula ?? null,
     usesClock: () => [...formulas.values()].some((f) => f.ast !== null && readsClock(f.ast)),
     update(changes) {
       const before = new Map(); // what each cell showed before this call (captured once, before anything changes)
@@ -217,11 +244,11 @@ export function createEngine({ rows, cols, cells = [], now = Date.now() }) {
         if (!before.has(k)) before.set(k, shown(k));
       };
       const dirty = new Set();
-      for (const ch of changes) if (inSheet(ch.row, ch.col)) dirty.add(keyOf(ch.row, ch.col));
+      for (const ch of changes) if (inSheet(ch.row, ch.col, ch.sheet)) dirty.add(keyOf(ch.row, ch.col, ch.sheet));
       // Editing a cell changes only what THAT cell reads, never who reads it, so the cells that can be affected (the edited
       // cells and everything that depends on them) are the same before and after the edit.
       for (const k of closure(dirty)) remember(k);
-      for (const ch of changes) if (inSheet(ch.row, ch.col)) put(ch.row, ch.col, ch.value, ch.formula);
+      for (const ch of changes) if (inSheet(ch.row, ch.col, ch.sheet)) put(ch.row, ch.col, ch.value, ch.formula, ch.sheet);
       return recompute(dirty, before);
     },
     recalculateAll() {

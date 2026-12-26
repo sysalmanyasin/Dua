@@ -5,9 +5,13 @@ import {
   changes,
   cnicSuggestion,
   filterClaims,
+  importAge,
   isPortalProblem,
   missing,
+  needsAction,
   portalCounts,
+  portalSummary,
+  reasons,
   total,
   withPortal,
 } from '../../js/modules/agico-claims/domain/claims.js';
@@ -100,46 +104,113 @@ describe('AGICO portal status', () => {
   });
 });
 
+describe('AGICO what needs action', () => {
+  const rows = [{ claim_no: claim.claim_no, portal_status: 'REJECTED' }];
+  const joined = withPortal([claim, other], rows);
+
+  it('lists only the things that have something to do', () => {
+    const list = needsAction(joined, [{ status: 'failed' }, { status: 'saved' }]);
+    expect(list.map((x) => [x.key, x.count])).toEqual([
+      ['rejected', 1],
+      ['review', 1],
+      ['emails', 1],
+    ]);
+    expect(list[0].portal).toBe('REJECTED');
+    expect(needsAction([], [])).toEqual([]);
+  });
+  it('adds the money at each portal status and drops empty ones', () => {
+    expect(portalSummary(joined)).toEqual([
+      { status: 'REJECTED', count: 1, total: 125050 },
+      { status: 'Not checked', count: 1, total: 10000 },
+    ]);
+  });
+  it('says in words why a claim needs review', () => {
+    expect(reasons({ ...claim, warnings: ['two_different_approvals'] })).toEqual([
+      'Two approvals give different amounts',
+      'Missing: employee CNIC',
+    ]);
+  });
+  it('counts whole days since the last e-mail was saved', () => {
+    const now = new Date('2026-09-06T01:00:00Z');
+    expect(importAge([{ created_at: '2026-09-02T00:00:00Z' }], now)).toEqual({ latest: '2026-09-02T00:00:00Z', days: 4 });
+    expect(importAge([], now)).toBeNull();
+  });
+});
+
+const draw = async (name, permissions = ['agico.view']) => {
+  const el = document.createElement('div');
+  const { mount } = await import(`../../js/modules/agico-claims/ui/${name}.js`);
+  const leave = await mount(el, { ctx: { permissions } });
+  return { el, leave };
+};
+
 describe('AGICO screens', () => {
-  it('has one status filter and never shows the old status', async () => {
-    const el = document.createElement('div');
-    const { mount } = await import('../../js/modules/agico-claims/ui/claims.js');
-    const leave = await mount(el, { permissions: ['agico.view', 'agico.edit'] });
+  it('starts the overview with what needs action and where the money is', async () => {
+    const { el, leave } = await draw('dashboard');
+    for (const words of ['Needs action', 'Rejected on portal', 'On the AGICO portal', '₨ 1,251']) expect(el.textContent).toContain(words);
+    expect(el.querySelector('.ag-bad').textContent).toBe('REJECTED');
+    leave();
+  });
+  it('hands the chosen portal status to the claims page once', async () => {
+    const first = await draw('dashboard');
+    first.el.querySelector('[data-act="goPortal"]').click();
+    expect(location.hash).toBe('#/agico/claims');
+    first.leave();
+    const second = await draw('claims');
+    expect(second.el.querySelector('[data-act="portal"][aria-pressed="true"]').dataset.portal).toBe('REJECTED');
+    second.leave();
+    const third = await draw('claims');
+    expect(third.el.querySelector('[data-act="portal"][aria-pressed="true"]').dataset.portal).toBe('');
+    third.leave();
+  });
+  it('shows one portal status on a row, and the account and cheque once opened', async () => {
+    const { el, leave } = await draw('claims');
+    const row = el.querySelector('[data-act="open"]');
+    expect(row.textContent).toContain('REJECTED');
+    expect(row.textContent).not.toContain('Cheque');
+    row.click();
+    await vi.waitFor(() => expect(el.textContent).toContain('History'));
+    for (const words of ['Account 2', 'Cheque TEST-1', 'Checked 3 Sept 2026']) expect(el.textContent).toContain(words);
+    expect(el.querySelector('form')).toBeNull();
+    leave();
+  });
+  it('has one status switch and never shows the old status', async () => {
+    const { el, leave } = await draw('claims', ['agico.view', 'agico.edit']);
     el.querySelector('[data-act="open"]').click();
     await vi.waitFor(() => expect(el.textContent).toContain('History'));
-    expect(el.querySelectorAll('[data-filter="portal"]')).toHaveLength(1);
+    expect(el.querySelectorAll('[role="group"][aria-label="Status"]')).toHaveLength(1);
     expect(el.querySelector('[data-filter="status"], [name="status"]')).toBeNull();
     expect(el.textContent).not.toContain('approved');
     leave();
   });
-  it('shows the portal details, and counts them on the dashboard', async () => {
-    for (const [name, words] of [
-      ['claims', ['REJECTED', 'Account 2', 'Cheque TEST-1', 'Checked 3 Sept 2026']],
-      ['dashboard', ['AGICO portal status', 'Not found', 'Not checked']],
-    ]) {
-      const el = document.createElement('div');
-      const { mount } = await import(`../../js/modules/agico-claims/ui/${name}.js`);
-      const leave = await mount(el, { permissions: ['agico.view'] });
-      for (const word of words) expect(el.textContent).toContain(word);
-      expect(el.querySelector('.ag-bad').textContent).toBe('REJECTED');
-      leave();
-    }
+  it('keeps the correction form folded until asked for', async () => {
+    const { el, leave } = await draw('claims', ['agico.view', 'agico.edit']);
+    el.querySelector('[data-act="open"]').click();
+    await vi.waitFor(() => expect(el.textContent).toContain('History'));
+    const fold = el.querySelector('form').closest('details');
+    expect(fold.open).toBe(false);
+    expect(fold.querySelector('summary').textContent).toBe('Correct details');
+    leave();
+  });
+  it('offers mark all as reviewed only with the edit permission', async () => {
+    const viewer = await draw('review');
+    expect(viewer.el.querySelector('[data-act="markAll"]')).toBeNull();
+    viewer.leave();
+    const editor = await draw('review', ['agico.view', 'agico.edit']);
+    expect(editor.el.querySelector('[data-act="markAll"]')).not.toBeNull();
+    editor.leave();
+  });
+  it('says why a claim is on the review page', async () => {
+    const { el, leave } = await draw('review');
+    expect(el.textContent).toContain('Missing: employee CNIC');
+    leave();
   });
 
   it.each(['dashboard', 'claims', 'review', 'mail'])('%s draws, with e-mail text escaped', async (name) => {
-    const el = document.createElement('div');
-    const { mount } = await import(`../../js/modules/agico-claims/ui/${name}.js`);
-    const leave = await mount(el, { permissions: ['agico.view'] });
+    const { el, leave } = await draw(name);
     expect(el.textContent).not.toContain('Loading');
     expect(el.querySelector('b')).toBeNull();
+    expect(el.querySelector('h1')).not.toBeNull();
     leave();
-  });
-  it('opens a claim and shows no edit form without the edit permission', async () => {
-    const el = document.createElement('div');
-    const { mount } = await import('../../js/modules/agico-claims/ui/claims.js');
-    await mount(el, { permissions: ['agico.view'] });
-    el.querySelector('[data-act="open"]').click();
-    await vi.waitFor(() => expect(el.textContent).toContain('History'));
-    expect(el.querySelector('form')).toBeNull();
   });
 });

@@ -17,6 +17,7 @@ import {
 } from '../domain/toolbarOps.js';
 import { FONT_SIZES, FONTS, NUMBER_FORMATS, PALETTE, stepDecimals, toolbarState } from '../domain/toolbarState.js';
 import { FONT_STACKS } from '../domain/grid.js';
+import { mergePlan } from '../domain/merge.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -264,6 +265,17 @@ export function createToolbar(host, deps) {
     { self: true },
   );
 
+  // ── merge ──
+  const mergeGroup = group('Merge');
+  const mergeBtn = button(mergeGroup, {
+    label: 'Merge or unmerge cells',
+    title: 'Merge the selected cells, or unmerge a merged cell',
+    text: 'Merge',
+    wideText: true,
+    onClick: () => run((ctx) => mergePlan(ctx.sheet, ctx.range, ctx.baseSeq)),
+  });
+  reg(mergeBtn, () => {});
+
   // ── sort (a phone has no right-click) ──
   const sortGroup = group('Sorting');
   const sortBtn = button(sortGroup, {
@@ -304,6 +316,14 @@ export function createToolbar(host, deps) {
     onClick: () => deps.filter.open(),
   });
   reg(filterBtn, () => {}, { readOnlyOk: true }); // a filter changes only this person's screen, so a reader can use it
+  const findBtn = button(sortGroup, {
+    label: 'Find and replace',
+    title: 'Find and replace (Ctrl+F)',
+    text: 'Find',
+    wideText: true,
+    onClick: () => deps.find.open(),
+  });
+  reg(findBtn, () => {}, { readOnlyOk: true });
 
   // ── file: import and export (CSV) ──
   const fileGroup = group('Import and export');

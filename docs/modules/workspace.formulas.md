@@ -384,3 +384,12 @@ and checks that nothing throws and nothing is executed. ESLint already bans `eva
 
 Other sheets, whole-column references (`A:A`), `%`, named ranges, array formulas, `TIME` `HOUR` `MINUTE` `SECOND` `DATEVALUE`,
 localised separators. Each would be a new decision.
+
+## Other sheets (branch `workspace/cross-sheet`)
+
+`Sheet2!A1`, `'My sheet'!A1:B9`. Names ignore capitals. The sheet is written once per range. A missing sheet is `#NAME?`, a cell
+outside a sheet is `#REF!`. Insert, delete, cut, rename and delete sheet rewrite the formulas on other sheets in the same batch.
+
+**Apply migration `1116_workspace_cross_sheet_guard.sql` before merging** (not yet applied or run against a database).
+
+Not done: tapping cells on another sheet while typing a formula (type the sheet name instead).

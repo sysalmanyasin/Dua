@@ -1,3 +1,5 @@
+import { renameSheetRefs } from './formulas/rewrite.js';
+import { otherSheetOps } from './toolbarOps.js';
 // Sheet management rules (Phase 5, increment 6). Pure: no DOM, no network, no storage.
 // The database is the judge (workspace_apply_ops: add_sheet, rename_sheet, delete_sheet, reorder_sheets) and the reference
 // model mirrors it. These functions only let the screen say "no" early, in plain words, and build the operations.
@@ -149,4 +151,15 @@ export function readBatch(flushed, ops) {
     kind: 'partial',
     message: `Part of the change was made, but not all of it. ${message} Check the cells and formulas that were affected.`,
   };
+}
+
+// Rename or delete a sheet together with the formulas on other sheets that name it, as one batch.
+export function renameOps(sheets, sheetId, name, baseSeq) {
+  const sheet = sheets.find((s) => s.id === sheetId);
+  const op = renameSheetOp(sheetId, name);
+  return [op, ...otherSheetOps(sheets, sheet, baseSeq, (text) => renameSheetRefs(text, sheet.name, op.payload.name))];
+}
+export function deleteOps(sheets, sheetId, baseSeq) {
+  const sheet = sheets.find((s) => s.id === sheetId);
+  return [deleteSheetOp(sheetId), ...otherSheetOps(sheets, sheet, baseSeq, (text) => renameSheetRefs(text, sheet.name, null))];
 }
