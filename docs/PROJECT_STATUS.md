@@ -108,7 +108,7 @@ This reconciliation covers the current documents listed in the README. Per-docum
 
 ## Earlier snapshots (history; numbers superseded by the section above)
 
-**Waiting on the live database (25 Dec 2026):** migrations `1116_workspace_cross_sheet_guard.sql` and `1117_workspace_merged_cells.sql` are not applied yet. Apply both, and record them in the registry, before merging the combined workspace pull request.
+**Live database (26 Dec 2026):** migrations `1116_workspace_cross_sheet_guard.sql` and `1117_workspace_merged_cells.sql` are applied and recorded; the live function bodies match the files.
 
 **Workspace update, 11 Dec 2026 (history; Sheets filter has since been merged, #206):** PRs #176, #178 and #193 are merged and migration 1115 is applied; the live registry at that update had 167 rows, matching the repository's migration count at that point. The Sheets filter (a view on the person's own screen, no database change) is built on branch `workspace/filter`; see `docs/modules/workspace.progress.md`. The repository later reached 192 migration files.
 
