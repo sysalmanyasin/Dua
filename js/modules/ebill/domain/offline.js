@@ -30,11 +30,12 @@ export function localRef(invoiceId, when = new Date()) {
   return `LOCAL-${ymd}-${String(invoiceId).replace(/-/g, '').slice(0, 4).toUpperCase()}`;
 }
 
-/** Why an upload threw, in the three ways that matter: no connection, not signed in, or something the server said. */
+/** Why an upload threw, in the ways that matter: no connection, server unavailable, not signed in, or something the server said. */
 export function classifyError(e, online = true) {
   const msg = String(e?.message || e || '');
   if (!online || e?.status === 0 || /failed to fetch|networkerror|network request failed|load failed|timeout|offline/i.test(msg))
     return 'network';
+  if (e?.status === 408 || e?.status === 429 || e?.status >= 502) return 'busy'; // a gateway or overload answer, not a refusal
   if (e?.status === 401 || /jwt|token|not authenticated|invalid claim/i.test(msg)) return 'auth';
   return 'server';
 }

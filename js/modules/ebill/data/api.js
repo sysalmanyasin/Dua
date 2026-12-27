@@ -3,15 +3,22 @@
 import { db } from '../../../core/supabase.js';
 import { one } from '../../../shared/query.js';
 
-/** The signed-in person's id, or null. Works offline (read from the saved session). */
+// As one(), but the HTTP status stays on the error, so an upload can tell an unavailable server from a refusal.
+const sent = async (query) => {
+  const { data, error, status } = await query;
+  if (error) throw Object.assign(error, { status });
+  return data;
+};
+
+/** The signed-in person's id, or null. Offline, null once the access token has expired (it cannot be refreshed). */
 export async function currentUserId() {
   const { data } = await db().auth.getSession();
   return data.session?.user?.id ?? null;
 }
 
-export const registerDevice = (deviceId, label) => one(db().rpc('ebill_register_device', { p_device_id: deviceId, p_label: label }));
+export const registerDevice = (deviceId, label) => sent(db().rpc('ebill_register_device', { p_device_id: deviceId, p_label: label }));
 /** Save one invoice. Resolves { ok, code, message?, invoice_no? }; a refusal is a result, not an exception. Network errors throw. */
-export const saveInvoice = (invoice, pin) => one(db().rpc('ebill_save_invoice', { p_invoice: invoice, p_pin: pin || null }));
+export const saveInvoice = (invoice, pin) => sent(db().rpc('ebill_save_invoice', { p_invoice: invoice, p_pin: pin || null }));
 
 /** Online, after typing the PIN: the server issues this device the secret that lets it save offline. Resolves { ok, secret?, code?, message? }. */
 export const offlineGrant = (deviceId, pin) => one(db().rpc('ebill_offline_grant', { p_device_id: deviceId, p_pin: pin }));
@@ -19,8 +26,8 @@ export const offlineGrant = (deviceId, pin) => one(db().rpc('ebill_offline_grant
 export const myLimits = () => one(db().rpc('ebill_my_limits'));
 
 export const holdBill = (id, deviceId, state, label) =>
-  one(db().rpc('ebill_hold_bill', { p_id: id, p_device: deviceId, p_state: state, p_label: label || '' }));
-export const releaseHeld = (id) => one(db().rpc('ebill_release_held', { p_id: id }));
+  sent(db().rpc('ebill_hold_bill', { p_id: id, p_device: deviceId, p_state: state, p_label: label || '' }));
+export const releaseHeld = (id) => sent(db().rpc('ebill_release_held', { p_id: id }));
 /** This person's holds on the server (without the bill itself). */
 export const listHeld = () =>
   one(
