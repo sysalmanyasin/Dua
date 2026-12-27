@@ -238,3 +238,21 @@ describe('what a sync sends and answers', () => {
     expect(Date.parse(out.syncedAt)).not.toBeNaN();
   });
 });
+
+describe('sync-inventory: reading the request', () => {
+  const send = (headers) => post({ recheck: true }, headers);
+
+  it('handles the body after the caller check', async () => {
+    const { handler } = await setup();
+    const req = send({});
+    expect((await handler(req)).status).toBe(401);
+    expect(req.bodyUsed).toBe(false);
+  });
+
+  it('applies the usual body limit', async () => {
+    const { handler, fetchMock } = await setup({ storedHash: 'h-new' });
+    const res = await handler(scheduled({ recheck: true, pad: 'x'.repeat(40_000) }));
+    expect((await res.json()).result).toBe('unchanged');
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('files/download'), expect.anything());
+  });
+});

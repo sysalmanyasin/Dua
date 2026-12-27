@@ -155,8 +155,18 @@ def lookup(accounts, claim):
     return {"claim_no": claim, "portal_status": "Not found"}
 
 
-def main():
+def requested():
+    """CLAIMS, or what was typed in the run form. The run form is read from the event file."""
     wanted = os.environ.get("CLAIMS", "").strip()
+    path = os.environ.get("GITHUB_EVENT_PATH")
+    if not wanted and path:
+        with open(path, encoding="utf-8") as event:
+            wanted = str((json.load(event).get("inputs") or {}).get("claims") or "").strip()
+    return wanted or "open"
+
+
+def main():
+    wanted = requested()
     if wanted.lower() == "open":
         claims = database("agico_checker_open_claims")
         if not claims:
@@ -205,4 +215,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        # Only the error type: see the note at the top.
+        sys.exit(f"Stopped: {type(error).__name__}")

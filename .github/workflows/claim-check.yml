@@ -24,7 +24,6 @@ jobs:
       - run: python portal-check/claim_check.py
         env:
           PYTHONUNBUFFERED: '1'
-          CLAIMS: ${{ inputs.claims || 'open' }}
           CHECK_KEY: ${{ secrets.CHECK_KEY }}
           AGICO_USER_1: ${{ secrets.AGICO_USER_1 }}
           AGICO_PASS_1: ${{ secrets.AGICO_PASS_1 }}

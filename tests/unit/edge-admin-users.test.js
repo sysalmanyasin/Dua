@@ -172,3 +172,69 @@ describe('admin-users: set_pin, unlock, set_disabled', () => {
     expect(adminApi.updateUserById).toHaveBeenCalledWith('u1', { ban_duration: 'none' });
   });
 });
+
+describe('admin-users: a change that does not save is reported', () => {
+  const broken = { data: null, error: { message: 'no' } };
+  const person = { profiles: () => ({ data: { user_id: 'u1', username: 'ali.khan', role_template: 'junior' }, error: null }) };
+  const run = async (body, opts) => {
+    const t = await setup({ single: person, ...opts });
+    const res = await t.handler(post({ user_id: 'u1', ...body }, BEARER));
+    return { ...t, status: res.status, body: await res.json() };
+  };
+  const actions = (db) => logs(db).map((c) => c.payload.action);
+  const banFails = () => ({ updateUserById: vi.fn(async () => ({ error: { message: 'no' } })) });
+
+  it('unlock', async () => {
+    const t = await run({ action: 'unlock' }, { result: { 'login_attempts:delete': broken } });
+    expect(t.status).toBe(500);
+    expect(actions(t.db)).toEqual([]);
+  });
+
+  it('disable: the account record', async () => {
+    const t = await run({ action: 'set_disabled', disabled: true }, { result: { 'profiles:update': broken } });
+    expect(t.status).toBe(500);
+    expect(t.adminApi.updateUserById).not.toHaveBeenCalled();
+    expect(actions(t.db)).toEqual([]);
+  });
+
+  it.each([true, false])('disable or enable (%s): the sign-in service', async (disabled) => {
+    const t = await run({ action: 'set_disabled', disabled }, { admin: banFails() });
+    expect(t.status).toBe(500);
+    expect(t.body.error).toBe('not_saved');
+  });
+
+  it('a failed enable leaves the login shown as disabled, so Enable can be tapped again', async () => {
+    const was = '2026-12-01T00:00:00.000Z';
+    const single = {
+      profiles: () => ({ data: { user_id: 'u1', username: 'ali.khan', role_template: 'junior', disabled_at: was }, error: null }),
+    };
+    const t = await setup({ single, admin: banFails() });
+    await t.handler(post({ action: 'set_disabled', user_id: 'u1', disabled: false }, BEARER));
+    const writes = t.db.calls.filter((c) => c.table === 'profiles' && c.kind === 'update');
+    expect(writes.at(-1).payload).toEqual({ disabled_at: was });
+    expect(actions(t.db)).toEqual([]);
+  });
+
+  it('a failed disable keeps access blocked and says how to finish', async () => {
+    const t = await run({ action: 'set_disabled', disabled: true }, { admin: banFails() });
+    expect(t.db.calls.filter((c) => c.table === 'profiles' && c.kind === 'update')).toHaveLength(1);
+    expect(t.body.message).toMatch(/Enable, then Disable/);
+  });
+
+  it('set PIN: the PIN saved but the lock stayed', async () => {
+    const t = await run({ action: 'set_pin', pin: '4827' }, { result: { 'login_attempts:delete': broken } });
+    expect(t.status).toBe(500);
+    expect(t.body.message).toMatch(/PIN was saved/i);
+    expect(actions(t.db)).toEqual(['access.pin_set']);
+  });
+
+  it.each(['staff', 'profiles'])('create login: a failed lookup in %s is not read as an answer', async (table) => {
+    const single = { staff: () => staffRow, profiles: () => noRow, [table]: () => broken };
+    const t = await setup({ single });
+    const res = await t.handler(
+      post({ action: 'create_login', staff_id: 's1', username: 'ali.khan', role: 'junior', pin: '4827' }, BEARER),
+    );
+    expect(res.status).toBe(500);
+    expect(t.adminApi.createUser).not.toHaveBeenCalled();
+  });
+});
