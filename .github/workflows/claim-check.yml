@@ -1,7 +1,6 @@
 name: Claim check
 on:
-  schedule:
-    - cron: '37 13 * * *' # 6:37 pm Pakistan time
+  # Started daily at 4:00 pm Pakistan time by the Supabase cron job claim-check-4pm-pkt
   workflow_dispatch:
     inputs:
       claims:
