@@ -279,3 +279,135 @@ describe('Daily Check List page', () => {
     expect(api.resetDay).toHaveBeenCalledTimes(1);
   });
 });
+
+const deferred = () => {
+  let resolve;
+  const promise = new Promise((r) => (resolve = r));
+  return { promise, resolve };
+};
+const change = (node, value) => {
+  node.value = value;
+  node.dispatchEvent(new Event('change', { bubbles: true }));
+};
+const DATE = '2026-11-10';
+const EARLIER = '2026-11-05';
+const DRAFT_KEY = `dua.checklist.draft.${DATE}`;
+
+describe('Daily Check List page with slow responses', () => {
+  beforeEach(() => vi.setSystemTime(new Date(`${DATE}T06:00:00Z`)));
+
+  it('does not say Saved, and keeps the draft, for typing done while a save is running', async () => {
+    const first = deferred();
+    const second = deferred();
+    api.saveDay.mockImplementationOnce(() => first.promise).mockImplementationOnce(() => second.promise);
+    await open();
+    type(q('[data-f="s_cashsale"]'), '100');
+    await flushAll(800);
+    type(q('[data-f="s_cashsale"]'), '1000');
+    first.resolve({ data: { version: 1 }, error: null });
+    await flushAll();
+    expect(q('#cl-save').textContent).not.toContain('Saved');
+    expect(JSON.parse(localStorage.getItem(DRAFT_KEY))).toMatchObject({ baseVersion: 1, fields: { s_cashsale: '1000' } });
+    second.resolve({ data: { version: 2 }, error: null });
+    await flushAll();
+    expect(api.saveDay).toHaveBeenLastCalledWith(
+      DATE,
+      expect.objectContaining({ s_cashsale: '1000' }),
+      expect.anything(),
+      expect.anything(),
+      1,
+    );
+    expect(q('#cl-save').textContent).toContain('Saved');
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it('finishes a running save, with the latest typing, before opening another day', async () => {
+    const first = deferred();
+    api.saveDay.mockImplementationOnce(() => first.promise).mockImplementationOnce(async () => ({ data: { version: 2 }, error: null }));
+    await open();
+    type(q('[data-f="s_cashsale"]'), '100');
+    await flushAll(800);
+    type(q('[data-f="s_cashsale"]'), '1000');
+    change(q('#cl-date'), EARLIER);
+    await flushAll();
+    first.resolve({ data: { version: 1 }, error: null });
+    await flushAll();
+    expect(api.saveDay).toHaveBeenLastCalledWith(
+      DATE,
+      expect.objectContaining({ s_cashsale: '1000' }),
+      expect.anything(),
+      expect.anything(),
+      1,
+    );
+    expect(q('#cl-date').value).toBe(EARLIER);
+  });
+
+  it('ignores a late answer for a day that is no longer wanted', async () => {
+    const slow = deferred();
+    const day = (sale) => ({ day: { version: 3, s_cashsale: sale }, answers: {}, competitors: [] });
+    await open();
+    api.getDay.mockImplementation((date) => (date === EARLIER ? slow.promise : Promise.resolve(day(222))));
+    change(q('#cl-date'), EARLIER);
+    await flushAll();
+    change(q('#cl-date'), '2026-11-06');
+    await flushAll();
+    slow.resolve(day(111));
+    await flushAll();
+    expect(q('#cl-date').value).toBe('2026-11-06');
+    expect(q('[data-f="s_cashsale"]').value).toBe('222');
+    type(q('[data-f="s_homecount"]'), '5');
+    await flushAll(800);
+    expect(api.saveDay).toHaveBeenLastCalledWith(
+      '2026-11-06',
+      expect.objectContaining({ s_cashsale: '222' }),
+      expect.anything(),
+      expect.anything(),
+      3,
+    );
+  });
+
+  it('does not take typing while another day is loading, and allows it again afterwards', async () => {
+    const slow = deferred();
+    await open();
+    api.getDay.mockImplementation(() => slow.promise);
+    change(q('#cl-date'), EARLIER);
+    await flushAll();
+    expect(q('[data-f="s_cashsale"]').disabled).toBe(true);
+    expect(q('[data-a="s1_1"]').disabled).toBe(true);
+    expect(q('#cl-date').disabled).toBe(false);
+    slow.resolve(null);
+    await flushAll();
+    expect(q('[data-f="s_cashsale"]').disabled).toBe(false);
+  });
+
+  it('says nothing about a failed request that a newer one has replaced', async () => {
+    let fail;
+    await open();
+    api.getDay.mockImplementation((date) => (date === EARLIER ? new Promise((_, reject) => (fail = reject)) : new Promise(() => {})));
+    change(q('#cl-date'), EARLIER);
+    await flushAll();
+    change(q('#cl-date'), '2026-11-06');
+    await flushAll();
+    fail(new Error('offline'));
+    await flushAll();
+    expect(q('#cl-date').value).toBe('2026-11-06');
+  });
+
+  it('keeps the day on screen as it is when the person goes back to it before the other day arrives', async () => {
+    const slow = deferred();
+    await open();
+    api.getDay.mockClear();
+    api.getDay.mockImplementation(() => slow.promise);
+    change(q('#cl-date'), EARLIER);
+    await flushAll();
+    change(q('#cl-date'), DATE);
+    await flushAll();
+    type(q('[data-f="s_cashsale"]'), '55');
+    await flushAll(800);
+    slow.resolve(null);
+    await flushAll();
+    expect(api.getDay).toHaveBeenCalledTimes(1);
+    expect(q('[data-f="s_cashsale"]').value).toBe('55');
+    expect(q('#cl-date').value).toBe(DATE);
+  });
+});

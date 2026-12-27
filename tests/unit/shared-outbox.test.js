@@ -8,7 +8,9 @@ import {
   clearOutboxRegistry,
   createIdbQueue,
   createMemoryQueue,
+  discardAll,
   installSignOutGuard,
+  takeAgreedDiscard,
   registerManifestOutboxes,
   registerOutbox,
   resetSignOutGuard,
@@ -51,6 +53,11 @@ describe.each([
     expect(await q.getKv('list')).toBeNull();
   });
 });
+
+// What core/auth.js does once a sign-out has gone through.
+const signedOut = async () => {
+  if (takeAgreedDiscard()) await discardAll();
+};
 
 describe('registry and sign-out guard', () => {
   beforeEach(() => {
@@ -98,7 +105,7 @@ describe('registry and sign-out guard', () => {
     const answers = [false, true];
     const ask = vi.fn(() => answers.shift());
     installSignOutGuard(document, ask);
-    const reached = vi.fn();
+    const reached = vi.fn(signedOut);
     document.body.addEventListener('click', (e) => e.target.closest('[data-action="signout"]') && reached());
     document.querySelector('button').click();
     await tick();
@@ -115,7 +122,7 @@ describe('registry and sign-out guard', () => {
     const audit = fake('audit', 0);
     const ask = vi.fn();
     installSignOutGuard(document, ask);
-    const reached = vi.fn();
+    const reached = vi.fn(signedOut);
     document.body.addEventListener('click', (e) => e.target.closest('[data-action="signout"]') && reached());
     document.querySelector('button').click();
     await tick();
