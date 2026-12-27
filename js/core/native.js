@@ -217,8 +217,8 @@ export async function startNative(ctx, g = globalThis) {
   }
 }
 
-// Called at sign-out, BEFORE the session is cleared: this phone stops receiving this person's alerts and the widget stops. Never throws.
-export async function stopNative(g = globalThis) {
+// Called at sign-out, BEFORE the session is cleared: the server stops sending this person's alerts to this phone. Never throws.
+export async function unregisterNative(g = globalThis) {
   if (!inApp(g)) return;
   const dev = plugin('DuaDevice', g);
   if (!dev) return;
@@ -226,8 +226,15 @@ export async function stopNative(g = globalThis) {
     const { deviceId } = await withTimeout(dev.getDeviceInfo(), 2000);
     await withTimeout(db().rpc('app_device_unregister', { p_device_id: deviceId }), 3000);
   } catch {
-    // Offline sign-out: the server row is cleaned up the next time anyone signs in on this phone.
+    // No connection: the server row is cleaned up the next time anyone signs in on this phone.
   }
+}
+
+// Called AFTER a sign-out went through: the widget and automatic attendance stop and forget what they hold. Never throws.
+export async function stopNative(g = globalThis) {
+  if (!inApp(g)) return;
+  const dev = plugin('DuaDevice', g);
+  if (!dev) return;
   try {
     await dev.clearWidgetConfig();
   } catch {
