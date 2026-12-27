@@ -356,6 +356,80 @@ describe('Workspace note page', () => {
     expect(el.textContent).not.toContain('Unsaved changes from earlier were found');
   });
 
+  it('does not put older text over a newer saved version without asking', async () => {
+    sessionStorage.setItem(draftKey('d1'), JSON.stringify({ content: content(para('a', 'Older typing')), baseVersion: 1, at: 1 }));
+    await open();
+    m.saveNote.mockResolvedValue({ status: 'conflict', conflict_id: 'c1', head_version: 2, base_version: 1 });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    click(el, '[data-act="draft-restore"]');
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(m.saveNote.mock.calls[0][0].baseVersion).toBe(1);
+    expect(el.textContent).toContain('Someone else saved a newer version');
+  });
+
+  it('asks before putting old text over something typed since the note was opened', async () => {
+    sessionStorage.setItem(draftKey('d1'), JSON.stringify({ content: content(para('a', 'Old')), baseVersion: 2, at: 1 }));
+    await open();
+    click(el, '[data-cmd="h1"]');
+    click(el, '[data-act="draft-restore"]');
+    await settle();
+    expect(document.body.textContent).toContain('Replace what you typed?');
+    expect(el.querySelector('.ProseMirror').textContent).toBe('Hello');
+    click(document.body, buttonByText(document.body, 'Cancel'));
+    await settle();
+    expect(el.querySelector('.ProseMirror').textContent).toBe('Hello');
+  });
+
+  it('asks when the note changed under the same version number since the text was typed', async () => {
+    const over = JSON.stringify(content(para('a', 'What it said then')));
+    sessionStorage.setItem(draftKey('d1'), JSON.stringify({ content: content(para('a', 'Old')), baseVersion: 2, over, at: 1 }));
+    await open();
+    click(el, '[data-act="draft-restore"]');
+    await settle();
+    expect(document.body.textContent).toContain('This note has changed since');
+    click(document.body, buttonByText(document.body, 'Cancel'));
+    await settle();
+    expect(el.querySelector('.ProseMirror').textContent).toBe('Hello');
+  });
+
+  it('keeps with a draft the text it was typed on, and then restores it without asking', async () => {
+    await open();
+    m.saveNote.mockRejectedValue(Object.assign(new Error('offline'), { code: 'offline' }));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    click(el, '[data-cmd="h1"]');
+    await vi.advanceTimersByTimeAsync(1600);
+    const draft = JSON.parse(sessionStorage.getItem(draftKey('d1')));
+    expect(JSON.parse(draft.over).doc.content[0].type).toBe('paragraph');
+  });
+
+  it('does not report its own earlier save as someone else’s when text is put back', async () => {
+    sessionStorage.setItem(draftKey('d1'), JSON.stringify({ content: content(para('a', 'Old')), baseVersion: 2, at: 1 }));
+    await open();
+    m.saveNote.mockResolvedValue({ status: 'saved', version: 3, head_version: 3 });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    click(el, '[data-cmd="h1"]');
+    await vi.advanceTimersByTimeAsync(1600);
+    click(el, '[data-act="draft-restore"]');
+    await vi.advanceTimersByTimeAsync(10);
+    click(document.body, buttonByText(document.body, 'Replace'));
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(m.saveNote.mock.calls.at(-1)[0].baseVersion).toBe(3);
+    expect(el.querySelector('.ProseMirror').textContent).toBe('Old');
+  });
+
+  it('does not put text back while what was typed since cannot be saved', async () => {
+    sessionStorage.setItem(draftKey('d1'), JSON.stringify({ content: content(para('a', 'Old')), baseVersion: 2, at: 1 }));
+    await open();
+    m.saveNote.mockRejectedValue(Object.assign(new Error('offline'), { code: 'offline' }));
+    click(el, '[data-cmd="h1"]');
+    click(el, '[data-act="draft-restore"]');
+    await settle();
+    click(document.body, buttonByText(document.body, 'Replace'));
+    await settle();
+    expect(el.querySelector('.ProseMirror').textContent).toBe('Hello');
+    expect(el.textContent).toContain('not saved yet');
+  });
+
   it('can discard an old draft', async () => {
     sessionStorage.setItem(draftKey('d1'), JSON.stringify({ content: content(para('a', 'Old')), baseVersion: 2, at: 1 }));
     await open();

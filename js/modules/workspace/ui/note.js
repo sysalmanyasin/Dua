@@ -125,6 +125,7 @@ export async function mount(el) {
   document.title = `${s.title} · Dua`;
 
   let editor = null;
+  let savedAs = null; // the text this screen last knew to be saved; kept with a draft, as a version can change in place
   const autosaver = createAutosaver({
     makeId: newId,
     getContent: () => editor.getNote(),
@@ -137,14 +138,17 @@ export async function mount(el) {
       // A safety net until offline editing exists: unsaved text is also kept for this browser tab.
       if (status === 'saved') writeDraft(id, null);
       else if (editor && (status === 'dirty' || status === 'offline' || status === 'error' || status === 'conflict')) {
-        writeDraft(id, { content: editor.getNote(), baseVersion: s.baseVersion, at: Date.now() });
+        writeDraft(id, { content: editor.getNote(), baseVersion: s.baseVersion, over: savedAs, at: Date.now() });
       }
     },
     async send({ content, opId }) {
       const check = validateNote(content);
       if (!check.valid) return { status: 'invalid', message: check.errors[0] };
       const res = await saveNote({ docId: id, baseVersion: s.baseVersion, content, opId });
-      if (res.status === 'saved') s.baseVersion = res.head_version;
+      if (res.status === 'saved') {
+        s.baseVersion = res.head_version;
+        savedAs = JSON.stringify(content);
+      }
       return res;
     },
   });
@@ -287,6 +291,7 @@ export async function mount(el) {
     s.role = fresh.role;
     s.historyVisible = fresh.history_visible_to_viewers !== false;
     editor.setNote(fresh.content ?? emptyNote());
+    savedAs = JSON.stringify(editor.getNote());
     autosaver.reset();
     writeDraft(id, null);
     s.conflict = null;
@@ -304,14 +309,10 @@ export async function mount(el) {
   drawActions();
   drawToolbar();
   drawStatus('saved');
+  const openedAs = JSON.stringify(editor.getNote());
+  savedAs = openedAs;
   const draft = readDraft(id);
-  if (
-    draft?.content &&
-    canEdit() &&
-    validateNote(draft.content).valid &&
-    JSON.stringify(draft.content) !== JSON.stringify(editor.getNote())
-  )
-    s.draft = draft;
+  if (draft?.content && canEdit() && validateNote(draft.content).valid && JSON.stringify(draft.content) !== openedAs) s.draft = draft;
   drawBanner();
 
   async function leave() {
@@ -431,6 +432,7 @@ export async function mount(el) {
           return drawBanner();
         }
         s.baseVersion = res.head_version;
+        savedAs = JSON.stringify(content);
         s.conflict = null;
         autosaver.resume();
         writeDraft(id, null);
@@ -463,7 +465,27 @@ export async function mount(el) {
         showText(text);
       }
     } else if (act === 'draft-restore' && s.draft) {
-      editor.setNote(s.draft.content);
+      const old = s.draft;
+      const typed = JSON.stringify(editor.getNote()) !== openedAs;
+      // A newer version number is handled by the save itself (below); this is for a version that was changed in place.
+      const changed = old.baseVersion === data.head_version && !!old.over && old.over !== openedAs;
+      if (
+        (typed || changed) &&
+        !(await confirmAction({
+          title: typed ? 'Replace what you typed?' : 'Replace the newer text?',
+          message: changed
+            ? 'This note has changed since the earlier text was typed. Putting it back replaces what is on screen now.'
+            : 'The earlier unsaved text replaces what is on screen now.',
+          confirmLabel: 'Replace',
+        }))
+      )
+        return;
+      if (autosaver.isUnsaved()) await autosaver.flush(); // what was typed since is sent first
+      if (autosaver.isUnsaved()) return say('', 'Your latest typing is not saved yet. Try again in a moment.');
+      if (s.draft !== old) return;
+      // Saved against the version it was typed on, so a newer saved version brings up the usual choice and is not overwritten.
+      if (old.baseVersion < data.head_version) s.baseVersion = old.baseVersion;
+      editor.setNote(old.content);
       s.draft = null;
       autosaver.changed();
       drawBanner();

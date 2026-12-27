@@ -173,6 +173,14 @@ export async function registerManifestOutboxes(manifests) {
   await Promise.allSettled(manifests.filter((m) => typeof m.outbox === 'function').map(async (m) => (await m.outbox()).default?.()));
 }
 
+// ───────── drafts ─────────
+// Typing kept on this device that has not been saved yet. Signing out clears it (core/auth.js), so the guard asks first.
+const DRAFT_PREFIXES = ['dua.closing.draft.', 'dua.checklist.draft.', 'dua.workspace.draft.'];
+const countDrafts = () =>
+  [globalThis.localStorage, globalThis.sessionStorage]
+    .flatMap((storage) => Object.keys(storage ?? {}))
+    .filter((key) => DRAFT_PREFIXES.some((p) => key.startsWith(p)) && !key.endsWith('.mine')).length; // .mine: a spare copy
+
 // ───────── sign-out guard ─────────
 let installed = null; // { doc, handler }
 let passing = false;
@@ -202,6 +210,7 @@ export function blockedMessage(list) {
  * (capture phase) and lets it through only after the person confirmed. Safe to call more than once.
  */
 export function installSignOutGuard(doc = document, ask = (message) => window.confirm(message), tell = (message) => window.alert(message)) {
+  registerOutbox({ id: 'drafts', label: 'unsaved draft', count: async () => countDrafts(), discard: async () => {} });
   if (installed?.doc === doc) return;
   const handler = (e) => {
     const button = e.target?.closest?.('[data-action="signout"]');

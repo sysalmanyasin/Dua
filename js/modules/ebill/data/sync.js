@@ -12,6 +12,7 @@ export function createSync({
   store,
   api,
   userId,
+  owner = userId, // whose invoices to show: known even offline, when the login cannot be refreshed (uploading still needs userId)
   deviceId,
   deviceLabel = 'Device',
   online = () => navigator.onLine !== false,
@@ -23,7 +24,7 @@ export function createSync({
   const emit = () => listeners.forEach((f) => f());
 
   async function snapshot() {
-    const uid = await userId();
+    const uid = await owner();
     const all = await store.allInvoices();
     const mine = all.filter((r) => r.user_id === uid);
     const by = (s) => mine.filter((r) => r.status === s);
@@ -68,11 +69,12 @@ export function createSync({
         }
       } catch (e) {
         const kind = classifyError(e, online());
-        if (kind === 'network' || kind === 'auth') {
+        if (kind !== 'server') {
+          const message = { auth: 'Sign in again to upload.', busy: 'The server is not available. It will try again.' }[kind];
           await store.patchInvoice(rec.invoice_id, {
             attempts: tries,
             last_try_at: now().toISOString(),
-            last_error: { code: kind, message: kind === 'auth' ? 'Sign in again to upload.' : 'No connection.' },
+            last_error: { code: kind, message: message ?? 'No connection.' },
           });
           return { ...out, network: kind === 'network', needsLogin: kind === 'auth', ...(await tally(uid)) };
         }
@@ -137,7 +139,7 @@ export function createSync({
         }
       } catch (e) {
         const kind = classifyError(e, online());
-        if (kind === 'network' || kind === 'auth') return; // try again next run
+        if (kind !== 'server') return; // try again next run
         await store.patchHeld(h.id, { last_error: { code: 'error', message: String(e?.message || e) } }).catch(() => {});
       }
     }

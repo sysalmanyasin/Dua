@@ -115,6 +115,30 @@ beforeEach(async () => {
 });
 
 describe('offline billing on the screen', () => {
+  it('still counts this person’s waiting invoices when the login cannot be refreshed offline', async () => {
+    await seedReady();
+    const s = await openLocalDb();
+    await s.putInvoice({
+      invoice_id: '30000000-0000-0000-0000-000000000001',
+      user_id: 'u1',
+      status: 'pending',
+      payload: {},
+      net_total: 90,
+      customer: '',
+      created_at: '2026-11-15T09:00:00Z',
+    });
+    s.close();
+    const { currentUserId } = await api();
+    currentUserId.mockResolvedValue(null); // what the library gives offline once the access token has expired
+    setOnline(false);
+    try {
+      await boot();
+      await vi.waitFor(() => expect(el.querySelector('#eb-sync').textContent).toContain('Pending 1'));
+      expect(el.querySelector('#eb-sync').textContent).not.toContain('belong to another login');
+    } finally {
+      currentUserId.mockResolvedValue('u1');
+    }
+  });
   it('saves with no connection: PIN checked on the device, invoice written locally before it says saved, bill cleared', async () => {
     await seedReady();
     setOnline(false);

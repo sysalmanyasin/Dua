@@ -66,6 +66,7 @@ export async function mount(el, { ctx }) {
     store,
     api: { saveInvoice, registerDevice, holdBill, releaseHeld },
     userId: currentUserId,
+    owner: async () => ctx.user_id,
     deviceId: getDeviceId(),
     deviceLabel: deviceLabel(),
     afterSync: async () => {
@@ -605,7 +606,7 @@ export async function mount(el, { ctx }) {
                             <td class="num">${m2(i.net_total)}</td>
                             <td><span class="status-word eb-st eb-st-${i.status}">${STATE[i.status] || i.status}</span></td>
                             <td class="muted">
-                              ${i.status === 'failed' ? i.last_error?.message || '' : i.status === 'pending' && i.last_error?.code === 'network' ? 'Waiting for a connection' : ''}
+                              ${i.status === 'failed' ? i.last_error?.message || '' : i.status === 'pending' && i.last_error?.code === 'network' ? 'Waiting for a connection' : i.status === 'pending' && i.last_error?.code === 'busy' ? i.last_error.message : ''}
                             </td>
                           </tr>`,
                       )}

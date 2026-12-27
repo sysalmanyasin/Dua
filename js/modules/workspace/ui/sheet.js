@@ -773,18 +773,6 @@ export async function mount(el, { measure = null } = {}) {
 
   el.addEventListener('click', async (e) => {
     if (!e.target.closest('summary')) $('.ws-more').open = false;
-    const link = e.target.closest('a[href="#/workspace"]');
-    if (link && editor.hasUnsaved()) {
-      e.preventDefault();
-      const leave = await confirmAction({
-        title: 'Leave without saving?',
-        message: `Your change to ${editor.where()} is not saved.`,
-        confirmLabel: 'Leave',
-        danger: true,
-      });
-      if (leave) location.hash = '#/workspace';
-      return;
-    }
     const b = e.target.closest('button');
     if (!b || !el.contains(b)) return;
     if (b.dataset.act === 'screen') toggleScreen();
@@ -819,9 +807,20 @@ export async function mount(el, { measure = null } = {}) {
   };
   const clockTimer = setInterval(followClock, CLOCK_CHECK_MS);
 
+  const waiting = () => editor.hasUnsaved() || s.pendingSheet !== null || sender.pendingCount() > 0;
   const guard = (e) => {
-    if (editor.hasUnsaved()) e.preventDefault(); // closing the tab or reloading asks first
+    if (waiting()) e.preventDefault(); // closing the tab or reloading asks first
   };
+  // So does any link that leaves the page (the menu, the bottom bar, "‹ Workspace"): those do not close the tab.
+  const onLink = async (e) => {
+    const link = e.target.closest?.('a[href^="#/"]');
+    if (!link || !waiting() || e.ctrlKey || e.metaKey || e.shiftKey || link.getAttribute('href') === location.hash) return;
+    e.preventDefault();
+    const message = editor.hasUnsaved() ? `Your change to ${editor.where()} is not saved.` : 'A sheet change has not been sent yet.';
+    if (await confirmAction({ title: 'Leave without saving?', message, confirmLabel: 'Leave', danger: true }))
+      location.hash = link.getAttribute('href');
+  };
+  document.addEventListener('click', onLink, true);
   const onVisible = () => {
     followClock();
     if (document.visibilityState === 'visible' && Date.now() - s.syncedAt > STALE_MS) sync({ silent: true });
@@ -830,6 +829,7 @@ export async function mount(el, { measure = null } = {}) {
     removeEventListener('hashchange', onHash);
     document.removeEventListener('visibilitychange', onVisible);
     removeEventListener('beforeunload', guard);
+    document.removeEventListener('click', onLink, true);
     clearInterval(clockTimer);
     document.removeEventListener('fullscreenchange', showScreenState);
     viewport?.removeEventListener('resize', fitKeyboard);

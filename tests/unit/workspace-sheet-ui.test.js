@@ -429,6 +429,82 @@ describe('the workbook screen', () => {
     expect(host.querySelector('.ws-edit-result').textContent).toBe('Shows: 3000'); // B2 holds 1500 (PKR format); B3 has no format
   });
 
+  // A link of the shell's menu, which lives outside the page.
+  const menuLink = () => {
+    const a = document.createElement('a');
+    a.href = '#/home';
+    a.textContent = 'Home';
+    document.body.append(a);
+    return a;
+  };
+  const dialog = () => document.body.textContent;
+
+  it('asks before a menu link leaves a cell that has not been saved', async () => {
+    open();
+    await go();
+    at(host, 1, 0).click();
+    const box = host.querySelector('.ws-edit-input');
+    box.value = 'Brufen';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    const a = menuLink();
+    a.click();
+    await settle();
+    expect(dialog()).toContain('Leave without saving?');
+    expect(location.hash).toBe('#/workspace/sheet');
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Leave').click();
+    await settle();
+    expect(location.hash).toBe('#/home');
+    a.remove();
+  });
+
+  it('asks before a menu link leaves a sheet change that has not been sent', async () => {
+    open(createWorkbook());
+    await go();
+    m.flush.mockResolvedValue({ status: 'offline', error: new Error('x') });
+    click('[data-act="add-sheet"]');
+    await settle();
+    const a = menuLink();
+    a.click();
+    await settle();
+    expect(dialog()).toContain('Leave without saving?');
+    expect(location.hash).toBe('#/workspace/sheet');
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Cancel').click();
+    await settle();
+    expect(location.hash).toBe('#/workspace/sheet');
+    a.remove();
+  });
+
+  it('asks before a menu link leaves while a change is still being sent', async () => {
+    open(createWorkbook());
+    await go();
+    m.flush.mockReturnValue(new Promise(() => {}));
+    click('[data-act="add-sheet"]');
+    await settle();
+    m.pendingCount.mockReturnValue(1);
+    const a = menuLink();
+    try {
+      a.click();
+      await settle();
+      expect(dialog()).toContain('Leave without saving?');
+      expect(location.hash).toBe('#/workspace/sheet');
+      [...document.querySelectorAll('button')].find((b) => b.textContent === 'Cancel').click();
+    } finally {
+      m.pendingCount.mockReturnValue(0);
+      a.remove();
+    }
+  });
+
+  it('lets a menu link through when nothing is waiting, and stops watching once the page is left', async () => {
+    open();
+    await go();
+    const a = menuLink();
+    a.click();
+    await settle();
+    expect(location.hash).toBe('#/home');
+    expect(dialog()).not.toContain('Leave without saving?');
+    a.remove();
+  });
+
   it('switches sheets from the tabs', async () => {
     open();
     await go();
