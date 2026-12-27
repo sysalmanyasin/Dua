@@ -21,6 +21,7 @@ const { mount: mountCount } = await import('../../js/modules/audit/ui/count.js')
 const { mount: mountIndividual } = await import('../../js/modules/audit/ui/individual.js');
 const { mount: mountTemplates } = await import('../../js/modules/audit/ui/templates.js');
 const { installSignOutGuard } = await import('../../js/modules/audit/ui/signoutGuard.js');
+const { discardAll, takeAgreedDiscard } = await import('../../js/shared/outbox.js');
 const { createMemoryStore, useStore } = await import('../../js/modules/audit/data/outboxStore.js');
 const { setView } = await import('../../js/modules/audit/domain/nav.js');
 const { timing } = await import('../../js/modules/audit/domain/outbox.js');
@@ -487,7 +488,10 @@ describe('sign-out guard (AUD-9)', () => {
     const answers = [false, true];
     vi.spyOn(window, 'confirm').mockImplementation(() => answers.shift());
     installSignOutGuard();
-    const reached = vi.fn();
+    // What core/auth.js does once a sign-out has gone through.
+    const reached = vi.fn(async () => {
+      if (takeAgreedDiscard()) await discardAll();
+    });
     document.body.addEventListener('click', (e) => e.target.closest('[data-action="signout"]') && reached());
     document.querySelector('[data-action="signout"]').click();
     await tick(20);
