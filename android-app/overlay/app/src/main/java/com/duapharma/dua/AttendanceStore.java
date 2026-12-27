@@ -192,12 +192,16 @@ final class AttendanceStore {
         return queue().optJSONObject(0);
     }
 
-    void queueRemoveHead() {
+    /** Removes the event with this id, and only that one: the queue may have changed while it was being sent. */
+    void queueRemove(String eventId) {
         if (prefs == null) return;
         synchronized (LOCK) {
             JSONArray old = queue();
             JSONArray next = new JSONArray();
-            for (int i = 1; i < old.length(); i++) next.put(old.opt(i));
+            for (int i = 0; i < old.length(); i++) {
+                JSONObject event = old.optJSONObject(i);
+                if (event != null && !eventId.equals(event.optString("event_id"))) next.put(event);
+            }
             prefs.edit().putString("queue", next.toString()).apply();
         }
     }
