@@ -176,6 +176,13 @@ export async function registerManifestOutboxes(manifests) {
 // ───────── sign-out guard ─────────
 let installed = null; // { doc, handler }
 let passing = false;
+let agreed = false;
+/** True once, right after the Sign out button was let through: sign-out may then discard, but only if it succeeds. */
+export function takeAgreedDiscard() {
+  const value = agreed;
+  agreed = false;
+  return value;
+}
 const sentence = (list) => list.map((x) => `${x.count} ${x.label}`).join(', ');
 
 export function signOutMessage(list) {
@@ -209,8 +216,8 @@ export function installSignOutGuard(doc = document, ask = (message) => window.co
         return;
       }
       if (waiting.length > 0 && !ask(signOutMessage(waiting))) return;
-      await discardAll();
       passing = true;
+      agreed = true;
       try {
         button.click();
       } finally {
@@ -226,4 +233,5 @@ export const resetSignOutGuard = () => {
   installed?.doc.removeEventListener('click', installed.handler, true);
   installed = null;
   passing = false;
+  agreed = false;
 };
