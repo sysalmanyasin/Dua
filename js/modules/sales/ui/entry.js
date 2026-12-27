@@ -42,25 +42,34 @@ export async function mount(el, { ctx }) {
     showAll: false,
     key: crypto.randomUUID(),
     busy: false,
+    loading: false,
     errors: {},
     pull: { status: 'idle', result: null, hidden: false },
   };
 
+  let loads = 0; // counts requests to open a day; only the newest answer is applied
+
   async function loadDay() {
+    const load = ++loads;
+    state.loading = true;
+    lockFields();
     state.existing = null;
     state.form = emptyForm();
     state.errors = {};
     if (perms.has('sales.view_history')) {
       try {
         const { day, lines } = await api.getDay(state.date);
+        if (load !== loads) return;
         if (day) {
           state.existing = day;
           state.form = formFromDay(day, lines);
         }
       } catch {
+        if (load !== loads) return;
         toast('Could not check whether this day already exists.', 'error');
       }
     }
+    state.loading = false;
     state.key = crypto.randomUUID();
     state.pull = { status: 'idle', result: null, hidden: state.pull.hidden };
     draw();
@@ -74,9 +83,17 @@ export async function mount(el, { ctx }) {
     }
   }
 
+  // Until the day arrives the fields on screen belong to no day, so they cannot be typed in or saved.
+  function lockFields() {
+    el.querySelectorAll('input[data-code], input[data-hdr], #reason, [data-act="save"], [data-act="pull"]').forEach(
+      (node) => (node.disabled = true),
+    );
+  }
+
   // Reads the evening closing and Candela for the open day and fills what they know. Never saves anything.
   async function pull({ auto }) {
     const date = state.date;
+    const load = loads;
     state.pull = { ...state.pull, status: 'busy' };
     if (!auto) draw();
     let src;
@@ -85,7 +102,7 @@ export async function mount(el, { ctx }) {
     } catch {
       src = { closing: null, candela: null, closingError: new Error('failed'), candelaError: new Error('failed') };
     }
-    if (date !== state.date) return; // the person moved to another day while this was loading
+    if (date !== state.date || load !== loads) return; // the person moved to another day while this was loading
     const denied = isNotAllowed(src.closingError) && isNotAllowed(src.candelaError);
     if (denied) {
       state.pull = { status: 'idle', result: null, hidden: true };
@@ -250,6 +267,7 @@ export async function mount(el, { ctx }) {
           </button>
         </div>`,
     );
+    if (state.loading) lockFields();
   }
 
   let speakTimer = null;

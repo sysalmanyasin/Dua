@@ -176,3 +176,50 @@ describe('Add Entry page', () => {
     expect(el.querySelector('img')).toBeNull();
   });
 });
+
+describe('Add Entry page with slow responses', () => {
+  const saved = (date, amount) => ({
+    day: { business_date: date, revision: 1, source: 'app' },
+    lines: [{ method_code: 'cash_sale', amount }],
+  });
+  const change = (node, value) => {
+    node.value = value;
+    node.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+
+  it('ignores a late answer for a day that is no longer wanted', async () => {
+    await open(['sales.enter', 'sales.edit', 'sales.view_history']);
+    let release;
+    api.getDay.mockImplementation((date) =>
+      date === '2026-11-01' ? new Promise((r) => (release = () => r(saved(date, 111)))) : Promise.resolve(saved(date, 222)),
+    );
+    change(el.querySelector('#date'), '2026-11-01');
+    change(el.querySelector('#date'), '2026-11-02');
+    await tick();
+    release();
+    await tick();
+    expect(el.querySelector('#date').value).toBe('2026-11-02');
+    expect(el.querySelector('[data-code="cash_sale"]').value).toBe('222');
+  });
+
+  it('does not accept typing or saving while a day is still loading', async () => {
+    await open();
+    let release;
+    api.getDay.mockImplementation(() => new Promise((r) => (release = () => r({ day: null, lines: [] }))));
+    change(el.querySelector('#date'), '2026-11-01');
+    expect(el.querySelector('[data-code="cash_sale"]').disabled).toBe(true);
+    expect(el.querySelector('[data-act="save"]').disabled).toBe(true);
+    release();
+    await tick();
+    expect(el.querySelector('[data-code="cash_sale"]').disabled).toBe(false);
+  });
+
+  it('stays locked if the page is redrawn while the day is still loading', async () => {
+    await open();
+    api.getDay.mockImplementation(() => new Promise(() => {}));
+    change(el.querySelector('#date'), '2026-11-01');
+    el.querySelector('[data-act="showall"]').click();
+    expect(el.querySelector('[data-code="cash_sale"]').disabled).toBe(true);
+    expect(el.querySelector('[data-act="save"]').disabled).toBe(true);
+  });
+});

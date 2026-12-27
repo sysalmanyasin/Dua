@@ -106,19 +106,34 @@ export async function mount(el, { ctx }) {
     diffs: [],
     busy: false,
     dirty: false,
-    saving: false,
-    again: false,
+    edits: 0,
     conflict: false,
   };
   let timer = null;
+  let saving = null; // the save that is running, if any
+  let loads = 0; // counts requests to open a day; only the newest one is applied
 
   // ── loading a day ──
+  // Returns false when a newer request replaced this one. Nothing on the page changes until the day has arrived, so typing
+  // done meanwhile still belongs to the day on screen.
   async function loadDate(date) {
+    const load = ++loads;
+    await flush();
+    if (date !== state.date) lockFields();
+    let saved, feed;
+    try {
+      [saved, feed] = await Promise.all([api.getDay(date), readFeed(date)]);
+    } catch (e) {
+      if (load !== loads) return false;
+      throw e;
+    }
+    if (load !== loads) return false;
+    if (date !== state.date) await flush();
+    if (load !== loads) return false;
     clearTimeout(timer);
     state.date = date;
     state.conflict = false;
     state.dirty = false;
-    const saved = await api.getDay(date);
     state.version = saved ? saved.day.version : null;
     state.fields = saved ? fieldsFromDay(saved.day) : newDayFields(meta);
     state.answers = Object.fromEntries(template.items.filter((i) => i.active).map((i) => [i.key, i.default_value]));
@@ -130,21 +145,35 @@ export async function mount(el, { ctx }) {
     state.tags = {};
     state.msgs = [];
     state.diffs = [];
-    await pullAutofill(false);
+    if (canFill) applyFeed(feed, false);
+    return true;
+  }
+
+  // While another day is on its way the fields belong to neither day, so they cannot be typed in. draw() frees them again.
+  function lockFields() {
+    el.querySelectorAll('[data-f], [data-a], [data-c], [data-act="reset"], [data-act="addcomp"], [data-act="usesys"]').forEach(
+      (node) => (node.disabled = true),
+    );
   }
 
   // ── figures from the system (Stocks Report) ──
   // Opening a day fills empty fields only and saves nothing by itself; the values are saved with the day on the next edit.
+  async function readFeed(date) {
+    if (!canFill) return null;
+    try {
+      return await api.checklistAutofill(date);
+    } catch {
+      return null;
+    }
+  }
   async function pullAutofill(refreshing) {
     if (!canFill) return null;
     const date = state.date;
-    let feed = null;
-    try {
-      feed = await api.checklistAutofill(date);
-    } catch {
-      feed = null;
-    }
+    const feed = await readFeed(date);
     if (date !== state.date) return null;
+    return applyFeed(feed, refreshing);
+  }
+  function applyFeed(feed, refreshing) {
     const r = mergeAutofill(state.fields, state.tags, feed, { refresh: refreshing });
     Object.assign(state, { fields: r.fields, tags: r.tags, msgs: r.messages, diffs: r.differences });
     return r;
@@ -212,41 +241,44 @@ export async function mount(el, { ctx }) {
   function queueSave() {
     if (!canFill) return;
     state.dirty = true;
+    state.edits++;
     persistDraft();
     setStatus('saving', 'Saving…');
     clearTimeout(timer);
     timer = setTimeout(save, SAVE_DELAY);
   }
-  async function save() {
-    if (!canFill || !state.dirty || state.conflict) return;
-    if (state.saving) {
-      state.again = true;
-      return;
-    }
-    state.saving = true;
-    const date = state.date;
-    const { data, error } = await api.saveDay(date, state.fields, state.answers, state.comp, state.version);
-    state.saving = false;
-    if (date !== state.date) return; // the person moved to another day meanwhile
-    if (error) {
-      if (/conflict/i.test(error.message)) {
-        state.conflict = true;
-        setStatus('error', 'Changed on another device');
-        el.querySelector('#cl-conflict')?.removeAttribute('hidden');
-      } else {
-        setStatus('offline', 'Not saved yet — will retry');
-        timer = setTimeout(save, RETRY_DELAY);
+  // One save at a time. A caller that arrives during a save gets the running one, which also sends anything typed meanwhile.
+  function save() {
+    saving ??= runSave().finally(() => (saving = null));
+    return saving;
+  }
+  async function runSave() {
+    while (canFill && state.dirty && !state.conflict) {
+      clearTimeout(timer);
+      const date = state.date;
+      const edits = state.edits;
+      const { data, error } = await api.saveDay(date, state.fields, state.answers, state.comp, state.version);
+      if (date !== state.date) return; // the person moved to another day meanwhile
+      if (error) {
+        if (/conflict/i.test(error.message)) {
+          state.conflict = true;
+          setStatus('error', 'Changed on another device');
+          el.querySelector('#cl-conflict')?.removeAttribute('hidden');
+        } else {
+          setStatus('offline', 'Not saved yet — will retry');
+          timer = setTimeout(save, RETRY_DELAY);
+        }
+        return;
       }
-      return;
+      state.version = data.version;
+      if (edits !== state.edits) {
+        persistDraft(); // newer typing is still unsaved: keep it, on top of the version just written
+        continue;
+      }
+      state.dirty = false;
+      localStorage.removeItem(DRAFT(date));
+      setStatus('saved', 'Saved');
     }
-    state.version = data.version;
-    if (state.again) {
-      state.again = false;
-      return save();
-    }
-    state.dirty = false;
-    localStorage.removeItem(DRAFT(date));
-    setStatus('saved', 'Saved');
   }
   const flush = async () => {
     clearTimeout(timer);
@@ -570,9 +602,17 @@ ${state.fields.notes ?? ''}</textarea>`;
   el.addEventListener('input', onEdit);
   el.addEventListener('change', async (e) => {
     if (e.target.id === 'cl-date' && e.target.value) {
-      await flush();
-      await loadDate(e.target.value > todayPkt() ? todayPkt() : e.target.value);
-      draw();
+      const date = e.target.value > todayPkt() ? todayPkt() : e.target.value;
+      if (date === state.date) {
+        loads++; // back to the day on screen: drop whatever was still loading
+        return draw();
+      }
+      try {
+        if (await loadDate(date)) draw();
+      } catch {
+        draw();
+        toast('Could not open that day.', 'error');
+      }
     } else if (e.target.tagName === 'SELECT') onEdit(e);
   });
 

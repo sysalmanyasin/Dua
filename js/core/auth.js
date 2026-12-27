@@ -2,7 +2,8 @@ import { isNetworkDown, loadOfflineContext, saveOfflineContext } from './offline
 import { getConfig } from './config.js';
 import { callFunction, db } from './supabase.js';
 import { log } from './logger.js';
-import { stopNative } from './native.js';
+import { stopNative, unregisterNative } from './native.js';
+import { discardAll, takeAgreedDiscard } from '../shared/outbox.js';
 import { parseRecoveryHash } from './recoveryLink.js';
 
 export async function adminSignIn(email, password) {
@@ -107,8 +108,30 @@ export function clearLocalWork(storages = [globalThis.localStorage, globalThis.s
   }
 }
 
+const SIGN_OUT_FAILED = 'Could not sign out. Check the internet connection and try again. Nothing on this device was removed.';
+
+// Nothing kept on this device is removed until the sign-out has gone through.
 export async function signOut() {
-  await stopNative(); // Android app only: stop alerts and the widget for this phone while the session still exists
+  const discard = takeAgreedDiscard();
+  await unregisterNative(); // Android app only, and it needs the session
+  // The library can report an error and still have removed the session (a revoked login), so that is watched for too.
+  let removed = false;
+  const watch = db().auth.onAuthStateChange?.((event) => {
+    if (event === 'SIGNED_OUT') removed = true;
+  });
+  let failed;
+  try {
+    failed = Boolean((await db().auth.signOut())?.error);
+  } catch {
+    failed = true;
+  }
+  watch?.data?.subscription?.unsubscribe();
+  if (failed && !removed) {
+    globalThis.alert?.(SIGN_OUT_FAILED);
+    return false;
+  }
   clearLocalWork();
-  await db().auth.signOut();
+  if (discard) await discardAll();
+  await stopNative(); // Android app only: stop alerts, the widget and automatic attendance for this phone
+  return true;
 }

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const auth = { signOut: vi.fn(async () => ({ error: null })) };
 vi.mock('../../js/core/supabase.js', () => ({ db: () => ({ auth }), callFunction: vi.fn() }));
 import { clearLocalWork, signOut } from '../../js/core/auth.js';
+import { clearOutboxRegistry, installSignOutGuard, registerOutbox, resetSignOutGuard } from '../../js/shared/outbox.js';
 
 beforeEach(() => {
   localStorage.clear();
@@ -34,6 +35,53 @@ describe('signing out', () => {
     await signOut();
     expect(localStorage.getItem('dua.ebill.device')).toBe(id);
     expect(localStorage.getItem('dua.offline.ctx')).toBeNull(); // the person's saved context still goes
+  });
+  it('keeps everything on this device when the sign-out does not go through', async () => {
+    const tell = vi.fn();
+    globalThis.alert = tell;
+    localStorage.setItem('dua.checklist.draft.2026-11-07', '{}');
+    sessionStorage.setItem('sales.entry.date', '2026-11-03');
+    auth.signOut.mockResolvedValueOnce({ error: { message: 'Failed to fetch' } });
+    await signOut();
+    expect(localStorage.getItem('dua.checklist.draft.2026-11-07')).toBe('{}');
+    expect(sessionStorage.getItem('sales.entry.date')).toBe('2026-11-03');
+    expect(tell).toHaveBeenCalledTimes(1);
+  });
+  it('keeps unsent items when the person agreed to discard them but the sign-out failed', async () => {
+    let waiting = 2;
+    registerOutbox({ id: 'x', label: 'count', count: async () => waiting, discard: async () => (waiting = 0) });
+    installSignOutGuard(document, () => true);
+    document.body.innerHTML = '<button data-action="signout"></button>';
+    const button = document.querySelector('button');
+    button.addEventListener('click', () => signOut());
+    globalThis.alert = vi.fn();
+    auth.signOut.mockResolvedValueOnce({ error: { message: 'Failed to fetch' } });
+    button.click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(auth.signOut).toHaveBeenCalledTimes(1);
+    expect(waiting).toBe(2);
+    button.click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(waiting).toBe(0);
+    resetSignOutGuard();
+    clearOutboxRegistry();
+  });
+  it('clears local work when the session was removed even though an error came back', async () => {
+    let listener;
+    auth.onAuthStateChange = vi.fn((fn) => {
+      listener = fn;
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
+    });
+    auth.signOut.mockImplementationOnce(async () => {
+      listener('SIGNED_OUT');
+      return { error: { message: 'Invalid Refresh Token' } };
+    });
+    globalThis.alert = vi.fn();
+    localStorage.setItem('dua.checklist.draft.2026-11-07', '{}');
+    await signOut();
+    expect(localStorage.getItem('dua.checklist.draft.2026-11-07')).toBeNull();
+    expect(globalThis.alert).not.toHaveBeenCalled();
+    delete auth.onAuthStateChange;
   });
   it('still signs out if storage is unavailable', async () => {
     expect(() => clearLocalWork([null, undefined])).not.toThrow();

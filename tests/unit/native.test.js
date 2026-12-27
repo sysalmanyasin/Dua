@@ -5,7 +5,7 @@ const getSession = vi.fn();
 vi.mock('../../js/core/supabase.js', () => ({ db: () => ({ rpc, auth: { getSession } }) }));
 vi.mock('../../js/core/config.js', () => ({ getConfig: () => ({ functionsUrl: 'https://x.supabase.co/functions/v1' }) }));
 vi.mock('../../js/core/logger.js', () => ({ log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
-const { inApp, safeRoute, startNative, stopNative, sameWatch, syncAttendance } = await import('../../js/core/native.js');
+const { inApp, safeRoute, startNative, stopNative, unregisterNative, sameWatch, syncAttendance } = await import('../../js/core/native.js');
 
 const handlers = {};
 const makeGlobal = ({ perm = 'granted', widget = { configured: false }, push = true, dua = true } = {}) => {
@@ -329,6 +329,7 @@ describe('in the Android app', () => {
 
   it('at sign-out removes the device, the widget and the push address', async () => {
     const { g, DuaDevice, PushNotifications } = makeGlobal();
+    await unregisterNative(g);
     await stopNative(g);
     expect(rpc).toHaveBeenCalledWith('app_device_unregister', { p_device_id: 'dev-1' });
     expect(DuaDevice.clearWidgetConfig).toHaveBeenCalled();

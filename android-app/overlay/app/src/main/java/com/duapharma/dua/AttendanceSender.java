@@ -21,8 +21,17 @@ final class AttendanceSender {
 
     private AttendanceSender() {}
 
+    // Several workers can ask to send at the same moment; they take turns.
+    private static final Object SENDING = new Object();
+
     /** @return true when nothing is left to retry later (queue empty, or something that retrying cannot fix); false to try again later. */
     static boolean flush(Context context) {
+        synchronized (SENDING) {
+            return sendWaiting(context);
+        }
+    }
+
+    private static boolean sendWaiting(Context context) {
         AttendanceStore store = new AttendanceStore(context);
         if (!store.enrolled() || !store.autoOn() || !store.hasKey()) return true; // the app sets this up the next time it is opened
         if (!AttendanceLogic.validEndpoint(store.endpoint())) return true;
@@ -51,11 +60,11 @@ final class AttendanceSender {
                     String status = answer.optString("status");
                     String reason = answer.isNull("reason") ? null : answer.optString("reason", null);
                     store.addJournalResult(AttendanceLogic.journalType(status), kind, reason, at);
-                    store.queueRemoveHead();
+                    store.queueRemove(event.optString("event_id"));
                 } else if (code == 400) {
                     // the server will never accept this event: do not send it again
                     store.addJournalResult("dropped", kind, "bad_event", at);
-                    store.queueRemoveHead();
+                    store.queueRemove(event.optString("event_id"));
                 } else if (code == 401) {
                     // wrong device or secret, or this person may no longer check in: stop; the app asks for a new secret when it is opened
                     store.clearKey();

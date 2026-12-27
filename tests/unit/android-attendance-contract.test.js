@@ -59,7 +59,7 @@ describe('what the Android code sends (read from its source)', () => {
     ]);
     const logic = read('AttendanceLogic.java');
     for (const s of ['accepted', 'rejected', 'ignored']) expect(logic).toContain(`"${s}".equals(status)`);
-    expect(sender).toMatch(/code == 400[\s\S]*queueRemoveHead/); // a 400 drops the event: the server must never give one to a good event
+    expect(sender).toMatch(/code == 400[\s\S]*queueRemove\(/); // a 400 drops the event: the server must never give one to a good event
     expect(sender).toMatch(/code == 401[\s\S]*clearKey/);
   });
   it('knows nothing about the iPhone: no rolling secret, no setup page, no iPhone platform', () => {
