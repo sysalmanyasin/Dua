@@ -183,11 +183,10 @@ describe('Upcoming', () => {
     expect(typeof calls[0][1][1]).toBe('string');
   });
 
-  it('a missed visit can still be checked in late (CCS-5)', async () => {
+  it('a visit whose date has passed is not listed and offers no check-in', async () => {
     const el = await open('upcoming');
-    q(el, '[data-act="checkin"][data-id="a2"]').click();
-    await flush();
-    expect(callsOf('recordCheckin')[0][1][0]).toBe('a2');
+    expect(q(el, '[data-id="a2"]')).toBeNull();
+    expect(el.textContent).not.toContain('Missed');
   });
 
   it('a view-only user sees the visits but no manage buttons', async () => {
@@ -220,26 +219,20 @@ describe('Upcoming', () => {
 });
 
 describe('Upcoming layout', () => {
-  it('opens with a one-line summary and the groups Today, Missed, Coming up in that order', async () => {
+  it('opens with a one-line summary and the groups Today, Coming up in that order', async () => {
     const el = await open('upcoming');
-    expect(q(el, '.cc-sum').textContent).toBe('4 upcoming visits: 2 today, 1 earlier and not checked in.');
-    expect([...el.querySelectorAll('h2')].map((h) => h.textContent.trim())).toEqual([
-      'Today (2)',
-      'Earlier, not checked in (1)',
-      'Coming up (1)',
-    ]);
+    expect(q(el, '.cc-sum').textContent).toBe('3 upcoming visits: 2 today.');
+    expect([...el.querySelectorAll('h2')].map((h) => h.textContent.trim())).toEqual(['Today (2)', 'Coming up (1)']);
   });
 
-  it('groups what is coming by date with the weekday, and writes the weekday on a missed row', async () => {
+  it('groups what is coming by date with the weekday', async () => {
     const el = await open('upcoming');
     expect([...el.querySelectorAll('.cc-weekhead')].map((h) => h.textContent.trim())).toEqual(['Tuesday, 22 December 2026']);
-    expect(q(el, '.cc-missed').textContent).toContain('Wed 16');
   });
 
   it('gives each visit its state word', async () => {
     const el = await open('upcoming');
     expect(q(el, '.cc-today-list').textContent).toContain('Not checked in');
-    expect(q(el, '.cc-missed').textContent).toContain('Missed');
     expect(q(el, '.cc-coming').textContent).toContain('Upcoming');
   });
 
