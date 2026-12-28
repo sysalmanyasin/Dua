@@ -44,6 +44,7 @@ vi.mock('../../js/modules/counter-counselling/data/api.js', () => {
     rescheduleAppointment: rec('rescheduleAppointment', () => true),
     cancelAppointment: rec('cancelAppointment', () => true),
     recordCheckin: rec('recordCheckin', () => true),
+    markMissed: rec('markMissed', () => true),
     prepareReminders: rec('prepareReminders', () => true),
     markReminderSent: rec('markReminderSent', () => true),
     markScheduleShared: rec('markScheduleShared', () => true),
@@ -181,6 +182,15 @@ describe('Upcoming', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0][1][0]).toBe('a3');
     expect(typeof calls[0][1][1]).toBe('string');
+  });
+
+  it("today's visit can be marked as missed, a coming one cannot", async () => {
+    const el = await open('upcoming');
+    expect(q(el, '[data-act="missed"][data-id="a4"]')).toBeNull();
+    q(el, '[data-act="missed"][data-id="a3"]').click();
+    await flush();
+    expect(callsOf('markMissed')[0][1][0]).toBe('a3');
+    expect(callsOf('recordCheckin')).toHaveLength(0);
   });
 
   it('a visit whose date has passed is not listed and offers no check-in', async () => {
