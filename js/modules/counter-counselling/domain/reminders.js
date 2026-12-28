@@ -3,7 +3,7 @@
 // The three reminders. The database prepares the records (counselling_reminder_prepare); these rules mirror it so the screens can
 // show what is due, and tests/fixtures/counselling-reminder-cases.json pins both sides to the same boundaries.
 import { addDays, karachiInstant, longDate } from './time.js';
-import { SHIFTS } from './shifts.js';
+import { SHIFTS, shiftLabel } from './shifts.js';
 
 export const REMINDERS = Object.freeze({
   prev_day_4pm: { kind: 'prev_day_4pm', label: '4 PM the day before', short: 'Day before, 4 PM', toCompany: true },
@@ -45,9 +45,20 @@ export function reminderState(history, appointmentId, kind, date) {
   return { prepared: mine.some((h) => h.event_type === 'reminder_prepared'), sent: mine.some((h) => h.event_type === 'reminder_sent') };
 }
 
-export function reminderMessage(kind, date) {
+export function reminderMessage(kind, date, shift) {
   if (kind === 'prev_day_4pm')
-    return `Assalam-o-Alaikum! This is a reminder that your company's Counter Counselling session is scheduled for tomorrow, ${longDate(date)}. We look forward to meeting you.`;
+    return [
+      'Assalam-o-Alaikum,',
+      '',
+      'This is a reminder of your Counter Counselling session tomorrow.',
+      '',
+      `Date: ${longDate(date)}`,
+      `Shift: ${shiftLabel(shift)}`,
+      "Venue: Fazal Din's Pharma Plus, Bahria Town",
+      '',
+      'We look forward to seeing you.',
+      'Thank you.',
+    ].join('\n');
   if (kind === 'day_of_10am')
     return 'Assalam-o-Alaikum! A gentle reminder that your Counter Counselling session is scheduled for today. Thank you.';
   // checkin_6pm is a staff push (counselling.checkin_due), not a WhatsApp text, so it has no company message.
