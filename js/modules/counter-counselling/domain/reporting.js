@@ -72,6 +72,18 @@ export function combinedReport(data) {
   };
 }
 
+// The records that belong to one month (YYYY-MM-01). A visit, its check-in and its history follow the visit's date;
+// an event with no visit (a company change) follows the Karachi day it happened, given by `dateOf`.
+export function inMonth({ appointments = [], checkins = [], history = [] }, month, { dateOf } = {}) {
+  const key = month.slice(0, 7);
+  const visitMonth = new Map(appointments.map((a) => [a.id, a.scheduled_date.slice(0, 7)]));
+  return {
+    appointments: appointments.filter((a) => visitMonth.get(a.id) === key),
+    checkins: checkins.filter((c) => visitMonth.get(c.appointment_id) === key),
+    history: history.filter((h) => (visitMonth.get(h.appointment_id) ?? dateOf(h).slice(0, 7)) === key),
+  };
+}
+
 // Timeline for a company between two Karachi dates (inclusive), newest first. `dateOf` turns an event into its Karachi date.
 export function filterTimeline(events, { from = '', to = '', dateOf } = {}) {
   return (events ?? [])
