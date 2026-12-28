@@ -383,7 +383,6 @@
   margin: 0;
 }
 .cc-today-list > li:first-child > .cc-plan-row,
-.cc-missed > li:first-child > .cc-plan-row,
 .cc-need .cc-plan-row:first-child,
 .cc-share-card .cc-share-row:first-child,
 .cc-sheet .cc-visit-row:first-child {
