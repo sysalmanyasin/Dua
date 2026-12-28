@@ -80,9 +80,13 @@ describe('reminder windows (4 PM day before, 10 AM day of, 6 PM unchecked)', () 
 
 describe('reminder messages and records', () => {
   it('uses the agreed wording', () => {
-    expect(reminderMessage('prev_day_4pm', '2026-12-21')).toBe(
-      "Assalam-o-Alaikum! This is a reminder that your company's Counter Counselling session is scheduled for tomorrow, Monday, 21 December 2026. We look forward to meeting you.",
-    );
+    for (const [shift, label] of [
+      ['morning', 'Morning'],
+      ['evening', 'Evening'],
+    ])
+      expect(reminderMessage('prev_day_4pm', '2026-12-29', shift)).toBe(
+        `Assalam-o-Alaikum,\n\nThis is a reminder of your Counter Counselling session tomorrow.\n\nDate: Tuesday, 29 December 2026\nShift: ${label}\nVenue: Fazal Din's Pharma Plus, Bahria Town\n\nWe look forward to seeing you.\nThank you.`,
+      );
     expect(reminderMessage('day_of_10am', '2026-12-21')).toBe(
       'Assalam-o-Alaikum! A gentle reminder that your Counter Counselling session is scheduled for today. Thank you.',
     );
