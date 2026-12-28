@@ -121,7 +121,10 @@ export async function signOut() {
   });
   let failed;
   try {
-    failed = Boolean((await db().auth.signOut())?.error);
+    const error = (await db().auth.signOut())?.error;
+    failed = Boolean(error);
+    // Ended from another device: the library keeps its copy, and asking for a new token makes it let go.
+    if (error?.name === 'AuthSessionMissingError') await db().auth.refreshSession();
   } catch {
     failed = true;
   }

@@ -83,6 +83,35 @@ describe('signing out', () => {
     expect(globalThis.alert).not.toHaveBeenCalled();
     delete auth.onAuthStateChange;
   });
+  // As the library behaves when the sign-in was ended from another device: signOut() reports it and keeps its copy.
+  function endedElsewhere(refresh) {
+    let listener;
+    auth.onAuthStateChange = vi.fn((fn) => {
+      listener = fn;
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
+    });
+    auth.signOut.mockResolvedValueOnce({ error: { name: 'AuthSessionMissingError' } });
+    auth.refreshSession = vi.fn(async () => refresh(listener));
+    globalThis.alert = vi.fn();
+    localStorage.setItem('dua.checklist.draft.2026-11-07', '{}');
+  }
+  it('finishes signing out when the sign-in was already ended from another device', async () => {
+    endedElsewhere((listener) => {
+      listener('SIGNED_OUT');
+      return { error: { name: 'AuthApiError' } };
+    });
+    expect(await signOut()).toBe(true);
+    expect(localStorage.getItem('dua.checklist.draft.2026-11-07')).toBeNull();
+    expect(globalThis.alert).not.toHaveBeenCalled();
+    delete auth.onAuthStateChange;
+  });
+  it('stays signed in if the library keeps the session after that check', async () => {
+    endedElsewhere(() => ({ error: { name: 'AuthRetryableFetchError' } }));
+    expect(await signOut()).toBe(false);
+    expect(localStorage.getItem('dua.checklist.draft.2026-11-07')).toBe('{}');
+    expect(globalThis.alert).toHaveBeenCalledTimes(1);
+    delete auth.onAuthStateChange;
+  });
   it('still signs out if storage is unavailable', async () => {
     expect(() => clearLocalWork([null, undefined])).not.toThrow();
   });
