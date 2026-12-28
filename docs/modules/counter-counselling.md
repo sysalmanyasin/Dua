@@ -22,7 +22,7 @@ Companies and their WhatsApp representative, monthly counselling dates (5–8 co
 - CCS-2 The 6 PM staff alert is raised only while the check-in is not `checked_in`. It cannot be marked as sent (`counselling_reminder_mark_sent` refuses `checkin_6pm`).
 - CCS-3 `counselling_reminder_prepare()` is idempotent; opening the Upcoming screen runs it. It also marks past, unattended appointments `missed`.
 - CCS-4 Rescheduling gives the new date a clean reminder state (reminders are keyed by appointment date).
-- CCS-5 Recording a check-in completes the appointment and logs two history rows. No screen offers a late check-in once the date has passed (owner, 28 Dec 2026); the database RPC still accepts one.
+- CCS-5 Recording a check-in completes the appointment and logs two history rows. No screen offers a late check-in once the date has passed (owner, 28 Dec 2026); the database RPC still accepts one. On the appointment day staff can also mark a visit missed (migration 1607); no more reminders are prepared for it, and a check-in still undoes it.
 - CCS-6 Attendance rate = checked-in ÷ all scheduled appointments of the company (cancelled ones included, as specified). **ASK owner:** should cancelled visits leave the denominator?
 - CCS-7 WhatsApp V1 is manual: `wa.me` opens with the text filled in; the person presses Send, then taps "I sent it", which logs `reminder_sent`. The app cannot see whether Send was pressed, so it asks.
 - CCS-8 Reporting stores no counters; `domain/reporting.js` recomputes from rows.

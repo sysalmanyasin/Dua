@@ -83,6 +83,11 @@ export async function mount(el, { ctx } = {}) {
         canManage && a.scheduled_date <= today && ck?.status !== 'checked_in'
           ? html`<div class="cc-actions">
               <button class="btn btn-primary" data-act="checkin" data-id="${a.id}" ${s.busy ? 'disabled' : ''}>Mark checked in</button>
+              ${
+                ck?.status === 'missed'
+                  ? ''
+                  : html`<button class="btn" data-act="missed" data-id="${a.id}" ${s.busy ? 'disabled' : ''}>Mark as missed</button>`
+              }
             </div>`
           : ''
       }
@@ -153,11 +158,12 @@ export async function mount(el, { ctx } = {}) {
         s.error = friendlyError(err, 'Could not open WhatsApp for this number.');
       }
       draw();
-    } else if (b.dataset.act === 'sent' || b.dataset.act === 'checkin') {
+    } else if (['sent', 'checkin', 'missed'].includes(b.dataset.act)) {
       s.busy = true;
       draw();
       try {
         if (b.dataset.act === 'sent') await api.markReminderSent(a.id, b.dataset.kind, newKey());
+        else if (b.dataset.act === 'missed') await api.markMissed(a.id, newKey());
         else await api.recordCheckin(a.id, newKey());
         s.opened.delete(key);
         s.error = '';
