@@ -36,6 +36,8 @@ jobs:
         run: |
           node tools/sw-precache.mjs
           node tools/sw-precache.mjs --check
+      - name: Leave key stores out of the site
+        run: find . -type f \( -name '*.jks' -o -name '*.keystore' -o -name '*.p12' -o -name '*.pfx' \) -delete
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

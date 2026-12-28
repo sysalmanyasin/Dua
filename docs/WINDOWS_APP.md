@@ -56,7 +56,7 @@ You need a Windows PC (or any computer with Node 22) for step 1, and the GitHub 
    The **Windows app** workflow runs (about 10 to 20 minutes), builds the installer, signs it and creates the release `win-v1.0.0` with `Dua_1.0.0_x64-setup.exe`, its `.sig` and `latest.json`. It then copies `latest.json` to the release named `windows-latest` (created automatically; **do not delete it**).
 5. **Test on a Windows PC** with the checklist in section 6.
 
-You can also run the workflow by hand (Actions → Windows app → Run workflow) **without** `publish` for a test build: nothing is released and the installer is kept as a download for 30 days.
+You can also run the workflow by hand on `main` (Actions → Windows app → Run workflow) **without** `publish` for a test build: nothing is released and the installer is kept as a download for 30 days. Signed builds are refused on other branches and on tags that are not on `main`.
 
 ### 3b. Widget owner steps (only after the PR is merged)
 
