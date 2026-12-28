@@ -14,7 +14,7 @@
 //   DROPBOX_APP_KEY, DROPBOX_APP_SECRET, DROPBOX_REFRESH_TOKEN, INVENTORY_SYNC_SECRET, ALLOWED_ORIGIN
 //   (SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY are injected by Supabase.)
 import { serviceClient, userClient } from '../_shared/clients.ts';
-import { json, preflight } from '../_shared/http.ts';
+import { json, preflight, readJson } from '../_shared/http.ts';
 
 const DBX_INVENTORY_PATH = '/inventory.json';
 
@@ -144,7 +144,6 @@ Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
   if (req.method !== 'POST') return json(req, 405, { error: 'method' });
-  const body = await req.json().catch(() => ({})) as Record<string, unknown>;
 
   // ── who is calling? ──
   const secret = Deno.env.get('INVENTORY_SYNC_SECRET') ?? '';
@@ -163,6 +162,9 @@ Deno.serve(async (req) => {
   } else {
     return json(req, 401, { error: 'auth' });
   }
+
+  // Read only once the caller is known. It holds two flags at most.
+  const body: Record<string, unknown> = (await readJson(req)) ?? {};
 
   for (const k of ['DROPBOX_APP_KEY', 'DROPBOX_APP_SECRET', 'DROPBOX_REFRESH_TOKEN']) {
     if (!Deno.env.get(k)) return json(req, 500, { error: `${k} secret is not set on this project` });

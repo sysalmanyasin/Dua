@@ -66,8 +66,12 @@ function post(payload) {
 function read(id) {
   var m = Gmail.Users.Messages.get('me', id, { format: 'full' });
   var headers = {};
+  var authResults = '';
   m.payload.headers.forEach(function (h) {
-    headers[h.name.toLowerCase()] = h.value;
+    var name = h.name.toLowerCase();
+    headers[name] = h.value;
+    // Gmail's own verdict is the first such header.
+    if (name === 'authentication-results' && !authResults) authResults = h.value;
   });
   var plain = '';
   var html = '';
@@ -91,6 +95,7 @@ function read(id) {
   return {
     id: id,
     sender: headers.from,
+    authResults: authResults,
     subject: headers.subject || '',
     sentAt: new Date(Number(m.internalDate)).toISOString(),
     body:

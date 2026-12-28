@@ -52,7 +52,10 @@ export async function readJson(req: Request, maxBytes: number = MAX_BODY_BYTES):
     return null;
   }
 }
+// cf-connecting-ip is set by the platform; x-forwarded-for is the fallback.
 export function clientIp(req: Request): string {
+  const edge = (req.headers.get('cf-connecting-ip') ?? '').trim();
+  if (edge) return edge;
   return (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
 }
 export async function requestIpHash(req: Request): Promise<string> {

@@ -231,3 +231,24 @@ describe('staff-login handler', () => {
     expect(JSON.stringify(await bad.json())).not.toContain('4827');
   });
 });
+
+describe('staff-login: caller address', () => {
+  const hashFor = async (headers) => {
+    const db = fakeDb({ rpc: { login_attempt_reserve: { data: null, error: null } } });
+    const handler = await loadHandler('staff-login', { env: ENV, clients: { serviceClient: () => db } });
+    await handler(post({ username: 'ali.khan', pin: '4827' }, headers));
+    return db.calls.find((c) => c.name === 'login_attempt_reserve').args.p_ip_hash;
+  };
+
+  it('uses the address header the platform sets', async () => {
+    const one = await hashFor({ 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '10.0.0.1, 203.0.113.7' });
+    const two = await hashFor({ 'cf-connecting-ip': '203.0.113.7', 'x-forwarded-for': '10.0.0.2, 203.0.113.7' });
+    expect(one).toBe(two);
+  });
+
+  it('falls back to the forwarded list when that header is absent', async () => {
+    const one = await hashFor({ 'x-forwarded-for': '203.0.113.7' });
+    const two = await hashFor({ 'x-forwarded-for': '203.0.113.8' });
+    expect(one).not.toBe(two);
+  });
+});
