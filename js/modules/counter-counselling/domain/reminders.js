@@ -26,9 +26,9 @@ export function reminderWindow(kind, date, shift = 'evening') {
 }
 
 // Which reminders should exist now for one appointment. `appointment` = { status, scheduled_date }, `checkin` = { status }.
-// An appointment that is not upcoming, or a 6 PM reminder for someone already checked in, is never due.
+// An appointment that is not upcoming or is marked missed, or a 6 PM reminder for someone already checked in, is never due.
 export function dueReminders(appointment, checkin, now = new Date()) {
-  if (!appointment || appointment.status !== 'upcoming') return [];
+  if (!appointment || appointment.status !== 'upcoming' || checkin?.status === 'missed') return [];
   const at = new Date(now).getTime();
   return REMINDER_KINDS.filter((kind) => {
     if (kind === 'checkin_6pm' && checkin?.status === 'checked_in') return false;

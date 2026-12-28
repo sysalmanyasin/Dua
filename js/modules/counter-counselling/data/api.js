@@ -68,6 +68,7 @@ export const rescheduleAppointment = (id, date, shift, key) =>
 export const cancelAppointment = (id, reason, key) =>
   rpc('counselling_appointment_cancel', { p_appointment: id, p_reason: reason ?? '', p_key: key });
 export const recordCheckin = (id, key) => rpc('counselling_checkin_record', { p_appointment: id, p_key: key });
+export const markMissed = (id, key) => rpc('counselling_checkin_mark_missed', { p_appointment: id, p_key: key });
 export const prepareReminders = () => rpc('counselling_reminder_prepare', {});
 export const markReminderSent = (id, kind, key) => rpc('counselling_reminder_mark_sent', { p_appointment: id, p_kind: kind, p_key: key });
 export const listScheduleShares = (month) =>

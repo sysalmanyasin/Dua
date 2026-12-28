@@ -6,7 +6,7 @@ import { REMINDERS, REMINDER_KINDS, dueReminders, reminderState, reminderMessage
 import { getWhatsAppProvider } from '../domain/whatsapp.js';
 import { shiftLabel, attendanceAlertTime } from '../domain/shifts.js';
 import { friendlyError, newKey } from './common.js';
-import { shiftMark, shortWeekday, stateWord, tag, visitState } from './view.js';
+import { shiftMark, stateWord, tag, visitState } from './view.js';
 
 export async function mount(el, { ctx } = {}) {
   const canManage = new Set(ctx?.permissions ?? []).has('counter_counselling.manage');
@@ -17,8 +17,10 @@ export async function mount(el, { ctx } = {}) {
     try {
       // Preparing is idempotent: opening this page any number of times never duplicates a reminder.
       if (canManage) await api.prepareReminders().catch(() => null);
-      const from = addDays(karachiDate(), -7);
-      [s.companies, s.apps] = await Promise.all([api.listCompanies(), api.listAppointments({ from, to: addDays(karachiDate(), 45) })]);
+      [s.companies, s.apps] = await Promise.all([
+        api.listCompanies(),
+        api.listAppointments({ from: karachiDate(), to: addDays(karachiDate(), 45) }),
+      ]);
       const ids = s.apps.map((a) => a.id);
       [s.checkins, s.history] = ids.length
         ? await Promise.all([api.listCheckins(ids), api.listHistory({ appointmentIds: ids })])
@@ -65,13 +67,12 @@ export async function mount(el, { ctx } = {}) {
     });
   }
 
-  function visit(a, today, { chip }) {
+  function visit(a, today) {
     const ck = checkinOf(a.id);
     const co = company(a.company_id);
     const stamp = ck?.checked_in_at ? karachiStamp(ck.checked_in_at) : '';
     return html`<li class="cc-visit">
-      <div class="cc-plan-row${chip ? '' : ' cc-nochip'}">
-        ${chip ? html`<span class="cc-chip">${shortWeekday(a.scheduled_date)} ${Number(a.scheduled_date.slice(8))}</span>` : ''}
+      <div class="cc-plan-row cc-nochip">
         <span class="cc-rowmain"
           ><span class="cc-name">${co?.name ?? 'Company'}</span
           ><span class="cc-when">${shiftMark(a.shift)} ${shiftLabel(a.shift)}${stamp ? `, ${stamp}` : ''}</span></span
@@ -82,6 +83,11 @@ export async function mount(el, { ctx } = {}) {
         canManage && a.scheduled_date <= today && ck?.status !== 'checked_in'
           ? html`<div class="cc-actions">
               <button class="btn btn-primary" data-act="checkin" data-id="${a.id}" ${s.busy ? 'disabled' : ''}>Mark checked in</button>
+              ${
+                ck?.status === 'missed'
+                  ? ''
+                  : html`<button class="btn" data-act="missed" data-id="${a.id}" ${s.busy ? 'disabled' : ''}>Mark as missed</button>`
+              }
             </div>`
           : ''
       }
@@ -89,14 +95,15 @@ export async function mount(el, { ctx } = {}) {
     </li>`;
   }
 
-  const summary = (rows, now, missed) =>
-    `${rows.length} upcoming visit${rows.length === 1 ? '' : 's'}: ${now.length} today${missed.length ? `, ${missed.length} earlier and not checked in` : ''}.`;
+  const summary = (rows, now) => `${rows.length} upcoming visit${rows.length === 1 ? '' : 's'}: ${now.length} today.`;
 
   function draw() {
     const today = karachiDate();
-    const rows = s.apps.filter((a) => a.status === 'upcoming').sort((x, y) => x.scheduled_date.localeCompare(y.scheduled_date));
+    // A visit whose date has passed is missed: it leaves this screen (Calendar and Reports keep it).
+    const rows = s.apps
+      .filter((a) => a.status === 'upcoming' && a.scheduled_date >= today)
+      .sort((x, y) => x.scheduled_date.localeCompare(y.scheduled_date));
     const now = rows.filter((a) => a.scheduled_date === today);
-    const missed = rows.filter((a) => a.scheduled_date < today);
     const coming = rows.filter((a) => a.scheduled_date > today);
     const dates = [...new Set(coming.map((a) => a.scheduled_date))];
     render(
@@ -106,24 +113,14 @@ export async function mount(el, { ctx } = {}) {
       ${
         rows.length === 0
           ? html`<section class="card"><p class="muted">No upcoming visits.</p></section>`
-          : html`<p class="cc-sum cc-sum-page">${summary(rows, now, missed)}</p>
+          : html`<p class="cc-sum cc-sum-page">${summary(rows, now)}</p>
               <section class="card">
                 <h2>Today (${now.length})</h2>
                 ${now.length === 0 ? html`<p class="muted">No visits today.</p>` : ''}
                 <ul class="cc-visits cc-today-list">
-                  ${now.map((a) => visit(a, today, { chip: false }))}
+                  ${now.map((a) => visit(a, today))}
                 </ul>
               </section>
-              ${
-                missed.length
-                  ? html`<section class="card">
-                      <h2>Earlier, not checked in (${missed.length})</h2>
-                      <ul class="cc-visits cc-missed">
-                        ${missed.map((a) => visit(a, today, { chip: true }))}
-                      </ul>
-                    </section>`
-                  : ''
-              }
               ${
                 coming.length
                   ? html`<section class="card cc-coming">
@@ -132,7 +129,7 @@ export async function mount(el, { ctx } = {}) {
                         (d) =>
                           html`<h3 class="cc-weekhead">${longDate(d)}</h3>
                             <ul class="cc-visits">
-                              ${coming.filter((a) => a.scheduled_date === d).map((a) => visit(a, today, { chip: false }))}
+                              ${coming.filter((a) => a.scheduled_date === d).map((a) => visit(a, today))}
                             </ul>`,
                       )}
                     </section>`
@@ -161,11 +158,12 @@ export async function mount(el, { ctx } = {}) {
         s.error = friendlyError(err, 'Could not open WhatsApp for this number.');
       }
       draw();
-    } else if (b.dataset.act === 'sent' || b.dataset.act === 'checkin') {
+    } else if (['sent', 'checkin', 'missed'].includes(b.dataset.act)) {
       s.busy = true;
       draw();
       try {
         if (b.dataset.act === 'sent') await api.markReminderSent(a.id, b.dataset.kind, newKey());
+        else if (b.dataset.act === 'missed') await api.markMissed(a.id, newKey());
         else await api.recordCheckin(a.id, newKey());
         s.opened.delete(key);
         s.error = '';

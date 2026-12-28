@@ -300,8 +300,8 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1300`–`1399` | Notifications & Reminders for staff (prefix `ntf_`) — reserved 21 Nov 2026 | 2 | 3 |
 | `1400`–`1499` | Android app: devices, push rules, home-screen widget (prefix `app_`) — reserved 25 Nov 2026 by the owner's request | 11 | 10 |
 | `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request | 9 | 5 |
-| `1600`–`1650` | Counter Counselling Scheduler (prefix `counselling_`) — reserved 16 Dec 2026 by the owner's request | 7 | 6 |
+| `1600`–`1650` | Counter Counselling Scheduler (prefix `counselling_`) — reserved 16 Dec 2026 by the owner's request | 8 | 7 |
 | `1700`–`1749` | Windows desktop app: widget pairing and summary (prefix `win_`) — reserved 20 Dec 2026 for the owner's request for the desktop widget; confirmed by the owner on 23 Dec 2026 | 2 | 2 |
 | `1800`–`1899` | AGICO Claims (prefix `agico_`) — reserved 24 Dec 2026 for the owner’s request | 7 | 3 |
 
-Total: 193 migration files, 169 database test files.
+Total: 194 migration files, 170 database test files.
