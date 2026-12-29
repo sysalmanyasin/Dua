@@ -44,6 +44,7 @@ jobs:
           channel: stable
           flutter-version: '3.35.7'
       - run: flutter pub get
+      - run: cat pubspec.lock
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
   apk:
@@ -59,6 +60,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Signed builds only from main
         working-directory: .

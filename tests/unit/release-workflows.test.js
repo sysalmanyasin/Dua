@@ -9,10 +9,20 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const root = resolve(import.meta.dirname, '../..');
 const workflow = (name) => readFileSync(join(root, '.github/workflows', name), 'utf8');
 const script = join(root, 'tools/check-build-ref.sh');
+// The text without comment lines, cut into its jobs and their steps.
+const live = (name) => workflow(name).replace(/^\s*#.*\n/gm, '');
+const jobs = (name) =>
+  Object.fromEntries(
+    live(name)
+      .split(/^jobs:\n/m)[1]
+      .split(/^(?= {2}[\w-]+:\n)/m)
+      .map((j) => [j.trim().split(':')[0], j]),
+  );
+const steps = (job) => job.split(/^(?= {6}- )/m).slice(1);
 
 describe('CI', () => {
   it('runs the Android shell check on every change', () => {
-    expect(workflow('ci.yml')).toMatch(/run: node android-app\/scripts\/check-shell\.mjs/);
+    expect(live('ci.yml')).toMatch(/run: node android-app\/scripts\/check-shell\.mjs/);
   });
 });
 
@@ -51,14 +61,20 @@ describe('which refs may build with a signing key', () => {
   });
 
   it.each(['android-build.yml', 'inventory-lookup-build.yml', 'windows-release.yml'])(
-    '%s checks the ref before it reads a signing secret',
+    '%s checks the ref, in the same job, before it reads a signing secret',
     (name) => {
-      const text = workflow(name);
-      const check = text.indexOf('bash tools/check-build-ref.sh');
-      const secret = text.search(/\$\{\{ secrets\./);
-      expect(check).toBeGreaterThan(-1);
-      expect(check).toBeLessThan(secret);
-      expect(text).toMatch(/fetch-depth: 0/);
+      const signing = Object.values(jobs(name)).filter((job) => /secrets\.(ANDROID_|TAURI_)/.test(job));
+      expect(signing.length).toBeGreaterThan(0);
+      for (const job of signing) {
+        const list = steps(job);
+        const check = list.findIndex((s) => s.includes('run: bash tools/check-build-ref.sh'));
+        expect(check).toBeGreaterThan(-1);
+        expect(check).toBeLessThan(list.findIndex((s) => s.includes('secrets.')));
+        expect(list[check]).not.toMatch(/continue-on-error/);
+        // The only run allowed to skip the check is a pull request, which gets no signing secret.
+        for (const [, cond] of list[check].matchAll(/\bif: (.+)/g)) expect(cond).toBe("github.event_name != 'pull_request'");
+        expect(list[0]).toMatch(/fetch-depth: 0/);
+      }
     },
   );
 });
@@ -67,6 +83,12 @@ describe('Inventory Lookup workflow', () => {
   const text = workflow('inventory-lookup-build.yml');
   it('signs on pushes to main only, not on every branch', () => {
     expect(text).toMatch(/push:\s+branches: \[main\]/);
+  });
+  it('gives a pull request analysis only, with no secret', () => {
+    const { check, apk } = jobs('inventory-lookup-build.yml');
+    expect(check).toMatch(/if: github\.event_name == 'pull_request'/);
+    expect(check).not.toMatch(/secrets\./);
+    expect(apk).toMatch(/if: github\.event_name != 'pull_request'/);
   });
   it('pins the third-party action to a commit', () => {
     for (const [, ref] of text.matchAll(/uses: subosito\/flutter-action@(\S+)/g)) expect(ref).toMatch(/^[0-9a-f]{40}$/);
