@@ -723,6 +723,7 @@ describe('Reports', () => {
     srv.history = [];
     sessionStorage.setItem('dua.counter-counselling.company', 'c1');
     const el = await open('profile', VIEW);
+    set(el, '#cc-month', '2026-11');
     expect(el.textContent).toContain('66.7%');
     expect(el.textContent).not.toContain('80%');
   });
@@ -736,6 +737,26 @@ describe('Reports', () => {
     expect(el.textContent).toContain('0 events');
   });
 
+  it('opens on the current Karachi month and counts only that month', async () => {
+    srv.apps = [
+      ap('m1', 'c1', '2026-11-30', 'morning', 'completed'),
+      ap('m2', 'c1', '2026-12-02', 'morning', 'completed'),
+      ap('m3', 'c1', '2026-12-30', 'evening'),
+    ];
+    srv.checkins = [ck('m1', 'checked_in', '2026-11-30T08:00:00Z'), ck('m2', 'checked_in', '2026-12-02T08:00:00Z')];
+    srv.history = [];
+    sessionStorage.setItem('dua.counter-counselling.company', 'c1');
+    const el = await open('profile', VIEW);
+    expect(q(el, '.cc-month').textContent).toBe('December 2026');
+    expect(q(el, '.cc-attendance').textContent).toContain('1 checked in of 2 scheduled');
+    expect(q(el, '.cc-all').textContent).toContain('1 checked in of 2 scheduled');
+    q(el, '[data-act="prev"]').click();
+    expect(q(el, '.cc-month').textContent).toBe('November 2026');
+    expect(q(el, '.cc-attendance').textContent).toContain('1 checked in of 1 scheduled');
+    set(el, '#cc-month', '2027-03');
+    expect(el.textContent).toContain('No visits for this company in March 2027');
+  });
+
   it('works for a view-only user and writes nothing', async () => {
     await open('profile', VIEW);
     expect(names(srv.calls).filter((n) => /^(save|create|reschedule|cancel|record|prepare|mark)/.test(n))).toEqual([]);
@@ -745,19 +766,19 @@ describe('Reports', () => {
 describe('Reports layout', () => {
   const seed = () => {
     srv.apps = [
-      ap('r1', 'c1', '2026-11-02', 'morning', 'completed'),
-      ap('r2', 'c1', '2026-11-04', 'evening', 'completed'),
-      ap('r3', 'c1', '2026-11-06', 'morning', 'completed'),
-      ap('r4', 'c1', '2026-11-09', 'morning', 'completed'),
-      ap('r5', 'c1', '2026-11-11', 'morning'),
-      ap('r6', 'c1', '2026-11-13', 'morning', 'cancelled'),
+      ap('r1', 'c1', '2026-12-02', 'morning', 'completed'),
+      ap('r2', 'c1', '2026-12-04', 'evening', 'completed'),
+      ap('r3', 'c1', '2026-12-06', 'morning', 'completed'),
+      ap('r4', 'c1', '2026-12-09', 'morning', 'completed'),
+      ap('r5', 'c1', '2026-12-11', 'morning'),
+      ap('r6', 'c1', '2026-12-13', 'morning', 'cancelled'),
       ap('r7', 'c1', '2026-12-21', 'evening'),
     ];
     srv.checkins = [
-      ck('r1', 'checked_in', '2026-11-02T08:00:00Z'),
-      ck('r2', 'checked_in', '2026-11-04T14:00:00Z'),
-      ck('r3', 'checked_in', '2026-11-06T08:00:00Z'),
-      ck('r4', 'checked_in', '2026-11-09T08:00:00Z'),
+      ck('r1', 'checked_in', '2026-12-02T08:00:00Z'),
+      ck('r2', 'checked_in', '2026-12-04T14:00:00Z'),
+      ck('r3', 'checked_in', '2026-12-06T08:00:00Z'),
+      ck('r4', 'checked_in', '2026-12-09T08:00:00Z'),
       ck('r5', 'missed'),
     ];
     srv.history = [hist('h1', 'r1', 'c1', 'appointment_created', null, null)];
@@ -794,7 +815,7 @@ describe('Reports layout', () => {
     expect(q(el, '.cc-shifts').textContent).toContain('Evening');
     expect(q(el, '.cc-shifts').textContent).toContain('1/2');
     expect(q(el, '.cc-visits-line').textContent).toContain('Next visit: Monday, 21 December 2026');
-    expect(q(el, '.cc-visits-line').textContent).toContain('Last check-in: Monday, 9 November 2026');
+    expect(q(el, '.cc-visits-line').textContent).toContain('Last check-in: Wednesday, 9 December 2026');
   });
 
   it('keeps Check-ins, Reminders and Timeline as folds, closed until opened', async () => {

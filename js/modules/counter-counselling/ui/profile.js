@@ -1,9 +1,10 @@
 import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
-import { karachiDate, longDate, shortDate, karachiStamp } from '../domain/time.js';
+import { karachiDate, longDate, shortDate, karachiStamp, monthOf, monthLabel } from '../domain/time.js';
+import { shiftMonth } from '../domain/calendar.js';
 import { shiftLabel } from '../domain/shifts.js';
-import { companyReport, combinedReport, filterTimeline, EVENT_LABELS } from '../domain/reporting.js';
+import { companyReport, combinedReport, filterTimeline, inMonth, EVENT_LABELS } from '../domain/reporting.js';
 import { REMINDERS } from '../domain/reminders.js';
 import { friendlyError, SELECTED_COMPANY_KEY } from './common.js';
 import { shiftMark, stateWord, tag, visitState } from './view.js';
@@ -15,7 +16,18 @@ const shiftLine = (r, shift) => `${r.byShift[shift].checkedIn}/${r.byShift[shift
 const made = (r) => `${r.checkedIn} checked in of ${r.total} scheduled`;
 
 export async function mount(el) {
-  const s = { companies: [], apps: [], checkins: [], history: [], companyId: '', from: '', to: '', error: '', open: {} };
+  const s = {
+    companies: [],
+    apps: [],
+    checkins: [],
+    history: [],
+    companyId: '',
+    month: monthOf(karachiDate()),
+    from: '',
+    to: '',
+    error: '',
+    open: {},
+  };
   try {
     s.companyId = sessionStorage.getItem(SELECTED_COMPANY_KEY) ?? '';
   } catch {
@@ -42,23 +54,31 @@ export async function mount(el) {
     </details>`;
 
   function draw() {
-    const data = { appointments: s.apps, checkins: s.checkins, history: s.history };
+    const data = inMonth({ appointments: s.apps, checkins: s.checkins, history: s.history }, s.month, {
+      dateOf: (e) => karachiDate(e.created_at),
+    });
     const all = combinedReport(data);
     const co = s.companies.find((c) => c.id === s.companyId);
     const rep = co ? companyReport(co.id, data) : null;
     const today = karachiDate();
-    const mine = rep ? s.apps.filter((a) => a.company_id === co.id) : [];
+    const mine = rep ? data.appointments.filter((a) => a.company_id === co.id) : [];
     const timeline = rep
       ? filterTimeline(
-          s.history.filter((h) => h.company_id === co.id),
+          data.history.filter((h) => h.company_id === co.id),
           { from: s.from, to: s.to, dateOf: (e) => karachiDate(e.created_at) },
         )
       : [];
     const missedIds = new Set(s.checkins.filter((c) => c.status === 'missed').map((c) => c.appointment_id));
-    const next = mine
+    // Next visit and last check-in are facts about the company today, so they look at every month.
+    const theirs = co ? s.apps.filter((a) => a.company_id === co.id) : [];
+    const next = theirs
       .filter((a) => a.status === 'upcoming' && a.scheduled_date >= today && !missedIds.has(a.id))
       .sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date))[0];
-    const last = rep?.checkins.find((c) => c.status === 'checked_in' && c.scheduled_date);
+    const last = co
+      ? companyReport(co.id, { appointments: s.apps, checkins: s.checkins }).checkins.find(
+          (c) => c.status === 'checked_in' && c.scheduled_date,
+        )
+      : undefined;
 
     const figures = (r) =>
       html`<dl class="cc-figs">
@@ -87,7 +107,7 @@ export async function mount(el) {
     const companyCard =
       co && !rep.total
         ? html`<p class="muted">
-            No visits have been scheduled for this company yet. <a href="#/counter-counselling/schedule">Schedule one</a>.
+            No visits for this company in ${monthLabel(s.month)}. <a href="#/counter-counselling/schedule">Schedule one</a>.
           </p>`
         : co
           ? html`<div class="cc-attendance">
@@ -111,6 +131,16 @@ export async function mount(el) {
       html`${hero({ title: 'Company reports', sub: 'Figures are worked out from the records each time you open this page.' })}
         ${s.error ? html`<p class="note note-error" role="alert">${s.error}</p>` : ''}
         <section class="card">
+          <div class="cc-head">
+            <button class="btn" data-act="prev" aria-label="Previous month">‹</button>
+            <h2 class="cc-month">${monthLabel(s.month)}</h2>
+            <button class="btn" data-act="next" aria-label="Next month">›</button>
+          </div>
+          <label class="field cc-pickmonth"
+            ><span>Go to month</span><input id="cc-month" type="month" value="${s.month.slice(0, 7)}"
+          /></label>
+        </section>
+        <section class="card">
           <label class="field"
             ><span>Company</span
             ><select id="cc-company">
@@ -127,7 +157,7 @@ export async function mount(el) {
                   'checkins',
                   'Check-ins',
                   rep.checkins.length,
-                  html`${rep.checkins.length === 0 ? html`<p class="muted">No visits yet.</p>` : ''}
+                  html`${rep.checkins.length === 0 ? html`<p class="muted">No visits this month.</p>` : ''}
                     <ul class="cc-ledger">
                       ${rep.checkins.map(
                         (c) =>
@@ -144,7 +174,7 @@ export async function mount(el) {
                   'reminders',
                   'Reminders',
                   rep.reminderHistory.length,
-                  html`${rep.reminderHistory.length === 0 ? html`<p class="muted">No reminders yet.</p>` : ''}
+                  html`${rep.reminderHistory.length === 0 ? html`<p class="muted">No reminders this month.</p>` : ''}
                     <ul class="cc-ledger">
                       ${rep.reminderHistory.map(
                         (r) =>
@@ -165,7 +195,7 @@ export async function mount(el) {
                 ${fold(
                   'timeline',
                   'Timeline',
-                  plural(s.history.filter((h) => h.company_id === co.id).length, 'event', 'events'),
+                  plural(data.history.filter((h) => h.company_id === co.id).length, 'event', 'events'),
                   html`<div class="cc-filter-row">
                       <label class="field"><span>From</span><input id="cc-from" type="date" value="${s.from}" /></label>
                       <label class="field"><span>To</span><input id="cc-to" type="date" value="${s.to}" /></label>
@@ -182,8 +212,9 @@ export async function mount(el) {
         }
         <section class="card">
           <p class="cc-all">
-            <strong>All companies (${all.companies}).</strong> Attendance ${rate(all.attendanceRate)}, ${made(all)}. Morning
-            ${shiftLine(all, 'morning')}, Evening ${shiftLine(all, 'evening')}. Missed ${all.missed}, reminders sent ${all.remindersSent}.
+            <strong>All companies (${all.companies}), ${monthLabel(s.month)}.</strong> Attendance ${rate(all.attendanceRate)}, ${made(all)}.
+            Morning ${shiftLine(all, 'morning')}, Evening ${shiftLine(all, 'evening')}. Missed ${all.missed}, reminders sent
+            ${all.remindersSent}.
           </p>
         </section>`,
     );
@@ -197,7 +228,22 @@ export async function mount(el) {
     },
     true,
   );
+  // The From and To dates narrow the month on screen, so they start again when the month changes.
+  const goToMonth = (month) => {
+    s.month = month;
+    s.from = '';
+    s.to = '';
+    draw();
+  };
+  el.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'prev' || act === 'next') goToMonth(shiftMonth(s.month, act === 'next' ? 1 : -1));
+  });
   el.addEventListener('change', (e) => {
+    if (e.target.id === 'cc-month') {
+      if (/^\d{4}-\d{2}$/.test(e.target.value)) goToMonth(`${e.target.value}-01`);
+      return;
+    }
     if (e.target.id === 'cc-company') {
       s.companyId = e.target.value;
       try {
