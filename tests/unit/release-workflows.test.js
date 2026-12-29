@@ -90,6 +90,13 @@ describe('Inventory Lookup workflow', () => {
     expect(check).not.toMatch(/secrets\./);
     expect(apk).toMatch(/if: github\.event_name != 'pull_request'/);
   });
+  it('builds from the committed lock file only', () => {
+    expect(existsSync(join(root, 'inventory-lookup/pubspec.lock'))).toBe(true);
+    const ignored = spawnSync('git', ['check-ignore', '--no-index', '-q', 'inventory-lookup/pubspec.lock'], { cwd: root });
+    expect(ignored.status).toBe(1);
+    for (const name of ['check', 'apk'])
+      expect(jobs('inventory-lookup-build.yml')[name]).toMatch(/run: flutter pub get --enforce-lockfile\n/);
+  });
   it('pins the third-party action to a commit', () => {
     for (const [, ref] of text.matchAll(/uses: subosito\/flutter-action@(\S+)/g)) expect(ref).toMatch(/^[0-9a-f]{40}$/);
     expect(text).toMatch(/uses: subosito\/flutter-action@/);
