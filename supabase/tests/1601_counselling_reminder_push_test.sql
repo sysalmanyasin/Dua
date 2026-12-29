@@ -36,7 +36,7 @@ begin
   ts := (d::timestamp + interval '9 hours') at time zone tz;
   r := public.counselling_reminder_prepare_at(ts);
   select count(*) into n from public.notifications where kind = 'counselling.reminder_ready' and payload->>'reminder' = 'day_of_10am';
-  perform pg_temp.ok(n = 2, 'a push at 9 AM on the day');
+  perform pg_temp.ok(n = 0, 'no second company reminder on the day');
 
   -- one company checks in before 6 PM
   update public.counselling_checkins set status = 'checked_in', checked_in_at = now() where appointment_id = a2;
@@ -50,7 +50,7 @@ begin
   select count(*) into n from public.notifications where kind = 'counselling.checkin_due';
   perform pg_temp.ok(n = 1, 'a repeated run raises no second staff alert');
   select count(*) into n from public.notifications where kind = 'counselling.reminder_ready';
-  perform pg_temp.ok(n = 4, 'four owner reminder pushes in total (4 PM and 10 AM), none at 6 PM');
+  perform pg_temp.ok(n = 2, 'two owner reminder pushes in total (4 PM), none at 6 PM');
   perform pg_temp.ok(exists (select 1 from public.app_push_rules where kind_like = 'counselling.checkin_due' and perm_key = 'counter_counselling.manage' and enabled), 'staff with manage receive the staff alert by rule');
 end $t$;
 rollback;

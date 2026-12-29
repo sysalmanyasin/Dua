@@ -207,16 +207,20 @@ describe('Upcoming', () => {
 
   it('"I sent it" appears only after Open WhatsApp and calls markReminderSent(id, kind, key)', async () => {
     const delivered = stubProvider();
+    vi.setSystemTime(new Date('2026-12-18T11:30:00Z')); // 16:30 in Karachi, the day before a7
+    srv.apps.push(ap('a7', 'c1', '2026-12-19', 'morning'));
+    srv.checkins.push(ck('a7', 'pending'));
+    srv.history.push(hist('h7', 'a7', 'c1', 'reminder_prepared', 'prev_day_4pm', '2026-12-19'));
     const el = await open('upcoming');
     expect(q(el, '[data-act="sent"]')).toBeNull();
-    q(el, '[data-act="open"][data-id="a3"][data-kind="day_of_10am"]').click();
+    q(el, '[data-act="open"][data-id="a7"][data-kind="prev_day_4pm"]').click();
     await flush();
     expect(delivered).toHaveLength(1);
-    q(el, '[data-act="sent"][data-id="a3"][data-kind="day_of_10am"]').click();
+    q(el, '[data-act="sent"][data-id="a7"][data-kind="prev_day_4pm"]').click();
     await flush();
     const c = callsOf('markReminderSent');
     expect(c).toHaveLength(1);
-    expect(c[0][1].slice(0, 2)).toEqual(['a3', 'day_of_10am']);
+    expect(c[0][1].slice(0, 2)).toEqual(['a7', 'prev_day_4pm']);
   });
 
   it('the staff alert never offers a sent button', async () => {
@@ -247,9 +251,13 @@ describe('Upcoming layout', () => {
   });
 
   it('shows a reminder only when it is due or already sent, with the real time and never the code', async () => {
+    vi.setSystemTime(new Date('2026-12-18T11:30:00Z')); // 16:30 in Karachi
+    srv.apps.push(ap('a7', 'c1', '2026-12-19', 'morning'));
+    srv.checkins.push(ck('a7', 'pending'));
+    srv.history.push(hist('h7', 'a7', 'c1', 'reminder_prepared', 'prev_day_4pm', '2026-12-19'));
     const el = await open('upcoming');
-    expect(q(el, '.cc-today-list').textContent).toContain('9 AM on the day');
-    expect(q(el, '.cc-coming').textContent).not.toContain('AM on the day');
+    expect(q(el, '.cc-coming').textContent).toContain('4 PM the day before');
+    expect(q(el, '.cc-today-list').textContent).not.toContain('AM on the day');
     expect(el.textContent).not.toMatch(/day_of_10am|checkin_6pm|prev_day_4pm/);
   });
 
