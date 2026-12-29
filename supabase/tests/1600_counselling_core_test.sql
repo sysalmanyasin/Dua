@@ -100,26 +100,24 @@ begin
   r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 1, '16:00 the day before: prev_day_4pm prepared');
   r := public.counselling_reminder_prepare_at(ts + interval '1 hour'); perform pg_temp.ok((r->>'prepared')::int = 0, 'a repeat run prepares nothing new');
   perform pg_temp.ok((select count(*) from public.counselling_history where event_type = 'reminder_prepared') = 1, 'one prepared record only');
-  ts := ((d + 5)::timestamp + interval '8 hours 59 minutes') at time zone tz;
-  r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 0, '08:59 on the day: nothing');
   ts := ((d + 5)::timestamp + interval '9 hours') at time zone tz;
-  r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 1, '09:00 on the day: day_of_10am prepared');
+  r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 0, 'on the day: no second company reminder');
   ts := ((d + 5)::timestamp + interval '17 hours 59 minutes') at time zone tz;
   r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 0, '17:59 on the day: no check-in reminder yet');
   ts := ((d + 5)::timestamp + interval '18 hours') at time zone tz;
   r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 1, '18:00 unchecked: checkin_6pm prepared');
   r := public.counselling_reminder_prepare_at(ts); perform pg_temp.ok((r->>'prepared')::int = 0, 'repeat at 18:00: still nothing new');
   perform pg_temp.ok((select reminder_status from public.counselling_checkins where appointment_id = ap) = 'prepared', 'check-in reminder status is prepared');
-  perform pg_temp.ok((select count(*) from public.counselling_history where event_type = 'reminder_prepared') = 3, 'three prepared records in total, no duplicates');
+  perform pg_temp.ok((select count(*) from public.counselling_history where event_type = 'reminder_prepared') = 2, 'two prepared records in total, no duplicates');
   perform pg_temp.ok((select count(*) from public.counselling_history where appointment_id = ap2 and event_type = 'reminder_prepared') = 0, 'a cancelled appointment gets no reminders');
 
   -- marking sent
   perform pg_temp.as_user(m);
   k := gen_random_uuid();
-  perform pg_temp.ok(public.counselling_reminder_mark_sent(ap, 'day_of_10am', k) is true, 'sent is logged');
-  perform pg_temp.ok(public.counselling_reminder_mark_sent(ap, 'day_of_10am', k) is true, 'the same key is answered again');
-  perform pg_temp.ok(public.counselling_reminder_mark_sent(ap, 'day_of_10am', gen_random_uuid()) is false, 'a second send of the same reminder logs nothing');
-  perform pg_temp.ok((select count(*) from public.counselling_history where event_type = 'reminder_sent' and reminder_kind = 'day_of_10am') = 1, 'exactly one sent record');
+  perform pg_temp.ok(public.counselling_reminder_mark_sent(ap, 'prev_day_4pm', k) is true, 'sent is logged');
+  perform pg_temp.ok(public.counselling_reminder_mark_sent(ap, 'prev_day_4pm', k) is true, 'the same key is answered again');
+  perform pg_temp.ok(public.counselling_reminder_mark_sent(ap, 'prev_day_4pm', gen_random_uuid()) is false, 'a second send of the same reminder logs nothing');
+  perform pg_temp.ok((select count(*) from public.counselling_history where event_type = 'reminder_sent' and reminder_kind = 'prev_day_4pm') = 1, 'exactly one sent record');
   perform pg_temp.fails(format($q$select public.counselling_reminder_mark_sent(%L, 'checkin_6pm', gen_random_uuid())$q$, ap), 'the 6 PM reminder is for staff and cannot be marked as sent to the company', '22023');
   perform pg_temp.ok((select reminder_status from public.counselling_checkins where appointment_id = ap) = 'prepared', 'check-in reminder status stays prepared');
   perform pg_temp.fails(format($q$select public.counselling_reminder_mark_sent(%L, 'prev_day_4pm', gen_random_uuid())$q$, ap2), 'cannot mark sent for a cancelled appointment', '22023');

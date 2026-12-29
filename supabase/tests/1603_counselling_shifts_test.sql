@@ -53,15 +53,11 @@ begin
   reset role;
 
   delete from public.notifications where kind like 'counselling.%';
-  -- 9 AM company reminder, for both shifts
-  ts := (d::timestamp + interval '8 hours 59 minutes') at time zone tz;
-  r := public.counselling_reminder_prepare_at(ts);
-  select count(*) into n from public.counselling_history where event_type = 'reminder_prepared' and reminder_kind = 'day_of_10am' and reminder_for_date = d;
-  perform pg_temp.ok(n = 0, '08:59 on the day: no day-of reminder for either shift');
+  -- no company reminder on the day itself, for either shift
   ts := (d::timestamp + interval '9 hours') at time zone tz;
   r := public.counselling_reminder_prepare_at(ts);
   select count(*) into n from public.counselling_history where event_type = 'reminder_prepared' and reminder_kind = 'day_of_10am' and reminder_for_date = d;
-  perform pg_temp.ok(n = 2, '09:00 on the day: the day-of reminder for both shifts');
+  perform pg_temp.ok(n = 0, '09:00 on the day: no day-of reminder for either shift');
 
   -- staff attendance alert: Morning at 1 PM, Evening at 6 PM
   ts := (d::timestamp + interval '12 hours 59 minutes') at time zone tz;

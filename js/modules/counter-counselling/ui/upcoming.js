@@ -150,7 +150,7 @@ export async function mount(el, { ctx } = {}) {
       try {
         const provider = getWhatsAppProvider();
         await provider.deliver(
-          provider.prepare({ number: co.whatsapp_number, message: reminderMessage(b.dataset.kind, a.scheduled_date) }),
+          provider.prepare({ number: co.whatsapp_number, message: reminderMessage(b.dataset.kind, a.scheduled_date, a.shift) }),
         );
         s.opened.add(key);
         s.error = '';

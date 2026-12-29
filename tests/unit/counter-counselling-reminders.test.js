@@ -41,7 +41,7 @@ describe('Asia/Karachi time helpers', () => {
   });
 });
 
-describe('reminder windows (4 PM day before, 10 AM day of, 6 PM unchecked)', () => {
+describe('reminder windows (4 PM day before, staff alert if unchecked)', () => {
   for (const c of fixture.cases) {
     it(`${c.shift}: ${c.pkt} PKT, check-in ${c.checkin}`, () => {
       const due = dueReminders({ status: 'upcoming', scheduled_date: fixture.date, shift: c.shift }, { status: c.checkin }, new Date(c.at));
@@ -52,7 +52,7 @@ describe('reminder windows (4 PM day before, 10 AM day of, 6 PM unchecked)', () 
     const w = reminderWindow('checkin_6pm', fixture.date, 'evening');
     expect(w.opens.toISOString()).toBe('2026-12-21T13:00:00.000Z');
     expect(reminderWindow('checkin_6pm', fixture.date, 'morning').opens.toISOString()).toBe('2026-12-21T08:00:00.000Z');
-    expect(reminderWindow('day_of_10am', fixture.date, 'morning').opens.toISOString()).toBe('2026-12-21T04:00:00.000Z');
+    expect(reminderWindow('prev_day_4pm', fixture.date, 'morning').opens.toISOString()).toBe('2026-12-20T11:00:00.000Z');
     expect(w.closes.toISOString()).toBe('2026-12-21T19:00:00.000Z');
   });
   it('nothing is due for cancelled or completed appointments', () => {
@@ -68,10 +68,10 @@ describe('reminder windows (4 PM day before, 10 AM day of, 6 PM unchecked)', () 
   it('the database test file exercises the same boundaries', () => {
     for (const lit of fixture.sqlBoundaryLiterals) expect(sql, lit).toContain(lit);
   });
-  it('the database function uses the same windows (latest migration, 1603)', () => {
-    const mig = readFileSync(new URL('../../supabase/migrations/1603_counselling_shifts.sql', import.meta.url), 'utf8');
+  it('the database function uses the same windows (latest migration, 1807)', () => {
+    const mig = readFileSync(new URL('../../supabase/migrations/1807_counselling_single_reminder.sql', import.meta.url), 'utf8');
     expect(mig).toContain("interval '16 hours'");
-    expect(mig).toContain("interval '9 hours'");
+    expect(mig).not.toContain("interval '9 hours'");
     expect(mig).toContain("interval '13 hours'");
     expect(mig).toContain("interval '18 hours'");
     expect(mig).toContain("'Asia/Karachi'");
@@ -79,14 +79,13 @@ describe('reminder windows (4 PM day before, 10 AM day of, 6 PM unchecked)', () 
 });
 
 describe('reminder messages and records', () => {
-  it('uses the agreed wording', () => {
-    expect(reminderMessage('prev_day_4pm', '2026-12-21')).toBe(
-      "Assalam-o-Alaikum! This is a reminder that your company's Counter Counselling session is scheduled for tomorrow, Monday, 21 December 2026. We look forward to meeting you.",
+  it('uses the agreed wording, with the shift', () => {
+    expect(reminderMessage('prev_day_4pm', '2026-12-21', 'evening')).toBe(
+      "Assalam-o-Alaikum,\n\nThis is a reminder of your *Counter Counselling* session tomorrow.\n\n*Date:* Monday, 21 December 2026\n*Shift:* Evening\n*Venue:* Fazal Din's Pharma Plus, Bahria Town\n\nWe look forward to seeing you.\nThank you.",
     );
-    expect(reminderMessage('day_of_10am', '2026-12-21')).toBe(
-      'Assalam-o-Alaikum! A gentle reminder that your Counter Counselling session is scheduled for today. Thank you.',
-    );
+    expect(reminderMessage('prev_day_4pm', '2026-12-21', 'morning')).toContain('*Shift:* Morning');
     expect(() => reminderMessage('checkin_6pm', '2026-12-21')).toThrow(/staff alert/);
+    expect(() => reminderMessage('day_of_10am', '2026-12-21')).toThrow();
     expect(() => reminderMessage('nope', '2026-12-21')).toThrow();
   });
   it('reads prepared and sent from history for the current date only', () => {

@@ -25,7 +25,7 @@ export function companyReport(companyId, { appointments = [], checkins = [], his
   const pendingApps = apps.filter((a) => a.status === 'upcoming');
   const checkedIn = cks.filter((c) => c.status === 'checked_in').length;
   const missed = cks.filter((c) => c.status === 'missed' && apps.find((a) => a.id === c.appointment_id)?.status === 'upcoming').length;
-  // WhatsApp reminders to the company are 4 PM and 10 AM. The 6 PM item is a staff alert, counted on its own.
+  // WhatsApp reminders to the company are the 4 PM one (and, in old records, the retired day-of one). The 6 PM item is a staff alert, counted on its own.
   const toCompany = (e) => e.reminder_kind !== 'checkin_6pm';
   const prepared = events.filter((e) => e.event_type === 'reminder_prepared' && toCompany(e));
   const sent = events.filter((e) => e.event_type === 'reminder_sent' && toCompany(e));
