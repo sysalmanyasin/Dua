@@ -2,8 +2,8 @@ name: Windows app
 
 # Builds and releases the Dua Windows shell (windows-app/, Tauri v2). The web app is NOT built here: the app opens the live site,
 # so web changes never need a new installer. Run this only when the native part changes (tray, updater, permissions, icon, Tauri version).
-#   * push a tag win-v1.2.3          -> signed installer + updater files attached to a GitHub Release, update feed refreshed
-#   * "Run workflow" button          -> test build, files kept as a download for 30 days (nothing is published)
+#   * push a tag win-v1.2.3 (on main) -> signed installer + updater files attached to a GitHub Release, update feed refreshed
+#   * "Run workflow" button (main)   -> test build, files kept as a download for 30 days (nothing is published)
 #   * "Run workflow" + publish=true  -> same as a tag, from main only (creates the tag win-v<version of tauri.conf.json>)
 # The tag must equal the version in windows-app/src-tauri/tauri.conf.json (the job fails otherwise).
 # Secrets (Settings -> Secrets and variables -> Actions): TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
@@ -40,6 +40,11 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      # Test builds sign updater files too, so they are held to the same rule as releases.
+      - name: Signed builds only from main
+        run: bash tools/check-build-ref.sh
 
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:

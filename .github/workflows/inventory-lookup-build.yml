@@ -1,14 +1,19 @@
 name: Inventory Lookup APK
 
 # Builds the Dua Inventory lookup app (inventory-lookup/, Flutter).
-#   * push touching inventory-lookup/  -> signed release APK as a build artifact
-#   * push a tag inventory-v1.2.3      -> signed release APK attached to a GitHub Release (one link to open on the phone)
-#   * "Run workflow" button            -> signed release APK as a build artifact
+#   * pull request touching inventory-lookup/ -> analysis only, no signing secret
+#   * push to main touching inventory-lookup/ -> signed release APK as a build artifact
+#   * push a tag inventory-v1.2.3 (on main)   -> signed release APK attached to a GitHub Release (one link to open on the phone)
+#   * "Run workflow" button (main only)       -> signed release APK as a build artifact
 # Signed with the same secrets as the main Android build: ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD,
 # ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. No Firebase secret is needed.
 on:
+  pull_request:
+    paths:
+      - 'inventory-lookup/**'
+      - '.github/workflows/inventory-lookup-build.yml'
   push:
-    branches: ['**']
+    branches: [main]
     paths:
       - 'inventory-lookup/**'
       - '.github/workflows/inventory-lookup-build.yml'
@@ -23,7 +28,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: inventory-lookup
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
   apk:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -33,16 +57,23 @@ jobs:
         working-directory: inventory-lookup
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Signed builds only from main
+        working-directory: .
+        run: bash tools/check-build-ref.sh
 
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
-          flutter-version: '3.35.x'
+          flutter-version: '3.35.7'
           cache: true
 
       - name: Version
@@ -82,7 +113,7 @@ jobs:
           cp -r /tmp/scaffold/android ./android
           python3 scripts/patch_android.py
 
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build

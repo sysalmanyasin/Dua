@@ -1,0 +1,2 @@
+# Run by bash on the Windows runner too, so it must not be checked out with CRLF line endings.
+tools/check-build-ref.sh text eol=lf

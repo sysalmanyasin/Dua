@@ -162,7 +162,7 @@ Google blocks its sign-in inside an app's embedded browser, so **Send via Gmail 
 5. **Deploy the Edge Functions** `notify-push` and `widget-today` (both with JWT verification off; `supabase/config.toml` records that).
 6. **Signing key** (once, keep the file and passwords safe; losing them means users must uninstall to update): `keytool -genkeypair -v -keystore dua.keystore -alias dua -keyalg RSA -keysize 2048 -validity 10000`. Back it up somewhere other than GitHub.
 7. **GitHub secrets**: `FIREBASE_GOOGLE_SERVICES_JSON_B64` (`base64 -w0 google-services.json`), `ANDROID_KEYSTORE_B64` (`base64 -w0 dua.keystore`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-8. **Build**: Actions → *Android APK* → Run workflow (or push a tag `android-v1.0.0` to also create a Release). Download `dua-<version>.apk` and its `.sha256`.
+8. **Build**: Actions → *Android APK* → Run workflow on `main` (or push a tag `android-v1.0.0` on a `main` commit to also create a Release). Download `dua-<version>.apk` and its `.sha256`.
 9. **Install** on one phone (allow "install unknown apps" for the browser/file app). Open it, sign in, allow notifications and location.
 10. **Check on that phone** (§10), then roll out.
 

@@ -4,7 +4,8 @@ name: Android APK
 # a new APK. Run this only when the native part changes (plugin, widget, permissions, icon, Capacitor/Firebase versions).
 #   * pull request touching android-app/  -> debug build, to prove it still compiles (no secrets needed)
 #   * push a tag android-v1.2.3           -> signed release APK attached to a GitHub Release
-#   * "Run workflow" button               -> signed release APK as a downloadable build artifact
+#   * "Run workflow" button (main only)   -> signed release APK as a downloadable build artifact
+# A tag must point at a commit that is already in main (tools/check-build-ref.sh).
 # Secrets (Settings -> Secrets and variables -> Actions): FIREBASE_GOOGLE_SERVICES_JSON_B64, ANDROID_KEYSTORE_B64,
 # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. See docs/ANDROID_ARCHITECTURE.md.
 on:
@@ -31,6 +32,13 @@ jobs:
       SHELL_DIR: android-app
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # A pull request builds a debug APK with no signing secret, so it needs no ref check.
+      - name: Signed builds only from main
+        if: github.event_name != 'pull_request'
+        run: bash tools/check-build-ref.sh
 
       - uses: actions/setup-node@v4
         with:

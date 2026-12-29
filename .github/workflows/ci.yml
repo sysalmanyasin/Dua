@@ -24,6 +24,8 @@ jobs:
       - run: npm test
       - run: npm run check:secrets
       - run: npm run check:vendor
+      - name: Android shell consistency check
+        run: node android-app/scripts/check-shell.mjs
       - name: Windows shell consistency check
         run: node windows-app/scripts/check-shell.mjs
       - name: Lint workflow files
