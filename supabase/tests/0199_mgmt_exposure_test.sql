@@ -44,7 +44,9 @@ do $t$ declare bad text; n int;
     -- shortcut's calls (app_ios_enrol_peek, app_ios_enrol_consume, app_attendance_ios_signal) and the shared device check
     -- (app_attendance_device_auth) are app_*, service role only or internal, and are NOT listed.
     'mgmt_attendance_ios_enrol_create','mgmt_attendance_ios_enrol_cancel','mgmt_attendance_device_revoke','mgmt_attendance_ios_set',
-    'mgmt_attendance_phones','mgmt_attendance_device_journal'];
+    'mgmt_attendance_phones','mgmt_attendance_device_journal',
+    -- 1808: which salary months the Credit Inbox may file into (inbox and staff-credit keys)
+    'mgmt_inbox_months'];
 begin
   select string_agg(p.proname, ', ') into bad from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname like 'mgmt\_%' and has_function_privilege('anon', p.oid, 'execute');

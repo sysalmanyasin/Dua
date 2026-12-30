@@ -122,10 +122,11 @@ export const tallySave = (date, accounts, appTotal, reason, key) =>
 // ── Credit Inbox (lines recorded in Closing, filed by hand) ──
 export const inboxLines = (state = null) => one(db().rpc('mgmt_inbox_lines', { p_state: state }));
 export const inboxCount = () => one(db().rpc('mgmt_inbox_count'));
+export const inboxMonths = () => one(db().rpc('mgmt_inbox_months'));
 export const inboxFile = (
   lineId,
   target,
-  { staffId = null, ledgerId = null, categoryId = null, shift = null, description = null, date = null, amount = null },
+  { staffId = null, ledgerId = null, categoryId = null, shift = null, description = null, date = null, amount = null, salaryMonth = null },
   key,
 ) =>
   db().rpc('mgmt_inbox_file', {
@@ -136,6 +137,7 @@ export const inboxFile = (
     p_category: categoryId,
     p_shift: shift,
     p_description: description,
+    p_salary_month: salaryMonth,
     p_key: key,
     p_date: date,
     p_amount: amount,
