@@ -4,6 +4,7 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { monthLabel, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
+import { pickMonth } from '../domain/inbox.js';
 import { deductionChange, monthStart, shiftMonth, sumNet, validateEntry } from '../domain/credit.js';
 import { askReason, errorCard, loadingCard, m, mc, monthButtons, newKey, openDialog, toast } from './parts.js';
 
@@ -19,6 +20,8 @@ export async function mount(el, { ctx }) {
     people: null,
     error: false,
     openId: null,
+    months: [],
+    salaryMonth: '',
     form: { date: today, description: '', amount: '' },
     key: null,
     errors: {},
@@ -29,7 +32,10 @@ export async function mount(el, { ctx }) {
     state.people = null;
     paint();
     try {
-      state.people = await api.creditMonth(state.month);
+      const [people, months] = await Promise.all([api.creditMonth(state.month), canManage ? api.inboxMonths() : []]);
+      state.people = people;
+      state.months = months;
+      state.salaryMonth = pickMonth(months, state.salaryMonth);
       state.error = false;
     } catch {
       state.error = true;
@@ -72,6 +78,17 @@ export async function mount(el, { ctx }) {
                   ><span>Date</span
                   ><input type="date" data-form="date" value="${state.form.date}" max="${today}" ${minDate ? html`min="${minDate}"` : ''}
                 /></label>
+                <label class="field"
+                  ><span>Salary month</span>
+                  <select data-salary-month>
+                    ${state.months.map(
+                      (x) =>
+                        html`<option value="${x.month}" ${state.salaryMonth === x.month ? 'selected' : ''} ${x.is_open ? '' : 'disabled'}>
+                          ${monthLabel(x.month)}${x.is_open ? '' : ' (salary closed)'}
+                        </option>`,
+                    )}
+                  </select></label
+                >
                 <label class="field"
                   ><span>Note</span
                   ><input data-form="description" value="${state.form.description}" maxlength="200" placeholder="e.g. advance"
@@ -295,6 +312,10 @@ export async function mount(el, { ctx }) {
       state.form[t.dataset.form] = t.value;
       state.key = null; // an edited form is a new entry, so it needs a new idempotency key
     }
+    if (t.matches('[data-salary-month]')) {
+      state.salaryMonth = t.value;
+      state.key = null;
+    }
     if (t.dataset.ded) state.ded[`${t.dataset.id}:${t.dataset.ded}`] = t.value;
   });
 
@@ -320,13 +341,20 @@ export async function mount(el, { ctx }) {
       state.errors = msg ? { amount: msg } : {};
       if (msg) return paint();
       state.key ??= newKey();
-      const { error } = await api.creditAdd(p.staff_id, state.form.date, state.form.description.trim(), amount, state.key);
+      const { error } = await api.creditAdd(
+        p.staff_id,
+        state.form.date,
+        state.form.description.trim(),
+        amount,
+        state.key,
+        state.salaryMonth,
+      );
       if (error) {
         toast(error.message || 'Could not add the entry.', 'error');
         return;
       }
       state.form = { date: today, description: '', amount: '' };
-      return afterChange('Entry added');
+      return afterChange(`Added to ${monthLabel(state.salaryMonth)}`);
     }
     if (act === 'edit') {
       const owner = person(state.openId);

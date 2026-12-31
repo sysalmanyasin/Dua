@@ -21,7 +21,7 @@ Branch history: `module/manager` · Migration range: `0100–0199` · Prefix: `m
 - Salary sheet, Generic working sheet, Incentive calculator, Payslip
 - Petty cash, Expense / Jazz Cash / Misc Section ledgers, Jazz Cash Balance Tally
 - **Credit Inbox:** credit recorded by staff in Closing, filed by hand into the right ledger (MODULES.md §8.2)
-- **Salary month (`1808`):** staff credit filed from the inbox keeps its date and is counted in the chosen salary month. It starts on the current month; last month can be chosen until its salary is closed.
+- **Salary month (`1808`):** staff credit filed from the inbox, or added on the Staff Credit page (`1809`), keeps its date and is counted in the chosen salary month. It starts on the current month; last month can be chosen until its salary is closed.
 - Print views of the above
 
 **Not in this module (yet):** Attendance (later, with the Android app, MGR-3). **Never:** shift closing (Closing), sales (Sales), stock (Inventory).

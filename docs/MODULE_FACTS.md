@@ -302,6 +302,6 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1500`–`1599` | Candela Gateway: device tokens, snapshot ingest, request queue, gateway status (prefix `gw_`) — reserved 6 Dec 2026 by the owner's request | 9 | 5 |
 | `1600`–`1650` | Counter Counselling Scheduler (prefix `counselling_`) — reserved 16 Dec 2026 by the owner's request | 8 | 7 |
 | `1700`–`1749` | Windows desktop app: widget pairing and summary (prefix `win_`) — reserved 20 Dec 2026 for the owner's request for the desktop widget; confirmed by the owner on 23 Dec 2026 | 2 | 2 |
-| `1800`–`1899` | AGICO Claims (prefix `agico_`) — reserved 24 Dec 2026 for the owner’s request | 9 | 4 |
+| `1800`–`1899` | AGICO Claims (prefix `agico_`) — reserved 24 Dec 2026 for the owner’s request | 10 | 5 |
 
-Total: 196 migration files, 171 database test files.
+Total: 197 migration files, 172 database test files.
