@@ -31,8 +31,15 @@ export const removeNote = (id, reason) => db().rpc('mgmt_note_remove', { p_note_
 
 // ── Staff credit ──
 export const creditMonth = (monthIso) => one(db().rpc('mgmt_credit_month', { p_month: monthIso }));
-export const creditAdd = (staffId, date, description, amount, key) =>
-  db().rpc('mgmt_credit_add', { p_staff_id: staffId, p_date: date, p_description: description, p_amount: amount, p_key: key });
+export const creditAdd = (staffId, date, description, amount, key, salaryMonth) =>
+  db().rpc('mgmt_credit_add', {
+    p_staff_id: staffId,
+    p_date: date,
+    p_description: description,
+    p_amount: amount,
+    p_key: key,
+    p_salary_month: salaryMonth,
+  });
 export const creditReverse = (entryId, reason, key) =>
   db().rpc('mgmt_credit_reverse', { p_entry_id: entryId, p_reason: reason, p_key: key });
 export const creditEdit = (entryId, date, description, amount, key) =>

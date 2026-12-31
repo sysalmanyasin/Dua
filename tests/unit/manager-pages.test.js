@@ -12,6 +12,7 @@ const api = {
   createLogin: vi.fn(),
   creditMonth: vi.fn(),
   creditAdd: vi.fn(),
+  inboxMonths: vi.fn(),
   creditReverse: vi.fn(),
   creditSetDeduction: vi.fn(),
   creditSetOpening: vi.fn(),
@@ -91,6 +92,10 @@ beforeEach(() => {
   api.addNote.mockResolvedValue({ data: { id: 'n2' }, error: null });
   api.removeNote.mockResolvedValue({ data: null, error: null });
   api.creditMonth.mockResolvedValue([month()]);
+  api.inboxMonths.mockResolvedValue([
+    { month: '2026-11-01', is_open: true },
+    { month: '2026-10-01', is_open: true },
+  ]);
   api.creditAdd.mockResolvedValue({ data: { id: 'e1' }, error: null });
   api.creditReverse.mockResolvedValue({ data: { id: 'e2' }, error: null });
   api.creditSetDeduction.mockResolvedValue({ data: { total: 1500 }, error: null });
@@ -408,6 +413,20 @@ describe('Staff Credit page', () => {
     expect(a.slice(0, 4)).toEqual(['s1', '2026-11-12', 'advance', 2000]);
     expect(a[4]).toBe(b[4]);
     expect(api.creditMonth).toHaveBeenCalledTimes(2); // reloaded after the successful add
+  });
+
+  it('adds to the current salary month unless last month is chosen, and keeps the date', async () => {
+    await openCredit();
+    await expand();
+    const select = () => el.querySelector('[data-salary-month]');
+    expect(select().value).toBe('2026-11-01');
+    select().value = '2026-10-01';
+    select().dispatchEvent(new Event('input', { bubbles: true }));
+    type(el.querySelector('[data-form="amount"]'), '700');
+    el.querySelector('[data-act="add"]').click();
+    await tick();
+    expect(api.creditAdd.mock.calls[0][5]).toBe('2026-10-01');
+    expect(api.creditAdd.mock.calls[0][1]).toBe('2026-11-12');
   });
 
   it('a repayment is a minus amount', async () => {
