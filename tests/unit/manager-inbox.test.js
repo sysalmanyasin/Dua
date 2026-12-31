@@ -19,6 +19,7 @@ const api = {
   inboxDismiss: vi.fn(),
   inboxReopen: vi.fn(),
   creditMonth: vi.fn(),
+  inboxMonths: vi.fn(),
   ledgersList: vi.fn(),
 };
 vi.mock('../../js/modules/manager/data/api.js', () => api);
@@ -210,6 +211,10 @@ beforeEach(() => {
     line({ line_id: 'l5', state: 'dismissed', reason: 'Duplicate of another line', label: 'Dup' }),
   ]);
   api.creditMonth.mockResolvedValue(people);
+  api.inboxMonths.mockResolvedValue([
+    { month: '2026-12-01', is_open: true },
+    { month: '2026-11-01', is_open: true },
+  ]);
   api.ledgersList.mockResolvedValue(ledgers);
   api.inboxFile.mockResolvedValue({ data: { filing_id: 'f1' }, error: null });
   api.inboxDismiss.mockResolvedValue({ data: { filing_id: 'f2' }, error: null });
@@ -352,9 +357,25 @@ describe('Credit Inbox page', () => {
       expect(dlg().textContent).toContain('Enter an amount');
     });
 
-    it('loads the people for the line’s own month', async () => {
+    it('starts on the current month, whatever the line’s date', async () => {
       await openFile();
-      expect(api.creditMonth).toHaveBeenCalledWith('2026-11-01');
+      expect(dlg().querySelector('[data-f="salaryMonth"]').value).toBe('2026-12-01');
+      expect(api.creditMonth).toHaveBeenCalledWith('2026-12-01');
+    });
+
+    it('files into last month when chosen, and the date stays', async () => {
+      await openFile();
+      pick(dlg(), '[data-f="salaryMonth"]', '2026-11-01');
+      await tick();
+      pick(dlg(), '[data-f="staffId"]', 'p2');
+      dlg().querySelector('[data-ok]').click();
+      await tick();
+      expect(api.inboxFile).toHaveBeenCalledWith(
+        'l1',
+        'credit',
+        expect.objectContaining({ salaryMonth: '2026-11-01', date: '2026-11-10' }),
+        expect.any(String),
+      );
     });
 
     it('will not send without a person', async () => {
@@ -374,7 +395,16 @@ describe('Credit Inbox page', () => {
       expect(api.inboxFile).toHaveBeenCalledWith(
         'l1',
         'credit',
-        { staffId: 'p2', ledgerId: null, categoryId: null, shift: null, description: 'Edited note', date: '2026-11-10', amount: 1500 },
+        {
+          staffId: 'p2',
+          ledgerId: null,
+          categoryId: null,
+          shift: null,
+          description: 'Edited note',
+          date: '2026-11-10',
+          amount: 1500,
+          salaryMonth: '2026-12-01',
+        },
         expect.any(String),
       );
       expect(api.inboxLines).toHaveBeenCalledTimes(2);

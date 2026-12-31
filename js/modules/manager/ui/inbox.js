@@ -5,18 +5,16 @@ import { html, render } from '../../../shared/html.js';
 import { hero } from '../../../shared/ui.js';
 import { monthLabel, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
-import { monthStart } from '../domain/credit.js';
 import { SHIFTS, directionWord } from '../domain/ledger.js';
 import {
   INBOX_TABS,
   allowedTargets,
   changeNote,
   defaultShift,
-  fileMonths,
-  filingDate,
   filingSummary,
   kindLabel,
   linesFor,
+  pickMonth,
   slotLabel,
   validateFiling,
   waitingCount,
@@ -29,11 +27,14 @@ const STATE_TAG = { unfiled: ['mg-tag-extra', 'Waiting'], filed: ['mg-tag-ok', '
 export async function mount(el, { ctx }) {
   const perms = new Set(ctx.permissions);
   const can = allowedTargets(perms);
-  const state = { tab: 'unfiled', lines: null, error: false, month: '' };
+  const state = { tab: 'unfiled', lines: null, error: false, month: '', months: [] };
 
   async function load() {
     try {
-      state.lines = await api.inboxLines();
+      const [lines, months] = await Promise.all([api.inboxLines(), can.credit ? api.inboxMonths() : []]);
+      state.lines = lines;
+      state.months = months;
+      state.month = pickMonth(months, state.month);
       state.error = false;
     } catch {
       state.error = true;
@@ -44,6 +45,14 @@ export async function mount(el, { ctx }) {
     toast(message);
     await load();
   };
+
+  const monthOptions = (chosen) =>
+    state.months.map(
+      (x) =>
+        html`<option value="${x.month}" ${chosen === x.month ? 'selected' : ''} ${x.is_open ? '' : 'disabled'}>
+          ${monthLabel(x.month)}${x.is_open ? '' : ' (salary closed)'}
+        </option>`,
+    );
 
   function lineCard(l) {
     const note = changeNote(l);
@@ -100,10 +109,9 @@ export async function mount(el, { ctx }) {
         ${
           can.credit
             ? html`<label class="field"
-                ><span>File staff credit into</span>
+                ><span>Salary month for staff credit</span>
                 <select data-month>
-                  <option value="">Closing date (normal)</option>
-                  ${fileMonths(todayPkt()).map((mo) => html`<option value="${mo}" ${state.month === mo ? 'selected' : ''}>${monthLabel(mo)}</option>`)}
+                  ${monthOptions(state.month)}
                 </select></label
               >`
             : ''
@@ -123,11 +131,10 @@ export async function mount(el, { ctx }) {
   // ── File one line: pick the place, starting from Closing's amount and date (or the chosen month) ──
   async function fileDialog(line) {
     const startTarget = can.credit ? 'credit' : 'ledger';
-    const startDate = filingDate(line.business_date, state.month, startTarget);
     let people = [];
     let ledgers = [];
     try {
-      if (can.credit) people = await api.creditMonth(monthStart(startDate));
+      if (can.credit) people = await api.creditMonth(state.month);
       if (can.ledger) ledgers = await api.ledgersList();
     } catch {
       return toast('Could not load the people and ledgers. Try again.', 'error');
@@ -138,12 +145,12 @@ export async function mount(el, { ctx }) {
       ledgerId: '',
       categoryId: '',
       shift: defaultShift(line.slot_kind),
-      date: startDate,
+      date: line.business_date,
+      salaryMonth: state.month,
       amount: String(line.amount),
       description: line.label ?? '',
     };
-    let peopleMonth = monthStart(startDate);
-    let dateEdited = false;
+    let peopleMonth = state.month;
     let key = null;
     let errors = {};
     const ledgerOf = () => ledgers.find((l) => l.ledger_id === form.ledgerId);
@@ -172,14 +179,20 @@ export async function mount(el, { ctx }) {
           }
           ${
             form.target === 'credit'
-              ? html`<label class="field ${errors.staff ? 'bad' : ''}"
-                  ><span>Person (${monthLabel(monthStart(form.date || line.business_date))})</span>
-                  <select data-f="staffId">
-                    <option value="">Choose…</option>
-                    ${people.map((p) => html`<option value="${p.staff_id}" ${form.staffId === p.staff_id ? 'selected' : ''}>${p.full_name}</option>`)}
-                  </select>
-                  ${errors.staff ? html`<small class="err">${errors.staff}</small>` : ''}</label
-                >`
+              ? html`<label class="field"
+                    ><span>Salary month</span>
+                    <select data-f="salaryMonth">
+                      ${monthOptions(form.salaryMonth)}
+                    </select></label
+                  >
+                  <label class="field ${errors.staff ? 'bad' : ''}"
+                    ><span>Person</span>
+                    <select data-f="staffId">
+                      <option value="">Choose…</option>
+                      ${people.map((p) => html`<option value="${p.staff_id}" ${form.staffId === p.staff_id ? 'selected' : ''}>${p.full_name}</option>`)}
+                    </select>
+                    ${errors.staff ? html`<small class="err">${errors.staff}</small>` : ''}</label
+                  >`
               : html`<label class="field ${errors.ledger ? 'bad' : ''}"
                     ><span>Ledger</span>
                     <select data-f="ledgerId">
@@ -233,14 +246,13 @@ export async function mount(el, { ctx }) {
       const f = e.target.dataset?.f;
       if (!f) return;
       form[f] = e.target.value;
-      if (f === 'date') dateEdited = true;
       key = null; // an edited form is a new filing, so it needs a new idempotency key
-      if (f === 'date' && can.credit && /^\d{4}-\d{2}-\d{2}$/.test(form.date) && monthStart(form.date) !== peopleMonth) {
-        peopleMonth = monthStart(form.date);
+      if (f === 'salaryMonth' && form.salaryMonth !== peopleMonth) {
+        peopleMonth = form.salaryMonth;
         const month = peopleMonth;
         try {
           const next = await api.creditMonth(month);
-          if (month !== peopleMonth) return; // a newer date was picked meanwhile
+          if (month !== peopleMonth) return; // another month was picked meanwhile
           people = next;
           if (!people.some((p) => p.staff_id === form.staffId)) form.staffId = '';
         } catch {
@@ -257,8 +269,6 @@ export async function mount(el, { ctx }) {
       const tg = e.target.closest('[data-target]');
       if (tg) {
         form.target = tg.dataset.target;
-        // the chosen month is for staff credit only: a ledger goes back to Closing's date unless the date was typed
-        if (!dateEdited) form.date = filingDate(line.business_date, state.month, form.target);
         errors = {};
         key = null;
         return paintDlg();
@@ -278,6 +288,7 @@ export async function mount(el, { ctx }) {
           description: form.description.trim() || null,
           date: form.date || null,
           amount: form.amount === '' ? null : Number(form.amount),
+          salaryMonth: form.target === 'credit' ? form.salaryMonth : undefined,
         },
         key,
       );

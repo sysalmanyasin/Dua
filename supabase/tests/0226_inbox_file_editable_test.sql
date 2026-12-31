@@ -84,7 +84,7 @@ begin
    (l3, d2, 'day', 2, 'free', 'Test Bill', 750, gen_random_uuid(), 0, now(), false, false, null);
 
   perform pg_temp.ok((select count(*) from pg_proc where proname = 'mgmt_inbox_file') = 1, 'exactly one mgmt_inbox_file exists (the old 8-argument one was replaced)');
-  perform pg_temp.ok(not has_function_privilege('anon', 'public.mgmt_inbox_file(uuid,text,uuid,uuid,uuid,text,text,uuid,date,numeric)', 'execute'), 'the visitor role cannot file');
+  perform pg_temp.ok(not has_function_privilege('anon', 'public.mgmt_inbox_file(uuid,text,uuid,uuid,uuid,text,text,uuid,date,numeric,date)', 'execute'), 'the visitor role cannot file');
 
   perform pg_temp.as_user(d);
   r := public.mgmt_inbox_file(l1, 'credit', p1, null, null, null, 'Fixed by owner', gen_random_uuid(), d1 + 1, 1400);
