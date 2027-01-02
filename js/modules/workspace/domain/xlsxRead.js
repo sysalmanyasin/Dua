@@ -88,7 +88,7 @@ export function parseRef(ref) {
 
 // ───────── one worksheet ─────────
 // -> { ok: true, rows: field[][], cols, formulas, noResult } | { ok: false, error }. field = { value, kind } as in domain/csv.js.
-export function readWorksheet(xml, { strings, dateXf, date1904, name }) {
+export function readWorksheet(xml, { strings, dateXf, date1904, name, maxRows = LIMITS.rows }) {
   const cells = [];
   let maxRow = -1;
   let maxCol = -1;
@@ -115,10 +115,10 @@ export function readWorksheet(xml, { strings, dateXf, date1904, name }) {
         continue;
       }
       if (field.error) return { ok: false, error: `The worksheet "${name}" ${field.error}` };
-      if (at.row >= LIMITS.rows)
+      if (at.row >= maxRows)
         return {
           ok: false,
-          error: `The worksheet "${name}" has data in row ${fmt(at.row + 1)}. A sheet can hold at most ${fmt(LIMITS.rows)} rows, so nothing was imported.`,
+          error: `The worksheet "${name}" has data in row ${fmt(at.row + 1)}. A sheet can hold at most ${fmt(maxRows)} rows, so nothing was imported.`,
         };
       if (at.col >= LIMITS.cols)
         return {
@@ -191,7 +191,8 @@ const resolve = (base, target) => {
 
 // -> { ok: true, sheets: [{ name, hidden, rows, cols, formulas, noResult }], first } | { ok: false, error }.
 // `first` is the index of the sheet to offer first (the first one that is not hidden and has data).
-export async function readXlsx(input) {
+// `maxRows` is for readers that do not put the rows into a sheet.
+export async function readXlsx(input, { maxRows } = {}) {
   const zip = readZip(input);
   if (!zip.ok) return zip;
   const { entries } = zip;
@@ -226,7 +227,7 @@ export async function readXlsx(input) {
       if (!rel || !/\/worksheet$/.test(rel.Type ?? '')) continue; // chart sheets and the like
       const xml = await text(resolve(wbPath, rel.Target));
       if (xml === null) return { ok: false, error: `That file is not valid: the worksheet "${a.name}" is missing.` };
-      const out = readWorksheet(xml, { strings, dateXf, date1904, name: a.name ?? 'Sheet' });
+      const out = readWorksheet(xml, { strings, dateXf, date1904, name: a.name ?? 'Sheet', maxRows });
       if (!out.ok) return out;
       sheets.push({ name: a.name ?? 'Sheet', hidden: a.state === 'hidden' || a.state === 'veryHidden', ...out });
     }

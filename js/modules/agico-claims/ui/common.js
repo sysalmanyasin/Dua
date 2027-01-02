@@ -88,7 +88,7 @@ export function claimDetail(c, { claims, emails, documents }, { revisions, canEd
   const portal = [
     p?.portal_account ? `Account ${p.portal_account}` : '',
     p?.cheque_no ? `Cheque ${p.cheque_no}` : '',
-    p?.checked_at ? `Checked ${when(p.checked_at)}` : '',
+    p?.checked_at ? `Updated ${when(p.checked_at)}` : '',
   ].filter(Boolean);
   const facts = [
     ['On portal', [portalStatus(c), ...portal].join(', ')],

@@ -2,7 +2,9 @@ import { html } from '../../../shared/html.js';
 import { hero, sectionLabel } from '../../../shared/ui.js';
 import { monthLabel } from '../../../shared/format.js';
 import { byMonth, needsAction, portalSummary, total } from '../domain/claims.js';
+import { toast } from '../../../shared/toast.js';
 import { PORTAL_HANDOFF, loadAll, page, portalChip, rs } from './common.js';
+import { portalUpload, readPortalFiles, savePortal } from './portalUpload.js';
 
 const action = ({ key, label, count, portal }) =>
   html`<a
@@ -17,11 +19,11 @@ const action = ({ key, label, count, portal }) =>
 export const mount = (el, ctx) =>
   page(el, ctx, {
     load: loadAll,
-    view: ({ claims, emails }) => {
+    view: ({ claims, emails }, state) => {
       const todo = needsAction(claims, emails);
       return html`${hero({ title: 'AGICO claims', sub: `${claims.length} claims, ${rs(total(claims))}` })} ${sectionLabel('Needs action')}
         <div class="card ag-list">${todo.length ? todo.map(action) : html`<p class="muted">Nothing needs action.</p>`}</div>
-        ${sectionLabel('On the AGICO portal')}
+        ${state.canEdit ? portalUpload(state) : ''} ${sectionLabel('On the AGICO portal')}
         <div class="card ag-list">
           ${portalSummary(claims).map(
             (x) =>
@@ -55,6 +57,15 @@ export const mount = (el, ctx) =>
         </div>`;
     },
     actions: {
+      async portalRead({ data, state, draw }) {
+        await readPortalFiles(document.getElementById('ag-files').files, data.claims, state);
+        draw();
+      },
+      async portalSave({ state, reload }) {
+        const { saved, kept } = await savePortal(state);
+        await reload();
+        toast(`${saved} claims updated${kept ? `, ${kept} left as they were` : ''}.`);
+      },
       goPortal({ node }) {
         sessionStorage.setItem(PORTAL_HANDOFF, node.dataset.portal);
         location.hash = '#/agico/claims';

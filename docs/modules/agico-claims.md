@@ -9,10 +9,10 @@ Claims read from AGICO e-mails. Migration `1800`, permissions `agico.view` and `
 
 ## AGICO portal status
 
-Migrations `1803`–`1805`. A private job (repository `portal-status-check`) runs daily at 4 pm Pakistan time, looks claims up on the AGICO portal and saves the answer in `agico_portal_status`. This is the only status the screens and exports show. The older `agico_claims.status` column (approved, billed, paid, rejected) is still in the database but is no longer shown or edited.
+Migrations `1803`, `1805` and `1810`. A person downloads the claim file of each portal account (`hospital-claims.xlsx`, any time, about weekly) and uploads both on `/agico` under **Update from portal files** (needs `agico.edit`). Nothing signs in to the portal automatically; the earlier automated check was retired on 2 Jan 2027.
 
-- **Screens:** each claim row shows the portal status (account, cheque number and last checked time are inside the opened claim); `/agico/claims` switches by portal status; `/agico` shows the count and amount at each one. REJECTED and Not found are highlighted. A claim with no row is "Not checked"; unknown values are shown as saved.
-- **Read access:** `agico.view`. The app cannot write it.
-- **Job interface (do not change names, parameters or results):** `agico_checker_claims(p_key, p_limit)`, `agico_checker_open_claims(p_key)` (all but CHEQUE GENERATED) and `agico_checker_save(p_key, p_rows)`. They are the only functions a signed-out visitor may run, and refuse without the access key.
-- **Key:** only its SHA-256 hash is stored, in `agico_checker_key`, and it is not in this repository. Setup and rotation: `docs/RUNBOOK.md`.
+- **Reading** (`domain/portalFile.js`, in the browser): only claim numbers, states, cheque and bunch numbers and amounts are taken and sent. Only claims already in `agico_claims` are saved. Patient names stay in the file; never commit these files.
+- **Status:** a cheque number → CHEQUE GENERATED; else STATUS `REJECTED` → REJECTED; else a bunch number → UNDER PROCESS; else Pending bill. A claim with several rows adds up its amounts. A claim in both files takes the state that has gone furthest.
+- **Never backwards** (`agico_portal_file_save`): a cheque is not removed, Pending bill does not replace a later state, and CLEARED FOR PAYMENT (which the files cannot show) is not replaced by UNDER PROCESS.
+- **Screens:** each claim row shows the portal status (cheque number and last updated time are inside the opened claim). A claim with no row is "Not checked". Read with `agico.view`.
 - **Excel and PDF exports** show the portal status.
