@@ -40,9 +40,12 @@ def sign_in(browser, number):
     page = context.new_page()
     page.set_default_timeout(45000)
     step(f"Account {number}: opening portal")
-    page.goto(URL, timeout=60000)
+    # "commit" is the first answer from the server; the form is waited for separately.
+    response = page.goto(URL, timeout=60000, wait_until="commit")
+    print(f"  portal answered, HTTP {response.status if response else 'none'}")
+    step(f"Account {number}: waiting for the sign-in form")
     password_box = page.locator("input[type=password]").first
-    password_box.wait_for()
+    password_box.wait_for(timeout=90000)
     step(f"Account {number}: signing in")
     page.locator(
         "input:not([type=password]):not([type=hidden])"
