@@ -3,6 +3,7 @@
 // and needs a reason; the old count stays.
 import { html, render } from '../../../shared/html.js';
 import { parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
+import { whileLocked } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { tallyDifference, tallyLedgerFigure, tallyTotal } from '../domain/ledger.js';
 import {
@@ -24,7 +25,8 @@ import {
 const tagClass = (label) => (label === 'Balanced' ? 'mg-tag-ok' : label === 'Short' ? 'mg-tag-short' : 'mg-tag-extra');
 const asText = (n) => (Number(n) ? String(n) : '');
 
-export async function mountTally(host) {
+// `page` is what is blocked while a count is saved: the tab buttons around the tally must not work either.
+export async function mountTally(host, page = host) {
   const today = todayPkt();
   const state = {
     date: today,
@@ -39,9 +41,15 @@ export async function mountTally(host) {
     snapshotApp: '',
   };
 
+  let latest = 0; // only the newest request may fill the page
   async function load() {
+    const mine = ++latest;
+    state.snap = null; // the old date's figures must not stay on screen, ready to be saved under the new date
+    state.error = false;
+    paint();
     try {
       const [accounts, snap, history] = await Promise.all([api.tallyAccounts(), api.tallyGet(state.date), api.tallyList(30)]);
+      if (mine !== latest) return;
       state.accounts = accounts;
       state.snap = snap;
       state.history = history;
@@ -51,8 +59,8 @@ export async function mountTally(host) {
       state.app = asText(snap.app_total);
       state.snapshotAmounts = { ...state.amounts };
       state.snapshotApp = state.app;
-      state.error = false;
     } catch {
+      if (mine !== latest) return;
       state.error = true;
     }
     paint();
@@ -70,23 +78,27 @@ export async function mountTally(host) {
     return { total, diff: tallyDifference(total, typedNumber(parseAmount, state.app)) };
   };
   const isDirty = () =>
-    state.accounts && (JSON.stringify(state.amounts) !== JSON.stringify(state.snapshotAmounts) || state.app !== state.snapshotApp);
+    state.snap && (JSON.stringify(state.amounts) !== JSON.stringify(state.snapshotAmounts) || state.app !== state.snapshotApp);
 
   function paint() {
     if (state.error) return render(host, errorCard('the tally'));
-    if (!state.accounts || !state.snap) return render(host, loadingCard());
+    const dateCard = (note) =>
+      html`<div class="card">
+        <div class="fields">
+          <label class="field"><span>Date</span><input type="date" data-date value="${state.date}" max="${today}" /></label>
+        </div>
+        ${note}
+      </div>`;
+    if (!state.accounts || !state.snap) return render(host, html`${dateCard('')}${loadingCard()}`);
     const { total, diff } = calc();
     const s = state.snap;
     render(
       host,
-      html`<div class="card">
-          <div class="fields">
-            <label class="field"><span>Date</span><input type="date" data-date value="${state.date}" max="${today}" /></label>
-          </div>
-          <p class="small muted">
+      html`${dateCard(
+          html`<p class="small muted">
             ${s.has_snapshot ? `Counted before (revision ${s.revision}). Changing it adds a revision and needs a reason.` : 'Not counted yet for this date.'}
-          </p>
-        </div>
+          </p>`,
+        )}
         <div class="card">
           <table class="table">
             <tbody>
@@ -200,7 +212,9 @@ export async function mountTally(host) {
         account_id: a.account_id,
         amount: typedNumber(parseAmount, state.amounts[a.account_id]),
       }));
-      const { data, error } = await api.tallySave(state.date, accounts, typedNumber(parseAmount, state.app), reason, state.key);
+      const { data, error } = await whileLocked(page, () =>
+        api.tallySave(state.date, accounts, typedNumber(parseAmount, state.app), reason, state.key),
+      );
       if (error) return toast(error.message || 'Could not save the count.', 'error');
       toast(data.unchanged ? 'No change' : 'Count saved');
       state.key = null;

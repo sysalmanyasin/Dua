@@ -2,7 +2,7 @@
 // Every typed figure is rounded to a whole rupee. Saving adds a revision (only when something changed); a closed month needs a reason;
 // a month keeps the rates it started with. Print gives a statement to keep.
 import { html, render } from '../../../shared/html.js';
-import { hero } from '../../../shared/ui.js';
+import { hero, whileLocked } from '../../../shared/ui.js';
 import { money, monthLabel, parseAmount, todayPkt } from '../../../shared/format.js';
 import { BRAND } from '../../../core/config.js';
 import * as api from '../data/api.js';
@@ -52,13 +52,18 @@ export async function mount(el, { ctx }) {
   const calc = () => incentiveCalc(inputs(), rates());
   const isDirty = () => state.d && INCENTIVE_FIELDS.some((f) => text(f.key) !== orig(f.key));
 
+  let latest = 0; // only the newest request may fill the page
   async function load() {
+    const mine = ++latest;
     state.d = null;
     paint();
     try {
-      state.d = await api.incentiveMonth(state.month);
+      const d = await api.incentiveMonth(state.month);
+      if (mine !== latest) return;
+      state.d = d;
       state.error = false;
     } catch {
+      if (mine !== latest) return;
       state.error = true;
     }
     paint();
@@ -152,7 +157,7 @@ export async function mount(el, { ctx }) {
       if (reason === null) return;
     }
     state.key ??= newKey();
-    const { data, error } = await api.incentiveSave(state.month, inputs(), reason, state.key);
+    const { data, error } = await whileLocked(el, () => api.incentiveSave(state.month, inputs(), reason, state.key));
     if (error) return toast(error.message || 'Could not save the month.', 'error');
     toast(data.changed ? 'Saved' : 'Nothing changed');
     state.edits = {};

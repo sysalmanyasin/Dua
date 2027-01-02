@@ -1,7 +1,7 @@
 // Generic Sheet: each person's generic sale for the month and the incentive on it. The rate comes from the rates table and each
 // month keeps the rate it started with. Saving adds a new revision (and only when something changed). A closed month needs a reason.
 import { html, render } from '../../../shared/html.js';
-import { hero } from '../../../shared/ui.js';
+import { hero, whileLocked } from '../../../shared/ui.js';
 import { monthLabel, parseAmount, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { monthStart, shiftMonth } from '../domain/credit.js';
@@ -40,15 +40,19 @@ export async function mount(el, { ctx }) {
   const closed = () => Boolean(state.rows?.[0]?.closed);
   const hasSheet = () => state.rows?.some((p) => p.has_row);
 
+  let latest = 0; // only the newest request may fill the page
   async function load() {
+    const mine = ++latest;
     state.rows = null;
     paint();
     try {
       const [rows, rates] = await Promise.all([api.genericMonth(state.month), api.ratesList()]);
+      if (mine !== latest) return;
       state.rows = rows;
       state.rate = Number(rows[0]?.rate ?? rates.find((r) => r.rate_key === 'generic_staff')?.rate ?? 0);
       state.error = false;
     } catch {
+      if (mine !== latest) return;
       state.error = true;
     }
     paint();
@@ -201,7 +205,7 @@ export async function mount(el, { ctx }) {
       generic_sale: typedNumber(parseAmount, cur(p).sale),
       extra: typedNumber(parseAmount, cur(p).extra),
     }));
-    const { data, error } = await api.genericSave(state.month, rows, reason, state.key);
+    const { data, error } = await whileLocked(el, () => api.genericSave(state.month, rows, reason, state.key));
     if (error) return toast(error.message || 'Could not save the sheet.', 'error');
     toast(data.changed ? `Saved (${data.changed} changed)` : 'Nothing changed');
     state.edits = {};

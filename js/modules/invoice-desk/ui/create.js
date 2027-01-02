@@ -1,5 +1,5 @@
 import { html, render } from '../../../shared/html.js';
-import { hero } from '../../../shared/ui.js';
+import { hero, setLocked } from '../../../shared/ui.js';
 import { todayPkt } from '../../../shared/format.js';
 import { amountInWords } from '../domain/amount-in-words.js';
 import { calculateInvoice, lineTotalPaisa, toPaisa } from '../domain/calculations.js';
@@ -347,6 +347,7 @@ export async function mount(el) {
     state.busy = true;
     state.error = '';
     draw();
+    setLocked(el, true); // what is on screen stays the same as what was sent
     const template = templateForBusiness(state.businessId);
     const payload = {
       business_id: state.businessId,
@@ -377,10 +378,12 @@ export async function mount(el) {
       const saved = await api.getInvoice(data);
       state.saved = saved;
       state.busy = false;
+      setLocked(el, false);
       draw();
       el.querySelector('#idk-saved-h')?.focus();
     } catch (e) {
       state.busy = false;
+      setLocked(el, false);
       state.error = escErr(e);
       draw();
     }
