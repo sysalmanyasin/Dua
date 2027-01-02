@@ -288,7 +288,7 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `0100`–`0199` | Manager | 15 | 14 |
 | `0200`–`0299` | Closing | 28 | 21 |
 | `0300`–`0399` | Inventory (screens/reports; the feed itself is Foundation F3) | 14 | 12 |
-| `0400`–`0499` | Audit | 23 | 22 |
+| `0400`–`0499` | Audit | 24 | 23 |
 | `0500`–`0599` | STR | 7 | 7 |
 | `0600`–`0699` | Emergency Billing | 18 | 18 |
 | `0700`–`0749` | Operations Dashboard (Home read RPCs, alert rules, activity feed; prefix `ops_`) — reserved 21 Nov 2026 | 5 | 5 |
@@ -304,4 +304,4 @@ Derived from the source on `main`: the module registry (`js/modules/index.js`), 
 | `1700`–`1749` | Windows desktop app: widget pairing and summary (prefix `win_`) — reserved 20 Dec 2026 for the owner's request for the desktop widget; confirmed by the owner on 23 Dec 2026 | 2 | 2 |
 | `1800`–`1899` | AGICO Claims (prefix `agico_`) — reserved 24 Dec 2026 for the owner’s request | 10 | 5 |
 
-Total: 197 migration files, 172 database test files.
+Total: 198 migration files, 173 database test files.

@@ -63,6 +63,7 @@ export async function mount(el, { ctx, screen = null } = {}) {
     text: '',
     form: null, // the one open inline form: { type, id, ... }
     allowMissing: false,
+    oneCounter: false, // an Individual Audit: it cannot be compiled before it is submitted (0424)
     nextMode: 'differences',
     sample: 20,
     nextKey: newKey(),
@@ -100,6 +101,11 @@ export async function mount(el, { ctx, screen = null } = {}) {
   async function load() {
     s.o = await api.compileOverview(view.round);
     await loadRows();
+    try {
+      s.oneCounter = (await api.engagementScope(s.o.round.engagement_id)) === 'individual';
+    } catch {
+      s.oneCounter = false; // the database still refuses an early compile
+    }
     if (canMark) await loadMarks();
     await loadLive(s.o.corrections.filter((x) => x.status === 'proposed').map((x) => x.code));
     if (canRecount && s.people === null) s.people = await api.listPeopleForAudit().catch(() => []);
@@ -227,6 +233,14 @@ export async function mount(el, { ctx, screen = null } = {}) {
     const { round, assignments, compilation: c } = s.o;
     if (!canCompile || !['counting', 'compiled'].includes(round.state)) return '';
     const missing = assignments.filter((a) => a.status !== 'submitted');
+    if (s.oneCounter && missing.length) {
+      return html`<section class="card aud-card" aria-label="Compile" data-sec="compile" tabindex="-1">
+        <h2>Compile</h2>
+        <p class="note" role="status">
+          Waiting for ${missing.map((m) => m.name).join(', ')} to submit. An Individual Audit compiles itself on submit.
+        </p>
+      </section>`;
+    }
     return html`<section class="card aud-card" aria-label="Compile" data-sec="compile" tabindex="-1">
       <h2>${round.state === 'compiled' ? 'Compile again' : 'Compile'}</h2>
       ${
