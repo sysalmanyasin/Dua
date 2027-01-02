@@ -1,117 +1,152 @@
 package com.duapharma.claimcheck;
 
+import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.text.InputType;
 import android.view.View;
-import android.view.WindowManager;
-import android.webkit.CookieManager;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebStorage;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
 import java.util.Locale;
-import java.util.Scanner;
 
-/** Test version: signs in to both accounts and looks up one claim. Nothing is saved or stored. */
 public class MainActivity extends Activity {
-    private static final String HOST = "panel.agico.com.pk";
-    private static final String URL = "https://" + HOST;
-    private static final long LIMIT_MS = 90_000;
-
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final ArrayDeque<Step> steps = new ArrayDeque<>();
-    private String script;
-    private WebView web;
+    private LinearLayout form;
     private TextView log;
-    private Button start;
-    private int run;
+    private Vault vault;
 
-    /** One thing to do. The JavaScript is repeated every second until it answers something. */
-    private static final class Step {
-        final String name;
-        final String js;
-        final long waitMs;
-
-        Step(String name, String js, long waitMs) {
-            this.name = name;
-            this.js = js;
-            this.waitMs = waitMs;
+    private final Runnable refresh = new Runnable() {
+        @Override
+        public void run() {
+            log.setText(CheckService.runLog(MainActivity.this).getString("text", "No check has run yet."));
+            handler.postDelayed(this, 1000);
         }
-    }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        script = readScript();
-
-        LinearLayout form = new LinearLayout(this);
+        vault = new Vault(this);
+        form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
-        EditText user1 = box(form, "Account 1 user name", false);
-        EditText pass1 = box(form, "Account 1 password", true);
-        EditText user2 = box(form, "Account 2 user name", false);
-        EditText pass2 = box(form, "Account 2 password", true);
-        EditText claim = box(form, "One claim number", false);
-        start = new Button(this);
-        start.setText("Test now");
-        form.addView(start);
+        String[] names = {"user1", "pass1", "user2", "pass2"};
+        String[] labels = {"Account 1 user name", "Account 1 password", "Account 2 user name", "Account 2 password"};
+        EditText[] boxes = new EditText[names.length];
+        for (int i = 0; i < names.length; i++) {
+            boolean saved = !vault.get(names[i]).isEmpty();
+            boxes[i] = box(labels[i] + (saved ? " (saved)" : ""), i % 2 == 1);
+        }
+        button("Save logins", () -> {
+            for (int i = 0; i < names.length; i++) {
+                String value = boxes[i].getText().toString();
+                if (i % 2 == 0) value = value.trim();
+                if (value.isEmpty()) continue;
+                vault.put(names[i], value);
+                boxes[i].setText("");
+                boxes[i].setHint(labels[i] + " (saved)");
+            }
+            toast("Saved on this phone");
+        });
+        button("Copy key hash (to register)", () -> copy(vault.checkKeyHash()));
+        button("Copy check key (private backup)", () -> copy(vault.checkKey()));
+        EditText restore = box("Paste a backed-up check key", true);
+        button("Use pasted key", () -> {
+            String key = restore.getText().toString().trim();
+            if (!key.matches("[0-9a-f]{64}")) {
+                toast("That is not a check key");
+                return;
+            }
+            vault.put("checkKey", key);
+            restore.setText("");
+            toast("Key restored");
+        });
+        button("Allow running in background", this::allowBackground);
+        EditText claim = box("One claim number (empty = all open)", false);
+        button("Run now", () -> {
+            String number = claim.getText().toString().trim().toUpperCase(Locale.ROOT);
+            if (!number.isEmpty() && !Rows.validClaim(number)) {
+                toast("Enter a full claim number, or leave it empty");
+                return;
+            }
+            if (CheckService.isBusy()) {
+                toast("A check is already running");
+                return;
+            }
+            Intent run = new Intent(this, CheckService.class);
+            if (!number.isEmpty()) run.putExtra(CheckService.EXTRA_CLAIM, number);
+            startForegroundService(run);
+        });
         log = new TextView(this);
         log.setTextIsSelectable(true);
         form.addView(log);
 
-        web = new WebView(this);
-        web.getSettings().setJavaScriptEnabled(true);
-        web.getSettings().setDomStorageEnabled(true);
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // Stay on the portal.
-                return !HOST.equals(request.getUrl().getHost());
-            }
-        });
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFitsSystemWindows(true);
+        scroll.addView(form);
+        setContentView(scroll);
 
-        ScrollView top = new ScrollView(this);
-        top.addView(form);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setFitsSystemWindows(true);
-        root.addView(top, new LinearLayout.LayoutParams(-1, 0, 1));
-        root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
-        setContentView(root);
-
-        start.setOnClickListener(v -> {
-            String number = claim.getText().toString().trim().toUpperCase(Locale.ROOT);
-            if (!number.matches("[0-9A-Z]{8,20}")) {
-                log.setText("Enter one full claim number.");
-                return;
-            }
-            steps.clear();
-            account(1, user1.getText().toString().trim(), pass1.getText().toString(), number);
-            account(2, user2.getText().toString().trim(), pass2.getText().toString(), number);
-            log.setText("");
-            start.setEnabled(false);
-            run++;
-            next(run);
-        });
+        Daily.schedule(this);
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
     }
 
-    private EditText box(LinearLayout form, String hint, boolean secret) {
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handler.post(refresh);
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(refresh);
+        super.onPause();
+    }
+
+    @SuppressLint("BatteryLife")
+    private void allowBackground() {
+        if (getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) {
+            toast("Already allowed");
+            return;
+        }
+        startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.parse("package:" + getPackageName())));
+    }
+
+    private void copy(String text) {
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Claim Check", text));
+        toast("Copied");
+    }
+
+    private void toast(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
+    }
+
+    private void button(String label, Runnable action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setOnClickListener(v -> action.run());
+        form.addView(button);
+    }
+
+    private EditText box(String hint, boolean secret) {
         EditText box = new EditText(this);
         box.setHint(hint);
         box.setSingleLine(true);
@@ -121,106 +156,5 @@ public class MainActivity extends Activity {
         box.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
         form.addView(box);
         return box;
-    }
-
-    private void account(int n, String user, String password, String claim) {
-        String who = "Account " + n;
-        steps.add(new Step(who + ": opening portal", null, 0));
-        steps.add(new Step(who + ": waiting for sign-in form", "c.formReady()", 0));
-        steps.add(new Step(who + ": typing login",
-                "c.fill(" + JSONObject.quote(user) + "," + JSONObject.quote(password) + ")", 1000));
-        steps.add(new Step(who + ": pressing Sign in", "c.signIn()", 1000));
-        steps.add(new Step(who + ": signing in", "c.signedIn()", 0));
-        for (String list : new String[] {"completed", "pending"}) {
-            String route = JSONObject.quote("#/" + list + "-bills");
-            String number = JSONObject.quote(claim);
-            steps.add(new Step(who + " " + list + ": opening list", "c.open(" + route + ")", 0));
-            steps.add(new Step(who + " " + list + ": typing claim",
-                    "c.typeClaim(" + route + "," + number + ")", 5000));
-            steps.add(new Step(who + " " + list + ": searching", "c.search()", 1000));
-            steps.add(new Step(who + " " + list + ": result", "c.result(" + number + ")", 0));
-        }
-        steps.add(new Step(who + ": signing out", "c.signOut()", 1000));
-    }
-
-    private void next(int current) {
-        if (current != run) return;
-        Step step = steps.poll();
-        if (step == null) {
-            say("Test finished.");
-            start.setEnabled(true);
-            return;
-        }
-        if (step.js == null) {
-            // A clean start, so one account is never left signed in for the other.
-            say(step.name);
-            CookieManager.getInstance().removeAllCookies(done -> {
-                WebStorage.getInstance().deleteAllData();
-                web.loadUrl("about:blank");
-                handler.postDelayed(() -> {
-                    web.loadUrl(URL);
-                    next(current);
-                }, 1000);
-            });
-            return;
-        }
-        handler.postDelayed(() -> attempt(current, step, System.currentTimeMillis()), step.waitMs);
-    }
-
-    private void attempt(int current, Step step, long began) {
-        if (current != run) return;
-        if (System.currentTimeMillis() - began > LIMIT_MS) {
-            say("FAILED at " + step.name);
-            steps.clear();
-            start.setEnabled(true);
-            return;
-        }
-        String page = web.getUrl();
-        if (page == null || !page.startsWith(URL + "/")) {
-            handler.postDelayed(() -> attempt(current, step, began), 1000);
-            return;
-        }
-        web.evaluateJavascript(script + "\n;(function(c){return " + step.js + ";})(window.__cc)", value -> {
-            if (current != run) return;
-            if (value == null || value.equals("null") || value.equals("false")) {
-                handler.postDelayed(() -> attempt(current, step, began), 1000);
-                return;
-            }
-            say(value.startsWith("{") ? step.name + ": " + describe(value) : step.name + ": OK");
-            next(current);
-        });
-    }
-
-    private static String describe(String json) {
-        try {
-            JSONObject result = new JSONObject(json);
-            if (result.has("error")) return result.getString("error");
-            String dates = result.getJSONArray("dates").length() == 0
-                    ? "" : " (date filter " + result.getJSONArray("dates") + ")";
-            return (result.getBoolean("found") ? "found, " + result.getString("status") : "not in this list") + dates;
-        } catch (JSONException e) {
-            return "unreadable answer";
-        }
-    }
-
-    private void say(String line) {
-        log.append(line + "\n");
-    }
-
-    private String readScript() {
-        try (InputStream in = getAssets().open("portal.js");
-             Scanner scanner = new Scanner(in, StandardCharsets.UTF_8.name())) {
-            return scanner.useDelimiter("\\A").next();
-        } catch (IOException e) {
-            throw new IllegalStateException("portal.js is missing", e);
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        run++;
-        handler.removeCallbacksAndMessages(null);
-        web.destroy();
-        super.onDestroy();
     }
 }
