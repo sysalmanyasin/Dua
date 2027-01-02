@@ -15,6 +15,8 @@ const ALLOWED = new Set([
   'ebill -> inventory',
   // Home's Quick product search reads that same single on-device product copy rather than keeping a second one.
   'home -> inventory',
+  // AGICO reads the portal's claim files with Workspace's pure .xlsx reader (docs/modules/agico-claims.md).
+  'agico-claims -> workspace',
 ]);
 
 const walk = (dir) =>

@@ -53,6 +53,7 @@ vi.mock('../../js/modules/agico-claims/data/api.js', () => ({
   ],
   history: async () => [],
   correct: vi.fn(),
+  savePortalRows: vi.fn(async () => ({ saved: 1, kept: 0 })),
 }));
 
 describe('AGICO claim logic', () => {
@@ -151,6 +152,29 @@ describe('AGICO screens', () => {
     expect(el.querySelector('.ag-bad').textContent).toBe('REJECTED');
     leave();
   });
+  it('reads a chosen claim file, shows what it says, then saves it', async () => {
+    const { toXlsx } = await import('../../js/shared/xlsx.js');
+    const { savePortalRows } = await import('../../js/modules/agico-claims/data/api.js');
+    const table = [
+      ['CHQ NO', 'GOP / CLAIM NO', 'STATUS', 'CLAIM_STATUS', 'HPD_BILL_AMOUNT', 'HPD_PAID_AMOUNT', 'CHQ AMT', 'BUNCH_NO'],
+      ['TEST-9', '209901HI000001', 'CHEQUE RECEIVED', 'V', 10, 10, 10, 'B1'],
+    ];
+    const bytes = toXlsx([{ name: 'Hospital payments', table }]);
+    const viewer = await draw('dashboard');
+    expect(viewer.el.querySelector('#ag-files')).toBeNull();
+    viewer.leave();
+    const { el, leave } = await draw('dashboard', ['agico.view', 'agico.edit']);
+    document.body.append(el);
+    Object.defineProperty(el.querySelector('#ag-files'), 'files', {
+      value: [{ name: 'claims.xlsx', arrayBuffer: async () => bytes.slice().buffer }],
+    });
+    el.querySelector('[data-act="portalRead"]').click();
+    await vi.waitFor(() => expect(el.textContent).toContain('1 of your claims are in the files'));
+    el.querySelector('[data-act="portalSave"]').click();
+    await vi.waitFor(() => expect(savePortalRows).toHaveBeenCalledWith([expect.objectContaining({ cheque_no: 'TEST-9' })]));
+    leave();
+    el.remove();
+  });
   it('hands the chosen portal status to the claims page once', async () => {
     const first = await draw('dashboard');
     first.el.querySelector('[data-act="goPortal"]').click();
@@ -170,7 +194,7 @@ describe('AGICO screens', () => {
     expect(row.textContent).not.toContain('Cheque');
     row.click();
     await vi.waitFor(() => expect(el.textContent).toContain('History'));
-    for (const words of ['Account 2', 'Cheque TEST-1', 'Checked 3 Sept 2026']) expect(el.textContent).toContain(words);
+    for (const words of ['Account 2', 'Cheque TEST-1', 'Updated 3 Sept 2026']) expect(el.textContent).toContain(words);
     expect(el.querySelector('form')).toBeNull();
     leave();
   });
