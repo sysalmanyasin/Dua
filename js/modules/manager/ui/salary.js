@@ -3,7 +3,7 @@
 // are read-only here (MGR-16). Closing the month takes the recovery back from Staff Credit by itself and carries the rest forward. Saving adds a revision, and
 // only when something changed. A closed month needs a reason and shows the figures saved when it was closed.
 import { html, render } from '../../../shared/html.js';
-import { hero } from '../../../shared/ui.js';
+import { hero, setLocked } from '../../../shared/ui.js';
 import { monthLabel, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { monthStart, shiftMonth } from '../domain/credit.js';
@@ -62,13 +62,18 @@ export async function mount(el, { ctx }) {
   const closed = () => Boolean(state.rows?.[0]?.closed);
   const hasSheet = () => state.rows?.some((p) => p.has_row);
 
+  let latest = 0; // only the newest request may fill the page
   async function load() {
+    const mine = ++latest;
     state.rows = null;
     paint();
     try {
-      [state.rows, state.cols] = await Promise.all([api.salaryMonth(state.month), api.salaryColumns(state.month)]);
+      const [rows, cols] = await Promise.all([api.salaryMonth(state.month), api.salaryColumns(state.month)]);
+      if (mine !== latest) return;
+      [state.rows, state.cols] = [rows, cols];
       state.error = false;
     } catch {
+      if (mine !== latest) return;
       state.error = true;
     }
     paint();
@@ -309,7 +314,8 @@ export async function mount(el, { ctx }) {
         extras: Object.fromEntries(state.cols.map((c) => [c.column_id, typedNumber(parseAmount, e.x[c.column_id])])),
       };
     });
-    const { data, error } = await api.salarySave(state.month, rows, reason, state.key);
+    setLocked(el, true);
+    const { data, error } = await api.salarySave(state.month, rows, reason, state.key).finally(() => setLocked(el, false));
     if (error) return toast(error.message || 'Could not save the sheet.', 'error');
     toast(data.changed ? `Saved (${data.changed} changed)` : 'Nothing changed');
     state.edits = {};
@@ -361,6 +367,7 @@ export async function mount(el, { ctx }) {
   }
 
   async function payslip(p) {
+    const asked = latest;
     let generic = null;
     let credit = null;
     try {
@@ -375,6 +382,7 @@ export async function mount(el, { ctx }) {
         credit = null;
       }
     }
+    if (asked !== latest) return; // the month changed while waiting
     const e = cur(p);
     openPayslip({
       month: state.month,

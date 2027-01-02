@@ -28,16 +28,20 @@ export async function mount(el, { ctx }) {
     ded: {},
   };
 
+  let latest = 0; // only the newest request may fill the page
   async function load() {
+    const mine = ++latest;
     state.people = null;
     paint();
     try {
       const [people, months] = await Promise.all([api.creditMonth(state.month), canManage ? api.inboxMonths() : []]);
+      if (mine !== latest) return;
       state.people = people;
       state.months = months;
       state.salaryMonth = pickMonth(months, state.salaryMonth);
       state.error = false;
     } catch {
+      if (mine !== latest) return;
       state.error = true;
     }
     paint();

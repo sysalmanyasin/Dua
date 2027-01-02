@@ -11,3 +11,9 @@ export const hero = ({ title, sub = '', actions = '' }) =>
   </section>`;
 
 export const sectionLabel = (text) => html`<h3 class="sec-label">${text}</h3>`;
+
+// Blocks typing and clicks while something is on its way, so nothing can change under it (and dims the page, see base.css).
+export const setLocked = (el, on) => {
+  el.toggleAttribute('inert', on);
+  el.toggleAttribute('data-locked', on);
+};

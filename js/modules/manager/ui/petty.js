@@ -2,7 +2,7 @@
 // Saving adds a revision of each changed voucher; removing a voucher keeps it in the record; a closed month needs a reason.
 // "Copy from last month" clones the previous month's vouchers with their amounts.
 import { html, render } from '../../../shared/html.js';
-import { hero } from '../../../shared/ui.js';
+import { hero, setLocked } from '../../../shared/ui.js';
 import { money, monthLabel, todayPkt } from '../../../shared/format.js';
 import { BRAND } from '../../../core/config.js';
 import * as api from '../data/api.js';
@@ -35,11 +35,14 @@ export async function mount(el, { ctx }) {
   const snap = () => JSON.stringify([state.groups, state.removed]);
   const isDirty = () => state.groups !== null && snap() !== state.snapshot;
 
+  let latest = 0; // only the newest request may fill the page
   async function load() {
+    const mine = ++latest;
     state.groups = null;
     paint();
     try {
       const rows = await api.pettyMonth(state.month);
+      if (mine !== latest) return;
       state.groups = rows.map((r) => ({
         group_key: r.group_key,
         title: r.title,
@@ -50,6 +53,7 @@ export async function mount(el, { ctx }) {
       state.snapshot = snap();
       state.error = false;
     } catch {
+      if (mine !== latest) return;
       state.error = true;
     }
     paint();
@@ -168,7 +172,10 @@ export async function mount(el, { ctx }) {
       if (reason === null) return;
     }
     state.key ??= newKey();
-    const { data, error } = await api.pettySave(state.month, toPayload(state.groups, state.removed), reason, state.key);
+    setLocked(el, true);
+    const { data, error } = await api
+      .pettySave(state.month, toPayload(state.groups, state.removed), reason, state.key)
+      .finally(() => setLocked(el, false));
     if (error) return toast(error.message || 'Could not save the month.', 'error');
     toast(data.changed ? `Saved (${data.changed} changed)` : 'Nothing changed');
     state.key = null;

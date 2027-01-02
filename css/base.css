@@ -95,3 +95,8 @@ code {
 h1[tabindex='-1']:focus {
   outline: none;
 }
+
+/* A page waiting for a save: see setLocked in js/shared/ui.js. */
+[data-locked] {
+  opacity: 0.6;
+}
