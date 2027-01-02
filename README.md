@@ -42,6 +42,8 @@ CI (`.github/workflows/ci.yml`) runs the same app checks, the database suite on 
 
 **AGICO portal check** (`portal-check/`): `.github/workflows/claim-check.yml` runs daily at 4 pm Pakistan time and on request; `.github/workflows/login-test.yml` runs on request. This repository is public and so are run logs, so never type claim numbers into a manual run: use `open` or `all`.
 
+**Claim Check** (`android-claimcheck/`, test version): a small read-only Android app that signs in to the AGICO portal from the phone's own connection and looks up one claim. Built by `.github/workflows/claimcheck-build.yml`. It does not yet run daily or save results.
+
 ## Android applications
 
 This repository contains **three independent mobile applications** (Dua and Mail Routine in the table below, plus Inventory Lookup described after it). They are separate Gradle projects with separate APKs, application IDs, signing keys, secrets and GitHub Actions pipelines. Neither is a module, library or plugin of the other; a change to one never builds or releases the other.
