@@ -26,13 +26,27 @@ class Failed(Exception):
     pass
 
 
+# What is being done now, so a failed run says where it stopped. Fixed words only.
+STEP = ["start"]
+
+
+def step(text):
+    STEP[0] = text
+    print(text, flush=True)
+
+
 def sign_in(browser, number):
     context = browser.new_context(viewport={"width": 412, "height": 915})
     page = context.new_page()
     page.set_default_timeout(45000)
-    page.goto(URL, timeout=60000)
+    step(f"Account {number}: opening portal")
+    # "commit" is the first answer from the server; the form is waited for separately.
+    response = page.goto(URL, timeout=60000, wait_until="commit")
+    print(f"  portal answered, HTTP {response.status if response else 'none'}")
+    step(f"Account {number}: waiting for the sign-in form")
     password_box = page.locator("input[type=password]").first
-    password_box.wait_for()
+    password_box.wait_for(timeout=90000)
+    step(f"Account {number}: signing in")
     page.locator(
         "input:not([type=password]):not([type=hidden])"
         ":not([type=checkbox]):not([type=radio])"
@@ -60,12 +74,27 @@ def database(function, **arguments):
         return json.load(response)
 
 
-def capture_search(page, route, claim):
+def settle(page):
+    """Wait for the page to go quiet, but carry on if it keeps calling the server."""
+    try:
+        page.wait_for_load_state("networkidle", timeout=15000)
+    except Exception:
+        print("  page still busy, continuing")
+    page.wait_for_timeout(3000)
+
+
+def date_filters(query):
+    """Date values the portal added to the search by itself. Nothing else is shown."""
+    return [v[:10] for _, v in query if re.match(r"\d{4}-\d{2}-\d{2}|\d{2}/\d{2}/\d{4}", v)]
+
+
+def capture_search(page, route, claim, where):
     """Search once on screen and keep the request the portal made."""
+    step(f"{where}: opening list")
     page.evaluate("h => { location.hash = h }", route)
     page.wait_for_url("**" + route + "*")
-    page.wait_for_load_state("networkidle")
-    page.wait_for_timeout(3000)
+    settle(page)
+    step(f"{where}: typing in the search box")
     label = "//*[normalize-space(text())='Claim reference']"
     page.locator(
         f"xpath=({label}/descendant::input | {label}/following::input)[1]"
@@ -77,6 +106,7 @@ def capture_search(page, route, claim):
             v for _, v in parse_qsl(url.query)
         ]
 
+    step(f"{where}: waiting for the search result")
     with page.expect_response(matches) as waiting:
         page.get_by_role("button", name="Apply filters").click()
     request = waiting.value.request
@@ -85,6 +115,7 @@ def capture_search(page, route, claim):
     keys = [k for k, v in query if v == claim]
     if "policy" in keys:
         raise Failed("number went into the policy box")
+    print(f"{where}: ready, date filter {date_filters(query) or 'none'}")
     headers = {k: v for k, v in request.headers.items() if not k.startswith(":")}
     return parts, query, keys[0], headers
 
@@ -96,10 +127,23 @@ class Account:
         self.open()
 
     def open(self):
-        if self.context:
-            self.context.close()
-        self.context, page = sign_in(self.browser, self.number)
-        self.searches = {n: capture_search(page, r, self.probe) for n, r in LISTS}
+        """Sign in and prepare both searches. One more try if the portal is slow."""
+        for attempt in (1, 2):
+            if self.context:
+                self.context.close()
+                self.context = None
+            try:
+                self.context, page = sign_in(self.browser, self.number)
+                self.searches = {
+                    n: capture_search(page, r, self.probe, f"Account {self.number} {n}")
+                    for n, r in LISTS
+                }
+                return
+            except Exception as error:
+                print(f"Failed at '{STEP[0]}' ({type(error).__name__}), try {attempt} of 2")
+                if attempt == 2:
+                    raise
+                time.sleep(20)
 
     def search(self, name, claim):
         for attempt in range(3):
