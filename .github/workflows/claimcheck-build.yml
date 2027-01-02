@@ -1,0 +1,37 @@
+name: Claim Check APK
+
+# Builds the test version of the Claim Check Android app (android-claimcheck/). Debug APK only; no secrets.
+on:
+  pull_request:
+    paths: ['android-claimcheck/**', '.github/workflows/claimcheck-build.yml']
+  push:
+    branches: [main]
+    paths: ['android-claimcheck/**', '.github/workflows/claimcheck-build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+      - run: gradle --no-daemon --console=plain assembleDebug
+        working-directory: android-claimcheck
+      - uses: actions/upload-artifact@v7
+        with:
+          name: claimcheck-debug-apk
+          path: android-claimcheck/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
