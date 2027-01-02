@@ -18,7 +18,7 @@ export async function mount(el, { ctx } = {}) {
     );
     const host = el.querySelector('#panel');
     if (tab === 'ledger') await mountLedgerPanel(host, { code: 'jazzcash', canEdit: ctx?.role === 'admin' });
-    else await mountTally(host);
+    else await mountTally(host, el);
   };
   el.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tab]');

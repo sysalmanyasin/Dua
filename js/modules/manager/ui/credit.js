@@ -1,7 +1,7 @@
 // Staff Credit: advances and repayments, month by month. Net = previous + entries - salary deduction - less generic.
 // Nothing is deleted: a mistake is reversed (with a reason) and both lines stay visible, or the owner edits the entry in place.
 import { html, render } from '../../../shared/html.js';
-import { hero } from '../../../shared/ui.js';
+import { hero, whileLocked } from '../../../shared/ui.js';
 import { monthLabel, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { pickMonth } from '../domain/inbox.js';
@@ -345,13 +345,8 @@ export async function mount(el, { ctx }) {
       state.errors = msg ? { amount: msg } : {};
       if (msg) return paint();
       state.key ??= newKey();
-      const { error } = await api.creditAdd(
-        p.staff_id,
-        state.form.date,
-        state.form.description.trim(),
-        amount,
-        state.key,
-        state.salaryMonth,
+      const { error } = await whileLocked(el, () =>
+        api.creditAdd(p.staff_id, state.form.date, state.form.description.trim(), amount, state.key, state.salaryMonth),
       );
       if (error) {
         toast(error.message || 'Could not add the entry.', 'error');
@@ -374,7 +369,7 @@ export async function mount(el, { ctx }) {
         confirm: 'Reverse',
       });
       if (reason === null) return;
-      const { error } = await api.creditReverse(t.dataset.id, reason, newKey());
+      const { error } = await whileLocked(el, () => api.creditReverse(t.dataset.id, reason, newKey()));
       if (error) return toast(error.message || 'Could not reverse the entry.', 'error');
       return afterChange('Entry reversed');
     }
@@ -393,7 +388,7 @@ export async function mount(el, { ctx }) {
         });
         if (reason === null) return;
       }
-      const { error } = await api.creditSetDeduction(p.staff_id, state.month, kind, wanted, reason, newKey());
+      const { error } = await whileLocked(el, () => api.creditSetDeduction(p.staff_id, state.month, kind, wanted, reason, newKey()));
       if (error) return toast(error.message || 'Could not save the deduction.', 'error');
       delete state.ded[dedKey(p, kind)];
       return afterChange('Deduction saved');

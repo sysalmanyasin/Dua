@@ -3,7 +3,7 @@
 // and needs a reason; the old count stays.
 import { html, render } from '../../../shared/html.js';
 import { parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
-import { setLocked } from '../../../shared/ui.js';
+import { whileLocked } from '../../../shared/ui.js';
 import * as api from '../data/api.js';
 import { tallyDifference, tallyLedgerFigure, tallyTotal } from '../domain/ledger.js';
 import {
@@ -25,7 +25,8 @@ import {
 const tagClass = (label) => (label === 'Balanced' ? 'mg-tag-ok' : label === 'Short' ? 'mg-tag-short' : 'mg-tag-extra');
 const asText = (n) => (Number(n) ? String(n) : '');
 
-export async function mountTally(host) {
+// `page` is what is blocked while a count is saved: the tab buttons around the tally must not work either.
+export async function mountTally(host, page = host) {
   const today = todayPkt();
   const state = {
     date: today,
@@ -211,10 +212,9 @@ export async function mountTally(host) {
         account_id: a.account_id,
         amount: typedNumber(parseAmount, state.amounts[a.account_id]),
       }));
-      setLocked(host, true);
-      const { data, error } = await api
-        .tallySave(state.date, accounts, typedNumber(parseAmount, state.app), reason, state.key)
-        .finally(() => setLocked(host, false));
+      const { data, error } = await whileLocked(page, () =>
+        api.tallySave(state.date, accounts, typedNumber(parseAmount, state.app), reason, state.key),
+      );
       if (error) return toast(error.message || 'Could not save the count.', 'error');
       toast(data.unchanged ? 'No change' : 'Count saved');
       state.key = null;

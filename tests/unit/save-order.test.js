@@ -20,6 +20,9 @@ const api = Object.fromEntries(
     'tallyGet',
     'tallyList',
     'tallySave',
+    'creditAdd',
+    'sheetClose',
+    'pettyCopy',
   ].map((n) => [n, vi.fn()]),
 );
 vi.mock('../../js/modules/manager/data/api.js', () => api);
@@ -220,5 +223,55 @@ describe('invoice while saving', () => {
     await tick();
     expect(el.hasAttribute('inert')).toBe(false);
     expect($('[data-field="unitPrice"]').value).toBe('10');
+  });
+});
+
+describe('other writes that reload the page', () => {
+  const pending = (fn) => {
+    const reply = deferred();
+    api[fn].mockReturnValueOnce(reply.promise);
+    return async () => {
+      reply.resolve({ error: { message: 'no' } });
+      await tick();
+      expect(el.hasAttribute('inert')).toBe(false);
+    };
+  };
+
+  it('copying last month’s vouchers locks the page', async () => {
+    api.pettyMonth.mockResolvedValue([]);
+    await open('petty');
+    const done = pending('pettyCopy');
+    await click('[data-act="copy"]');
+    expect(el.hasAttribute('inert')).toBe(true);
+    await done();
+  });
+
+  it('adding a credit entry locks the page', async () => {
+    api.creditMonth.mockResolvedValue([
+      { ...who, prev_balance: 0, entries: [], entries_total: 0, salary_deduction: 0, generic_deduction: 0, net: 0 },
+    ]);
+    const { mount } = await import('../../js/modules/manager/ui/credit.js');
+    mount(el, { ctx: { permissions: ['mgmt.credit_manage'] } });
+    await tick();
+    await click('[data-act="toggle"]');
+    type($('[data-form="amount"]'), '500');
+    const done = pending('creditAdd');
+    await click('[data-act="add"]');
+    expect(el.hasAttribute('inert')).toBe(true);
+    await done();
+    expect($('[data-form="amount"]').value).toBe('500');
+  });
+
+  it('saving the daily count locks the Jazz Cash tabs too', async () => {
+    api.tallyAccounts.mockResolvedValue([{ account_id: 'a', name: 'Till' }]);
+    api.tallyList.mockResolvedValue([]);
+    api.tallyGet.mockResolvedValue({ has_snapshot: false, accounts: [], app_total: 0, live_ledger_balance: 0, ledger_balance: 0 });
+    const { mountTally } = await import('../../js/modules/manager/ui/tally.js');
+    el.innerHTML = '<div id="panel"></div>';
+    await mountTally($('#panel'), el);
+    const done = pending('tallySave');
+    await click('[data-act="save"]');
+    expect(el.hasAttribute('inert')).toBe(true);
+    await done();
   });
 });

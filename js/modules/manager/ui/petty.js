@@ -2,7 +2,7 @@
 // Saving adds a revision of each changed voucher; removing a voucher keeps it in the record; a closed month needs a reason.
 // "Copy from last month" clones the previous month's vouchers with their amounts.
 import { html, render } from '../../../shared/html.js';
-import { hero, setLocked } from '../../../shared/ui.js';
+import { hero, whileLocked } from '../../../shared/ui.js';
 import { money, monthLabel, todayPkt } from '../../../shared/format.js';
 import { BRAND } from '../../../core/config.js';
 import * as api from '../data/api.js';
@@ -172,10 +172,9 @@ export async function mount(el, { ctx }) {
       if (reason === null) return;
     }
     state.key ??= newKey();
-    setLocked(el, true);
-    const { data, error } = await api
-      .pettySave(state.month, toPayload(state.groups, state.removed), reason, state.key)
-      .finally(() => setLocked(el, false));
+    const { data, error } = await whileLocked(el, () =>
+      api.pettySave(state.month, toPayload(state.groups, state.removed), reason, state.key),
+    );
     if (error) return toast(error.message || 'Could not save the month.', 'error');
     toast(data.changed ? `Saved (${data.changed} changed)` : 'Nothing changed');
     state.key = null;
@@ -270,7 +269,7 @@ export async function mount(el, { ctx }) {
     if (act === 'save') return save();
     if (act === 'copy') {
       const prev = shiftMonth(state.month, -1);
-      const { data, error } = await api.pettyCopy(prev, state.month, newKey());
+      const { data, error } = await whileLocked(el, () => api.pettyCopy(prev, state.month, newKey()));
       if (error) return toast(error.message || 'Could not copy.', 'error');
       toast(`Copied ${data.groups} voucher${data.groups === 1 ? '' : 's'}. Check the amounts, then save.`);
       return load();
@@ -282,7 +281,7 @@ export async function mount(el, { ctx }) {
         confirm: 'Close month',
       });
       if (!ok) return;
-      const { error } = await api.sheetClose(state.month, 'petty', newKey());
+      const { error } = await whileLocked(el, () => api.sheetClose(state.month, 'petty', newKey()));
       if (error) return toast(error.message || 'Could not close the month.', 'error');
       toast('Month closed');
       load();

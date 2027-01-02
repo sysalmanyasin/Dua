@@ -3,7 +3,7 @@
 // are read-only here (MGR-16). Closing the month takes the recovery back from Staff Credit by itself and carries the rest forward. Saving adds a revision, and
 // only when something changed. A closed month needs a reason and shows the figures saved when it was closed.
 import { html, render } from '../../../shared/html.js';
-import { hero, setLocked } from '../../../shared/ui.js';
+import { hero, whileLocked } from '../../../shared/ui.js';
 import { monthLabel, parseAmount, shortDate, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { monthStart, shiftMonth } from '../domain/credit.js';
@@ -314,8 +314,7 @@ export async function mount(el, { ctx }) {
         extras: Object.fromEntries(state.cols.map((c) => [c.column_id, typedNumber(parseAmount, e.x[c.column_id])])),
       };
     });
-    setLocked(el, true);
-    const { data, error } = await api.salarySave(state.month, rows, reason, state.key).finally(() => setLocked(el, false));
+    const { data, error } = await whileLocked(el, () => api.salarySave(state.month, rows, reason, state.key));
     if (error) return toast(error.message || 'Could not save the sheet.', 'error');
     toast(data.changed ? `Saved (${data.changed} changed)` : 'Nothing changed');
     state.edits = {};

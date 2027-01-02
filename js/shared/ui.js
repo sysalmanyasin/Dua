@@ -13,7 +13,23 @@ export const hero = ({ title, sub = '', actions = '' }) =>
 export const sectionLabel = (text) => html`<h3 class="sec-label">${text}</h3>`;
 
 // Blocks typing and clicks while something is on its way, so nothing can change under it (and dims the page, see base.css).
+// A browser drops keyboard focus inside a blocked area, so it is put back afterwards.
+const focused = new WeakMap();
 export const setLocked = (el, on) => {
+  if (on && el.contains(document.activeElement)) focused.set(el, document.activeElement);
   el.toggleAttribute('inert', on);
   el.toggleAttribute('data-locked', on);
+  if (!on) {
+    focused.get(el)?.focus();
+    focused.delete(el);
+  }
+};
+
+export const whileLocked = async (el, work) => {
+  setLocked(el, true);
+  try {
+    return await work();
+  } finally {
+    setLocked(el, false);
+  }
 };

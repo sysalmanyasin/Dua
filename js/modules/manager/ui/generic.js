@@ -1,7 +1,7 @@
 // Generic Sheet: each person's generic sale for the month and the incentive on it. The rate comes from the rates table and each
 // month keeps the rate it started with. Saving adds a new revision (and only when something changed). A closed month needs a reason.
 import { html, render } from '../../../shared/html.js';
-import { hero, setLocked } from '../../../shared/ui.js';
+import { hero, whileLocked } from '../../../shared/ui.js';
 import { monthLabel, parseAmount, todayPkt } from '../../../shared/format.js';
 import * as api from '../data/api.js';
 import { monthStart, shiftMonth } from '../domain/credit.js';
@@ -205,8 +205,7 @@ export async function mount(el, { ctx }) {
       generic_sale: typedNumber(parseAmount, cur(p).sale),
       extra: typedNumber(parseAmount, cur(p).extra),
     }));
-    setLocked(el, true);
-    const { data, error } = await api.genericSave(state.month, rows, reason, state.key).finally(() => setLocked(el, false));
+    const { data, error } = await whileLocked(el, () => api.genericSave(state.month, rows, reason, state.key));
     if (error) return toast(error.message || 'Could not save the sheet.', 'error');
     toast(data.changed ? `Saved (${data.changed} changed)` : 'Nothing changed');
     state.edits = {};

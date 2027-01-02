@@ -2,7 +2,7 @@
 // Every typed figure is rounded to a whole rupee. Saving adds a revision (only when something changed); a closed month needs a reason;
 // a month keeps the rates it started with. Print gives a statement to keep.
 import { html, render } from '../../../shared/html.js';
-import { hero, setLocked } from '../../../shared/ui.js';
+import { hero, whileLocked } from '../../../shared/ui.js';
 import { money, monthLabel, parseAmount, todayPkt } from '../../../shared/format.js';
 import { BRAND } from '../../../core/config.js';
 import * as api from '../data/api.js';
@@ -157,8 +157,7 @@ export async function mount(el, { ctx }) {
       if (reason === null) return;
     }
     state.key ??= newKey();
-    setLocked(el, true);
-    const { data, error } = await api.incentiveSave(state.month, inputs(), reason, state.key).finally(() => setLocked(el, false));
+    const { data, error } = await whileLocked(el, () => api.incentiveSave(state.month, inputs(), reason, state.key));
     if (error) return toast(error.message || 'Could not save the month.', 'error');
     toast(data.changed ? 'Saved' : 'Nothing changed');
     state.edits = {};
