@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
             toast("Key restored");
         });
         button("Allow running in background", this::allowBackground);
-        EditText claim = box("One claim number (empty = all open)", false);
+        EditText claim = box("One claim number (empty = next 20)", false);
         button("Run now", () -> {
             String number = claim.getText().toString().trim().toUpperCase(Locale.ROOT);
             if (!number.isEmpty() && !Rows.validClaim(number)) {

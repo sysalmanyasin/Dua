@@ -31,6 +31,9 @@ public class CheckService extends Service {
     private static final int RUNNING = 1;
     private static final int RESULT = 2;
     private static final int BATCH = 20;
+    // Kept small on purpose, to go easy on the portal.
+    private static final int PER_RUN = 20;
+    private static final String QUIET = "quiet";
 
     private static volatile boolean busy;
     private final StringBuilder log = new StringBuilder();
@@ -57,8 +60,10 @@ public class CheckService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.createNotificationChannel(
-                new NotificationChannel(CHANNEL, "Claim check", NotificationManager.IMPORTANCE_DEFAULT));
-        Notification running = notice("Checking claims", "This can take a while.", true);
+                new NotificationChannel(CHANNEL, "Claim check problems", NotificationManager.IMPORTANCE_DEFAULT));
+        manager.createNotificationChannel(
+                new NotificationChannel(QUIET, "Claim check progress", NotificationManager.IMPORTANCE_LOW));
+        Notification running = notice(QUIET, "Checking claims", "This can take a few minutes.", true);
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(RUNNING, running, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         } else {
@@ -90,7 +95,8 @@ public class CheckService extends Service {
             if (only != null) {
                 claims.add(only);
             } else {
-                for (int i = 0; i < open.length(); i++) {
+                // The database lists the longest-unchecked claims first.
+                for (int i = 0; i < open.length() && claims.size() < PER_RUN; i++) {
                     if (Rows.validClaim(open.getString(i))) claims.add(open.getString(i));
                 }
             }
@@ -124,7 +130,8 @@ public class CheckService extends Service {
         }
         say("Saved: " + saved + ". Errors: " + errors);
         getSystemService(NotificationManager.class)
-                .notify(RESULT, notice(title, "Saved " + saved + ", errors " + errors, false));
+                .notify(RESULT, notice(title.equals("Claim check done") ? QUIET : CHANNEL,
+                        title, "Saved " + saved + ", errors " + errors, false));
         busy = false;
         if (lock.isHeld()) lock.release();
         stopForeground(STOP_FOREGROUND_REMOVE);
@@ -136,7 +143,7 @@ public class CheckService extends Service {
             throws Portal.Stuck, IOException, JSONException, InterruptedException {
         List<String> missing = new ArrayList<>(claims);
         List<String> unsure = new ArrayList<>();
-        for (int account = 1; account <= 2; account++) {
+        for (int account = 1; account <= 2 && !missing.isEmpty(); account++) {
             String user = vault.get("user" + account);
             String password = vault.get("pass" + account);
             portal.signIn(user, password);
@@ -195,10 +202,10 @@ public class CheckService extends Service {
         runLog(this).edit().putString("text", log.toString()).apply();
     }
 
-    private Notification notice(String title, String text, boolean ongoing) {
+    private Notification notice(String channel, String title, String text, boolean ongoing) {
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
                 PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(this, CHANNEL)
+        return new Notification.Builder(this, channel)
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentTitle(title)
                 .setContentText(text)

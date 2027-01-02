@@ -8,17 +8,17 @@ import android.content.Intent;
 
 import java.util.Calendar;
 
-/** Starts the check at 4 pm, phone time, every day. */
+/** Starts a check every two hours, on the even hours of the phone's clock. */
 public class Daily extends BroadcastReceiver {
     private static final String RUN = "com.duapharma.claimcheck.RUN";
 
     static void schedule(Context context) {
+        // Fixed slots, so opening the app does not push the next run back.
         Calendar next = Calendar.getInstance();
-        next.set(Calendar.HOUR_OF_DAY, 16);
         next.set(Calendar.MINUTE, 0);
         next.set(Calendar.SECOND, 0);
         next.set(Calendar.MILLISECOND, 0);
-        if (next.getTimeInMillis() <= System.currentTimeMillis() + 60_000) next.add(Calendar.DAY_OF_MONTH, 1);
+        next.add(Calendar.HOUR_OF_DAY, 2 - next.get(Calendar.HOUR_OF_DAY) % 2);
         PendingIntent run = PendingIntent.getBroadcast(context, 0,
                 new Intent(context, Daily.class).setAction(RUN),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
