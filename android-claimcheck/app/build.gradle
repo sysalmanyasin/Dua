@@ -9,11 +9,23 @@ android {
         applicationId 'com.duapharma.claimcheck'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName '0.1-test'
+        versionCode 3
+        versionName '0.3'
+    }
+    buildTypes {
+        debug {
+            // Holds real logins: do not let a computer read the app's data.
+            debuggable false
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    // android.jar's org.json is stubbed in JVM unit tests.
+    testImplementation 'org.json:json:20240303'
 }

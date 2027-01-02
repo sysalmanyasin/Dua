@@ -81,18 +81,9 @@
       hits.length = 0;
       return click('apply filters');
     },
-    result(claim) {
+    answer(claim) {
       const hit = hits.find((h) => h.query.includes(claim));
-      if (!hit) return null;
-      if (!hit.items) return { error: `search answered HTTP ${hit.status}` };
-      const found = hit.items.filter((i) => String(i.reference || '').startsWith(claim));
-      const dates = hit.query.filter((v) => /^(\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})/.test(v));
-      const item = found[found.length - 1];
-      return {
-        found: found.length > 0,
-        status: item ? String(item.status || item.billStatusLabel || 'no status') : '',
-        dates,
-      };
+      return hit ? { status: hit.status, items: hit.items } : null;
     },
   };
 })();
