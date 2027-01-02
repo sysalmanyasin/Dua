@@ -311,3 +311,6 @@ export async function activeHighlights() {
   const roundOf = new Map(marks.map((m) => [m.round_item_id, m.round_id]));
   return rows.map((r) => ({ ...r, round_id: roundOf.get(r.round_item_id) ?? null }));
 }
+
+export const engagementScope = async (id) =>
+  (await one(db().from('audit_engagements').select('scope_type').eq('id', id).single())).scope_type;

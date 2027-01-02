@@ -40,6 +40,8 @@ export const MESSAGES = {
   invalid_split: 'That way of splitting is not valid.',
   invalid_suffix: 'A sub-round letter must be a single capital letter.',
   invalid_unit: 'That unit is not valid.',
+  individual_not_submitted:
+    'This Individual Audit has not been submitted yet. It compiles itself on submit; Force Submit can do it for them.',
   inventory_interface_missing: 'Stock cannot be read yet, so a round cannot be created. This arrives with the Inventory update.',
   item_not_assigned: 'That item is not in your assignment.',
   items_frozen: 'The items of a locked round cannot change.',

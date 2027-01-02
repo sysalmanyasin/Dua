@@ -2,6 +2,10 @@
 
 Dates are 2026. Counts are as of the end of each step.
 
+## 2 Jan 2027 — Individual Audit cannot be compiled before submit (migration `0424`)
+- Fixed: compiling an unsubmitted Individual round counted every item as zero and left the person unable to submit or start another.
+- The database now refuses it (also with "Compile anyway"); the screen shows who it is waiting for. Submit and Force Submit are unchanged.
+
 ## 26 Dec — AGICO claims redesign (branch `redesign/agico-claims`; web only, no database change)
 - The first page lists what needs action and the money at each portal status, each line opening that list.
 - Claim rows show one portal status; account, cheque and check time are inside the opened claim. The other filters and the correction form are folded.

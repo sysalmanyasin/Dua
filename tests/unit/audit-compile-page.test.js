@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../js/modules/audit/data/api.js', () => ({
   compileOverview: vi.fn(),
+  engagementScope: vi.fn(async () => 'team'),
   compiledRows: vi.fn(),
   compileRound: vi.fn(async () => ({})),
   forceSubmit: vi.fn(async () => ({})),
@@ -164,6 +165,25 @@ describe('review screen', () => {
     const t = root().textContent.replace(/\s+/g, ' ');
     expect(t).toContain('System 123,456,789 · counted 7.5');
     expect(t).toContain('(123,456,781.5)');
+  });
+
+  it('offers no compile for an unsubmitted Individual round', async () => {
+    api.compileOverview.mockResolvedValue(
+      overview({
+        round: { state: 'counting' },
+        rest: {
+          compilation: null,
+          assignments: [
+            { id: 'a1', auditor_id: 'u1', name: 'Count One', status: 'counting', items: 3, counted: 1, revisions: 0, forced: false },
+          ],
+        },
+      }),
+    );
+    api.engagementScope.mockResolvedValueOnce('individual');
+    await mount(root(), owner);
+    expect(root().textContent).toContain('Waiting for Count One to submit');
+    expect(root().querySelector('input[data-field="allow"]')).toBeNull();
+    expect(root().querySelector('button[data-act="compile"]')).toBeNull();
   });
 
   it('refuses to compile with people missing until the owner chooses to, then sends the version it saw', async () => {
